@@ -12,7 +12,7 @@ import type { Id } from './_generated/dataModel';
 import { readAppError } from './_lib/errors';
 import { UNITS_MAX } from './rules/request';
 import { defaultSettings } from './rules/settings';
-import { escalateAtWithoutWaves } from './rules/waves';
+import { escalationDueAt } from './rules/waves';
 import { donor, postRequest, setupMatching, signIn, type MatchPlaces, type T } from './test.setup';
 
 const SEC = 1000;
@@ -392,7 +392,7 @@ describe('requests.reopen (S-34)', () => {
     const { t, requestId, family } = await scene(3, { bloodGroup: 'not_sure' });
     const first = await requestOf(t, requestId);
     // Planned when the search started (≈ 1 s after the post); the fake clock moves 1 ms per write, so allow a margin.
-    const firstEscalation = escalateAtWithoutWaves(first._creationTime + SEC, first.urgency, defaultSettings());
+    const firstEscalation = escalationDueAt(first._creationTime + SEC, first.urgency, defaultSettings());
     await advanceTo(t, Date.now() + 10 * MIN);
     await family.mutation(api.requests.close, { requestId, reason: 'not_needed' });
     await family.mutation(api.requests.reopen, { requestId });
@@ -402,10 +402,7 @@ describe('requests.reopen (S-34)', () => {
     await advanceTo(t, firstEscalation + 5 * SEC);
     expect((await requestOf(t, requestId)).escalatedAt).toBeUndefined();
 
-    await advanceTo(
-      t,
-      escalateAtWithoutWaves(reopened.liveSince! + SEC, reopened.urgency, defaultSettings()) + 5 * SEC,
-    );
+    await advanceTo(t, escalationDueAt(reopened.liveSince! + SEC, reopened.urgency, defaultSettings()) + 5 * SEC);
     expect((await requestOf(t, requestId)).escalatedAt).toBeDefined();
   });
 

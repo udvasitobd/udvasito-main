@@ -30,7 +30,7 @@ import { pickHotline } from './rules/duty';
 import { LOAD_SPREAD_DAYS, rankCandidates, type Candidate } from './rules/ranking';
 import type { Settings } from './rules/settings';
 import { DAY_MS, dhakaDayStart } from './rules/time';
-import { afterWave, escalateAtWithoutWaves, isFinalWave, nextWaveSize } from './rules/waves';
+import { afterWave, escalationDueAt, isFinalWave, nextWaveSize } from './rules/waves';
 
 type Point = { lat: number; lng: number };
 
@@ -258,7 +258,7 @@ export const startRequest = internalMutation({
     // "Not sure" requests alert no donor (PRD §5.2): the helpline path and, when the final wave would have ended,
     // the escalation handle them.
     if (request.bloodGroup === 'not_sure')
-      await ctx.scheduler.runAt(escalateAtWithoutWaves(now, request.urgency, settings), internal.matching.escalate, {
+      await ctx.scheduler.runAt(escalationDueAt(now, request.urgency, settings), internal.matching.escalate, {
         requestId,
         since: searchStart(request),
       });
@@ -393,9 +393,10 @@ export const runWave = internalMutation({
 
 /**
  * One S-09 interval after the final wave (specs §6.6, F-704): still live, no donor confirmed and no volunteer claim →
- * NTF-07 to the admins (on-duty volunteers in the district join in P3) and `escalatedAt`. Runs once. The alert
- * opens the volunteer's request view (SCR-V03). `since`: the search it was planned for — one planned before a close
- * and reopen does nothing (Q-037).
+ * NTF-07 to every on-duty volunteer in the request's district (as their board) and the admins, each once and never the
+ * requester (Q-047), and `escalatedAt`. Runs once. The alert opens the volunteer's request view (SCR-V03). `since`:
+ * the search it was planned for — one planned before a close and reopen does nothing (Q-037). A claimed request is
+ * skipped; releasing the claim plans it again (`escalateAfterRelease`).
  */
 export const escalate = internalMutation({
   args: { requestId: v.id('requests'), since: v.optional(v.number()) },
@@ -414,13 +415,17 @@ export const escalate = internalMutation({
     const now = Date.now();
     const minutes = Math.max(1, Math.round((now - searchStart(request)) / MINUTE_MS));
     const { place } = await requestPlaceNames(ctx, request);
-    // Practice escalations reach practice admins only.
-    for (const admin of await activeAdmins(ctx, request.isDemo)) {
+    // Practice escalations reach practice people only (both lists are per world).
+    const recipients = new Map<Id<'profiles'>, Doc<'profiles'>>();
+    for (const { profile } of await onDutyFor(ctx, request, 'district')) recipients.set(profile._id, profile);
+    for (const admin of await activeAdmins(ctx, request.isDemo))
+      if (admin._id !== request.requesterId) recipients.set(admin._id, admin);
+    for (const person of recipients.values()) {
       await sendAlert(ctx, {
-        recipientId: admin._id,
+        recipientId: person._id,
         template: 'NTF-07',
         requestId,
-        ...noDonorYetText(request.bloodGroup, place[admin.language], minutes, admin.language),
+        ...noDonorYetText(request.bloodGroup, place[person.language], minutes, person.language),
         url: `/volunteer/request/${requestId}`,
         androidChannel: 'blood-requests',
         isDemo: request.isDemo,
@@ -430,3 +435,15 @@ export const escalate = internalMutation({
     return null;
   },
 });
+
+/**
+ * After a volunteer releases a claim (Q-047): `escalate` skipped the request while it was claimed, so it is planned
+ * again for when it is due — now if that time has passed. `escalate` re-checks everything (final wave sent, no donor
+ * confirmed, still unclaimed, not escalated yet), so a second plan does nothing twice.
+ */
+export async function escalateAfterRelease(ctx: MutationCtx, request: Doc<'requests'>): Promise<void> {
+  if (request.status !== 'live' || request.escalatedAt !== undefined) return;
+  const since = searchStart(request);
+  const due = escalationDueAt(since, request.urgency, await getSettings(ctx));
+  await ctx.scheduler.runAt(Math.max(Date.now(), due), internal.matching.escalate, { requestId: request._id, since });
+}

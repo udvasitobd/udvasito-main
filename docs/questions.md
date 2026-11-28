@@ -871,3 +871,19 @@ B. no Admin tab in P3, People reached from More.
     `volunteer.showMore` "Show more" / "আরও দেখুন", `volunteer.confirmedDonors` "Confirmed donors" / "নিশ্চিত রক্তদাতা".
 **Recommendation: A for 1–12.**
 **Decision 2026-11-29 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied
+
+### Q-047 · 2026-11-29 · P3 · Gaps in escalation to volunteers (F-704, story V03, specs §6.6 `escalate`, NTF-07)
+1. **"All on-duty volunteers in the district".** **A.** Every on-duty volunteer whose board shows the request: a whole
+   district ticked, or any thana in the request's district (Q-046 item 1) — wider than NTF-03 and the hotline, which
+   reach the request's own thana or district. The same people as NTF-03 otherwise: approved, active, verified number,
+   no block either way with the family, same world (practice reaches practice people only).
+2. **Each once, never the requester.** **A.** An admin who is also on duty gets one alert. A person never gets
+   "No donor yet" about their own request (an admin who posted it included), as NTF-03 (Q-044). Admins are not
+   filtered by blocks (moderation duty), as before.
+3. **A released claim** (Q-046 item 7). `escalate` skips a claimed request and nothing ran it again. **A.** Releasing a
+   claim plans escalation for its time — S-10 × S-09 after the search started (publish or reopen), when the final
+   wave's interval ends on schedule — or straight away if that has passed. It still needs the final wave sent, no
+   donor confirmed, nobody on the case and no escalation yet in this search, so it fires once.
+4. **Words.** **A.** NTF-07 in each person's language; the volunteer who released it is told too if on duty there.
+**Recommendation: A for 1–4.**
+**Decision 2026-11-29 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied

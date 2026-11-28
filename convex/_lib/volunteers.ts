@@ -74,6 +74,12 @@ export async function checkAreaIds(
 export type OnDuty = { volunteer: Doc<'volunteerProfiles'>; profile: Doc<'profiles'> };
 
 /**
+ * Which on-duty volunteers a request reaches: `area` — the request's thana or whole district ticked (NTF-03, the
+ * hotline); `district` — anywhere in the request's district, as their board (NTF-07 escalation, Q-047).
+ */
+export type DutyReach = 'area' | 'district';
+
+/**
  * On-duty volunteers whose areas cover a request (NTF-03 at publish, the hotline): approved, on duty, in the same
  * world (practice or real), still a volunteer or admin, active, with a verified number; never the requester, never
  * someone the requester blocked or who blocked them (Q-044).
@@ -81,6 +87,7 @@ export type OnDuty = { volunteer: Doc<'volunteerProfiles'>; profile: Doc<'profil
 export async function onDutyFor(
   ctx: QueryCtx,
   request: Pick<Doc<'requests'>, 'isDemo' | 'upazilaId' | 'districtId' | 'requesterId'>,
+  reach: DutyReach = 'area',
 ): Promise<OnDuty[]> {
   const rows = await ctx.db
     .query('volunteerProfiles')
@@ -88,7 +95,12 @@ export async function onDutyFor(
     .collect();
   const found: OnDuty[] = [];
   for (const volunteer of rows) {
-    if (volunteer.profileId === request.requesterId || !coversArea(volunteer, request)) continue;
+    if (volunteer.profileId === request.requesterId) continue;
+    const covers =
+      reach === 'area'
+        ? coversArea(volunteer, request)
+        : (await boardDistricts(ctx, volunteer)).includes(request.districtId);
+    if (!covers) continue;
     const profile = await ctx.db.get(volunteer.profileId);
     if (!profile || profile.status !== 'active' || !profile.phoneVerified || !hasRole(profile.role, 'volunteer'))
       continue;

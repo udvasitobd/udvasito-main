@@ -24,6 +24,7 @@ import { requestPlaceNames, type Named } from './_lib/requestPlace';
 import { getSettings } from './_lib/settings';
 import { caseContactFor, revealCaseContact } from './_lib/visibility';
 import { areaPlaces, boardDistricts, checkAreaIds, countClaim, volunteerProfileOf } from './_lib/volunteers';
+import { escalateAfterRelease } from './matching';
 import { compareBoard, onBoard, type BoardRow } from './rules/board';
 import { contactExpiry } from './rules/responses';
 import { checkMotivation, checkShortText, type Checked } from './rules/validation';
@@ -399,6 +400,7 @@ export const unclaim = volunteerMutation({
     if (request.claimedByVolunteerId !== volunteer?._id) throw appError('ERR_FORBIDDEN');
     await ctx.db.patch(request._id, { claimedByVolunteerId: undefined });
     await countClaim(ctx, volunteer._id, -1);
+    await escalateAfterRelease(ctx, request);
     return null;
   },
 });
