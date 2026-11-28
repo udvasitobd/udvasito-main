@@ -7,6 +7,7 @@ import {
   laterDonation,
   replacementFor,
   slotFor,
+  stillComingBeforeNeeded,
   stillComingOpen,
   stillComingTimes,
   unitsCovered,
@@ -133,6 +134,13 @@ describe('stillComingTimes (S-15, S-15c, S-16)', () => {
     // S-15 at +10 min, S-15c at +15 min: 5 min apart = S-16.
     expect(at(NOW, NOW + 45 * MINUTE, 'now')).toEqual([NOW + 10 * MINUTE, NOW + 15 * MINUTE]);
     expect(at(NOW, NOW + 44 * MINUTE, 'now')).toEqual([NOW + 10 * MINUTE]);
+  });
+});
+
+describe('stillComingBeforeNeeded (S-15c)', () => {
+  it('S-15c before needed-by', () => {
+    expect(stillComingBeforeNeeded(NOW + 2 * HOUR, S)).toBe(NOW + 90 * MINUTE);
+    expect(stillComingBeforeNeeded(NOW, { stillComingBeforeNeededMin: 45 })).toBe(NOW - 45 * MINUTE);
   });
 });
 

@@ -221,7 +221,11 @@ async function sendWave(
 
   const next = afterWave(wave, now, request.urgency, settings);
   if (next.kind === 'wave') {
-    await ctx.scheduler.runAt(next.at, internal.matching.runWave, { requestId: request._id, wave: next.wave });
+    await ctx.scheduler.runAt(next.at, internal.matching.runWave, {
+      requestId: request._id,
+      wave: next.wave,
+      at: next.at,
+    });
     await ctx.db.patch(request._id, { wave, nextWaveAt: next.at });
   } else {
     await ctx.scheduler.runAt(next.at, internal.matching.escalate, { requestId: request._id });
@@ -281,15 +285,21 @@ export const volunteerHotline = internalMutation({
 });
 
 /**
- * Wave 2…S-10, one S-09 interval after the one before (scheduled by `sendWave`), or at once when a confirmed donor
- * dropped out with nobody on standby (`_lib/slots.ts`). `backup`: a confirmed donor stayed silent at "Still
- * coming?", so a covered request searches too (Q-031). Re-checks everything first.
+ * Wave 2…S-10, one S-09 interval after the one before (scheduled by `sendWave` with its time `at`), or at once when a
+ * confirmed donor dropped out with nobody on standby, or more bags are needed (`_lib/slots.ts`). `backup`: a
+ * confirmed donor stayed silent at "Still coming?", so a covered request searches too (Q-031). Re-checks everything
+ * first; a planned wave that is no longer the next one (the request was closed and reopened since) does nothing.
  */
 export const runWave = internalMutation({
-  args: { requestId: v.id('requests'), wave: v.number(), backup: v.optional(v.boolean()) },
-  handler: async (ctx, { requestId, wave, backup }) => {
+  args: {
+    requestId: v.id('requests'),
+    wave: v.number(),
+    backup: v.optional(v.boolean()),
+    at: v.optional(v.number()),
+  },
+  handler: async (ctx, { requestId, wave, backup, at }) => {
     const request = await ctx.db.get(requestId);
-    if (!request) return null;
+    if (!request || (at !== undefined && request.nextWaveAt !== at)) return null;
     await sendWave(ctx, request, wave, await getSettings(ctx), Date.now(), backup === true);
     return null;
   },
@@ -319,6 +329,8 @@ export const escalate = internalMutation({
     const request = await ctx.db.get(requestId);
     if (!request || request.status !== 'live' || request.escalatedAt !== undefined) return null;
     if (request.claimedByVolunteerId !== undefined) return null;
+    // Only after the final wave (or with no waves at all, "Not sure"): one left from before a close and reopen waits.
+    if (request.bloodGroup !== 'not_sure' && request.wave < (await getSettings(ctx)).waveCount) return null;
     const confirmed = await ctx.db
       .query('responses')
       .withIndex('by_request_state', (q) => q.eq('requestId', requestId).eq('state', 'confirmed'))

@@ -1,34 +1,50 @@
 /**
  * Request lifecycle jobs — specs §6.6, PRD §5.5. "Still coming?": S-15 after a donor's confirmation and S-15c before
  * needed-by (`_lib/slots.ts` schedules both), a confirmed donor gets NTF-08. With no answer within S-16 the first
- * standby donor moves up in addition — the silent donor stays confirmed — or the next wave runs now (Q-031). Every
- * job re-checks state first, so a late or repeated run changes nothing.
+ * standby donor moves up in addition — the silent donor stays confirmed — or the next wave runs now (Q-031).
+ * `autoClose` closes a request still open S-17 after needed-by (`expired`, Q-032). Every job re-checks state first,
+ * so a late or repeated run changes nothing.
  */
 import { v } from 'convex/values';
 
 import { internal } from './_generated/api';
 import { internalMutation } from './_generated/server';
 import { stillComingText } from './_lib/alertText';
+import { logEvent } from './_lib/events';
 import { sendAlert } from './_lib/push';
+import { closeRequest } from './_lib/requestLifecycle';
 import { requestPlaceNames } from './_lib/requestPlace';
 import { getSettings } from './_lib/settings';
 import { replaceDonor } from './_lib/slots';
+import { autoCloseAt } from './rules/lifecycle';
 import { stillComingOpen } from './rules/responses';
 
 const MINUTE_MS = 60 * 1000;
 
-/** `at` = the check's planned time: a check that already asked (a retry) does nothing. */
+/**
+ * `at` = the check's planned time: a check that already asked (a retry) does nothing, and neither does one inside the
+ * answer window (S-16) of the question before. `neededBy` = the needed-by the check before it belongs to: once
+ * needed-by has moved, that check does nothing (`_lib/requestLifecycle.ts` plans the new one).
+ */
 export const stillComingCheck = internalMutation({
-  args: { responseId: v.id('responses'), at: v.number() },
-  handler: async (ctx, { responseId, at }) => {
+  args: { responseId: v.id('responses'), at: v.number(), neededBy: v.optional(v.number()) },
+  handler: async (ctx, { responseId, at, neededBy }) => {
     const response = await ctx.db.get(responseId);
     if (!response || response.state !== 'confirmed') return null;
-    if (response.stillComingAskedAt !== undefined && response.stillComingAskedAt >= at) return null;
     const [request, donor] = await Promise.all([ctx.db.get(response.requestId), ctx.db.get(response.donorId)]);
     if (!request || request.status === 'closed' || !donor) return null;
+    if (neededBy !== undefined && request.neededBy !== neededBy) return null;
     const settings = await getSettings(ctx);
     const now = Date.now();
+    const asked = response.stillComingAskedAt;
+    if (asked !== undefined && (asked >= at || now < asked + settings.stillComingAnswerMin * MINUTE_MS)) return null;
     await ctx.db.patch(responseId, { stillComingAskedAt: now });
+    await logEvent(ctx, {
+      name: 'still_coming_asked',
+      isDemo: request.isDemo,
+      requestId: request._id,
+      actorRole: 'system',
+    });
     const { place } = await requestPlaceNames(ctx, request);
     await sendAlert(ctx, {
       recipientId: donor._id,
@@ -57,6 +73,28 @@ export const stillComingTimeout = internalMutation({
     const request = await ctx.db.get(response.requestId);
     if (!request || request.status === 'closed') return null;
     await replaceDonor(ctx, request, await getSettings(ctx), Date.now(), true);
+    return null;
+  },
+});
+
+/**
+ * S-17 after needed-by (specs §6.6, scheduled by `requests.create`): a request still open closes as `expired`. Run
+ * early — needed-by moved later, or S-17 grew — it waits for the new time instead. The outcome prompt to the
+ * requester (NTF-10) comes with SCR-M09.
+ */
+export const autoClose = internalMutation({
+  args: { requestId: v.id('requests') },
+  handler: async (ctx, { requestId }) => {
+    const request = await ctx.db.get(requestId);
+    if (!request || request.status === 'closed') return null;
+    const settings = await getSettings(ctx);
+    const now = Date.now();
+    const due = autoCloseAt(request.neededBy, settings);
+    if (now < due) {
+      await ctx.scheduler.runAt(due, internal.lifecycle.autoClose, { requestId });
+      return null;
+    }
+    await closeRequest(ctx, { request, reason: 'expired', actorRole: 'system', settings, now });
     return null;
   },
 });

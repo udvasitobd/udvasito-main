@@ -2,20 +2,24 @@
  * SCR-M03 · My request (`/request/[id]`) — specs §4, F-407, F-501. Live (`requests.getForOwner`, with the S-33
  * HTTPS fallback through `useLiveQuery`): status chips, the units bar, **Help is on the way** with a contact card
  * per confirmed donor (CMP-SafetyCard first) and "Donor not responding" (asks first), the search timeline with counts
- * and the next-search countdown, the helpline, the "no donors yet" panel, the close actions and the details.
+ * and the next-search countdown, the helpline, the "no donors yet" panel and the details. Actions: "All bags
+ * arranged" / "No longer needed" (ask first), **Need more bags** (a stepper above the current number — standby donors
+ * move up, a covered request searches on) and, once closed, **Reopen request** while S-34 and needed-by allow (Q-032).
  *
- * Not yet: volunteers (P3); Need more bags and reopen (P2 slice 5); Request again, share, hospital slip (if-time).
+ * Not yet: volunteers (P3); Request again, share, hospital slip (if-time).
  */
 import { api } from '@convex/_generated/api';
 import type { Id } from '@convex/_generated/dataModel';
 import { useMutation } from 'convex/react';
+import { UNITS_MAX } from '@convex/rules/request';
 import { useLocalSearchParams, type ErrorBoundaryProps } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
-import { Banner, Button, Dialog, ErrorState, Screen, SkeletonCard, Text, useLanguage } from '@/components';
+import { Banner, Button, Dialog, ErrorState, Screen, SkeletonCard, Stepper, Text, useLanguage } from '@/components';
 import { MyRequestView, type OwnerDonor } from '@/features/requests/MyRequestView';
+import { toBanglaDigits } from '@/lib/dates';
 import { errorMessage, errorText } from '@/lib/errors';
 import { useLiveQuery } from '@/lib/useLiveQuery';
 import { useNow } from '@/lib/useNow';
@@ -122,6 +126,94 @@ function NotRespondingDialog({
   );
 }
 
+/** "Need more bags": the new total, above the current one (VAL-06 at most). Mounted only while open. */
+function NeedMoreDialog({
+  requestId,
+  current,
+  onClose,
+}: {
+  requestId: Id<'requests'>;
+  current: number;
+  onClose: () => void;
+}) {
+  const { t } = useTranslation();
+  const language = useLanguage();
+  const update = useMutation(api.requests.update);
+  const [units, setUnits] = useState(Math.min(UNITS_MAX, current + 1));
+  const [busy, setBusy] = useState(false);
+  const [failure, setFailure] = useState<string | null>(null);
+  const unitsLatin = t('request.unitsCount', { count: units });
+
+  const confirm = async () => {
+    setBusy(true);
+    setFailure(null);
+    try {
+      await update({ requestId, unitsNeeded: units });
+      onClose();
+    } catch (error) {
+      setFailure(errorText(errorMessage(error), t, language));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Dialog
+      open
+      onClose={onClose}
+      title={t('request.needMore')}
+      footer={
+        <View className="gap-s2">
+          <Button label={t('alert.confirm')} onPress={() => void confirm()} loading={busy} block />
+          <Button label={t('common.cancel')} variant="ghost" onPress={onClose} block />
+        </View>
+      }
+    >
+      <View className="gap-s4">
+        <Stepper
+          label={t('request.units')}
+          value={units}
+          min={current + 1}
+          max={UNITS_MAX}
+          onStep={(delta) => setUnits((u) => Math.min(UNITS_MAX, Math.max(current + 1, u + delta)))}
+          valueText={language === 'bn' ? toBanglaDigits(unitsLatin) : unitsLatin}
+          increaseLabel={t('request.unitsIncrease')}
+          decreaseLabel={t('request.unitsDecrease')}
+        />
+        {failure ? <Banner kind="error" text={failure} /> : null}
+      </View>
+    </Dialog>
+  );
+}
+
+/** "Reopen request" — starts the search again at once (no question first: it can be closed again). */
+function ReopenButton({ requestId }: { requestId: Id<'requests'> }) {
+  const { t } = useTranslation();
+  const language = useLanguage();
+  const reopen = useMutation(api.requests.reopen);
+  const [busy, setBusy] = useState(false);
+  const [failure, setFailure] = useState<string | null>(null);
+
+  const onPress = async () => {
+    setBusy(true);
+    setFailure(null);
+    try {
+      await reopen({ requestId });
+    } catch (error) {
+      setFailure(errorText(errorMessage(error), t, language));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <View className="gap-s2">
+      {failure ? <Banner kind="error" text={failure} /> : null}
+      <Button label={t('request.reopen')} variant="secondary" onPress={() => void onPress()} loading={busy} block />
+    </View>
+  );
+}
+
 export default function MyRequest() {
   const { t } = useTranslation();
   const params = useLocalSearchParams<{ id: string }>();
@@ -130,6 +222,7 @@ export default function MyRequest() {
   const now = useNow(MINUTE);
   const [closing, setClosing] = useState<CloseReason | null>(null);
   const [notResponding, setNotResponding] = useState<OwnerDonor | null>(null);
+  const [needMore, setNeedMore] = useState(false);
 
   if (view === undefined) {
     return (
@@ -142,7 +235,8 @@ export default function MyRequest() {
 
   const closed = view.request.status === 'closed';
   const covered = view.request.status === 'covered';
-  const footer = closed ? undefined : (
+  const reopenable = closed && view.reopenUntil !== null && now < view.reopenUntil;
+  const openFooter = (
     <View className="gap-s2">
       <Button
         label={t('request.markFulfilled')}
@@ -150,9 +244,19 @@ export default function MyRequest() {
         onPress={() => setClosing('fulfilled')}
         block
       />
-      <Button label={t('request.notNeeded')} variant="ghost" onPress={() => setClosing('not_needed')} block />
+      <View className="flex-row flex-wrap gap-s2">
+        {view.request.unitsNeeded < UNITS_MAX ? (
+          <View className="min-w-[140px] flex-1">
+            <Button label={t('request.needMore')} variant="ghost" onPress={() => setNeedMore(true)} block />
+          </View>
+        ) : null}
+        <View className="min-w-[140px] flex-1">
+          <Button label={t('request.notNeeded')} variant="ghost" onPress={() => setClosing('not_needed')} block />
+        </View>
+      </View>
     </View>
   );
+  const footer = closed ? reopenable ? <ReopenButton requestId={requestId} /> : undefined : openFooter;
 
   return (
     <Screen title={t('home.myRequest')} practice={view.practice} footer={footer}>
@@ -161,6 +265,9 @@ export default function MyRequest() {
       {closed ? null : (
         <NotRespondingDialog donor={notResponding} requestId={requestId} onClose={() => setNotResponding(null)} />
       )}
+      {!closed && needMore ? (
+        <NeedMoreDialog requestId={requestId} current={view.request.unitsNeeded} onClose={() => setNeedMore(false)} />
+      ) : null}
     </Screen>
   );
 }

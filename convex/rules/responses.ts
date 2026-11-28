@@ -100,10 +100,9 @@ export function stillComingTimes(
   settings: Pick<Settings, 'stillComingAfterMin' | 'stillComingBeforeNeededMin' | 'stillComingAnswerMin'>,
 ): number[] {
   const afterMin = settings.stillComingAfterMin[request.urgency === 'now' ? 'now' : 'other'];
-  const candidates = [
-    confirmedAt + afterMin * MINUTE_MS,
-    request.neededBy - settings.stillComingBeforeNeededMin * MINUTE_MS,
-  ].sort((a, b) => a - b);
+  const candidates = [confirmedAt + afterMin * MINUTE_MS, stillComingBeforeNeeded(request.neededBy, settings)].sort(
+    (a, b) => a - b,
+  );
   const window = settings.stillComingAnswerMin * MINUTE_MS;
   const times: number[] = [];
   for (const at of candidates) {
@@ -112,6 +111,14 @@ export function stillComingTimes(
     times.push(at);
   }
   return times;
+}
+
+/** The check that belongs to needed-by (S-15c before it): it moves when needed-by changes (Q-032). */
+export function stillComingBeforeNeeded(
+  neededBy: number,
+  settings: Pick<Settings, 'stillComingBeforeNeededMin'>,
+): number {
+  return neededBy - settings.stillComingBeforeNeededMin * MINUTE_MS;
 }
 
 /** Asked "Still coming?" and not answered since that question (each check is its own question, Q-031). */

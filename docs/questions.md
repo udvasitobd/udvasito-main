@@ -556,3 +556,31 @@ confirmed by someone else", PRD §5.5) is added when the outcome is recorded (sl
 
 **Recommendation: A for all five** (5A changes no visibility rule; the team can choose 5B later).
 **Decision 2026-11-28 (developer's standing instruction "do the recommendations"): A for all five.** Status: ✅ decided
+
+### Q-032 · 2026-11-28 · P2 · Gaps in update, "Need more bags", reopen and auto-close
+specs §6.2 / §6.6 and PRD §5.6 leave these points open:
+1. **Which closed requests can be reopened** (`requests.reopen`, S-34)? **A.** only those the family closed themselves
+   ("All bags arranged" / "No longer needed"), within S-34 of closing *and* while needed-by is still ahead — an
+   auto-closed (`expired`) or removed request, or one whose time has passed, is posted again as a new request (donor
+   alerts for a time that has gone help nobody); **B.** also after needed-by, with a new time (needs a time picker and
+   an argument specs does not list).
+2. **Confirmed donors after "No longer needed"** were told (NTF-09) they are not needed. On reopen: **A.** they keep
+   their place and are asked "Still coming?" (NTF-08, "the family is waiting") at once — the usual answers apply (yes /
+   can't make it → the next donor / silence → standby or a backup wave); **B.** keep them without asking; **C.** release
+   them. After "All bags arranged" nothing was said to confirmed donors, so they keep their place without a message.
+3. **What reopen restarts:** **A.** like a new request (§6.6 `startRequest`): wave 1 for donors not yet alerted, then
+   waves 2–3; "no donors yet" is worked out again; the escalation can run again; standby donors move up first into
+   open places (NTF-16 tells them plainly); contact details show again under the open-request rule; the helpline stays
+   once shown. Jobs left from before the close (a wave, the escalation) do nothing.
+4. **Who hears about an auto-close** (`expired`, S-17)? §6.6 names only the requester (NTF-10, the outcome prompt —
+   it comes with SCR-M09 in slice 6). **A.** no donor push (no stale late-night push to everyone alerted; their alert
+   shows "closed"); contact details shorten as at any close; **B.** NTF-09 to waiting donors.
+5. **"Need more bags"** (units up): **A.** standby donors move up first (F-402 "auto-promoted when a slot re-opens"),
+   then — still short — the next wave now, or after the last wave the escalation (as when a donor withdraws).
+   `requests.update` takes any VAL-06 number; fewer bags never removes a confirmed donor (the status follows coverage).
+6. **A new needed-by** through `requests.update` (no screen uses it yet): **A.** urgency is worked out again for later
+   waves, auto-close and the "Still coming?" check before needed-by move with it, and contact details stay visible
+   until the new auto-close + S-18.
+
+**Recommendation: A for all six.**
+**Decision 2026-11-28 (developer's standing instruction "do the recommendations"): A for all six.** Status: ✅ decided

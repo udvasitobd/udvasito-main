@@ -128,6 +128,26 @@ export async function grantReveal(ctx: MutationCtx, input: RevealInput): Promise
   }
 }
 
+/**
+ * Moves when the contact details of a request's confirmed slots stop showing, only `earlier` (a close) or only
+ * `later` (a reopen, a later needed-by — Q-032). A number that has already stopped showing never comes back.
+ */
+export async function moveSlotRevealExpiry(
+  ctx: MutationCtx,
+  input: { requestId: Id<'requests'>; expiresAt: number; now: number; direction: 'earlier' | 'later' },
+): Promise<void> {
+  const { expiresAt, now, direction } = input;
+  const reveals = await ctx.db
+    .query('contactReveals')
+    .withIndex('by_request', (q) => q.eq('requestId', input.requestId))
+    .collect();
+  for (const reveal of reveals) {
+    if (reveal.reason !== 'confirmed_slot' || reveal.expiresAt <= now) continue;
+    const move = direction === 'earlier' ? reveal.expiresAt > expiresAt : reveal.expiresAt < expiresAt;
+    if (move) await ctx.db.patch(reveal._id, { expiresAt });
+  }
+}
+
 /** Whether `viewer` holds an unexpired reveal of `subject` for this request and reason. */
 export async function hasLiveReveal(
   ctx: QueryCtx,

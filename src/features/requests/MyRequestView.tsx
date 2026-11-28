@@ -299,8 +299,11 @@ export function MyRequestView({
       {closed && request.closeReason === 'fulfilled' ? (
         <Banner kind="success" text={t('request.closed.fulfilled')} />
       ) : null}
-      {closed && request.closeReason !== 'fulfilled' ? (
+      {closed && request.closeReason === 'not_needed' ? (
         <Banner kind="info" title={t('requestStatus.closed')} text={t('request.notNeeded')} />
+      ) : null}
+      {closed && request.closeReason !== 'fulfilled' && request.closeReason !== 'not_needed' ? (
+        <Banner kind="info" text={t('requestStatus.closed')} />
       ) : null}
       {covered ? <Banner kind="success" text={t('requestStatus.covered')} /> : null}
 
