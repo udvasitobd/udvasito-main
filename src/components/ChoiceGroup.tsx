@@ -20,6 +20,8 @@ type Props<T extends string> = {
   options: readonly ChoiceOption<T>[];
   onChange: (value: T) => void;
   layout?: 'row' | 'column';
+  /** The label is read out but not shown — when a heading right above already says it (a sheet title). */
+  labelHidden?: boolean;
   helper?: string;
   error?: string;
   disabled?: boolean;
@@ -31,15 +33,18 @@ export function ChoiceGroup<T extends string>({
   options,
   onChange,
   layout = 'row',
+  labelHidden = false,
   helper,
   error,
   disabled = false,
 }: Props<T>) {
   return (
     <View className="gap-s2">
-      <Text variant="bodyStrong" aria-hidden>
-        {label}
-      </Text>
+      {labelHidden ? null : (
+        <Text variant="bodyStrong" aria-hidden>
+          {label}
+        </Text>
+      )}
       <View
         accessibilityRole="radiogroup"
         aria-label={label}

@@ -3,6 +3,7 @@ export { Button, type ButtonProps } from './Button';
 export { Checkbox } from './Checkbox';
 export { Chip } from './Chip';
 export { ContactCard } from './ContactCard';
+export { CountdownChip } from './CountdownChip';
 export { DateField } from './DateField';
 export { Dialog, Sheet } from './Dialog';
 export { ErrorState } from './ErrorState';

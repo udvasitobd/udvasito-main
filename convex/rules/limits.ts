@@ -1,6 +1,7 @@
 /**
- * Request limits — PRD §5.8, specs §6.10. Pure TypeScript, no Convex imports; every number comes from `Settings`.
- * The server counts (open requests; requests since `dhakaMonthStart(now)`) and passes the counts in.
+ * Request and reveal limits — PRD §5.8, specs §6.10. Pure TypeScript, no Convex imports; every number comes from
+ * `Settings`. The server counts (open requests; requests since `dhakaMonthStart(now)`; numbers shown today) and passes
+ * the counts in.
  */
 import type { Settings } from './settings';
 
@@ -30,4 +31,29 @@ export function canCreateRequest(
   const monthlyLimit = profile.volunteer ? rules.volunteerRequestsPerMonth : rules.requestsPerMonth;
   if (counts.thisMonth >= monthlyLimit) return { ok: false, code: 'ERR_MONTHLY_REQUEST_LIMIT' };
   return { ok: true };
+}
+
+/**
+ * S-23: a requester is shown at most `revealsPerRequesterPerDay` donors' numbers a Dhaka day. Past it, a donor who
+ * says yes is still confirmed and gets the family's number ("Please contact the family now"); the family sees
+ * "{{name}} will call you" (Q-036). `shownToday` counts donors' numbers already shown to this requester today.
+ */
+export function requesterGetsNumber(shownToday: number, rules: Pick<Settings, 'revealsPerRequesterPerDay'>): boolean {
+  return shownToday < rules.revealsPerRequesterPerDay;
+}
+
+/** Reveals made by a volunteer or an admin (PRD §5.8 "admin/volunteer number reveals"), not a confirmed slot. */
+export const STAFF_REVEAL_REASONS = [
+  'volunteer_hotline',
+  'volunteer_optin_call',
+  'admin_reveal',
+  'volunteer_case',
+] as const;
+
+/**
+ * S-24: the volunteer's or admin's reveal that goes past `revealFlagPerDay` in a Dhaka day puts one `reveal_volume`
+ * flag in the moderation queue — once a day, on the first reveal over the line. Nothing is blocked.
+ */
+export function revealVolumeFlagDue(staffRevealsToday: number, rules: Pick<Settings, 'revealFlagPerDay'>): boolean {
+  return staffRevealsToday === rules.revealFlagPerDay + 1;
 }

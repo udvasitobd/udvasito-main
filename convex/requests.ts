@@ -1,5 +1,6 @@
 /**
- * Blood requests — specs §6.2: `create` (SCR-M02), `getForOwner` and `close` (SCR-M03), `listMine` (SCR-M04).
+ * Blood requests — specs §6.2: `create` (SCR-M02), `getForOwner`, `close`, `update` ("Need more bags"), `reopen` and
+ * `markDonorNotResponding` (SCR-M03), `listMine` (SCR-M04).
  *
  * The contact number is checked (VAL-03) and stored; it is never put in events, logs or errors (CLAUDE.md rule 3)
  * and is read back only through `_lib/visibility.ts`.
@@ -10,17 +11,19 @@ import { v } from 'convex/values';
 import { internal } from './_generated/api';
 import type { Doc, Id } from './_generated/dataModel';
 import type { MutationCtx, QueryCtx } from './_generated/server';
-import { noLongerNeededText, roundKm } from './_lib/alertText';
+import { roundKm } from './_lib/alertText';
 import { assertSameArea, memberMutation, memberQuery } from './_lib/auth';
 import { bloodBanksNear } from './_lib/bloodBanks';
 import { appError, validationError } from './_lib/errors';
 import { logEvent } from './_lib/events';
 import { checkPlaceChain } from './_lib/places';
-import { sendAlert } from './_lib/push';
 import { randomBytes } from './_lib/random';
+import { closeRequest, neededByMoved } from './_lib/requestLifecycle';
 import { requestPlaceNames } from './_lib/requestPlace';
-import { getSettings } from './_lib/settings';
-import { confirmedDonorPhoneFor, isOwnVerifiedPhone } from './_lib/visibility';
+import { getSetting, getSettings } from './_lib/settings';
+import { moreBagsNeeded, promoteStandby, replaceDonor, syncCoverage } from './_lib/slots';
+import { confirmedDonorPhoneFor, isOwnVerifiedPhone, moveSlotRevealExpiry, slotRevealExists } from './_lib/visibility';
+import { autoCloseAt, canReopen, reopenUntil } from './rules/lifecycle';
 import { canCreateRequest } from './rules/limits';
 import { distanceKm, insideBangladesh } from './rules/places';
 import {
@@ -38,7 +41,7 @@ import {
   slugFromBytes,
   urgencyOf,
 } from './rules/request';
-import { contactExpiry } from './rules/responses';
+import { contactExpiry, withNoShow } from './rules/responses';
 import { dhakaMonthStart } from './rules/time';
 import { checkPhone, type Checked } from './rules/validation';
 import { component, lang, requestGroup } from './schema';
@@ -229,6 +232,7 @@ export const create = memberMutation({
       props: { aiAssisted: args.aiAssisted, source: args.source },
     });
     await ctx.scheduler.runAfter(0, internal.matching.startRequest, { requestId });
+    await ctx.scheduler.runAt(autoCloseAt(neededBy, settings), internal.lifecycle.autoClose, { requestId });
     return { requestId, existing: false };
   },
 });
@@ -273,9 +277,15 @@ export const getForOwner = memberQuery({
         .withIndex('by_request_state', (q) => q.eq('requestId', request._id))
         .collect(),
     ]);
+    // Confirmed donors in the order they said yes; a donor marked "not responding" stays listed after them, in case
+    // they call (SCR-M03).
     const confirmed = responses
-      .filter((r) => r.state === 'confirmed')
-      .sort((a, b) => (a.confirmedAt ?? 0) - (b.confirmedAt ?? 0));
+      .filter((r) => r.state === 'confirmed' || r.state === 'not_responding')
+      .sort(
+        (a, b) =>
+          Number(a.state === 'not_responding') - Number(b.state === 'not_responding') ||
+          (a.confirmedAt ?? 0) - (b.confirmedAt ?? 0),
+      );
     const confirmedDonors = [];
     for (const response of confirmed) {
       const [donorProfile, profile] = await Promise.all([
@@ -285,14 +295,22 @@ export const getForOwner = memberQuery({
       if (!donorProfile || !profile) continue;
       const home = await ctx.db.get(donorProfile.upazilaId);
       const phone = await confirmedDonorPhoneFor(ctx, caller.profile, profile, request, now);
+      // A "share numbers" donor whose number was held back by S-23 calls the family instead (Q-036).
+      const held =
+        response.callMode === 'mutual' &&
+        !request.revealsFrozen &&
+        !(await slotRevealExists(ctx, { viewerId: caller.profile._id, subjectId: profile._id, requestId }));
       confirmedDonors.push({
         responseId: response._id,
+        /** Who "Report a problem" on this card is about (SCR-C01). */
+        profileId: profile._id,
         firstName: profile.firstName,
         group: donorProfile.bloodGroup,
         area: { en: home?.nameEn ?? '', bn: home?.nameBn ?? '' },
         km: home ? roundKm(distanceKm(home, point)) : null,
         phone: phone ?? null,
-        callMode: response.callMode,
+        callMode: held ? ('donor_calls' as const) : response.callMode,
+        notResponding: response.state === 'not_responding',
       });
     }
     const live = request.status === 'live';
@@ -320,14 +338,20 @@ export const getForOwner = memberQuery({
       },
       progress: progressOf(responses),
       wave: request.wave,
+      /** S-10 — "Search 2 of 3"; the final wave searches a wider area (compatible groups, S-11). */
+      waveCount: await getSetting(ctx, 'waveCount'),
       nextWaveAt: request.nextWaveAt ?? null,
       confirmedDonors,
       /** No donor said yes within S-13 → the helpline button (fetched on tap, D-R3). Volunteers join this in P3. */
       fallbackShown: live && request.fallbackShown,
       noDonors: { show: noDonors, bloodBanks: noDonors ? await bloodBanksNear(ctx, request) : [] },
       revealsFrozen: request.revealsFrozen,
+      /** "Reopen request" until then (S-34, before needed-by — Q-032); null = it cannot be reopened. */
+      reopenUntil: reopenUntil(request, await getSettings(ctx)),
       /** Shows CMP-PracticeBadge (specs §1.9). */
       practice: request.isDemo,
+      /** A frozen account views its request without actions or numbers (G6, Q-035). */
+      readOnly: caller.profile.status !== 'active',
     };
   },
 });
@@ -374,19 +398,9 @@ export const listMine = memberQuery({
 });
 
 /**
- * Who hears NTF-09 when a request closes: donors still deciding or on standby; with "No longer needed" also confirmed
- * donors, who may already be on the way and (in "I'll call them" mode) cannot be called off by the family (Q-023).
- */
-const STILL_WAITING = ['notified', 'opened', 'standby'] as const;
-const TOLD_ON_CLOSE = {
-  fulfilled: STILL_WAITING,
-  not_needed: [...STILL_WAITING, 'confirmed'],
-} as const;
-
-/**
- * `requests.close` (F-501, SCR-M03) — "All bags arranged" or "No longer needed". Matching jobs re-check the status
- * before they act, so a closed request sends no further wave. Contact details stay visible S-18 days from now.
- * Volunteer and admin closing join with their roles (P3, P5); the donation-confirmation prompt is P2.
+ * `requests.close` (F-501, SCR-M03) — "All bags arranged" or "No longer needed" (`_lib/requestLifecycle.ts`: who is
+ * told, contact details S-18 days from now). Volunteer and admin closing join with their roles (P3, P5); the
+ * donation-confirmation prompt comes with SCR-M09.
  */
 export const close = memberMutation({
   args: { requestId: v.id('requests'), reason: v.union(v.literal('fulfilled'), v.literal('not_needed')) },
@@ -394,52 +408,145 @@ export const close = memberMutation({
     const { caller } = ctx;
     const request = await ownRequest(ctx, requestId, caller);
     if (request.status === 'closed') throw appError('ERR_REQUEST_CLOSED');
-    const now = Date.now();
     const settings = await getSettings(ctx);
-    await ctx.db.patch(request._id, { status: 'closed', closeReason: reason, closedAt: now, nextWaveAt: undefined });
+    await closeRequest(ctx, { request, reason, actorRole: caller.role, settings, now: Date.now() });
+    return null;
+  },
+});
 
-    // Reveals only ever get shorter here: a number that has already stopped showing never comes back.
-    const expiresAt = contactExpiry({ neededBy: request.neededBy, closedAt: now }, now, settings);
-    const reveals = await ctx.db
-      .query('contactReveals')
-      .withIndex('by_request', (q) => q.eq('requestId', request._id))
-      .collect();
-    for (const reveal of reveals)
-      if (reveal.reason === 'confirmed_slot' && reveal.expiresAt > expiresAt)
-        await ctx.db.patch(reveal._id, { expiresAt });
+/**
+ * `requests.update` (F-501) — "Need more bags" on SCR-M03, and a new needed-by or note (no screen changes those yet).
+ * More bags: standby donors move up first, and a covered request that is short again searches on at once (the next
+ * wave, or after the last one the escalation). Fewer bags never removes a confirmed donor. A new needed-by sets the
+ * urgency for later waves and moves auto-close, the "Still coming?" check before it and the contact expiry (Q-032).
+ */
+export const update = memberMutation({
+  args: {
+    requestId: v.id('requests'),
+    unitsNeeded: v.optional(v.number()),
+    neededBy: v.optional(v.number()),
+    note: v.optional(v.string()),
+  },
+  handler: async (ctx, args) => {
+    const { caller } = ctx;
+    const request = await ownRequest(ctx, args.requestId, caller);
+    if (request.status === 'closed') throw appError('ERR_REQUEST_CLOSED');
+    const now = Date.now();
+    const unitsNeeded = args.unitsNeeded === undefined ? request.unitsNeeded : must(checkUnits(args.unitsNeeded));
+    const neededBy = args.neededBy === undefined ? request.neededBy : must(checkNeededBy(args.neededBy, now));
+    const note = args.note === undefined ? request.note : must(checkNote(args.note));
+    if (unitsNeeded === request.unitsNeeded && neededBy === request.neededBy && note === request.note) return null;
 
-    if (request.bloodGroup !== 'not_sure') {
-      const group = request.bloodGroup;
-      const names = await requestPlaceNames(ctx, request);
-      for (const state of TOLD_ON_CLOSE[reason]) {
-        const waiting = await ctx.db
-          .query('responses')
-          .withIndex('by_request_state', (q) => q.eq('requestId', request._id).eq('state', state))
-          .collect();
-        for (const response of waiting) {
-          const donor = await ctx.db.get(response.donorId);
-          if (!donor) continue;
-          const place = names.place[donor.language] || names.area[donor.language];
-          await sendAlert(ctx, {
-            recipientId: donor._id,
-            template: 'NTF-09',
-            requestId: request._id,
-            ...noLongerNeededText(group, place, reason, donor.language),
-            url: `/alerts/${request._id}`,
-            androidChannel: 'updates',
-            isDemo: request.isDemo,
-          });
-        }
-      }
+    const changes = {
+      unitsNeeded,
+      neededBy,
+      note,
+      ...(neededBy !== request.neededBy ? { urgency: urgencyOf(neededBy, now) } : {}),
+    };
+    await ctx.db.patch(request._id, changes);
+    const updated: Doc<'requests'> = { ...request, ...changes };
+    const settings = await getSettings(ctx);
+    if (neededBy !== request.neededBy) await neededByMoved(ctx, { before: request, after: updated, settings, now });
+    if (unitsNeeded > request.unitsNeeded) {
+      await moreBagsNeeded(ctx, updated, request.status === 'covered', settings, now);
+    } else {
+      await syncCoverage(ctx, updated);
     }
-
     await logEvent(ctx, {
-      name: 'request_closed',
+      name: 'request_updated',
       isDemo: request.isDemo,
       requestId: request._id,
       actorRole: caller.role,
-      props: { reason },
+      props: { units: unitsNeeded, unitsBefore: request.unitsNeeded, neededByMoved: neededBy !== request.neededBy },
     });
+    return null;
+  },
+});
+
+/**
+ * `requests.reopen` (SCR-M03, S-34, Q-032) — a request the family closed themselves, within S-34 and before needed-by.
+ * It starts again like a new request (§6.6 `startRequest`: wave 1 for donors not yet alerted, the helpline check):
+ * standby donors move up first; after "No longer needed" each confirmed donor — told they were not needed — is asked
+ * "Still coming?" at once; contact details show again under the open-request rule.
+ */
+export const reopen = memberMutation({
+  args: { requestId: v.id('requests') },
+  handler: async (ctx, { requestId }) => {
+    const { caller } = ctx;
+    const request = await ownRequest(ctx, requestId, caller);
+    if (request.status !== 'closed') return null;
+    const settings = await getSettings(ctx);
+    const now = Date.now();
+    if (!canReopen(request, now, settings)) throw appError('ERR_REQUEST_CLOSED');
+
+    const reset = {
+      status: 'live' as const,
+      closeReason: undefined,
+      closedAt: undefined,
+      wave: 0,
+      nextWaveAt: undefined,
+      escalatedAt: undefined,
+      zeroEligibleAtPublish: false,
+      fallbackShown: false,
+      liveSince: now,
+    };
+    await ctx.db.patch(request._id, reset);
+    const opened: Doc<'requests'> = { ...request, ...reset };
+    await moveSlotRevealExpiry(ctx, {
+      requestId: request._id,
+      expiresAt: contactExpiry(opened, now, settings),
+      now,
+      direction: 'later',
+    });
+    if (request.closeReason === 'not_needed') {
+      const confirmed = await ctx.db
+        .query('responses')
+        .withIndex('by_request_state', (q) => q.eq('requestId', request._id).eq('state', 'confirmed'))
+        .collect();
+      for (const response of confirmed)
+        await ctx.scheduler.runAfter(0, internal.lifecycle.stillComingCheck, { responseId: response._id, at: now });
+    }
+    const current = await promoteStandby(ctx, opened, settings, now);
+    if (current.status === 'live') await ctx.scheduler.runAfter(0, internal.matching.startRequest, { requestId });
+    await logEvent(ctx, {
+      name: 'request_updated',
+      isDemo: request.isDemo,
+      requestId: request._id,
+      actorRole: caller.role,
+      props: { reopened: true, closedAs: request.closeReason ?? null },
+    });
+    return null;
+  },
+});
+
+/**
+ * `requests.markDonorNotResponding` (SCR-M03) — the family can't reach a confirmed donor: the response becomes
+ * `not_responding` (the donor stays on the family's list with their number, in case they call), the donor's no-show
+ * count grows (S-37, ranking only — PRD §5.5), and the place goes to the first standby donor or the search runs again
+ * (`_lib/slots.ts`, Q-031). A repeated tap, or one on a closed request, changes nothing.
+ */
+export const markDonorNotResponding = memberMutation({
+  args: { requestId: v.id('requests'), responseId: v.id('responses') },
+  handler: async (ctx, { requestId, responseId }) => {
+    const { caller } = ctx;
+    const request = await ownRequest(ctx, requestId, caller);
+    const response = await ctx.db.get(responseId);
+    if (!response || response.requestId !== request._id) throw appError('ERR_NOT_FOUND');
+    if (response.state !== 'confirmed' || request.status === 'closed') return null;
+    const settings = await getSettings(ctx);
+    const now = Date.now();
+    await ctx.db.patch(responseId, { state: 'not_responding' });
+    const donorProfile = await ctx.db.get(response.donorProfileId);
+    if (donorProfile) {
+      await ctx.db.patch(donorProfile._id, { noShowAt: withNoShow(donorProfile.noShowAt, now, settings) });
+    }
+    await logEvent(ctx, {
+      name: 'donor_not_responding_marked',
+      isDemo: request.isDemo,
+      requestId: request._id,
+      actorRole: caller.profile.role,
+    });
+    await replaceDonor(ctx, request, settings, now, false);
     return null;
   },
 });

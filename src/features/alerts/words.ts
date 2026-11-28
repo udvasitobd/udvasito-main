@@ -35,6 +35,12 @@ export function requestTitle(request: { bloodGroup: RequestGroup; component: Com
   });
 }
 
+/** "B+ Whole blood needed · Chattogram Medical College Hospital" — a request named in one line (Home, SCR-M09). */
+export function requestLine(request: { bloodGroup: RequestGroup; component: Component }, place: string, t: T): string {
+  const title = requestTitle(request, t);
+  return place ? `${title} · ${place}` : title;
+}
+
 /** "2.2 km away" — the server already rounds (one decimal under 10 km). */
 export function distanceWords(km: number, language: Language, t: T): string {
   const text = String(km);

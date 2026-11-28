@@ -11,13 +11,19 @@
  *   sides of a confirmed slot; each side reads its number later).
  * - `requestContactFor` returns a request's contact number to a viewer holding a live `confirmed_slot` reveal of the
  *   requester (`responses.getForDonor`); nobody else ever gets it from here.
+ * - Limits (PRD §5.8): `donorNumbersShownToday` feeds S-23; a volunteer's or admin's reveal past S-24 in a day puts a
+ *   `reveal_volume` flag in the moderation queue (`grantReveal`).
  * The number never goes into the audit `meta`, events, logs or errors.
  */
 import type { Doc, Id } from '../_generated/dataModel';
 import type { MutationCtx, QueryCtx } from '../_generated/server';
+import { revealVolumeFlagDue, STAFF_REVEAL_REASONS } from '../rules/limits';
+import { dhakaDayStart } from '../rules/time';
 import { checkReason, phoneLast4 } from '../rules/validation';
 import { writeAudit, type AuditAction } from './audit';
+import { blockedEitherWay } from './blocks';
 import { appError } from './errors';
+import { getSettings } from './settings';
 
 export type RevealReason = Doc<'contactReveals'>['reason'];
 export type RevealSubjectRole = Doc<'contactReveals'>['subjectRole'];
@@ -33,6 +39,34 @@ export const REVEAL_AUDIT_ACTION: Record<RevealReason, AuditAction> = {
 
 /** Reasons that need a typed reason (VAL-18) from the viewer. */
 export const REVEAL_NEEDS_REASON_TEXT: ReadonlySet<RevealReason> = new Set(['admin_reveal', 'volunteer_optin_call']);
+
+const STAFF_REVEALS: ReadonlySet<RevealReason> = new Set<RevealReason>(STAFF_REVEAL_REASONS);
+
+/** Reveals made to `viewerId` since the start of today in Dhaka (by_viewer; newest rows only). */
+async function revealsToday(ctx: QueryCtx, viewerId: Id<'profiles'>, now: number) {
+  return ctx.db
+    .query('contactReveals')
+    .withIndex('by_viewer', (q) => q.eq('viewerId', viewerId).gte('_creationTime', dhakaDayStart(now)))
+    .collect();
+}
+
+/** S-23: how many donors' numbers were shown to this requester today (confirmed slots). */
+export async function donorNumbersShownToday(ctx: QueryCtx, requesterId: Id<'profiles'>, now: number): Promise<number> {
+  const rows = await revealsToday(ctx, requesterId, now);
+  return rows.filter((r) => r.reason === 'confirmed_slot' && r.subjectRole === 'donor').length;
+}
+
+/** Whether the requester was ever shown this donor's number on this request (expired or not). */
+export async function slotRevealExists(
+  ctx: QueryCtx,
+  input: { viewerId: Id<'profiles'>; subjectId: Id<'profiles'>; requestId: Id<'requests'> },
+): Promise<boolean> {
+  const rows = await ctx.db
+    .query('contactReveals')
+    .withIndex('by_viewer_request', (q) => q.eq('viewerId', input.viewerId).eq('requestId', input.requestId))
+    .collect();
+  return rows.some((r) => r.subjectId === input.subjectId && r.reason === 'confirmed_slot');
+}
 
 export function ownPhone(profile: Doc<'profiles'>): string {
   return profile.phone;
@@ -125,6 +159,42 @@ export async function grantReveal(ctx: MutationCtx, input: RevealInput): Promise
       ...(reasonText !== undefined ? { reason: reasonText } : {}),
       meta: { requestId: input.requestId, subjectRole: input.subjectRole, revealReason: input.reason },
     });
+    if (STAFF_REVEALS.has(input.reason)) await flagRevealVolume(ctx, viewer);
+  }
+}
+
+/** S-24: one `reveal_volume` flag on the first volunteer/admin reveal past the day's line; nothing is blocked. */
+async function flagRevealVolume(ctx: MutationCtx, viewer: Doc<'profiles'>): Promise<void> {
+  const now = Date.now();
+  const staffToday = (await revealsToday(ctx, viewer._id, now)).filter((r) => STAFF_REVEALS.has(r.reason)).length;
+  if (!revealVolumeFlagDue(staffToday, await getSettings(ctx))) return;
+  await ctx.db.insert('moderationItems', {
+    type: 'flag',
+    kind: 'reveal_volume',
+    subjectId: viewer._id,
+    severity: 'medium',
+    status: 'open',
+    isDemo: viewer.isDemo,
+  });
+}
+
+/**
+ * Moves when the contact details of a request's confirmed slots stop showing, only `earlier` (a close) or only
+ * `later` (a reopen, a later needed-by — Q-032). A number that has already stopped showing never comes back.
+ */
+export async function moveSlotRevealExpiry(
+  ctx: MutationCtx,
+  input: { requestId: Id<'requests'>; expiresAt: number; now: number; direction: 'earlier' | 'later' },
+): Promise<void> {
+  const { expiresAt, now, direction } = input;
+  const reveals = await ctx.db
+    .query('contactReveals')
+    .withIndex('by_request', (q) => q.eq('requestId', input.requestId))
+    .collect();
+  for (const reveal of reveals) {
+    if (reveal.reason !== 'confirmed_slot' || reveal.expiresAt <= now) continue;
+    const move = direction === 'earlier' ? reveal.expiresAt > expiresAt : reveal.expiresAt < expiresAt;
+    if (move) await ctx.db.patch(reveal._id, { expiresAt });
   }
 }
 
@@ -142,6 +212,14 @@ export async function hasLiveReveal(
 }
 
 /**
+ * Numbers are never shown to an account that is not active (frozen pending review: read-only, Q-035) nor between two
+ * people when either blocked the other (story D08).
+ */
+async function mayShowNumber(ctx: QueryCtx, viewer: Doc<'profiles'>, subjectId: Id<'profiles'>): Promise<boolean> {
+  return viewer.status === 'active' && !(await blockedEitherWay(ctx, viewer._id, subjectId));
+}
+
+/**
  * The request's contact number for a confirmed donor (PRD §3.3): only with a live `confirmed_slot` reveal of the
  * requester, and never while contact details are paused after a report (`revealsFrozen`).
  */
@@ -152,6 +230,7 @@ export async function requestContactFor(
   now: number,
 ): Promise<string | undefined> {
   if (request.revealsFrozen || viewer.isDemo !== request.isDemo) return undefined;
+  if (!(await mayShowNumber(ctx, viewer, request.requesterId))) return undefined;
   const live = await hasLiveReveal(
     ctx,
     { viewerId: viewer._id, subjectId: request.requesterId, requestId: request._id, reason: 'confirmed_slot' },
@@ -172,6 +251,7 @@ export async function confirmedDonorPhoneFor(
   now: number,
 ): Promise<string | undefined> {
   if (request.revealsFrozen || viewer.isDemo !== request.isDemo || donor.isDemo !== request.isDemo) return undefined;
+  if (!(await mayShowNumber(ctx, viewer, donor._id))) return undefined;
   const live = await hasLiveReveal(
     ctx,
     { viewerId: viewer._id, subjectId: donor._id, requestId: request._id, reason: 'confirmed_slot' },

@@ -100,6 +100,8 @@ describe('responses.inbox (SCR-D03)', () => {
   it('groups my requests — Needs your answer, You said yes, Earlier — newest first', async () => {
     const { t, where } = await setupMatching();
     const me = await signedInDonor(t, where, where.panchlaish);
+    // Four alerts in one day: more than the default daily cap S-20 (3), so this donor raised their own cap.
+    await t.run((ctx) => ctx.db.patch(me.donorProfileId, { alertCapPerDay: 10 }));
 
     const older = await alerted(t, where);
     vi.setSystemTime(Date.now() + HOUR);

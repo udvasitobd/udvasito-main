@@ -28,23 +28,11 @@ You said yes and typed GitHub's email code. **https://staging.udvasito.com** now
 `staging` code changes. You can open it and sign in with Google to look around (it is the test copy: nothing there is
 real, and real people should not use it yet).
 
-### 👉 6. Get the new screens on your phone (about 3 minutes) — after Claude writes "update sent"
-The app on your phone stopped at **"Please review and accept the updated terms"** because the privacy notice and terms
-did not exist yet. Claude has now written them, so the app gets a small update (no new install needed). This update
-also adds the **"New version available" bar**, so this is the **last time** you have to do the close-and-open trick.
-1. When Claude writes **"update sent"**: on the phone, close UDVASITO completely — open the recent-apps view (swipe up
-   from the bottom and hold) and swipe UDVASITO away.
-2. Open UDVASITO again, wait 10 seconds, then close it and open it **once more** (the first opening downloads the
-   update, the second one uses it).
-3. You should now see **Welcome to UDVASITO**: tick the box "I'm 18 or older…" → **Continue** → fill in your name, date
-   of birth and phone number.
-4. Write in the chat what you saw — **"profile done"**, or a screenshot of anything that looks wrong (cover the phone
-   number).
-
-**From the next update on** you don't need any trick: a dark-blue bar appears at the top of the screen saying
-**"New version available"**. Tap **What's new** to read what changed, then **Update now** — the app restarts by itself
-in a few seconds with the new version. Tap **✕** if you are busy; the bar comes back the next time you open the app.
-The website (staging.udvasito.com) shows the same bar; there **Update now** simply reloads the page.
+### ✅ 6. New screens on your phone (28 Nov) — consent and profile work
+You reopened the app, accepted the terms and filled in your profile. **From now on you never need the close-and-open
+trick:** when a new version is ready, a dark-blue bar at the top says **"New version available"**. Tap **What's new**
+to read what changed, then **Update now** — the app restarts by itself in a few seconds. Tap **✕** if you are busy;
+the bar comes back the next time you open the app. The website (staging.udvasito.com) shows the same bar.
 
 ### ✅ 5. Test app installed on your iQOO phone (28 Nov) — Google sign-in worked
 The first phone version of UDVASITO is ready (a test copy: it talks to the test server, not the real one).
@@ -63,6 +51,11 @@ The first phone version of UDVASITO is ready (a test copy: it talks to the test 
 7. Sign in with Google and pick the **team Gmail** (while we test, Google only lets that account in).
 8. Look around. Then write in the chat: **"app installed"** and anything that looked wrong or confusing. A screenshot
    is fine — just cover any phone number on it.
+
+### 👉 7. Say **"merge"** for pull request #12 (P2 — the complete matching rules)
+Claude built P2, a code review found 9 problems, Claude fixed 7 (the other 2 were rules you had already accepted) and
+GitHub's checks are green. Nothing to click: just write **merge** in the chat. After that Claude sends the update to
+your phone; the bar at the top will say **"New version available"**.
 
 ### 👉 2. Share the team to-do doc with members 2–5
 Open **https://claude.ai/artifact/PJT9GL12qaHMyQ63Tw2L6v** → **Share** → add the four members (or copy the link and send it in your team group). The most
@@ -140,6 +133,9 @@ someone taps the button. You type it yourself because it is your personal number
 | ✅ | Said **"yes build"** → the first phone app was built (the first try stopped on a setting; Claude fixed it and used the spare build) | 28 Nov |
 | ✅ | **Step 5** — installed the test app on the iQOO phone; Google sign-in worked; sent the screenshot of the "accept the terms" screen | 28 Nov |
 | ✅ | Decided: **Claude writes the privacy notice and terms** (English + Bangla); a law teacher reads them before the real website goes live | 28 Nov |
+| ✅ | **Step 6** — got the update on the phone, accepted the terms, filled in your profile ("profile done") | 28 Nov |
+| ✅ | Asked for the **"New version available" bar** with what's new — built and sent to the phone | 28 Nov |
+| ✅ | Said **continue with the next phases** → P2 (complete matching rules) has started | 28 Nov |
 
 > 💡 Namecheap **auto-renew is off** — the domain is paid until **26 Nov 2027**. Turning it on is your choice (it uses
 > the card saved at Namecheap — the project's one yearly payment). Claude will remind you in October 2027.
@@ -156,6 +152,8 @@ someone taps the button. You type it yourself because it is your personal number
   the teacher reads them at **https://staging.udvasito.com/privacy** and **/terms** (both languages) and sends notes;
   Claude puts the fixes in. Nothing goes to the real website before this.
 - ⏳ **Sign in once** on the app with **udvasitobd@gmail.com** → Claude makes that account the first super-admin.
+- ⏳ **Three-phone test of P2** (after pull request #12 is merged and the phone has updated): one phone posts a request,
+  two phones answer as donors. Claude gives you a step-by-step script. Needs two more test phones (Q-010).
 
 ---
 
@@ -184,6 +182,10 @@ so Claude follows them unless you say otherwise. Still waiting on people: **Q-00
   read them if you like.
 - ✅ **Q-022 … Q-026** — you said "your recommendation" (28 Nov): copy-number button on Android (arrives with the next
   app build), "No longer needed" message to donors who already said yes, and Q-024/025/026 kept as built.
+- 🟦 **Q-029 … Q-036** — small rules Claude had to fill in while building P2 (waves, "still coming?", pausing,
+  reports, daily limits). Claude used the recommendation each time (you said "do the recommendations"); read them if
+  you like.
+- ❓ **Q-027** — how long the daily backups are kept (the privacy notice needs it). Not urgent: no backups exist yet.
 - ❓ **Q-016** — when a volunteer says "It doesn't match", should the person see a short message? Claude suggests yes
   (option A, the text is in the file). Until you answer, the screen simply shows the button again.
 

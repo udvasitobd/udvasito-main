@@ -1,25 +1,37 @@
 /**
  * SCR-D01 · Donate tab. No donor profile → the intro and "Become a donor". With a profile → the status card
- * (Available / Not available, eligibility, why requests are not arriving yet), Requests for you (with the number
- * waiting for an answer), alert health on Android ("Alerts may not reach you" + Fix) and a way back into donor setup.
- * Sections whose features are not built yet stay hidden (specs §1.9): Paused, alert & privacy settings, donation
- * history and "Hide my donor profile" join with their screens.
+ * (Available / Paused / Not available — Paused opens the pause sheet, and tapping it again changes the date —
+ * eligibility, why requests are not arriving yet), Requests for you (with the number waiting for an answer), alert
+ * health on Android ("Alerts may not reach you" + Fix) and a way back into donor setup. Sections whose features are not
+ * built yet stay hidden (specs §1.9): alert & privacy settings, donation history and "Hide my donor profile" join with
+ * their screens.
  */
 import { api } from '@convex/_generated/api';
+import { dhakaDate, dhakaMidnight } from '@convex/rules/time';
 import { useMutation, useQuery } from 'convex/react';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Linking, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
-import { Banner, Button, ChoiceGroup, ListGroup, ListRow, Screen, SkeletonCard, Text, useToast } from '@/components';
+import {
+  Banner,
+  Button,
+  ChoiceGroup,
+  ListGroup,
+  ListRow,
+  Screen,
+  SkeletonCard,
+  Text,
+  useLanguage,
+  useToast,
+} from '@/components';
 import { Bell, Check, Droplet, Pencil } from '@/components/icons';
-import { EligibilityLine, NotLiveBanner } from '@/features/donor/DonorStatus';
+import { availabilityText, EligibilityLine, NotLiveBanner, type Availability } from '@/features/donor/DonorStatus';
+import { PauseSheet } from '@/features/donor/PauseSheet';
 import { useEnablePush, usePushPermission } from '@/features/push/usePush';
 import { errorMessage } from '@/lib/errors';
 import { colors } from '@/theme/tokens';
-
-type Availability = 'available' | 'unavailable';
 
 function Intro() {
   const { t } = useTranslation();
@@ -73,26 +85,32 @@ function AlertsHealth() {
 
 export default function DonateTab() {
   const { t } = useTranslation();
+  const language = useLanguage();
   const toast = useToast();
   const mine = useQuery(api.donors.getMine);
   const inbox = useQuery(api.responses.inbox);
   const [failure, setFailure] = useState<string | null>(null);
-  // Optimistic: the control moves at once and moves back if the server refuses (SCR-D01 states).
-  const setAvailability = useMutation(api.donors.setAvailability).withOptimisticUpdate((store, { availability }) => {
-    const current = store.getQuery(api.donors.getMine, {});
-    if (current) {
-      store.setQuery(
-        api.donors.getMine,
-        {},
-        { ...current, donor: { ...current.donor, availability, pausedUntil: null } },
-      );
-    }
-  });
+  const [pausing, setPausing] = useState(false);
+  // Optimistic: the control moves at once and moves back if the server refuses (SCR-D01 states). A pause shows its
+  // date at once; the server sets the exact end (that morning).
+  const setAvailability = useMutation(api.donors.setAvailability).withOptimisticUpdate(
+    (store, { availability, pausedUntil }) => {
+      const current = store.getQuery(api.donors.getMine, {});
+      if (current) {
+        const until = availability === 'paused' && pausedUntil ? dhakaMidnight(pausedUntil) : null;
+        store.setQuery(
+          api.donors.getMine,
+          {},
+          { ...current, donor: { ...current.donor, availability, pausedUntil: until } },
+        );
+      }
+    },
+  );
 
-  const change = async (availability: Availability) => {
+  const change = async (availability: Availability, pausedUntil?: string) => {
     setFailure(null);
     try {
-      await setAvailability({ availability });
+      await setAvailability(pausedUntil === undefined ? { availability } : { availability, pausedUntil });
     } catch (error) {
       const message = errorMessage(error);
       const text = t(message.key, message.params ?? {});
@@ -117,7 +135,7 @@ export default function DonateTab() {
     );
   }
 
-  const availability = mine.donor.availability === 'paused' ? null : mine.donor.availability;
+  const { availability, pausedUntil } = mine.donor;
   return (
     <Screen root>
       <Text variant="title" accessibilityRole="header">
@@ -130,13 +148,25 @@ export default function DonateTab() {
           value={availability}
           options={[
             { value: 'available', label: t('donor.available') },
+            { value: 'paused', label: t('donor.pausedChoice') },
             { value: 'unavailable', label: t('donor.unavailable') },
           ]}
-          onChange={(value) => void change(value)}
+          onChange={(value) => (value === 'paused' ? setPausing(true) : void change(value))}
         />
+        {availability === 'paused' ? (
+          <Text variant="bodyStrong">{availabilityText(mine.donor, t, language)}</Text>
+        ) : null}
         {failure ? <Banner kind="error" text={failure} /> : null}
         <EligibilityLine eligibleFrom={mine.eligibleFrom} />
       </View>
+      {pausing ? (
+        <PauseSheet
+          open
+          current={availability === 'paused' && pausedUntil !== null ? dhakaDate(pausedUntil) : null}
+          onClose={() => setPausing(false)}
+          onPause={(until) => change('paused', until)}
+        />
+      ) : null}
       <AlertsHealth />
       <ListGroup>
         <ListRow

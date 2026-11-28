@@ -1,6 +1,22 @@
 {
   "releases": [
     {
+      "id": 2,
+      "date": "2026-11-28",
+      "en": [
+        "If the first donors don't answer, UDVASITO now alerts more donors by itself, in up to three rounds.",
+        "Donors can tell the family they are still coming, step back if plans change, or pause requests for a while.",
+        "You can ask for more bags, change the time, reopen or close your request, and tell us whether the donation happened.",
+        "“Report a problem” is on every request. Reports reach the admins at once, and you can block the person."
+      ],
+      "bn": [
+        "প্রথম রক্তদাতারা সাড়া না দিলে উদ্ভাসিত এখন নিজেই আরও রক্তদাতাকে জানায়, সর্বোচ্চ তিন ধাপে।",
+        "রক্তদাতারা পরিবারকে জানাতে পারেন যে তাঁরা এখনও আসছেন, পরিকল্পনা বদলালে সরে দাঁড়াতে পারেন, বা কিছুদিনের জন্য অনুরোধ থেকে বিরতি নিতে পারেন।",
+        "আপনি আরও ব্যাগ চাইতে, সময় বদলাতে, অনুরোধ আবার খুলতে বা বন্ধ করতে পারেন, আর রক্তদান হয়েছে কি না আমাদের জানাতে পারেন।",
+        "প্রতিটি অনুরোধে “সমস্যা জানান” আছে। অভিযোগ সঙ্গে সঙ্গে অ্যাডমিনদের কাছে পৌঁছায়, আর আপনি সেই ব্যক্তিকে ব্লক করতে পারেন।"
+      ]
+    },
+    {
       "id": 1,
       "date": "2026-11-28",
       "en": [

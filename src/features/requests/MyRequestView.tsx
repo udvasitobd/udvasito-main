@@ -1,8 +1,9 @@
 /**
  * The body of SCR-M03 (specs §4): status chips, the units bar, **Help is on the way** with a contact card per
  * confirmed donor (CMP-SafetyCard first), the helpline after S-13 without a "yes", the search timeline with counts,
- * the **No donors yet** panel (F-504) and the collapsible details. Pure: the route (`app/(app)/request/[id].tsx`)
- * loads the data and owns the close actions.
+ * the **No donors yet** panel (F-504) and the collapsible details. Each confirmed donor has a "Donor not responding"
+ * link; a donor marked so stays listed, with their number, in case they call. Pure: the route
+ * (`app/(app)/request/[id].tsx`) loads the data and owns the actions.
  */
 import type { api } from '@convex/_generated/api';
 import type { FunctionReturnType } from 'convex/server';
@@ -15,6 +16,7 @@ import {
   Button,
   Chip,
   ContactCard,
+  CountdownChip,
   HelplineButton,
   SafetyCard,
   StatusTimeline,
@@ -22,7 +24,7 @@ import {
   UnitsBar,
   useLanguage,
 } from '@/components';
-import { BadgeCheck, ChevronDown, ChevronUp, Droplet, Phone, TriangleAlert } from '@/components/icons';
+import { BadgeCheck, ChevronDown, ChevronUp, Droplet, Flag, Phone, TriangleAlert } from '@/components/icons';
 import { telUrl } from '@/features/alerts/links';
 import { componentWords, deadlineWords, distanceWords, groupWords } from '@/features/alerts/words';
 import { useAppConfig } from '@/lib/appConfig';
@@ -32,8 +34,17 @@ import { colors } from '@/theme/tokens';
 import { statusChip, timelineStates } from './status';
 
 export type OwnerView = FunctionReturnType<typeof api.requests.getForOwner>;
+export type OwnerDonor = OwnerView['confirmedDonors'][number];
 
-function HelpComing({ view }: { view: OwnerView }) {
+function HelpComing({
+  view,
+  onNotResponding,
+  onReport,
+}: {
+  view: OwnerView;
+  onNotResponding?: (donor: OwnerDonor) => void;
+  onReport?: (donor: OwnerDonor) => void;
+}) {
   const { t } = useTranslation();
   const language = useLanguage();
   if (view.confirmedDonors.length === 0) return null;
@@ -57,14 +68,41 @@ function HelpComing({ view }: { view: OwnerView }) {
               .join(' · ');
             const willCall = !donor.phone && donor.callMode === 'donor_calls';
             return (
-              <ContactCard
-                key={donor.responseId}
-                name={donor.firstName}
-                role={t('contact.role.donor')}
-                where={where}
-                phone={donor.phone}
-                {...(willCall ? { note: t('contact.donorWillCall', { name: donor.firstName }) } : {})}
-              />
+              <View key={donor.responseId} className="gap-s1">
+                <ContactCard
+                  name={donor.firstName}
+                  role={t('contact.role.donor')}
+                  where={where}
+                  phone={donor.phone}
+                  {...(willCall ? { note: t('contact.donorWillCall', { name: donor.firstName }) } : {})}
+                />
+                {donor.notResponding ? (
+                  <Text variant="small" tone="muted" className="px-s1">
+                    {t('request.donorNotResponding')}
+                  </Text>
+                ) : null}
+                <View className="flex-row flex-wrap items-center gap-s2">
+                  {!donor.notResponding && onNotResponding && view.request.status !== 'closed' ? (
+                    <Button
+                      label={t('request.donorNotResponding')}
+                      accessibilityLabel={`${donor.firstName}, ${t('request.donorNotResponding')}`}
+                      variant="ghost"
+                      size="sm"
+                      onPress={() => onNotResponding(donor)}
+                    />
+                  ) : null}
+                  {onReport ? (
+                    <Button
+                      label={t('report.title')}
+                      accessibilityLabel={`${donor.firstName}, ${t('report.title')}`}
+                      icon={Flag}
+                      variant="ghost"
+                      size="sm"
+                      onPress={() => onReport(donor)}
+                    />
+                  ) : null}
+                </View>
+              </View>
             );
           })}
         </>
@@ -174,8 +212,12 @@ function Progress({ view }: { view: OwnerView }) {
           accepted: digits(view.progress.accepted),
         })
       : null;
+  // Waves (PRD §5.4): "Search 2 of 3", the final one searches a wider area; the next one comes after S-09.
+  const searching = view.request.status === 'live' && view.wave > 0;
+  const finalWave = searching && view.wave >= view.waveCount;
+  const nextWaveAt = searching && !finalWave ? view.nextWaveAt : null;
   return (
-    <View className="rounded-md border border-line bg-app p-s4">
+    <View className="gap-s4 rounded-md border border-line bg-app p-s4">
       <StatusTimeline
         steps={[
           { key: 'searching', label: t('requestStatus.live'), detail: counts, state: states.searching },
@@ -183,6 +225,15 @@ function Progress({ view }: { view: OwnerView }) {
           { key: 'closed', label: t('requestStatus.closed'), state: states.closed },
         ]}
       />
+      {searching ? (
+        <View className="gap-s2">
+          <Text variant="bodyStrong">
+            {t('request.wave', { n: digits(Math.min(view.wave, view.waveCount)), total: digits(view.waveCount) })}
+          </Text>
+          {finalWave ? <Text tone="muted">{t('request.waveWider')}</Text> : null}
+          {nextWaveAt !== null ? <CountdownChip until={nextWaveAt} labelKey="request.nextWaveIn" /> : null}
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -228,7 +279,19 @@ function Details({ view }: { view: OwnerView }) {
   );
 }
 
-export function MyRequestView({ view, now }: { view: OwnerView; now: number }) {
+export function MyRequestView({
+  view,
+  now,
+  onNotResponding,
+  onReport,
+}: {
+  view: OwnerView;
+  now: number;
+  /** Opens the route's "Donor not responding" confirmation. */
+  onNotResponding?: (donor: OwnerDonor) => void;
+  /** Opens the report sheet about that donor (SCR-C01). */
+  onReport?: (donor: OwnerDonor) => void;
+}) {
   const { t } = useTranslation();
   const language = useLanguage();
   const { request } = view;
@@ -260,12 +323,15 @@ export function MyRequestView({ view, now }: { view: OwnerView; now: number }) {
       {closed && request.closeReason === 'fulfilled' ? (
         <Banner kind="success" text={t('request.closed.fulfilled')} />
       ) : null}
-      {closed && request.closeReason !== 'fulfilled' ? (
+      {closed && request.closeReason === 'not_needed' ? (
         <Banner kind="info" title={t('requestStatus.closed')} text={t('request.notNeeded')} />
+      ) : null}
+      {closed && request.closeReason !== 'fulfilled' && request.closeReason !== 'not_needed' ? (
+        <Banner kind="info" text={t('requestStatus.closed')} />
       ) : null}
       {covered ? <Banner kind="success" text={t('requestStatus.covered')} /> : null}
 
-      <HelpComing view={view} />
+      <HelpComing view={view} {...(onNotResponding ? { onNotResponding } : {})} {...(onReport ? { onReport } : {})} />
       <HelplineNow view={view} />
       <Progress view={view} />
       <NoDonors view={view} />

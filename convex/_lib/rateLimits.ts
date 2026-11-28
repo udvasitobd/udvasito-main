@@ -2,7 +2,7 @@
  * Rate limits from specs §6 (function rows and HTTP endpoints). The fixed abuse limits written in the API tables are
  * named below; limits that are product rules (S-22…S-25) take their number from `settings` at call time.
  */
-import { HOUR, MINUTE, RateLimiter } from '@convex-dev/rate-limiter';
+import { DAY, HOUR, MINUTE, RateLimiter } from '@convex-dev/rate-limiter';
 
 import { components } from '../_generated/api';
 import type { MutationCtx } from '../_generated/server';
@@ -14,9 +14,11 @@ export const rateLimiter = new RateLimiter(components.rateLimiter, {
   publicHelpline: { kind: 'fixed window', rate: 30, period: HOUR },
   /** `phoneVerification.start` / `startInPerson`: 5 per hour per person and method — specs §6.1. */
   phoneVerificationStart: { kind: 'fixed window', rate: 5, period: HOUR },
+  /** `reports.create`: 10 per day per person — specs §6.4. */
+  reportsPerDay: { kind: 'fixed window', rate: 10, period: DAY },
 });
 
-export type RateLimitName = 'publicHelpline' | 'phoneVerificationStart';
+export type RateLimitName = 'publicHelpline' | 'phoneVerificationStart' | 'reportsPerDay';
 
 /** Minutes to wait, rounded up, at least 1 — the `{{minutes}}` of ERR_RATE_LIMITED. */
 export function retryAfterMinutes(retryAfterMs: number | undefined): number {

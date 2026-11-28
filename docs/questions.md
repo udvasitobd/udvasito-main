@@ -489,3 +489,240 @@ English and standard Bangla (`update.available.*`, `update.whatsNew.title`):
   service, library or personal data: the app reads one small file from its own website.
 
 **Decision 2026-11-28 (developer): build it.** Status: ✅ decided
+
+### Q-029 · 2026-11-28 · P2 · How exact is "most recently active" in the ranking tie-breakers?
+PRD §5.3 lists the tie-breakers inside a place tier as: exact group before compatible → most recently active → fewer
+alerts in the last 7 days → lower no-show count. `lastActiveAt` is a timestamp to the millisecond, so if it is compared
+exactly, two donors almost never tie and the last two tie-breakers (which spread the load and protect rare-group donors
+from being alerted every day) would never matter.
+- **A.** Compare to the millisecond (the later tie-breakers practically never apply).
+- **B.** Compare by calendar day in Bangladesh time: "active today" beats "active yesterday"; between two donors active
+  on the same day, the one with fewer alerts this week goes first, then the one with fewer no-shows.
+- **C.** Compare by a rolling window (for example "within the last 24 hours").
+
+**Recommendation: B** — it keeps the PRD's order and lets every tie-breaker do its job; it needs no new rule number
+(a calendar day is not a product setting). After all tie-breakers: nearest thana centre, then a stable id order, so the
+result never changes between two runs.
+
+**Decision 2026-11-28 (developer's standing instruction "do the recommendations"): B.** Status: ✅ decided
+
+### Q-030 · 2026-11-28 · P2 · Where does the "No donor yet" alert (NTF-07) open before the volunteer screens exist?
+Roadmap P2 (F-704 hook) says `internal.matching.escalate` notifies admins now. specs §6.8 says NTF-07 opens
+`/volunteer/request/{id}` (SCR-V03), but that screen is built in P3 — before then the tap would open "page not found",
+which CLAUDE.md rule 8 forbids (no dead links). Two smaller points with the same cause:
+- **"Not sure" requests** send no donor waves (PRD §5.2), so "after the final wave interval" has no wave to count from.
+- **Who counts as an admin:** active profiles with the role `admin` or `superadmin`, in the same world as the request
+  (practice requests reach practice admins only — CLAUDE.md rule 6).
+
+Options for the tap:
+- **A.** Open Home in P2; switch to `/volunteer/request/{id}` when SCR-V03 ships in P3. The alert words are as specs
+  says; the admin acts by phone or in the Convex dashboard tools until P3.
+- **B.** Send nothing until P3 (contradicts the roadmap).
+- **C.** Build a small admin request screen now (admin screens are out of P2 scope).
+
+**Recommendation: A**, and for "Not sure": escalate when the final wave would have ended — S-10 × S-09 after publish
+(15 min for "Now" with the defaults), the same clock as every other request; no new rule number.
+
+**Decision 2026-11-28 (developer's standing instruction "do the recommendations"): A**, plus the "Not sure" timing.
+P3 must change the NTF-07 address in `convex/matching.ts` `escalate`. Status: ✅ decided
+
+### Q-031 · 2026-11-28 · P2 · Gaps in "Still coming?", withdrawing and "Donor not responding"
+specs §6.3 / §6.6 and PRD §5.5–§5.6 leave four points open:
+1. **"NTF to requester" when a donor withdraws** (`responses.withdraw`): §6.8 has no template for it, and copy may not
+   be invented. Options: **A.** no separate push — SCR-M03 updates live (the donor's card goes away), a promoted
+   standby donor reaches the family with NTF-04 ("{{name}} can donate!"), and otherwise the search runs again;
+   **B.** write a new NTF template (needs EN + BN copy from the team).
+2. **Two "Still coming?" checks** (S-15 after confirmation, S-15c before needed-by): does a "Yes" to the first stop the
+   second? Options: **A.** each check is its own question — the second asks again close to the time, but a check is
+   skipped when it is not after the confirmation or when it falls inside the answer window (S-16) of the check
+   before it (so a "Now" request confirmed 35 min before needed-by is asked once, not twice in 5 minutes);
+   **B.** a "Yes" stops all later checks (then the second check would only reach donors who never answered — who
+   already triggered a replacement).
+3. **Silence on a covered request without a standby donor:** the job table says "run next wave now", PRD §5.6 says
+   waves stop when covered. Options: **A.** send the next wave as a backup even while covered (the status stays
+   covered; whoever says yes fills the extra slot or waits on standby); **B.** do nothing — the family can tap
+   "Donor not responding".
+4. **No next wave left** (all S-10 waves sent) when a donor withdraws or is marked not responding and no standby
+   exists: **A.** run the escalation now (NTF-07 to admins, once per request, only when no donor is confirmed);
+   **B.** nothing more.
+Also recorded: a promoted standby donor gets NTF-16, the family gets NTF-04 for them (the same as a new "yes"), and the
+"Still coming?" checks start for them. The no-show count for silence ("stays silent and the donation is later
+confirmed by someone else", PRD §5.5) is added when the outcome is recorded (slice 6), not at the timeout.
+
+5. **A donor marked "not responding"**: PRD §3.3 has no row for them. SCR-M03 keeps them on the family's list with
+   their number ("in case they call"). On the donor's own screen: **A.** no change to who sees what — the family's
+   number shows only to a *confirmed* donor, so they see the request without it; **B.** keep showing them the family's
+   number (a visibility change: needs the team).
+
+**Recommendation: A for all five** (5A changes no visibility rule; the team can choose 5B later).
+**Decision 2026-11-28 (developer's standing instruction "do the recommendations"): A for all five.** Status: ✅ decided
+
+### Q-032 · 2026-11-28 · P2 · Gaps in update, "Need more bags", reopen and auto-close
+specs §6.2 / §6.6 and PRD §5.6 leave these points open:
+1. **Which closed requests can be reopened** (`requests.reopen`, S-34)? **A.** only those the family closed themselves
+   ("All bags arranged" / "No longer needed"), within S-34 of closing *and* while needed-by is still ahead — an
+   auto-closed (`expired`) or removed request, or one whose time has passed, is posted again as a new request (donor
+   alerts for a time that has gone help nobody); **B.** also after needed-by, with a new time (needs a time picker and
+   an argument specs does not list).
+2. **Confirmed donors after "No longer needed"** were told (NTF-09) they are not needed. On reopen: **A.** they keep
+   their place and are asked "Still coming?" (NTF-08, "the family is waiting") at once — the usual answers apply (yes /
+   can't make it → the next donor / silence → standby or a backup wave); **B.** keep them without asking; **C.** release
+   them. After "All bags arranged" nothing was said to confirmed donors, so they keep their place without a message.
+3. **What reopen restarts:** **A.** like a new request (§6.6 `startRequest`): wave 1 for donors not yet alerted, then
+   waves 2–3; "no donors yet" is worked out again; the escalation can run again; standby donors move up first into
+   open places (NTF-16 tells them plainly); contact details show again under the open-request rule; the helpline stays
+   once shown. Jobs left from before the close (a wave, the escalation) do nothing.
+4. **Who hears about an auto-close** (`expired`, S-17)? §6.6 names only the requester (NTF-10, the outcome prompt —
+   it comes with SCR-M09 in slice 6). **A.** no donor push (no stale late-night push to everyone alerted; their alert
+   shows "closed"); contact details shorten as at any close; **B.** NTF-09 to waiting donors.
+5. **"Need more bags"** (units up): **A.** standby donors move up first (F-402 "auto-promoted when a slot re-opens"),
+   then — still short — the next wave now, or after the last wave the escalation (as when a donor withdraws).
+   `requests.update` takes any VAL-06 number; fewer bags never removes a confirmed donor (the status follows coverage).
+6. **A new needed-by** through `requests.update` (no screen uses it yet): **A.** urgency is worked out again for later
+   waves, auto-close and the "Still coming?" check before needed-by move with it, and contact details stay visible
+   until the new auto-close + S-18.
+
+**Recommendation: A for all six.**
+**Decision 2026-11-28 (developer's standing instruction "do the recommendations"): A for all six.** Status: ✅ decided
+
+### Q-033 · 2026-11-28 · P2 · Gaps in "Did the donation happen?" (SCR-M09, F-502)
+specs SCR-M09, §6.3 `recordOutcome`, §6.6 `confirmationPrompt` / `autoClose` and PRD §5.5 leave these points open:
+1. **When NTF-10 goes.** §6.6 says "first contact shared + S-19". For a request needed in three days that asks the
+   day after a donor said yes, before the donation. **A.** S-19 after the *later* of the first contact shared and the
+   end of the request (its close, or needed-by if that came first); the one reminder S-19b after the prompt; neither
+   inside the quiet hours S-21 (moved to their end). Auto-close asks the family at once (§6.6) — that counts as their
+   prompt. Asked: the family, while any donor who held a confirmed place has no final answer from them, and each such
+   donor without their own final answer. "Not yet" is not final, so the reminder asks again. At most one prompt and one
+   reminder per person per request (a close–reopen–close asks nobody twice). Nobody for a request an admin removed or
+   that was merged. **B.** literally first contact + S-19.
+2. **Who may answer.** **A.** the family about each donor who held a confirmed place (also one marked "not
+   responding" — they may have come after all); that donor about themselves; at any time after the confirmation.
+3. **"Change (within 7 days)"** has no row in §5.2 (CLAUDE.md rule 9). **A.** the window is S-18 (also 7 days) from
+   the answer, no new setting; "Not yet" can always be changed; later → `ERR_ALREADY_RESPONDED`; the same answer again
+   changes nothing. **B.** a new §5.2 row (S-19c) — needs the team.
+4. **The donation date.** SCR-M09 has no date field. **A.** "Yes, donated" from the donor = today (Dhaka date) — the
+   latest possible date, so the rest period never ends too early; an optional `donationDate` must lie between the day
+   they were confirmed and today. Type = the request's component; the later of the known and the new date counts.
+   Changing the answer afterwards does not shorten the rest period (the donor can correct the date in their donor
+   profile) — safety first. Only the donor's own answer sets it (G-19).
+5. **The no-show for silence** (PRD §5.5, Q-031 point 4). **A.** when a donor confirms "Yes, donated" — the first such
+   confirmation on that request — each other donor still confirmed who left their last "Still coming?" unanswered and
+   has not said they donated gets one no-show (ranking only, S-37). Counted once per request (no new field: the first
+   `donation_confirmed_by_donor` event decides). The family's report alone never adds a no-show (G-19). Known limit: a
+   silent donor who says "Yes, donated" *after* the other donor keeps the no-show (it needs a new field to undo).
+6. **Where the prompt shows** (G-19 point 3: "push and a card on next app open"). **A.** NTF-10 opens
+   `/confirm/{id}`; Home shows a "Did the donation happen?" section (`confirm.title`) with a row per request still
+   waiting for the caller's answer → SCR-M09. Two phone-free queries that §6 does not list: `responses.outcomeView`
+   (SCR-M09) and `responses.pendingOutcomes` (Home) — SCR-M09 shows no phone number, so it does not reuse the 📞
+   queries. Events `donation_confirmed_by_donor` / `donation_reported_by_requester` carry `{outcome, changed}`.
+
+**Recommendation: A for all six.**
+**Decision 2026-11-28 (developer's standing instruction "do the recommendations"): A for all six.** Status: ✅ decided
+
+### Q-034 · 2026-11-28 · P2 · Gaps in pausing requests (SCR-D01 "Paused", VAL-20, F-602)
+SCR-D01 names the sheet's choices in English only ("1 week, 1 month, until date") and gives no key for them, for the
+"Paused" choice or for the sheet; specs does not say what "until" a date means for the time a pause ends.
+1. **Words.** Following Q-014 / Q-018, specs SCR-D01 now has 7 keys: `donor.pausedChoice` "Paused" / "বিরতি",
+   `donor.pauseSheet.title` "Pause requests" / "অনুরোধে বিরতি দিন", `donor.pauseSheet.week` "1 week" / "১ সপ্তাহ",
+   `donor.pauseSheet.month` "1 month" / "১ মাস", `donor.pauseSheet.untilDate` "Until a date" / "একটি তারিখ পর্যন্ত",
+   `donor.pauseSheet.date` "Pause until" (VAL-20's name) / "যে তারিখ পর্যন্ত বিরতি", `donor.pauseSheet.confirm`
+   "Pause" / "বিরতি নিন". The sheet shows the result with the existing `donor.paused` ("Paused until 5 Dec 2026"),
+   which also shows on the Donate tab and on the Home donor card while paused. Member 3 reviews the Bangla.
+2. **When a pause ends.** **A.** "Paused until 5 Dec" = requests come again on 5 Dec: the pause ends that morning when
+   the quiet hours (S-21) end — 07:00 — so NTF-13 never arrives at night; the hourly cron finds it within the hour.
+   `donors.setAvailability` takes the last day as `pausedUntil: "YYYY-MM-DD"` (Dhaka date, VAL-20: tomorrow to 180
+   days ahead) and stores the end time. **B.** the pause covers the whole of 5 Dec and ends at the next morning.
+3. **"1 week" / "1 month".** **A.** 7 days; the same day next month (31 Jan → 28 Feb). Tapping "Paused" again while
+   paused opens the sheet on the current date to change it.
+4. **The hourly job.** `internal.donors.endPauses`: up to 100 pauses a run (more in a follow-up run at once) → available,
+   NTF-13 on the `updates` channel opening `/donor`, event `availability_changed {state: "available"}` with
+   `actorRole: "system"`. The automatic end does not count as the donor confirming their availability
+   (`availabilityConfirmedAt` stays, for the S-28 freshness nudge). Ending suspensions and expiring phone verifications
+   (the same §6.6 row) join the hourly list with their features.
+5. **A new index** (additive; no production data yet): `donorProfiles.by_pause ["availability", "pausedUntil"]`, in
+   specs §5 as well (CLAUDE.md rule 12).
+
+**Recommendation: A for 2 and 3; 1, 4 and 5 as built.**
+**Decision 2026-11-28 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied,
+the 7 Bangla lines wait for member 3's review
+
+### Q-035 · 2026-11-28 · P2 · Gaps in report & block (SCR-C01, `reports.create`, PRD §5.8, story D08)
+specs gives the reasons, the freezes and the copy, but not:
+1. **Who can be reported.** "Asked for money" freezes an account at once, so anyone who could type a person's id could
+   freeze them. **A.** A report that names a request must be about someone met through it: its requester, by someone
+   alerted to it; or a donor alerted to it, by its requester. Otherwise `ERR_NOT_FOUND`. A report without a request
+   (no P2 screen sends one) only goes to the queue and freezes nothing. Not yourself; same area (practice / real).
+2. **What a freeze does.** Already: a frozen account cannot change anything (`ERR_FROZEN`), is never matched as a donor,
+   and G6 sends it to SCR-O06. **A.** SCR-O06 gets "View my request" (newest open request, hidden when none); the
+   request opens read-only — no actions, no "Report", and **no phone numbers** while frozen (the account is paused for
+   review; it should not collect donors' numbers meanwhile). Its open requests keep searching and the family's number
+   stays visible to confirmed donors, so a real patient behind a false report is not left alone; the admins get a
+   high-severity item at once. Only an `active` account is frozen (a second report adds to the queue only). Audit
+   `account_frozen_auto` and event `account_frozen` (PRD §3 events list); `reveals_frozen_auto` for a paused request.
+3. **What a block does** (D08: "block that requester from ever notifying or contacting me"). **A.** Both ways: never
+   matched (already), `responses.accept` → `ERR_BLOCKED`, and neither sees the other's number from then on, even on a
+   request where contact was already shared. `blocks.remove` exists; specs has no "blocked people" list yet, so no
+   screen offers it (no dead control).
+4. **Severity** (moderation order, SCR-A02). **A.** high: money, or any report that froze something; medium: fake,
+   harassment; low: other.
+5. **NTF-17** opens `/admin/moderation`, which is an admin-phase screen. **A.** As Q-030: it opens Home until then; the
+   body names the reason with the report sheet's words (`report.money` …) in the admin's language. The reporter and the
+   subject are never sent it. The admin phase must change the address in `convex/reports.ts`.
+6. **Where "Report" shows.** SCR-D04 lists it for notified/opened and confirmed; story D08 says "on every request and
+   after contact is shared". **A.** At the bottom of SCR-D04 in every state; on SCR-M03 under each donor card (with
+   "Donor not responding" in one row). The link uses `report.title` "Report a problem" (no new copy). The rate limit
+   (10 a day) is a fixed abuse limit named in `_lib/rateLimits.ts`, like the other §6 API-table limits.
+Also fixed on the way: `SwitchRow` on the web kept a hidden, focusable checkbox (two tab stops for one control); it is
+now only drawn there (WCAG 2.4.3 / 4.1.2).
+
+**Recommendation: A for all six.**
+**Decision 2026-11-28 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied
+
+### Q-036 · 2026-11-28 · P2 · What the last two limits do (S-23, S-24; PRD §5.8, story X06)
+PRD §5.8 gives the numbers — "contact reveals received by a requester per day: 10" and "admin/volunteer number reveals
+per person per day before a flag: 20" — but not what happens at the line. X06: "honest users' emergency requests are
+never slowed".
+1. **S-23, past the line.** Options: **A.** the donor who says yes is still confirmed and gets the family's number (they
+   are already told "Please contact the family now"); the family is not shown that donor's number and sees "{{name}}
+   will call you" (`contact.donorWillCall`, NTF-04 `body.donorCalls` — existing copy). Nothing is refused or delayed.
+   **B.** refuse the yes (`ERR_RATE_LIMITED`) — a donor turned away in an emergency. **C.** show the number tomorrow —
+   too late to matter. Counting (A): donors' numbers shown to the requester through confirmed slots since midnight in
+   Dhaka, over all their requests; a donor who chose "I'll call them" does not count; a donor held back stays "will
+   call you" on that request. The donor's own screen shows their choice unchanged.
+2. **S-24.** **A.** A flag, not a block (PRD "before a flag"): the volunteer's or admin's reveal that goes past the line
+   in a Dhaka day adds one `reveal_volume` item (medium) to the moderation queue, about that person; once a day; the
+   same number again (same request, same reason) does not count; confirmed slots never count. It sits in
+   `grantReveal`, so the volunteer and admin reveal functions of later phases (F-705, F-805, SCR-A05) get it without
+   extra code. F-705 also says "rate-limited (S-24)": the volunteer phase decides whether "Ask this donor" needs a hard
+   stop besides its own limit of 10 per request.
+3. **New index** `contactReveals.by_viewer` (additive; no production data yet) so both counts read only today's rows.
+
+**Recommendation: A for all three.**
+**Decision 2026-11-28 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied
+
+### Q-037 · 2026-11-28 · P2 · Code review of PR #12: gaps the review found
+1. **A block and a held place.** A block (report sheet or `blocks.create`) left a confirmed donor in place — the request
+   stayed "covered" by someone whose number nobody could see — and a blocked standby donor could still move up.
+   **A.** A block frees a confirmed or standby place either person holds on the other's **open** requests (state
+   `withdrew`, event `donor_withdrew{from, blocked: true}`); a confirmed place is filled like any drop-out (standby
+   first, else the next wave or the escalation). Nobody is told about the block. The blocked donor's SCR-D04 shows the
+   specs state `ERR_BLOCKED` ("You can't respond to this request.") instead of answers. A standby donor blocked either
+   way never moves up. Unblocking does not give a freed place back. Closed requests keep their history (numbers stay
+   hidden while blocked). **B.** keep the place and only hide numbers (a dead slot).
+2. **Reopen = a new search.** **A.** The helpline check (S-13) runs again from the reopen (`fallbackShown` reset). New
+   optional field `requests.liveSince` (when the current search began; unset = the post) so an escalation planned
+   before a close and reopen does nothing (`escalate{since}`), and NTF-07's "Waiting {{min}} min" counts from the
+   current search, not from the first post.
+3. **Home's "Did the donation happen?"** read only the caller's 50 newest notifications, so a busy donor or admin could
+   lose the card. **A.** New index `notifications.by_recipient_template`; the card reads the caller's NTF-10 prompts.
+4. **"Last 7 days" in the ranking** (CLAUDE.md rule 9). The 7 days are part of PRD §5.3's tie-breaker wording, not a
+   §5.2 setting. **A.** A named, documented constant in the pure rules module (`LOAD_SPREAD_DAYS`, like
+   `NEEDED_BY_MAX_DAYS`). **B.** A new admin-editable §5.2 row — that is a new rule number, so the team decides.
+5. **Not changed (already decided):** changing "Yes, donated" afterwards keeps the rest period (Q-033 point 4: a
+   mistaken "No" must never make a real donor eligible too early; the donor can correct the date in their donor
+   profile, which overwrites it). The silent-donor no-show stays "counted once per request" from the first
+   `donation_confirmed_by_donor` event (Q-033 point 5): the first "donated" tap already counts it, and reading
+   responses instead would count it twice after a changed answer.
+
+**Recommendation: A for 1–4; 5 as decided.**
+**Decision 2026-11-28 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied

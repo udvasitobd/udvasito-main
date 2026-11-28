@@ -5,6 +5,7 @@
  */
 import { formatDhakaDeadline, toBanglaDigits } from '../../src/lib/dates';
 import type { Component, RequestGroup, Urgency } from '../rules/request';
+import type { ReportReason } from '../rules/validation';
 import { copyText } from './copy';
 
 export type Language = 'en' | 'bn';
@@ -96,5 +97,76 @@ export function noLongerNeededText(
       group: groupText(bloodGroup, language),
       hospital: place,
     }),
+  };
+}
+
+/**
+ * NTF-07 — escalation to admins (and on-duty volunteers from P3) when the final wave's interval passed with no donor
+ * confirmed: the group ("Not sure" in words), the hospital or place and how many minutes the family has waited.
+ */
+export function noDonorYetText(
+  bloodGroup: RequestGroup,
+  place: string,
+  minutes: number,
+  language: Language,
+): { title: string; body: string } {
+  return {
+    title: fill(copyText('notifications.NTF-07.title', language), {
+      group: anyGroupText(bloodGroup, language),
+      hospital: place,
+    }),
+    body: fill(copyText('notifications.NTF-07.body', language), { min: digits(String(minutes), language) }),
+  };
+}
+
+/** The group as alerts write it; "Not sure" in words. */
+function anyGroupText(bloodGroup: RequestGroup, language: Language): string {
+  return bloodGroup === 'not_sure' ? copyText('blood.notSure', language) : groupText(bloodGroup, language);
+}
+
+/** NTF-08 — "Still coming?" to a confirmed donor (S-15 after confirming, S-15c before needed-by). */
+export function stillComingText(place: string, language: Language): { title: string; body: string } {
+  return {
+    title: fill(copyText('notifications.NTF-08.title', language), { hospital: place }),
+    body: copyText('notifications.NTF-08.body', language),
+  };
+}
+
+/** NTF-10 — "Did the donation happen?" to the family and to each donor who held a confirmed place (S-19, S-19b). */
+export function donationPromptText(language: Language): { title: string; body: string } {
+  return {
+    title: copyText('notifications.NTF-10.title', language),
+    body: copyText('notifications.NTF-10.body', language),
+  };
+}
+
+/** NTF-13 — a donor's pause has ended (hourly cron). */
+export function pauseEndedText(language: Language): { title: string; body: string } {
+  return {
+    title: copyText('notifications.NTF-13.title', language),
+    body: copyText('notifications.NTF-13.body', language),
+  };
+}
+
+/** NTF-16 — a standby donor moved up to a confirmed slot. */
+export function nowConfirmedText(
+  bloodGroup: RequestGroup,
+  place: string,
+  language: Language,
+): { title: string; body: string } {
+  return {
+    title: fill(copyText('notifications.NTF-16.title', language), {
+      group: anyGroupText(bloodGroup, language),
+      hospital: place,
+    }),
+    body: copyText('notifications.NTF-16.body', language),
+  };
+}
+
+/** NTF-17 — a new report for the admins; `{{kind}}` is the reason as the report sheet names it. */
+export function reviewItemText(reason: ReportReason, language: Language): { title: string; body: string } {
+  return {
+    title: copyText('notifications.NTF-17.title', language),
+    body: fill(copyText('notifications.NTF-17.body', language), { kind: copyText(`report.${reason}`, language) }),
   };
 }

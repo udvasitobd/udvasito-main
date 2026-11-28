@@ -2,7 +2,20 @@ import { describe, expect, it } from 'vitest';
 
 import { formatDhakaDeadline } from '../../src/lib/dates';
 
-import { componentText, donorAlertText, fill, groupText, kmText, noLongerNeededText } from './alertText';
+import {
+  componentText,
+  donationPromptText,
+  donorAlertText,
+  fill,
+  groupText,
+  kmText,
+  noDonorYetText,
+  noLongerNeededText,
+  nowConfirmedText,
+  pauseEndedText,
+  reviewItemText,
+  stillComingText,
+} from './alertText';
 
 /** 27 Nov 2026, 10:00 in Dhaka. */
 const NOW = Date.UTC(2026, 10, 27, 4, 0);
@@ -81,5 +94,74 @@ describe('alert words (specs §6.8)', () => {
     expect(noLongerNeededText('O+', 'চমেক', 'not_needed', 'bn').body).toBe(
       'চমেক-এর O+ অনুরোধটির আর প্রয়োজন নেই। প্রস্তুত থাকার জন্য ধন্যবাদ।',
     );
+  });
+});
+
+describe('NTF-07 — no donor yet (specs §6.8)', () => {
+  it('names the group and the place, and how long the family has waited', () => {
+    expect(noDonorYetText('A-', 'Max Hospital', 50, 'en')).toEqual({
+      title: 'No donor yet: A− at Max Hospital',
+      body: 'Waiting 50 min. Can you help?',
+    });
+    expect(noDonorYetText('B+', 'ম্যাক্স হাসপাতাল', 50, 'bn')).toEqual({
+      title: 'এখনো রক্তদাতা নেই: ম্যাক্স হাসপাতাল-এ B+',
+      body: '৫০ মিনিট ধরে অপেক্ষায়। সাহায্য করতে পারবেন?',
+    });
+  });
+
+  it('"Not sure" and "Any group" in words', () => {
+    expect(noDonorYetText('not_sure', 'Kotwali', 15, 'en').title).toBe('No donor yet: Not sure at Kotwali');
+    expect(noDonorYetText('any', 'Kotwali', 15, 'en').title).toBe(
+      'No donor yet: Any group (replacement donor) at Kotwali',
+    );
+  });
+});
+
+describe('NTF-10 — "Did the donation happen?" (specs §6.8)', () => {
+  it('the same words for the family and the donor, in their language', () => {
+    expect(donationPromptText('en')).toEqual({
+      title: 'Did the donation happen?',
+      body: 'One tap helps us count real donations.',
+    });
+    expect(donationPromptText('bn')).toEqual({
+      title: 'রক্তদান কি হয়েছে?',
+      body: 'এক ট্যাপে আমরা আসল রক্তদান গুনতে পারি।',
+    });
+  });
+});
+
+describe('NTF-08 and NTF-16 — after a "yes" (specs §6.8)', () => {
+  it('"Still coming?" names the place, in the donor’s language', () => {
+    expect(stillComingText('Max Hospital', 'en')).toEqual({
+      title: 'Still coming to Max Hospital?',
+      body: 'Tap to answer — the family is waiting.',
+    });
+    expect(stillComingText('ম্যাক্স হাসপাতাল', 'bn')).toEqual({
+      title: 'আপনি কি ম্যাক্স হাসপাতাল-এ আসছেন?',
+      body: 'উত্তর দিতে ট্যাপ করুন — পরিবারটি অপেক্ষা করছে।',
+    });
+  });
+
+  it('a standby donor moved up: the group and the place', () => {
+    expect(nowConfirmedText('O-', 'Max Hospital', 'en')).toEqual({
+      title: "You're now confirmed: O− at Max Hospital",
+      body: 'Please contact the family now.',
+    });
+    expect(nowConfirmedText('B+', 'ম্যাক্স হাসপাতাল', 'bn').title).toBe('আপনি এখন নিশ্চিত: ম্যাক্স হাসপাতাল-এ B+');
+    expect(nowConfirmedText('not_sure', 'Kotwali', 'en').title).toBe("You're now confirmed: Not sure at Kotwali");
+  });
+});
+
+describe('NTF-13 — "Your pause has ended" (specs §6.8)', () => {
+  it("in the donor's language", () => {
+    expect(pauseEndedText('en')).toEqual({ title: 'Your pause has ended', body: "You'll receive requests again." });
+    expect(pauseEndedText('bn')).toEqual({ title: 'আপনার বিরতি শেষ', body: 'আবার অনুরোধ পাবেন।' });
+  });
+});
+
+describe('NTF-17 — a new report to review (specs §6.8)', () => {
+  it("names the reason in the admin's language", () => {
+    expect(reviewItemText('money', 'en')).toEqual({ title: 'New item to review', body: 'Asked for money' });
+    expect(reviewItemText('fake', 'bn')).toEqual({ title: 'পর্যালোচনার জন্য নতুন বিষয়', body: 'ভুয়া অনুরোধ' });
   });
 });

@@ -629,7 +629,7 @@ Template per screen: **Purpose · Layout (top → bottom) · Copy · States · B
 #### SCR-D01 · Donate tab · `/donor`
 **No donor profile:** illustration + `donor.intro.title` + 3 bullets + button `donor.intro.cta` → `/donor/setup`.
 **Donor profile exists (dashboard):**
-1. **Status card:** availability segmented control (Available / Paused / Not available) — Paused opens a sheet (1 week, 1 month, until date — VAL-20); below: eligibility line (`donor.eligibleNow` or `donor.eligibleAgain`); if profile not live: reason banner (`donor.notLive.phone` / `donor.notLive.consent` / `donor.notLive.group`).
+1. **Status card:** availability segmented control (Available / Paused / Not available) — Paused opens a sheet (1 week, 1 month, until date — VAL-20; the sheet shows the result as `donor.paused`, the card shows it while paused; Q-034); below: eligibility line (`donor.eligibleNow` or `donor.eligibleAgain`); if profile not live: reason banner (`donor.notLive.phone` / `donor.notLive.consent` / `donor.notLive.group`).
 2. **Requests for you** → `/alerts` (badge count).
 3. **Alerts health:** if push permission not granted or token missing → warning banner `donor.alertsOff` + "Fix" → `/donor/alert-guide`.
 4. Links: Alert & privacy settings · Donation history (if-time) · Can I donate? (if-time) · Hide my donor profile.
@@ -651,6 +651,13 @@ Template per screen: **Purpose · Layout (top → bottom) · Copy · States · B
 | `donor.notLive.consent` | Please review the updated consent to keep receiving requests. | অনুরোধ পেতে থাকতে হালনাগাদ সম্মতি পর্যালোচনা করুন। |
 | `donor.alertsOff` | Alerts may not reach you. Fix it in 1 minute. | অ্যালার্ট হয়তো আপনার কাছে পৌঁছাবে না। ১ মিনিটে ঠিক করুন। |
 | `donor.alertsFix` | Fix | ঠিক করুন |
+| `donor.pausedChoice` | Paused | বিরতি |
+| `donor.pauseSheet.title` | Pause requests | অনুরোধে বিরতি দিন |
+| `donor.pauseSheet.week` | 1 week | ১ সপ্তাহ |
+| `donor.pauseSheet.month` | 1 month | ১ মাস |
+| `donor.pauseSheet.untilDate` | Until a date | একটি তারিখ পর্যন্ত |
+| `donor.pauseSheet.date` | Pause until | যে তারিখ পর্যন্ত বিরতি |
+| `donor.pauseSheet.confirm` | Pause | বিরতি নিন |
 **States:** loading skeleton; error → `CMP-ErrorState`; availability change is optimistic (outbox) with revert + toast on failure.
 **Events:** `availability_changed{state}`.
 
@@ -782,6 +789,13 @@ List of donor-confirmed donations (date, hospital, group, component) · total ·
 **Layout:** reasons (radio, required): Fake request · Asked for money · Harassment · Other · details (optional, VAL-17) · toggle "Block this person" (default on for money/harassment) · Send.
 **Copy:** `report.title` "Report a problem" / "সমস্যা জানান"; `report.fake` "Fake request" / "ভুয়া অনুরোধ"; `report.money` "Asked for money" / "টাকা চেয়েছে"; `report.harassment` "Harassment" / "হয়রানি"; `report.other` "Other" / "অন্যান্য"; `report.details` "What happened? (optional)" / "কী হয়েছে? (ঐচ্ছিক)"; `report.block` "Block this person" / "এই ব্যক্তিকে ব্লক করুন"; `report.send` "Send report" / "অভিযোগ পাঠান"; `report.thanks` "Thank you. Our team will review this quickly." / "ধন্যবাদ। আমাদের দল দ্রুত বিষয়টি দেখবে।"
 **Events:** `report_filed{reason}`; server applies automatic freezes (PRD §5.8).
+**Entry points and links (Q-035):** SCR-D04 shows "Report a problem" (`report.title`, flag icon) at the bottom in every
+state, about the requester; SCR-M03 shows it under each donor card, about that donor. A report that names a request must
+be about someone met through it (the requester of a request the reporter was alerted to, or a donor alerted to the
+reporter's own request) → else `ERR_NOT_FOUND`; only such a report freezes anything. A frozen account sees its request
+read-only: no actions and no phone numbers; a block hides the two people's numbers from each other and frees a
+confirmed or standby place either holds on the other's open requests (the blocked donor's SCR-D04 shows `ERR_BLOCKED`;
+a blocked standby donor never moves up — Q-037).
 
 #### SCR-M06 · Settings · `/settings`
 Rows: Language · Profile (name, date of birth read-only after 24 h, mobile number → re-verify) · Phone verification status · Notifications (link to alert guide) · Privacy & my data → `/settings/my-data` · Terms · Privacy notice · About · Sign out.
@@ -1089,7 +1103,8 @@ export default defineSchema({
     isDemo: v.boolean(),
   }).index("by_profile", ["profileId"])
     .index("by_match", ["isDemo", "live", "bloodGroup", "districtId"])
-    .index("by_upazila", ["isDemo", "live", "upazilaId"]),
+    .index("by_upazila", ["isDemo", "live", "upazilaId"])
+    .index("by_pause", ["availability", "pausedUntil"]),   // hourly cron: pauses that have ended (Q-034)
 
   volunteerProfiles: defineTable({
     profileId: v.id("profiles"),
@@ -1184,6 +1199,7 @@ export default defineSchema({
     fallbackShown: v.boolean(),
     claimedByVolunteerId: v.optional(v.id("volunteerProfiles")),
     escalatedAt: v.optional(v.number()),
+    liveSince: v.optional(v.number()),            // the current search began (a reopen); unset = _creationTime (Q-037)
     zeroEligibleAtPublish: v.boolean(),
     verifiedBadge: v.boolean(),
     slipStatus: v.union(v.literal("none"), v.literal("pending"), v.literal("approved"), v.literal("rejected")),
@@ -1238,6 +1254,7 @@ export default defineSchema({
     expiresAt: v.number(),
     isDemo: v.boolean(),
   }).index("by_viewer_request", ["viewerId", "requestId"])
+    .index("by_viewer", ["viewerId"])                // numbers shown to one person today: S-23, S-24 (Q-036)
     .index("by_subject", ["subjectId"])
     .index("by_request", ["requestId"]),
 
@@ -1252,6 +1269,7 @@ export default defineSchema({
     openedAt: v.optional(v.number()),
     isDemo: v.boolean(),
   }).index("by_recipient", ["recipientId"])
+    .index("by_recipient_template", ["recipientId", "template"])  // owed "Did the donation happen?" answers (Q-037)
     .index("by_request", ["requestId"]),
 
   webPushSubscriptions: defineTable({
@@ -1371,8 +1389,8 @@ export default defineSchema({
 | `donorAlertCapPerDay` | 3 | 1–10 | S-20 |
 | `quietHours` | {start: "00:00", end: "07:00"} | HH:mm | S-21 |
 | `openRequestsUnverified` / `openRequestsVerified` / `requestsPerMonth` / `volunteerRequestsPerMonth` | 1 / 2 / 5 / 20 | 1–50 | S-22 |
-| `revealsPerRequesterPerDay` | 10 | 1–50 | S-23 |
-| `revealFlagPerDay` | 20 | 5–200 | S-24 |
+| `revealsPerRequesterPerDay` | 10 | 1–50 | S-23 (past it: the donor calls the family — Q-036) |
+| `revealFlagPerDay` | 20 | 5–200 | S-24 (one `reveal_volume` flag a day, nothing blocked — Q-036) |
 | `signupsPerDevicePerHour` | 5 | 1–50 | S-25 |
 | `slipDeleteMaxDaysAfterClose` | 7 | 0–30 | S-26 |
 | `deletionDays` | 30 | 1–30 | S-27 |
@@ -1479,7 +1497,7 @@ reports *─1 moderationItems            notifications *─1 profiles, *─0..1 
 |---|---|---|---|---|---|---|
 | `donors.getMine` | query | — | `{donor, eligibleFrom, eligibleFromPlatelets, live, notLiveReasons[]}` | member | — | — |
 | `donors.upsert` | mutation | `{bloodGroup, gender, divisionId, districtId, upazilaId, areaText?, institution?, travelRange, neverDonated, lastDonationDate?, lastDonationType?, plateletOptIn, callMode, checklist: {weight, health, screening}, healthConsentVersion}` | `{live, notLiveReasons}` | member | `ERR_VALIDATION` | Eligibility computed; `consents` (donor_health_contact); event `donor_profile_live` on first live |
-| `donors.setAvailability` | mutation | `{availability, pausedUntil?}` | `null` | donor | `ERR_VALIDATION` (VAL-20) | `availabilityConfirmedAt`; event `availability_changed` |
+| `donors.setAvailability` | mutation | `{availability, pausedUntil?}` (`pausedUntil` = the last day, "YYYY-MM-DD", required for `paused`; the pause ends that morning when the quiet hours S-21 end — Q-034) | `null` | donor | `ERR_VALIDATION` (VAL-20) | `availabilityConfirmedAt`; event `availability_changed` |
 | `donors.updateSettings` | mutation | partial `{plateletOptIn, callMode, volunteersMayCall, verifiedRequestsOnly, alertCapPerDay, quietStart, quietEnd, urgentOverride, hidden, travelRange, divisionId, districtId, upazilaId, gender, lastDonationDate, lastDonationType}` | `null` | donor | `ERR_VALIDATION` | `live`/eligibility recomputed |
 | `donors.confirmStillAvailable` | mutation | — | `null` | donor | — | `availabilityConfirmedAt = now` |
 | `donors.history` | query | — | `[{date, hospitalName, group, component}]` | donor | — | (if-time) |
@@ -1507,7 +1525,7 @@ reports *─1 moderationItems            notifications *─1 profiles, *─0..1 
 | `volunteers.askDonor` | mutation | `{requestId, donorProfileId}` | `null` | volunteer | `ERR_RATE_LIMITED` (10/request), `ERR_NOT_ELIGIBLE` | Response (wave 0, viaVolunteerId) + NTF-02; event `volunteer_asked_donor` |
 | `volunteers.revealOptInDonor` 📞 | mutation | `{requestId, donorProfileId, reason}` | `{phone}` | volunteer | `ERR_FORBIDDEN` (donor not opted in), `ERR_VALIDATION` (VAL-18) | `contactReveals` (volunteer_optin_call) + audit + reveal-volume check |
 | `slips.queue` / `slips.review` | query / mutation | `{}` / `{requestId, decision: "approve"\|"reject", reason?}` | list / `null` | volunteer | — | Approve → `verifiedBadge`; audit (if-time) |
-| `reports.create` | mutation | `{subjectId, requestId?, reason, details?, block}` | `{autoAction?}` | member | `ERR_VALIDATION`, `ERR_RATE_LIMITED` (10/day) | `money` → subject `frozen`; `fake` by a confirmed donor → request `revealsFrozen`; moderation item; block; NTF-17; event `report_filed` |
+| `reports.create` | mutation | `{subjectId, requestId?, reason, details?, block}` | `{autoAction?}` | member | `ERR_VALIDATION`, `ERR_RATE_LIMITED` (10/day) | `money` → subject `frozen`; `fake` by a confirmed donor → request `revealsFrozen`; moderation item; block; NTF-17; event `report_filed` (links, severity, NTF-17 target: Q-035) |
 | `blocks.create` / `blocks.remove` | mutation | `{profileId}` | `null` | member | — | — |
 | `assistant.ask` | action | `{question, lang}` | `{mode: "faq"\|"doctor"\|"nomatch"\|"limit", answer?, faqId?}` | member | `ERR_VALIDATION` (VAL-21) | Redaction; AI only over approved FAQ (if-time) |
 | `assistant.faqList` | query | `{lang, search?}` | approved FAQ entries | public | — | — |
@@ -1568,7 +1586,7 @@ already verified on another account gets `errors.ERR_PHONE_IN_USE` and nothing c
 | `internal.admin.bootstrap.bootstrapSuperAdmin` (`convex/admin/bootstrap.ts`) | Run **once per deployment from the CLI** by the developer: `npx convex run admin/bootstrap:bootstrapSuperAdmin '{"email":"<team Google email>"}'` (add `--prod` for production) | Refuses if any super-admin exists or the account has not finished onboarding; sets `role: "superadmin"`; audit `role_changed` with actor `system`. Internal only — never callable from the app |
 | `internal.lifecycle.confirmationPrompt` | first contact shared + S-19; reminder + S-19b | NTF-10 to requester and confirmed donors without an outcome |
 | `crons: every 5 min` | — | `stats.computeSnapshots` (public + admin) |
-| `crons: hourly` | — | End suspensions; expire `phoneVerifications`; end pauses (→ available + NTF-13) |
+| `crons: hourly` | — | End suspensions; expire `phoneVerifications`; end pauses (→ available + NTF-13; `internal.donors.endPauses`, 100 per run, more in a follow-up run) |
 | `crons: daily 03:00 Asia/Dhaka` | — | NTF-11 eligible-again; NTF-12 availability nudges (S-28); retention (slips S-26, personal fields S-35, AI logs S-36, events > 90 days → `dailyRollups`, expired exports, deletions due S-27); daily backup export (NFR-03); usage counters (Cloudinary Usage API) |
 | `crons: Monday 09:00 Asia/Dhaka` | — | Weekly AI summary from aggregates (if-time) |
 

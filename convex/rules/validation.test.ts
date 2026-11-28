@@ -8,8 +8,11 @@ import {
   checkDonorChecklist,
   checkLastDonation,
   checkName,
+  checkPauseUntil,
   checkPhone,
   checkReason,
+  checkReportDetails,
+  checkReportReason,
   checkShortText,
   checkTicked,
   checkVerificationCode,
@@ -161,6 +164,47 @@ describe('VAL-22 / VAL-23 short text', () => {
     });
     expect(checkShortText('a'.repeat(81), 'areaText')).toMatchObject({
       error: { field: 'areaText', messageKey: 'validation.VAL-23.invalid' },
+    });
+  });
+});
+
+describe('VAL-20 pause until', () => {
+  const today = '2026-11-28';
+  it('accepts tomorrow to 180 days from today', () => {
+    expect(checkPauseUntil('2026-11-29', today)).toEqual({ ok: true, value: '2026-11-29' });
+    expect(checkPauseUntil(' 2027-05-27 ', today)).toEqual({ ok: true, value: '2027-05-27' });
+  });
+
+  it('refuses today, the past, more than 180 days and non-dates', () => {
+    for (const input of ['2026-11-28', '2026-11-01', '2027-05-28', '2026-02-30', 'next week', ''])
+      expect(checkPauseUntil(input, today), input).toEqual({
+        ok: false,
+        error: { field: 'pausedUntil', messageKey: 'validation.VAL-20.invalid' },
+      });
+  });
+});
+
+describe('VAL-17 report', () => {
+  it('needs one of the four reasons', () => {
+    for (const reason of ['fake', 'money', 'harassment', 'other']) {
+      expect(checkReportReason(reason)).toEqual({ ok: true, value: reason });
+    }
+    for (const reason of [null, undefined, '', 'spam']) {
+      expect(checkReportReason(reason)).toEqual({
+        ok: false,
+        error: { field: 'reason', messageKey: 'validation.VAL-17.reason' },
+      });
+    }
+  });
+
+  it('details are optional and at most 500 characters (Bangla counted by letter)', () => {
+    expect(checkReportDetails(undefined)).toEqual({ ok: true, value: undefined });
+    expect(checkReportDetails('   ')).toEqual({ ok: true, value: undefined });
+    expect(checkReportDetails('  He asked for bKash  ')).toEqual({ ok: true, value: 'He asked for bKash' });
+    expect(checkReportDetails('ক'.repeat(500))).toEqual({ ok: true, value: 'ক'.repeat(500) });
+    expect(checkReportDetails('a'.repeat(501))).toEqual({
+      ok: false,
+      error: { field: 'details', messageKey: 'validation.VAL-17.long' },
     });
   });
 });

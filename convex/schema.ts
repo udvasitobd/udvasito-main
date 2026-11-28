@@ -71,7 +71,8 @@ export default defineSchema({
     isDemo: v.boolean(),
   }).index("by_profile", ["profileId"])
     .index("by_match", ["isDemo", "live", "bloodGroup", "districtId"])
-    .index("by_upazila", ["isDemo", "live", "upazilaId"]),
+    .index("by_upazila", ["isDemo", "live", "upazilaId"])
+    .index("by_pause", ["availability", "pausedUntil"]),     // hourly cron: pauses that have ended (Q-034)
 
   volunteerProfiles: defineTable({
     profileId: v.id("profiles"),
@@ -166,6 +167,7 @@ export default defineSchema({
     fallbackShown: v.boolean(),
     claimedByVolunteerId: v.optional(v.id("volunteerProfiles")),
     escalatedAt: v.optional(v.number()),
+    liveSince: v.optional(v.number()),            // the current search began (a reopen); unset = _creationTime (Q-037)
     zeroEligibleAtPublish: v.boolean(),
     verifiedBadge: v.boolean(),
     slipStatus: v.union(v.literal("none"), v.literal("pending"), v.literal("approved"), v.literal("rejected")),
@@ -220,6 +222,7 @@ export default defineSchema({
     expiresAt: v.number(),
     isDemo: v.boolean(),
   }).index("by_viewer_request", ["viewerId", "requestId"])
+    .index("by_viewer", ["viewerId"])                // numbers shown to one person today: S-23, S-24 (Q-036)
     .index("by_subject", ["subjectId"])
     .index("by_request", ["requestId"]),
 
@@ -234,6 +237,7 @@ export default defineSchema({
     openedAt: v.optional(v.number()),
     isDemo: v.boolean(),
   }).index("by_recipient", ["recipientId"])
+    .index("by_recipient_template", ["recipientId", "template"])  // owed "Did the donation happen?" answers (Q-037)
     .index("by_request", ["requestId"]),
 
   webPushSubscriptions: defineTable({

@@ -36,6 +36,9 @@ const DAY = 24 * 60 * 60 * 1000;
 
 /** Creates a Better Auth user + live session and returns a client acting as that user. */
 /** A Better Auth user and session; `ipAddress` is the network the session was opened from (S-25 tests). */
+/** A test session lasts this long, so a test can move the clock by weeks and stay signed in. */
+const SESSION_DAYS = 60;
+
 export async function signIn(t: T, email: string, opened: { ipAddress?: string } = {}) {
   const now = Date.now();
   const { userId, sessionId } = await t.run(async (ctx) => {
@@ -51,7 +54,7 @@ export async function signIn(t: T, email: string, opened: { ipAddress?: string }
         data: {
           userId: user._id,
           token: `token-${email}`,
-          expiresAt: now + DAY,
+          expiresAt: now + SESSION_DAYS * DAY, // tests move the clock by weeks (prompts, change windows)
           createdAt: now,
           updatedAt: now,
           ...opened,
@@ -180,12 +183,7 @@ export async function setupMatching() {
 }
 
 let people = 0;
-export type DonorOptions = Partial<
-  Pick<
-    Doc<'donorProfiles'>,
-    'bloodGroup' | 'upazilaId' | 'districtId' | 'live' | 'availability' | 'plateletOptIn' | 'isDemo'
-  >
-> & {
+export type DonorOptions = Partial<Omit<Doc<'donorProfiles'>, '_id' | '_creationTime' | 'profileId'>> & {
   profile?: ProfileOverrides;
   authUserId?: string;
 };
