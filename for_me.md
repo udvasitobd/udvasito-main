@@ -52,6 +52,11 @@ The first phone version of UDVASITO is ready (a test copy: it talks to the test 
 8. Look around. Then write in the chat: **"app installed"** and anything that looked wrong or confusing. A screenshot
    is fine — just cover any phone number on it.
 
+### 👉 7. Say **"merge"** for pull request #12 (P2 — the complete matching rules)
+Claude built P2, a code review found 9 problems, Claude fixed 7 (the other 2 were rules you had already accepted) and
+GitHub's checks are green. Nothing to click: just write **merge** in the chat. After that Claude sends the update to
+your phone; the bar at the top will say **"New version available"**.
+
 ### 👉 2. Share the team to-do doc with members 2–5
 Open **https://claude.ai/artifact/PJT9GL12qaHMyQ63Tw2L6v** → **Share** → add the four members (or copy the link and send it in your team group). The most
 urgent jobs in it: **member 4 books the law teacher** to read the privacy notice + terms Claude wrote, **the hospital

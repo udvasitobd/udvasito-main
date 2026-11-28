@@ -229,8 +229,11 @@ across regions and Free plan has no metered billing → kept ADR T-2 (EU-Dublin)
   coming / withdraw / not responding · 0cc5136 need more / needed-by / auto-close / reopen · b927b14 SCR-M09 donation
   confirmation + rest period · 84c1a4c availability pause + hourly cron · e214032 report & block + automatic freezes +
   read-only G6 · f3630a3 S-23/S-24. 76 test files / 951 tests. Decisions Q-029…Q-036 (standing instruction, all
-  logged). whats-new.json entry id 2 added for P2. Code review (high) started on PR #12 (background) → fix ALL
-  findings, push, comment on the PR, then wait for the developer's "merge". After merge: EAS update (recipe above) so
+  logged). whats-new.json entry id 2 added for P2. Code review (high) DONE: 9 findings → 7 fixed in c6b7ef2 (blocks
+  free places + blocked standby never promoted; reopen resets fallbackShown + new optional requests.liveSince for
+  stale escalations / NTF-07 minutes; notifications.by_recipient_template for pendingOutcomes; LOAD_SPREAD_DAYS),
+  2 kept as decided in Q-033 (rest period after a changed answer; no-show counted from the first event). Q-037
+  logged; summary comment posted on PR #12. WAITING: the developer's "merge". After merge: EAS update (recipe above) so
   the phone gets P2, then ask for the three-phone DoD run (needs Q-010 phones).
   P2 facts to remember: blocks work both ways (`_lib/blocks.ts`); frozen viewers get no numbers (`mayShowNumber` in
   visibility.ts); NTF-07 (matching.escalate) and NTF-17 (reports.create) open /home until admin/volunteer screens exist
