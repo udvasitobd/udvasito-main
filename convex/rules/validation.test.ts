@@ -11,6 +11,8 @@ import {
   checkPauseUntil,
   checkPhone,
   checkReason,
+  checkReportDetails,
+  checkReportReason,
   checkShortText,
   checkTicked,
   checkVerificationCode,
@@ -179,5 +181,30 @@ describe('VAL-20 pause until', () => {
         ok: false,
         error: { field: 'pausedUntil', messageKey: 'validation.VAL-20.invalid' },
       });
+  });
+});
+
+describe('VAL-17 report', () => {
+  it('needs one of the four reasons', () => {
+    for (const reason of ['fake', 'money', 'harassment', 'other']) {
+      expect(checkReportReason(reason)).toEqual({ ok: true, value: reason });
+    }
+    for (const reason of [null, undefined, '', 'spam']) {
+      expect(checkReportReason(reason)).toEqual({
+        ok: false,
+        error: { field: 'reason', messageKey: 'validation.VAL-17.reason' },
+      });
+    }
+  });
+
+  it('details are optional and at most 500 characters (Bangla counted by letter)', () => {
+    expect(checkReportDetails(undefined)).toEqual({ ok: true, value: undefined });
+    expect(checkReportDetails('   ')).toEqual({ ok: true, value: undefined });
+    expect(checkReportDetails('  He asked for bKash  ')).toEqual({ ok: true, value: 'He asked for bKash' });
+    expect(checkReportDetails('ক'.repeat(500))).toEqual({ ok: true, value: 'ক'.repeat(500) });
+    expect(checkReportDetails('a'.repeat(501))).toEqual({
+      ok: false,
+      error: { field: 'details', messageKey: 'validation.VAL-17.long' },
+    });
   });
 });

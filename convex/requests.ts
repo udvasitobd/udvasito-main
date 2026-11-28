@@ -297,6 +297,8 @@ export const getForOwner = memberQuery({
       const phone = await confirmedDonorPhoneFor(ctx, caller.profile, profile, request, now);
       confirmedDonors.push({
         responseId: response._id,
+        /** Who "Report a problem" on this card is about (SCR-C01). */
+        profileId: profile._id,
         firstName: profile.firstName,
         group: donorProfile.bloodGroup,
         area: { en: home?.nameEn ?? '', bn: home?.nameBn ?? '' },
@@ -343,6 +345,8 @@ export const getForOwner = memberQuery({
       reopenUntil: reopenUntil(request, await getSettings(ctx)),
       /** Shows CMP-PracticeBadge (specs §1.9). */
       practice: request.isDemo,
+      /** A frozen account views its request without actions or numbers (G6, Q-035). */
+      readOnly: caller.profile.status !== 'active',
     };
   },
 });

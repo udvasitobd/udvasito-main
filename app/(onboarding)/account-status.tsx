@@ -1,11 +1,11 @@
 /**
- * SCR-O06 · Account status (gate G6). Title and body per status; actions: helpline (frozen, suspended), email the
- * team (banned), sign out (everyone, so a shared phone can be handed on). "View my request" (frozen) and "Cancel
- * deletion" (deletion_pending) join when requests (P1 slice 13) and account deletion (P3) exist — never before (§1.9).
+ * SCR-O06 · Account status (gate G6). Title and body per status; actions: "View my request" (frozen, while one is
+ * open — it opens read-only), helpline (frozen, suspended), email the team (banned), sign out (everyone, so a shared
+ * phone can be handed on). "Cancel deletion" (deletion_pending) joins with account deletion (P3) — never before (§1.9).
  */
 import { api } from '@convex/_generated/api';
 import { useQuery } from 'convex/react';
-import { Redirect } from 'expo-router';
+import { Redirect, router } from 'expo-router';
 import { Linking, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
@@ -22,6 +22,12 @@ export default function AccountStatus() {
   const language = useLanguage();
   const config = useAppConfig();
   const me = useQuery(api.profiles.me);
+  const frozen = me?.profile?.status === 'frozen';
+  const open = useQuery(
+    api.requests.listMine,
+    frozen ? { status: 'active', paginationOpts: { numItems: 1, cursor: null } } : 'skip',
+  );
+  const openRequest = open?.page[0];
 
   if (me === undefined) return <LoadingScreen />;
   const profile = me.profile;
@@ -43,6 +49,14 @@ export default function AccountStatus() {
         </Text>
         <Text>{body}</Text>
       </View>
+      {status === 'frozen' && openRequest ? (
+        <Button
+          label={t('accountStatus.viewRequest')}
+          variant="secondary"
+          block
+          onPress={() => router.push({ pathname: '/request/[id]', params: { id: openRequest.requestId } })}
+        />
+      ) : null}
       {status === 'frozen' || status === 'suspended' ? (
         <HelplineButton labelKey="request.fallbackTitle" variant="primary" />
       ) : null}

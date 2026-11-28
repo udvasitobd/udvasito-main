@@ -13,6 +13,7 @@ import {
   noLongerNeededText,
   nowConfirmedText,
   pauseEndedText,
+  reviewItemText,
   stillComingText,
 } from './alertText';
 
@@ -155,5 +156,12 @@ describe('NTF-13 — "Your pause has ended" (specs §6.8)', () => {
   it("in the donor's language", () => {
     expect(pauseEndedText('en')).toEqual({ title: 'Your pause has ended', body: "You'll receive requests again." });
     expect(pauseEndedText('bn')).toEqual({ title: 'আপনার বিরতি শেষ', body: 'আবার অনুরোধ পাবেন।' });
+  });
+});
+
+describe('NTF-17 — a new report to review (specs §6.8)', () => {
+  it("names the reason in the admin's language", () => {
+    expect(reviewItemText('money', 'en')).toEqual({ title: 'New item to review', body: 'Asked for money' });
+    expect(reviewItemText('fake', 'bn')).toEqual({ title: 'পর্যালোচনার জন্য নতুন বিষয়', body: 'ভুয়া অনুরোধ' });
   });
 });

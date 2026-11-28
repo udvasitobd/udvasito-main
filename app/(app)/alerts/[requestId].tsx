@@ -7,8 +7,9 @@
  *   (P2, PRD §5.5): withdrawing asks first (`alert.cantMakeItConfirm`), then the place goes to another donor.
  * - Standby: `alert.standby`, no contact details. Declined / withdrew: what I answered. Closed: `alerts.closedItem`.
  * Opening the screen marks the alert opened once (`responses.markOpened`; `?n=` is the tapped push notification).
+ * **Report a problem** (SCR-C01, story D08: "on every request and after contact is shared") is at the bottom.
  *
- * Not yet: Report (P2 slice 8), the offline outbox.
+ * Not yet: the offline outbox.
  */
 import { api } from '@convex/_generated/api';
 import type { Id } from '@convex/_generated/dataModel';
@@ -30,8 +31,10 @@ import {
   Text,
   useLanguage,
 } from '@/components';
+import { Flag } from '@/components/icons';
 import { AcceptSheet, DeclineSheet } from '@/features/alerts/AnswerSheets';
 import { RequestDetails, type DonorView } from '@/features/alerts/RequestDetails';
+import { ReportSheet } from '@/features/safety/ReportSheet';
 import { errorMessage, errorText } from '@/lib/errors';
 import { useLiveQuery } from '@/lib/useLiveQuery';
 import { useNow } from '@/lib/useNow';
@@ -161,6 +164,7 @@ export default function RequestForYou() {
   const now = useNow(MINUTE);
   const [sheet, setSheet] = useState<'accept' | 'decline' | null>(null);
   const [leaving, setLeaving] = useState<Leaving>(null);
+  const [reporting, setReporting] = useState(false);
 
   const opened = useRef<string | null>(null);
   useEffect(() => {
@@ -207,7 +211,11 @@ export default function RequestForYou() {
         {holding && !myResponse.stillComingAsked ? (
           <Button label={t('alert.cantMakeIt')} variant="secondary" onPress={() => setLeaving('withdraw')} block />
         ) : null}
+        <Button label={t('report.title')} icon={Flag} variant="ghost" size="sm" onPress={() => setReporting(true)} />
       </View>
+      {reporting ? (
+        <ReportSheet open subjectId={view.requesterId} requestId={requestId} onClose={() => setReporting(false)} />
+      ) : null}
       {holding ? <LeaveDialog leaving={leaving} view={view} onClose={() => setLeaving(null)} /> : null}
       {answering ? (
         <>

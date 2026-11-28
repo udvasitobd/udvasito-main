@@ -8,9 +8,11 @@
  * @module
  */
 
+import type * as _lib_admins from "../_lib/admins.js";
 import type * as _lib_alertText from "../_lib/alertText.js";
 import type * as _lib_audit from "../_lib/audit.js";
 import type * as _lib_auth from "../_lib/auth.js";
+import type * as _lib_blocks from "../_lib/blocks.js";
 import type * as _lib_bloodBanks from "../_lib/bloodBanks.js";
 import type * as _lib_copy from "../_lib/copy.js";
 import type * as _lib_donors from "../_lib/donors.js";
@@ -35,6 +37,7 @@ import type * as admin_ops from "../admin/ops.js";
 import type * as admin_seed from "../admin/seed.js";
 import type * as admin_seedStaging from "../admin/seedStaging.js";
 import type * as auth from "../auth.js";
+import type * as blocks from "../blocks.js";
 import type * as consents from "../consents.js";
 import type * as crons from "../crons.js";
 import type * as donors from "../donors.js";
@@ -48,6 +51,7 @@ import type * as places from "../places.js";
 import type * as profiles from "../profiles.js";
 import type * as public_ from "../public.js";
 import type * as push from "../push.js";
+import type * as reports from "../reports.js";
 import type * as requests from "../requests.js";
 import type * as responses from "../responses.js";
 import type * as rules_availability from "../rules/availability.js";
@@ -61,6 +65,7 @@ import type * as rules_limits from "../rules/limits.js";
 import type * as rules_outcomes from "../rules/outcomes.js";
 import type * as rules_places from "../rules/places.js";
 import type * as rules_ranking from "../rules/ranking.js";
+import type * as rules_reports from "../rules/reports.js";
 import type * as rules_request from "../rules/request.js";
 import type * as rules_responses from "../rules/responses.js";
 import type * as rules_settings from "../rules/settings.js";
@@ -79,9 +84,11 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  "_lib/admins": typeof _lib_admins;
   "_lib/alertText": typeof _lib_alertText;
   "_lib/audit": typeof _lib_audit;
   "_lib/auth": typeof _lib_auth;
+  "_lib/blocks": typeof _lib_blocks;
   "_lib/bloodBanks": typeof _lib_bloodBanks;
   "_lib/copy": typeof _lib_copy;
   "_lib/donors": typeof _lib_donors;
@@ -106,6 +113,7 @@ declare const fullApi: ApiFromModules<{
   "admin/seed": typeof admin_seed;
   "admin/seedStaging": typeof admin_seedStaging;
   auth: typeof auth;
+  blocks: typeof blocks;
   consents: typeof consents;
   crons: typeof crons;
   donors: typeof donors;
@@ -119,6 +127,7 @@ declare const fullApi: ApiFromModules<{
   profiles: typeof profiles;
   public: typeof public_;
   push: typeof push;
+  reports: typeof reports;
   requests: typeof requests;
   responses: typeof responses;
   "rules/availability": typeof rules_availability;
@@ -132,6 +141,7 @@ declare const fullApi: ApiFromModules<{
   "rules/outcomes": typeof rules_outcomes;
   "rules/places": typeof rules_places;
   "rules/ranking": typeof rules_ranking;
+  "rules/reports": typeof rules_reports;
   "rules/request": typeof rules_request;
   "rules/responses": typeof rules_responses;
   "rules/settings": typeof rules_settings;

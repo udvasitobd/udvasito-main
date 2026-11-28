@@ -5,6 +5,8 @@
  * and the next-search countdown, the helpline, the "no donors yet" panel and the details. Actions: "All bags
  * arranged" / "No longer needed" (ask first), **Need more bags** (a stepper above the current number — standby donors
  * move up, a covered request searches on) and, once closed, **Reopen request** while S-34 and needed-by allow (Q-032).
+ * **Report a problem** under each donor card (SCR-C01). A frozen account sees the request read-only: no actions and
+ * no numbers (G6, Q-035).
  *
  * Not yet: volunteers (P3); Request again, share, hospital slip (if-time).
  */
@@ -19,6 +21,7 @@ import { useTranslation } from 'react-i18next';
 
 import { Banner, Button, Dialog, ErrorState, Screen, SkeletonCard, Stepper, Text, useLanguage } from '@/components';
 import { MyRequestView, type OwnerDonor } from '@/features/requests/MyRequestView';
+import { ReportSheet } from '@/features/safety/ReportSheet';
 import { toBanglaDigits } from '@/lib/dates';
 import { errorMessage, errorText } from '@/lib/errors';
 import { useLiveQuery } from '@/lib/useLiveQuery';
@@ -223,6 +226,7 @@ export default function MyRequest() {
   const [closing, setClosing] = useState<CloseReason | null>(null);
   const [notResponding, setNotResponding] = useState<OwnerDonor | null>(null);
   const [needMore, setNeedMore] = useState(false);
+  const [reporting, setReporting] = useState<OwnerDonor | null>(null);
 
   if (view === undefined) {
     return (
@@ -258,15 +262,26 @@ export default function MyRequest() {
   );
   const footer = closed ? reopenable ? <ReopenButton requestId={requestId} /> : undefined : openFooter;
 
+  if (view.readOnly) {
+    return (
+      <Screen title={t('home.myRequest')} practice={view.practice}>
+        <MyRequestView view={view} now={now} />
+      </Screen>
+    );
+  }
+
   return (
     <Screen title={t('home.myRequest')} practice={view.practice} footer={footer}>
-      <MyRequestView view={view} now={now} onNotResponding={setNotResponding} />
+      <MyRequestView view={view} now={now} onNotResponding={setNotResponding} onReport={setReporting} />
       {closed ? null : <CloseDialog reason={closing} requestId={requestId} onClose={() => setClosing(null)} />}
       {closed ? null : (
         <NotRespondingDialog donor={notResponding} requestId={requestId} onClose={() => setNotResponding(null)} />
       )}
       {!closed && needMore ? (
         <NeedMoreDialog requestId={requestId} current={view.request.unitsNeeded} onClose={() => setNeedMore(false)} />
+      ) : null}
+      {reporting ? (
+        <ReportSheet open subjectId={reporting.profileId} requestId={requestId} onClose={() => setReporting(null)} />
       ) : null}
     </Screen>
   );

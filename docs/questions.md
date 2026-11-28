@@ -645,3 +645,35 @@ SCR-D01 names the sheet's choices in English only ("1 week, 1 month, until date"
 **Recommendation: A for 2 and 3; 1, 4 and 5 as built.**
 **Decision 2026-11-28 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied,
 the 7 Bangla lines wait for member 3's review
+
+### Q-035 · 2026-11-28 · P2 · Gaps in report & block (SCR-C01, `reports.create`, PRD §5.8, story D08)
+specs gives the reasons, the freezes and the copy, but not:
+1. **Who can be reported.** "Asked for money" freezes an account at once, so anyone who could type a person's id could
+   freeze them. **A.** A report that names a request must be about someone met through it: its requester, by someone
+   alerted to it; or a donor alerted to it, by its requester. Otherwise `ERR_NOT_FOUND`. A report without a request
+   (no P2 screen sends one) only goes to the queue and freezes nothing. Not yourself; same area (practice / real).
+2. **What a freeze does.** Already: a frozen account cannot change anything (`ERR_FROZEN`), is never matched as a donor,
+   and G6 sends it to SCR-O06. **A.** SCR-O06 gets "View my request" (newest open request, hidden when none); the
+   request opens read-only — no actions, no "Report", and **no phone numbers** while frozen (the account is paused for
+   review; it should not collect donors' numbers meanwhile). Its open requests keep searching and the family's number
+   stays visible to confirmed donors, so a real patient behind a false report is not left alone; the admins get a
+   high-severity item at once. Only an `active` account is frozen (a second report adds to the queue only). Audit
+   `account_frozen_auto` and event `account_frozen` (PRD §3 events list); `reveals_frozen_auto` for a paused request.
+3. **What a block does** (D08: "block that requester from ever notifying or contacting me"). **A.** Both ways: never
+   matched (already), `responses.accept` → `ERR_BLOCKED`, and neither sees the other's number from then on, even on a
+   request where contact was already shared. `blocks.remove` exists; specs has no "blocked people" list yet, so no
+   screen offers it (no dead control).
+4. **Severity** (moderation order, SCR-A02). **A.** high: money, or any report that froze something; medium: fake,
+   harassment; low: other.
+5. **NTF-17** opens `/admin/moderation`, which is an admin-phase screen. **A.** As Q-030: it opens Home until then; the
+   body names the reason with the report sheet's words (`report.money` …) in the admin's language. The reporter and the
+   subject are never sent it. The admin phase must change the address in `convex/reports.ts`.
+6. **Where "Report" shows.** SCR-D04 lists it for notified/opened and confirmed; story D08 says "on every request and
+   after contact is shared". **A.** At the bottom of SCR-D04 in every state; on SCR-M03 under each donor card (with
+   "Donor not responding" in one row). The link uses `report.title` "Report a problem" (no new copy). The rate limit
+   (10 a day) is a fixed abuse limit named in `_lib/rateLimits.ts`, like the other §6 API-table limits.
+Also fixed on the way: `SwitchRow` on the web kept a hidden, focusable checkbox (two tab stops for one control); it is
+now only drawn there (WCAG 2.4.3 / 4.1.2).
+
+**Recommendation: A for all six.**
+**Decision 2026-11-28 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied

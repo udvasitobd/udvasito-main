@@ -12,7 +12,9 @@ import { v } from 'convex/values';
 import { internal } from './_generated/api';
 import type { Doc, Id } from './_generated/dataModel';
 import { internalMutation, type MutationCtx } from './_generated/server';
+import { activeAdmins } from './_lib/admins';
 import { donorAlertText, noDonorYetText } from './_lib/alertText';
+import { blockedEitherWay } from './_lib/blocks';
 import { isLiveNow } from './_lib/donors';
 import { logEvent } from './_lib/events';
 import { sendAlert } from './_lib/push';
@@ -40,21 +42,6 @@ async function recentAlerts(ctx: MutationCtx, recipientId: Id<'profiles'>, now: 
   const alerts = rows.filter((n) => ALERT_TEMPLATES.has(n.template));
   const today = dhakaDayStart(now);
   return { alertsToday: alerts.filter((n) => n._creationTime >= today).length, alertsLast7Days: alerts.length };
-}
-
-/** Either of the two blocked the other (blocks by_pair, both ways). */
-async function blockedEitherWay(ctx: MutationCtx, a: Id<'profiles'>, b: Id<'profiles'>): Promise<boolean> {
-  for (const [blockerId, blockedId] of [
-    [a, b],
-    [b, a],
-  ] as const) {
-    const row = await ctx.db
-      .query('blocks')
-      .withIndex('by_pair', (q) => q.eq('blockerId', blockerId).eq('blockedId', blockedId))
-      .first();
-    if (row) return true;
-  }
-  return false;
 }
 
 /**
@@ -305,19 +292,6 @@ export const runWave = internalMutation({
   },
 });
 
-/** Who hears NTF-07 now: active admins of the same world (practice escalations reach practice admins only). */
-async function escalationRecipients(ctx: MutationCtx, isDemo: boolean) {
-  const people: Doc<'profiles'>[] = [];
-  for (const role of ['admin', 'superadmin'] as const) {
-    const rows = await ctx.db
-      .query('profiles')
-      .withIndex('by_role', (q) => q.eq('role', role))
-      .collect();
-    people.push(...rows.filter((p) => p.status === 'active' && p.isDemo === isDemo));
-  }
-  return people;
-}
-
 /**
  * One S-09 interval after the final wave (specs §6.6, F-704): still live, no donor confirmed and no volunteer claim →
  * NTF-07 to the admins (on-duty volunteers in the district join in P3) and `escalatedAt`. Runs once.
@@ -339,7 +313,8 @@ export const escalate = internalMutation({
     const now = Date.now();
     const minutes = Math.max(1, Math.round((now - request._creationTime) / MINUTE_MS));
     const { place } = await requestPlaceNames(ctx, request);
-    for (const admin of await escalationRecipients(ctx, request.isDemo)) {
+    // Practice escalations reach practice admins only.
+    for (const admin of await activeAdmins(ctx, request.isDemo)) {
       await sendAlert(ctx, {
         recipientId: admin._id,
         template: 'NTF-07',

@@ -16,6 +16,7 @@ import type { Doc, Id } from './_generated/dataModel';
 import type { QueryCtx } from './_generated/server';
 import { roundKm } from './_lib/alertText';
 import { donorMutation, donorQuery, memberMutation, memberQuery } from './_lib/auth';
+import { blockedEitherWay } from './_lib/blocks';
 import { donorProfileOf, isLiveNow } from './_lib/donors';
 import { appError, validationError } from './_lib/errors';
 import { logEvent } from './_lib/events';
@@ -249,6 +250,8 @@ export const getForDonor = donorQuery({
       /** The donor's saved choice, to pre-set "Share numbers" / "I'll call them". */
       defaultCallMode: ctx.donor.callMode,
       requester: confirmed && requester ? { firstName: requester.firstName, phone: phone ?? null } : null,
+      /** Who "Report a problem" is about (SCR-C01). */
+      requesterId: request.requesterId,
       patientName: confirmed ? (request.patientName ?? null) : null,
       ward: confirmed ? (request.ward ?? null) : null,
       trackRecord: requester ? await trackRecord(ctx, requester) : null,
@@ -289,6 +292,7 @@ export const accept = donorMutation({
     }
     if (!canAnswer(response.state)) throw appError('ERR_ALREADY_RESPONDED');
     if (request.status === 'closed') throw appError('ERR_REQUEST_CLOSED');
+    if (await blockedEitherWay(ctx, profile._id, request.requesterId)) throw appError('ERR_BLOCKED');
 
     const settings = await getSettings(ctx);
     const now = Date.now();

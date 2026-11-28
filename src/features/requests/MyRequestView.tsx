@@ -24,7 +24,7 @@ import {
   UnitsBar,
   useLanguage,
 } from '@/components';
-import { BadgeCheck, ChevronDown, ChevronUp, Droplet, Phone, TriangleAlert } from '@/components/icons';
+import { BadgeCheck, ChevronDown, ChevronUp, Droplet, Flag, Phone, TriangleAlert } from '@/components/icons';
 import { telUrl } from '@/features/alerts/links';
 import { componentWords, deadlineWords, distanceWords, groupWords } from '@/features/alerts/words';
 import { useAppConfig } from '@/lib/appConfig';
@@ -36,7 +36,15 @@ import { statusChip, timelineStates } from './status';
 export type OwnerView = FunctionReturnType<typeof api.requests.getForOwner>;
 export type OwnerDonor = OwnerView['confirmedDonors'][number];
 
-function HelpComing({ view, onNotResponding }: { view: OwnerView; onNotResponding?: (donor: OwnerDonor) => void }) {
+function HelpComing({
+  view,
+  onNotResponding,
+  onReport,
+}: {
+  view: OwnerView;
+  onNotResponding?: (donor: OwnerDonor) => void;
+  onReport?: (donor: OwnerDonor) => void;
+}) {
   const { t } = useTranslation();
   const language = useLanguage();
   if (view.confirmedDonors.length === 0) return null;
@@ -72,15 +80,28 @@ function HelpComing({ view, onNotResponding }: { view: OwnerView; onNotRespondin
                   <Text variant="small" tone="muted" className="px-s1">
                     {t('request.donorNotResponding')}
                   </Text>
-                ) : onNotResponding && view.request.status !== 'closed' ? (
-                  <Button
-                    label={t('request.donorNotResponding')}
-                    accessibilityLabel={`${donor.firstName}, ${t('request.donorNotResponding')}`}
-                    variant="ghost"
-                    size="sm"
-                    onPress={() => onNotResponding(donor)}
-                  />
                 ) : null}
+                <View className="flex-row flex-wrap items-center gap-s2">
+                  {!donor.notResponding && onNotResponding && view.request.status !== 'closed' ? (
+                    <Button
+                      label={t('request.donorNotResponding')}
+                      accessibilityLabel={`${donor.firstName}, ${t('request.donorNotResponding')}`}
+                      variant="ghost"
+                      size="sm"
+                      onPress={() => onNotResponding(donor)}
+                    />
+                  ) : null}
+                  {onReport ? (
+                    <Button
+                      label={t('report.title')}
+                      accessibilityLabel={`${donor.firstName}, ${t('report.title')}`}
+                      icon={Flag}
+                      variant="ghost"
+                      size="sm"
+                      onPress={() => onReport(donor)}
+                    />
+                  ) : null}
+                </View>
               </View>
             );
           })}
@@ -262,11 +283,14 @@ export function MyRequestView({
   view,
   now,
   onNotResponding,
+  onReport,
 }: {
   view: OwnerView;
   now: number;
   /** Opens the route's "Donor not responding" confirmation. */
   onNotResponding?: (donor: OwnerDonor) => void;
+  /** Opens the report sheet about that donor (SCR-C01). */
+  onReport?: (donor: OwnerDonor) => void;
 }) {
   const { t } = useTranslation();
   const language = useLanguage();
@@ -307,7 +331,7 @@ export function MyRequestView({
       ) : null}
       {covered ? <Banner kind="success" text={t('requestStatus.covered')} /> : null}
 
-      <HelpComing view={view} {...(onNotResponding ? { onNotResponding } : {})} />
+      <HelpComing view={view} {...(onNotResponding ? { onNotResponding } : {})} {...(onReport ? { onReport } : {})} />
       <HelplineNow view={view} />
       <Progress view={view} />
       <NoDonors view={view} />

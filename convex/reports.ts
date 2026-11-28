@@ -1,0 +1,151 @@
+/**
+ * `reports.create` (specs SCR-C01, §6; PRD §5.8, F-801; story D08; Q-035): every report goes to the moderation queue
+ * and to the admins (NTF-17); the automatic freezes apply at once, pending review:
+ * - "Asked for money" → the reported account is frozen (it can still view its own request; G6).
+ * - "Fake request" from a donor confirmed on the request → contact details on that request are paused.
+ * "Block this person" blocks the subject both ways (`_lib/blocks.ts`). 10 reports a day per person.
+ */
+import { v } from 'convex/values';
+
+import type { Doc, Id } from './_generated/dataModel';
+import type { QueryCtx } from './_generated/server';
+import { activeAdmins } from './_lib/admins';
+import { reviewItemText } from './_lib/alertText';
+import { writeAudit } from './_lib/audit';
+import { memberMutation } from './_lib/auth';
+import { addBlock } from './_lib/blocks';
+import { appError, validationError } from './_lib/errors';
+import { logEvent } from './_lib/events';
+import { sendAlert } from './_lib/push';
+import { rateLimitedError, rateLimiter } from './_lib/rateLimits';
+import { reportAutoAction, reportSeverity, type ReportLink } from './rules/reports';
+import { checkReportDetails } from './rules/validation';
+
+const reportReason = v.union(v.literal('fake'), v.literal('money'), v.literal('harassment'), v.literal('other'));
+
+/** How the reporter and the subject met through the request (`rules/reports.ts`), and the reporter's answer to it. */
+async function linkOf(
+  ctx: QueryCtx,
+  request: Doc<'requests'>,
+  reporterId: Id<'profiles'>,
+  subjectId: Id<'profiles'>,
+): Promise<{ link: ReportLink; reporterConfirmed: boolean }> {
+  const responseOf = async (profileId: Id<'profiles'>) => {
+    const donor = await ctx.db
+      .query('donorProfiles')
+      .withIndex('by_profile', (q) => q.eq('profileId', profileId))
+      .first();
+    if (!donor) return null;
+    return ctx.db
+      .query('responses')
+      .withIndex('by_request_donor', (q) => q.eq('requestId', request._id).eq('donorProfileId', donor._id))
+      .first();
+  };
+  if (request.requesterId === subjectId) {
+    const response = await responseOf(reporterId);
+    if (response) return { link: 'requester', reporterConfirmed: response.state === 'confirmed' };
+  }
+  if (request.requesterId === reporterId && (await responseOf(subjectId))) {
+    return { link: 'donor', reporterConfirmed: false };
+  }
+  return { link: 'none', reporterConfirmed: false };
+}
+
+export const create = memberMutation({
+  args: {
+    subjectId: v.id('profiles'),
+    requestId: v.optional(v.id('requests')),
+    reason: reportReason,
+    details: v.optional(v.string()),
+    block: v.boolean(),
+  },
+  handler: async (ctx, args) => {
+    const reporter = ctx.caller.profile;
+    const details = checkReportDetails(args.details);
+    if (!details.ok) throw validationError(details.error);
+
+    const subject = await ctx.db.get(args.subjectId);
+    if (!subject || subject._id === reporter._id || subject.isDemo !== reporter.isDemo) throw appError('ERR_NOT_FOUND');
+    const request = args.requestId ? await ctx.db.get(args.requestId) : null;
+    if (args.requestId && (!request || request.isDemo !== reporter.isDemo)) throw appError('ERR_NOT_FOUND');
+    // A report that names a request must be about someone met through it.
+    const { link, reporterConfirmed } = request
+      ? await linkOf(ctx, request, reporter._id, subject._id)
+      : { link: 'none' as const, reporterConfirmed: false };
+    if (request && link === 'none') throw appError('ERR_NOT_FOUND');
+
+    const limit = await rateLimiter.limit(ctx, 'reportsPerDay', { key: reporter._id });
+    if (!limit.ok) throw rateLimitedError(limit.retryAfter);
+
+    // Only what actually changed is recorded as the report's automatic action.
+    let autoAction = reportAutoAction({ reason: args.reason, link, reporterConfirmed });
+    if (autoAction === 'account_frozen' && subject.status !== 'active') autoAction = undefined;
+    if (autoAction === 'reveals_frozen' && (!request || request.revealsFrozen)) autoAction = undefined;
+
+    const isDemo = reporter.isDemo;
+    const moderationItemId = await ctx.db.insert('moderationItems', {
+      type: 'report',
+      kind: args.reason,
+      subjectId: subject._id,
+      ...(request ? { requestId: request._id } : {}),
+      severity: reportSeverity(args.reason, autoAction),
+      status: 'open',
+      isDemo,
+    });
+    await ctx.db.insert('reports', {
+      reporterId: reporter._id,
+      subjectId: subject._id,
+      ...(request ? { requestId: request._id } : {}),
+      reason: args.reason,
+      ...(details.value !== undefined ? { details: details.value } : {}),
+      ...(autoAction !== undefined ? { autoAction } : {}),
+      moderationItemId,
+      isDemo,
+    });
+
+    if (autoAction === 'account_frozen') {
+      await ctx.db.patch(subject._id, { status: 'frozen' });
+      await writeAudit(ctx, {
+        actor: 'system',
+        action: 'account_frozen_auto',
+        targetType: 'profile',
+        targetId: subject._id,
+        meta: { moderationItemId },
+      });
+      await logEvent(ctx, { name: 'account_frozen', isDemo, actorRole: 'system' });
+    }
+    if (autoAction === 'reveals_frozen' && request) {
+      await ctx.db.patch(request._id, { revealsFrozen: true });
+      await writeAudit(ctx, {
+        actor: 'system',
+        action: 'reveals_frozen_auto',
+        targetType: 'request',
+        targetId: request._id,
+        meta: { moderationItemId },
+      });
+    }
+    if (args.block) await addBlock(ctx, reporter._id, subject._id);
+
+    // Until the moderation screen exists (admin phase) the alert opens Home, as NTF-07 does (Q-030, Q-035).
+    for (const admin of await activeAdmins(ctx, isDemo)) {
+      if (admin._id === reporter._id || admin._id === subject._id) continue;
+      await sendAlert(ctx, {
+        recipientId: admin._id,
+        template: 'NTF-17',
+        ...(request ? { requestId: request._id } : {}),
+        ...reviewItemText(args.reason, admin.language),
+        url: '/home',
+        androidChannel: 'updates',
+        isDemo,
+      });
+    }
+    await logEvent(ctx, {
+      name: 'report_filed',
+      isDemo,
+      ...(request ? { requestId: request._id } : {}),
+      actorRole: reporter.role,
+      props: { reason: args.reason },
+    });
+    return autoAction !== undefined ? { autoAction } : {};
+  },
+});

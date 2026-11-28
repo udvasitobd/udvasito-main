@@ -176,3 +176,19 @@ export function checkPauseUntil(input: string, today: string): Checked<string> {
   }
   return ok(value);
 }
+
+/** VAL-17 Report (SCR-C01): a reason is required; the details are optional, at most 500 characters. */
+export const REPORT_REASONS = ['fake', 'money', 'harassment', 'other'] as const;
+export type ReportReason = (typeof REPORT_REASONS)[number];
+export const REPORT_DETAILS_MAX = 500;
+
+export function checkReportReason(input: string | null | undefined): Checked<ReportReason> {
+  const reason = REPORT_REASONS.find((r) => r === input);
+  return reason ? ok(reason) : fail('reason', 'validation.VAL-17.reason');
+}
+
+export function checkReportDetails(input: string | null | undefined): Checked<string | undefined> {
+  const details = (input ?? '').trim();
+  if (details === '') return ok(undefined);
+  return [...details].length > REPORT_DETAILS_MAX ? fail('details', 'validation.VAL-17.long') : ok(details);
+}

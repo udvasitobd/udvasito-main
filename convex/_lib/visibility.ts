@@ -17,6 +17,7 @@ import type { Doc, Id } from '../_generated/dataModel';
 import type { MutationCtx, QueryCtx } from '../_generated/server';
 import { checkReason, phoneLast4 } from '../rules/validation';
 import { writeAudit, type AuditAction } from './audit';
+import { blockedEitherWay } from './blocks';
 import { appError } from './errors';
 
 export type RevealReason = Doc<'contactReveals'>['reason'];
@@ -162,6 +163,14 @@ export async function hasLiveReveal(
 }
 
 /**
+ * Numbers are never shown to an account that is not active (frozen pending review: read-only, Q-035) nor between two
+ * people when either blocked the other (story D08).
+ */
+async function mayShowNumber(ctx: QueryCtx, viewer: Doc<'profiles'>, subjectId: Id<'profiles'>): Promise<boolean> {
+  return viewer.status === 'active' && !(await blockedEitherWay(ctx, viewer._id, subjectId));
+}
+
+/**
  * The request's contact number for a confirmed donor (PRD §3.3): only with a live `confirmed_slot` reveal of the
  * requester, and never while contact details are paused after a report (`revealsFrozen`).
  */
@@ -172,6 +181,7 @@ export async function requestContactFor(
   now: number,
 ): Promise<string | undefined> {
   if (request.revealsFrozen || viewer.isDemo !== request.isDemo) return undefined;
+  if (!(await mayShowNumber(ctx, viewer, request.requesterId))) return undefined;
   const live = await hasLiveReveal(
     ctx,
     { viewerId: viewer._id, subjectId: request.requesterId, requestId: request._id, reason: 'confirmed_slot' },
@@ -192,6 +202,7 @@ export async function confirmedDonorPhoneFor(
   now: number,
 ): Promise<string | undefined> {
   if (request.revealsFrozen || viewer.isDemo !== request.isDemo || donor.isDemo !== request.isDemo) return undefined;
+  if (!(await mayShowNumber(ctx, viewer, donor._id))) return undefined;
   const live = await hasLiveReveal(
     ctx,
     { viewerId: viewer._id, subjectId: donor._id, requestId: request._id, reason: 'confirmed_slot' },

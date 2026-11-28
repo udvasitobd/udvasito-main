@@ -8,6 +8,7 @@ export type { LucideIcon } from 'lucide-react-native';
 export { default as ChevronLeft } from 'lucide-react-native/icons/chevron-left';
 export { default as CircleAlert } from 'lucide-react-native/icons/circle-alert';
 export { default as CircleCheck } from 'lucide-react-native/icons/circle-check';
+export { default as Flag } from 'lucide-react-native/icons/flag';
 export { default as FlaskConical } from 'lucide-react-native/icons/flask-conical';
 export { default as Info } from 'lucide-react-native/icons/info';
 export { default as LogOut } from 'lucide-react-native/icons/log-out';

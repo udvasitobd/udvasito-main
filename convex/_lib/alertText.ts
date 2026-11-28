@@ -5,6 +5,7 @@
  */
 import { formatDhakaDeadline, toBanglaDigits } from '../../src/lib/dates';
 import type { Component, RequestGroup, Urgency } from '../rules/request';
+import type { ReportReason } from '../rules/validation';
 import { copyText } from './copy';
 
 export type Language = 'en' | 'bn';
@@ -159,5 +160,13 @@ export function nowConfirmedText(
       hospital: place,
     }),
     body: copyText('notifications.NTF-16.body', language),
+  };
+}
+
+/** NTF-17 — a new report for the admins; `{{kind}}` is the reason as the report sheet names it. */
+export function reviewItemText(reason: ReportReason, language: Language): { title: string; body: string } {
+  return {
+    title: copyText('notifications.NTF-17.title', language),
+    body: fill(copyText('notifications.NTF-17.body', language), { kind: copyText(`report.${reason}`, language) }),
   };
 }

@@ -789,6 +789,11 @@ List of donor-confirmed donations (date, hospital, group, component) · total ·
 **Layout:** reasons (radio, required): Fake request · Asked for money · Harassment · Other · details (optional, VAL-17) · toggle "Block this person" (default on for money/harassment) · Send.
 **Copy:** `report.title` "Report a problem" / "সমস্যা জানান"; `report.fake` "Fake request" / "ভুয়া অনুরোধ"; `report.money` "Asked for money" / "টাকা চেয়েছে"; `report.harassment` "Harassment" / "হয়রানি"; `report.other` "Other" / "অন্যান্য"; `report.details` "What happened? (optional)" / "কী হয়েছে? (ঐচ্ছিক)"; `report.block` "Block this person" / "এই ব্যক্তিকে ব্লক করুন"; `report.send` "Send report" / "অভিযোগ পাঠান"; `report.thanks` "Thank you. Our team will review this quickly." / "ধন্যবাদ। আমাদের দল দ্রুত বিষয়টি দেখবে।"
 **Events:** `report_filed{reason}`; server applies automatic freezes (PRD §5.8).
+**Entry points and links (Q-035):** SCR-D04 shows "Report a problem" (`report.title`, flag icon) at the bottom in every
+state, about the requester; SCR-M03 shows it under each donor card, about that donor. A report that names a request must
+be about someone met through it (the requester of a request the reporter was alerted to, or a donor alerted to the
+reporter's own request) → else `ERR_NOT_FOUND`; only such a report freezes anything. A frozen account sees its request
+read-only: no actions and no phone numbers; a block hides the two people's numbers from each other.
 
 #### SCR-M06 · Settings · `/settings`
 Rows: Language · Profile (name, date of birth read-only after 24 h, mobile number → re-verify) · Phone verification status · Notifications (link to alert guide) · Privacy & my data → `/settings/my-data` · Terms · Privacy notice · About · Sign out.
@@ -1515,7 +1520,7 @@ reports *─1 moderationItems            notifications *─1 profiles, *─0..1 
 | `volunteers.askDonor` | mutation | `{requestId, donorProfileId}` | `null` | volunteer | `ERR_RATE_LIMITED` (10/request), `ERR_NOT_ELIGIBLE` | Response (wave 0, viaVolunteerId) + NTF-02; event `volunteer_asked_donor` |
 | `volunteers.revealOptInDonor` 📞 | mutation | `{requestId, donorProfileId, reason}` | `{phone}` | volunteer | `ERR_FORBIDDEN` (donor not opted in), `ERR_VALIDATION` (VAL-18) | `contactReveals` (volunteer_optin_call) + audit + reveal-volume check |
 | `slips.queue` / `slips.review` | query / mutation | `{}` / `{requestId, decision: "approve"\|"reject", reason?}` | list / `null` | volunteer | — | Approve → `verifiedBadge`; audit (if-time) |
-| `reports.create` | mutation | `{subjectId, requestId?, reason, details?, block}` | `{autoAction?}` | member | `ERR_VALIDATION`, `ERR_RATE_LIMITED` (10/day) | `money` → subject `frozen`; `fake` by a confirmed donor → request `revealsFrozen`; moderation item; block; NTF-17; event `report_filed` |
+| `reports.create` | mutation | `{subjectId, requestId?, reason, details?, block}` | `{autoAction?}` | member | `ERR_VALIDATION`, `ERR_RATE_LIMITED` (10/day) | `money` → subject `frozen`; `fake` by a confirmed donor → request `revealsFrozen`; moderation item; block; NTF-17; event `report_filed` (links, severity, NTF-17 target: Q-035) |
 | `blocks.create` / `blocks.remove` | mutation | `{profileId}` | `null` | member | — | — |
 | `assistant.ask` | action | `{question, lang}` | `{mode: "faq"\|"doctor"\|"nomatch"\|"limit", answer?, faqId?}` | member | `ERR_VALIDATION` (VAL-21) | Redaction; AI only over approved FAQ (if-time) |
 | `assistant.faqList` | query | `{lang, search?}` | approved FAQ entries | public | — | — |
