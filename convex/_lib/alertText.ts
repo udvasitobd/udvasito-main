@@ -141,6 +141,29 @@ export function newRequestText(
   };
 }
 
+/** NTF-05 — to a volunteer whose number the hotline showed a family (V09). */
+export function numberSharedText(
+  bloodGroup: RequestGroup,
+  place: string,
+  language: Language,
+): { title: string; body: string } {
+  return {
+    title: copyText('notifications.NTF-05.title', language),
+    body: fill(copyText('notifications.NTF-05.body', language), {
+      group: anyGroupText(bloodGroup, language),
+      hospital: place,
+    }),
+  };
+}
+
+/** NTF-06 — to the requester when a volunteer's number shows on their request (V09). */
+export function volunteerReadyText(language: Language): { title: string; body: string } {
+  return {
+    title: copyText('notifications.NTF-06.title', language),
+    body: copyText('notifications.NTF-06.body', language),
+  };
+}
+
 /** The group as alerts write it; "Not sure" in words. */
 function anyGroupText(bloodGroup: RequestGroup, language: Language): string {
   return bloodGroup === 'not_sure' ? copyText('blood.notSure', language) : groupText(bloodGroup, language);

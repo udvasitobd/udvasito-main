@@ -807,3 +807,27 @@ B. no Admin tab in P3, People reached from More.
 7. **NTF-03's link.** It opens `/volunteer/request/{id}` (SCR-V03), which this phase builds before the branch is merged.
 **Recommendation: A for 1–6.**
 **Decision 2026-11-28 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied
+
+### Q-045 · 2026-11-28 · P3 · Gaps in the on-duty hotline (V09, F-702, specs §6.6 `volunteerHotline`, SCR-M03 item 4)
+1. **How long the family sees a volunteer's number.** V09 says "only while the request is open". **A.** The
+   `volunteer_hotline` reveal ends when the request closes (any close); it moves with needed-by like a confirmed slot
+   while open. A reopen starts a new round (`volunteerShownIds` emptied): the hotline runs again after S-13 and may show
+   the same or other volunteers; numbers that ended at the close stay ended.
+2. **The countdown** ("A volunteer's number will appear in 0:21"). **A.** Shown only while at least one on-duty
+   volunteer covers the area and no donor has said yes — otherwise the words would promise something that won't come.
+3. **Family who may not see numbers now** (account frozen, contact details paused after a report). **A.** The helpline
+   instead; no volunteer's number is given and no NTF-05 is sent.
+4. **A volunteer shown who later can't be** (revoked, suspended, blocked either way). **A.** Hidden from the family;
+   if nobody is left, the helpline shows instead, so the family is never left with nobody.
+5. **Rotation ties.** Equal `lastShownAt` and `activeClaims` keep the order of the duty index (oldest row first).
+6. **S-24 (PRD §5.8 "admin/volunteer number reveals").** **A.** Counts numbers volunteers and admins *see*; the hotline
+   shows the volunteer's number to the family, so it no longer counts (removed from `STAFF_REVEAL_REASONS`).
+7. **Reporting.** V09: "volunteers can report and block requesters". **A.** A report naming the request is linked both
+   ways between the family and a volunteer shown to them (new link `volunteer`; the volunteer's report on the family is a
+   `requester` link). "Asked for money" freezes at once as for anyone; "Fake request" from a volunteer pauses nothing
+   (only a confirmed donor's does, G-09).
+8. **Copy.** The volunteer card's role chip: `contact.role.volunteer` "Volunteer" / "স্বেচ্ছাসেবক". The card shows the
+   first name and number only (no area or distance — V09 names just those).
+9. **Channels.** NTF-05 on `blood-requests` (the volunteer may get a call any moment); NTF-06 on `updates`.
+**Recommendation: A for 1–4, 6, 7.**
+**Decision 2026-11-28 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied

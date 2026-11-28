@@ -11,6 +11,8 @@
  *   sides of a confirmed slot; each side reads its number later).
  * - `requestContactFor` returns a request's contact number to a viewer holding a live `confirmed_slot` reveal of the
  *   requester (`responses.getForDonor`); nobody else ever gets it from here.
+ * - `hotlinePhoneFor` returns an on-duty volunteer's number to the family the hotline showed it to, while the request
+ *   is open (V09); `endHotlineReveals` stops it when the request closes.
  * - Limits (PRD §5.8): `donorNumbersShownToday` feeds S-23; a volunteer's or admin's reveal past S-24 in a day puts a
  *   `reveal_volume` flag in the moderation queue (`grantReveal`).
  * The number never goes into the audit `meta`, events, logs or errors.
@@ -184,9 +186,13 @@ async function flagRevealVolume(ctx: MutationCtx, viewer: Doc<'profiles'>): Prom
   });
 }
 
+/** Reveals whose end moves with the request (confirmed slots; the hotline also ends at close — `endHotlineReveals`). */
+const FOLLOW_REQUEST: ReadonlySet<RevealReason> = new Set<RevealReason>(['confirmed_slot', 'volunteer_hotline']);
+
 /**
- * Moves when the contact details of a request's confirmed slots stop showing, only `earlier` (a close) or only
- * `later` (a reopen, a later needed-by — Q-032). A number that has already stopped showing never comes back.
+ * Moves when the contact details of a request's confirmed slots (and hotline volunteers) stop showing, only `earlier`
+ * (a close) or only `later` (a reopen, a later needed-by — Q-032). A number that has already stopped showing never
+ * comes back.
  */
 export async function moveSlotRevealExpiry(
   ctx: MutationCtx,
@@ -198,10 +204,21 @@ export async function moveSlotRevealExpiry(
     .withIndex('by_request', (q) => q.eq('requestId', input.requestId))
     .collect();
   for (const reveal of reveals) {
-    if (reveal.reason !== 'confirmed_slot' || reveal.expiresAt <= now) continue;
+    if (!FOLLOW_REQUEST.has(reveal.reason) || reveal.expiresAt <= now) continue;
     const move = direction === 'earlier' ? reveal.expiresAt > expiresAt : reveal.expiresAt < expiresAt;
     if (move) await ctx.db.patch(reveal._id, { expiresAt });
   }
+}
+
+/** A volunteer's number is shown to the family only while the request is open (V09): it stops at close. */
+export async function endHotlineReveals(ctx: MutationCtx, requestId: Id<'requests'>, now: number): Promise<void> {
+  const reveals = await ctx.db
+    .query('contactReveals')
+    .withIndex('by_request', (q) => q.eq('requestId', requestId))
+    .collect();
+  for (const reveal of reveals)
+    if (reveal.reason === 'volunteer_hotline' && reveal.expiresAt > now)
+      await ctx.db.patch(reveal._id, { expiresAt: now });
 }
 
 /** Whether `viewer` holds an unexpired reveal of `subject` for this request and reason. */
@@ -264,4 +281,26 @@ export async function confirmedDonorPhoneFor(
     now,
   );
   return live ? donor.phone : undefined;
+}
+
+/**
+ * An on-duty volunteer's number for the family the hotline showed it to (SCR-M03 item 4, V09): only while the request
+ * is open, with a live `volunteer_hotline` reveal, never while contact details are paused, never across a block.
+ */
+export async function hotlinePhoneFor(
+  ctx: QueryCtx,
+  viewer: Doc<'profiles'>,
+  volunteer: Doc<'profiles'>,
+  request: Doc<'requests'>,
+  now: number,
+): Promise<string | undefined> {
+  if (request.status === 'closed' || request.revealsFrozen) return undefined;
+  if (viewer.isDemo !== request.isDemo || volunteer.isDemo !== request.isDemo) return undefined;
+  if (!(await mayShowNumber(ctx, viewer, volunteer._id))) return undefined;
+  const live = await hasLiveReveal(
+    ctx,
+    { viewerId: viewer._id, subjectId: volunteer._id, requestId: request._id, reason: 'volunteer_hotline' },
+    now,
+  );
+  return live ? volunteer.phone : undefined;
 }

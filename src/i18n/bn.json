@@ -159,6 +159,7 @@
   "contact.donorWillCall": "{{name}} আপনাকে কল করবেন",
   "contact.role.donor": "রক্তদাতা",
   "contact.role.requester": "অনুরোধকারী",
+  "contact.role.volunteer": "স্বেচ্ছাসেবক",
   "donor.alertsFix": "ঠিক করুন",
   "donor.alertsOff": "অ্যালার্ট হয়তো আপনার কাছে পৌঁছাবে না। ১ মিনিটে ঠিক করুন।",
   "donor.availability": "আপনার অবস্থা",

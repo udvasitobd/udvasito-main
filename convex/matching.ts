@@ -5,8 +5,8 @@
  * wave), and the final wave schedules `escalate`. All jobs re-check state first, so a retry does nothing twice.
  *
  * At publish, on-duty volunteers whose areas cover the request hear of it (NTF-03). `volunteerHotline` runs S-13
- * seconds after publish: if no donor has said yes, the requester's screen shows the helpline (`fallbackShown`).
- * On-duty volunteers in that step and in escalation, NTF-05/06 (P3).
+ * seconds after publish: if no donor has said yes, the requester sees up to S-14 of those volunteers' numbers
+ * (least-busy rotation, NTF-05/06) — or the helpline when none is on duty (`fallbackShown`).
  */
 import { v } from 'convex/values';
 
@@ -14,15 +14,18 @@ import { internal } from './_generated/api';
 import type { Doc, Id } from './_generated/dataModel';
 import { internalMutation, type MutationCtx } from './_generated/server';
 import { activeAdmins } from './_lib/admins';
-import { donorAlertText, newRequestText, noDonorYetText } from './_lib/alertText';
+import { donorAlertText, newRequestText, noDonorYetText, numberSharedText, volunteerReadyText } from './_lib/alertText';
 import { blockedEitherWay } from './_lib/blocks';
 import { isLiveNow } from './_lib/donors';
 import { logEvent } from './_lib/events';
 import { sendAlert } from './_lib/push';
 import { requestPlaceNames } from './_lib/requestPlace';
 import { getSettings } from './_lib/settings';
+import { grantReveal } from './_lib/visibility';
 import { onDutyFor } from './_lib/volunteers';
 import { groupsFor } from './rules/compatibility';
+import { contactExpiry } from './rules/responses';
+import { pickHotline } from './rules/duty';
 import { LOAD_SPREAD_DAYS, rankCandidates, type Candidate } from './rules/ranking';
 import type { Settings } from './rules/settings';
 import { DAY_MS, dhakaDayStart } from './rules/time';
@@ -295,21 +298,74 @@ async function alertOnDutyVolunteers(ctx: MutationCtx, request: Doc<'requests'>,
 }
 
 /**
- * S-13 after publish (specs §6.6): no donor has said yes and the request is still live → the requester sees a way to
- * reach a person now. Nobody can be on duty before volunteers exist (P3, F-702), so in P1 this is always the helpline
- * (`fallbackShown`); the number itself is fetched only when tapped (D-R3).
+ * S-13 after publish (specs §6.6, V09): no donor has said yes and the request is still live → the requester gets a
+ * person now. Up to S-14 on-duty volunteers covering the area (least-busy rotation, `rules/duty.ts`) — their numbers
+ * are granted to the requester (`contactReveals` volunteer_hotline + audit), each volunteer hears it (NTF-05) and so
+ * does the requester (NTF-06). Nobody on duty (or the family cannot be shown numbers now) → the helpline
+ * (`fallbackShown`; its number is fetched only when tapped, D-R3). Runs once per search: a reopen starts a new one.
  */
 export const volunteerHotline = internalMutation({
   args: { requestId: v.id('requests') },
   handler: async (ctx, { requestId }) => {
     const request = await ctx.db.get(requestId);
-    if (!request || request.status !== 'live' || request.fallbackShown) return null;
+    if (!request || request.status !== 'live' || request.fallbackShown || request.volunteerShownIds.length > 0)
+      return null;
     const responses = await ctx.db
       .query('responses')
       .withIndex('by_request_state', (q) => q.eq('requestId', requestId))
       .collect();
     if (responses.some((r) => r.acceptedAt !== undefined)) return null;
-    await ctx.db.patch(requestId, { fallbackShown: true });
+
+    const requester = await ctx.db.get(request.requesterId);
+    const canShow = requester !== null && requester.status === 'active' && !request.revealsFrozen;
+    const onDuty = canShow ? await onDutyFor(ctx, request) : [];
+    if (!requester || onDuty.length === 0) {
+      await ctx.db.patch(requestId, { fallbackShown: true });
+      return null;
+    }
+
+    const settings = await getSettings(ctx);
+    const now = Date.now();
+    const chosen = pickHotline(
+      onDuty.map((d) => ({
+        ...d,
+        lastShownAt: d.volunteer.lastShownAt ?? null,
+        activeClaims: d.volunteer.activeClaims,
+      })),
+      settings.maxVolunteersShown,
+    );
+    const expiresAt = contactExpiry(request, now, settings);
+    const { place, area } = await requestPlaceNames(ctx, request);
+    for (const { volunteer, profile } of chosen) {
+      await grantReveal(ctx, {
+        viewer: requester,
+        subject: profile,
+        subjectRole: 'volunteer',
+        requestId,
+        reason: 'volunteer_hotline',
+        expiresAt,
+      });
+      await ctx.db.patch(volunteer._id, { lastShownAt: now });
+      await sendAlert(ctx, {
+        recipientId: profile._id,
+        template: 'NTF-05',
+        requestId,
+        ...numberSharedText(request.bloodGroup, place[profile.language] || area[profile.language], profile.language),
+        url: `/volunteer/request/${requestId}`,
+        androidChannel: 'blood-requests',
+        isDemo: request.isDemo,
+      });
+    }
+    await ctx.db.patch(requestId, { volunteerShownIds: chosen.map((c) => c.volunteer._id), volunteerShownAt: now });
+    await sendAlert(ctx, {
+      recipientId: requester._id,
+      template: 'NTF-06',
+      requestId,
+      ...volunteerReadyText(requester.language),
+      url: `/request/${requestId}`,
+      androidChannel: 'updates',
+      isDemo: request.isDemo,
+    });
     return null;
   },
 });

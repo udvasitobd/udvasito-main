@@ -583,6 +583,7 @@ Template per screen: **Purpose · Layout (top → bottom) · Copy · States · B
 | `contact.donorWillCall` | {{name}} will call you | {{name}} আপনাকে কল করবেন |
 | `contact.role.requester` | Requester | অনুরোধকারী |
 | `contact.role.donor` | Donor | রক্তদাতা |
+| `contact.role.volunteer` | Volunteer | স্বেচ্ছাসেবক |
 | `request.donorNotResponding` | Donor not responding | রক্তদাতা সাড়া দিচ্ছেন না |
 | `request.donorNotRespondingConfirm` | We'll confirm the next donor and keep searching. {{name}} stays on your list in case they call. | আমরা পরের রক্তদাতাকে নিশ্চিত করব এবং খোঁজা চালিয়ে যাব। {{name}} কল করলে যাতে পান, তালিকায় থাকবেন। |
 | `request.volunteerIn` | A volunteer's number will appear in {{time}} if no donor answers | কোনো রক্তদাতা সাড়া না দিলে {{time}} পর একজন স্বেচ্ছাসেবকের নম্বর দেখাবে |

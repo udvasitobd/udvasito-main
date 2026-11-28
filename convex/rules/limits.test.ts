@@ -67,13 +67,8 @@ describe('S-24 reveal-volume flag', () => {
     expect([19, 20, 21, 22, 40].map((n) => revealVolumeFlagDue(n, rules))).toEqual([false, false, true, false, false]);
     expect(revealVolumeFlagDue(6, { revealFlagPerDay: 5 })).toBe(true);
   });
-  it('counts volunteer and admin reveals, never confirmed slots', () => {
+  it('counts numbers volunteers and admins see, never confirmed slots or the hotline', () => {
     expect(STAFF_REVEAL_REASONS).not.toContain('confirmed_slot');
-    expect([...STAFF_REVEAL_REASONS].sort()).toEqual([
-      'admin_reveal',
-      'volunteer_case',
-      'volunteer_hotline',
-      'volunteer_optin_call',
-    ]);
+    expect([...STAFF_REVEAL_REASONS].sort()).toEqual(['admin_reveal', 'volunteer_case', 'volunteer_optin_call']);
   });
 });

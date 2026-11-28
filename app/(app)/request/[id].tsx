@@ -20,7 +20,7 @@ import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { Banner, Button, Dialog, ErrorState, Screen, SkeletonCard, Stepper, Text, useLanguage } from '@/components';
-import { MyRequestView, type OwnerDonor } from '@/features/requests/MyRequestView';
+import { MyRequestView, type OwnerDonor, type ReportTarget } from '@/features/requests/MyRequestView';
 import { ReportSheet } from '@/features/safety/ReportSheet';
 import { toBanglaDigits } from '@/lib/dates';
 import { errorMessage, errorText } from '@/lib/errors';
@@ -226,7 +226,7 @@ export default function MyRequest() {
   const [closing, setClosing] = useState<CloseReason | null>(null);
   const [notResponding, setNotResponding] = useState<OwnerDonor | null>(null);
   const [needMore, setNeedMore] = useState(false);
-  const [reporting, setReporting] = useState<OwnerDonor | null>(null);
+  const [reporting, setReporting] = useState<ReportTarget | null>(null);
 
   if (view === undefined) {
     return (

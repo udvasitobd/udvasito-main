@@ -1,6 +1,7 @@
 /**
  * The body of SCR-M03 (specs §4): status chips, the units bar, **Help is on the way** with a contact card per
- * confirmed donor (CMP-SafetyCard first), the helpline after S-13 without a "yes", the search timeline with counts,
+ * confirmed donor (CMP-SafetyCard first), after S-13 without a "yes" the on-duty volunteers (V09) or else the
+ * helpline, the search timeline with counts,
  * the **No donors yet** panel (F-504) and the collapsible details. Each confirmed donor has a "Donor not responding"
  * link; a donor marked so stays listed, with their number, in case they call. Pure: the route
  * (`app/(app)/request/[id].tsx`) loads the data and owns the actions.
@@ -35,6 +36,8 @@ import { statusChip, timelineStates } from './status';
 
 export type OwnerView = FunctionReturnType<typeof api.requests.getForOwner>;
 export type OwnerDonor = OwnerView['confirmedDonors'][number];
+/** Someone the family can report from this screen: a confirmed donor or a volunteer shown to them. */
+export type ReportTarget = Pick<OwnerDonor, 'profileId' | 'firstName'>;
 
 function HelpComing({
   view,
@@ -43,7 +46,7 @@ function HelpComing({
 }: {
   view: OwnerView;
   onNotResponding?: (donor: OwnerDonor) => void;
-  onReport?: (donor: OwnerDonor) => void;
+  onReport?: (person: ReportTarget) => void;
 }) {
   const { t } = useTranslation();
   const language = useLanguage();
@@ -112,10 +115,39 @@ function HelpComing({
 }
 
 /**
- * SCR-M03 item 4. No donor said yes within S-13 → the helpline; its number is fetched on tap (D-R3). On-duty
- * volunteers take this place in P3. While the "no donors yet" panel is up, the helpline lives in that panel instead.
+ * SCR-M03 item 4 (V09). No donor said yes within S-13 → up to S-14 on-duty volunteers, first name and number; until
+ * then "A volunteer's number will appear in 0:21" while one is on duty. Nobody on duty → the helpline, its number
+ * fetched on tap (D-R3); while the "no donors yet" panel is up, the helpline lives in that panel instead.
  */
-function HelplineNow({ view }: { view: OwnerView }) {
+function VolunteerHelp({ view, onReport }: { view: OwnerView; onReport?: (person: ReportTarget) => void }) {
+  const { t } = useTranslation();
+  if (view.volunteers.length > 0) {
+    return (
+      <View className="gap-s3">
+        <Text variant="heading" accessibilityRole="header">
+          {t('request.volunteerTitle')}
+        </Text>
+        {view.volunteers.map((volunteer) => (
+          <View key={volunteer.profileId} className="gap-s1">
+            <ContactCard name={volunteer.firstName} role={t('contact.role.volunteer')} phone={volunteer.phone} />
+            {onReport ? (
+              <View className="flex-row">
+                <Button
+                  label={t('report.title')}
+                  accessibilityLabel={`${volunteer.firstName}, ${t('report.title')}`}
+                  icon={Flag}
+                  variant="ghost"
+                  size="sm"
+                  onPress={() => onReport(volunteer)}
+                />
+              </View>
+            ) : null}
+          </View>
+        ))}
+      </View>
+    );
+  }
+  if (view.volunteerAt !== null) return <CountdownChip until={view.volunteerAt} labelKey="request.volunteerIn" />;
   if (!view.fallbackShown || view.noDonors.show) return null;
   return <HelplineButton labelKey="request.fallbackTitle" variant="primary" />;
 }
@@ -289,8 +321,8 @@ export function MyRequestView({
   now: number;
   /** Opens the route's "Donor not responding" confirmation. */
   onNotResponding?: (donor: OwnerDonor) => void;
-  /** Opens the report sheet about that donor (SCR-C01). */
-  onReport?: (donor: OwnerDonor) => void;
+  /** Opens the report sheet about that donor or volunteer (SCR-C01). */
+  onReport?: (person: ReportTarget) => void;
 }) {
   const { t } = useTranslation();
   const language = useLanguage();
@@ -332,7 +364,7 @@ export function MyRequestView({
       {covered ? <Banner kind="success" text={t('requestStatus.covered')} /> : null}
 
       <HelpComing view={view} {...(onNotResponding ? { onNotResponding } : {})} {...(onReport ? { onReport } : {})} />
-      <HelplineNow view={view} />
+      <VolunteerHelp view={view} {...(onReport ? { onReport } : {})} />
       <Progress view={view} />
       <NoDonors view={view} />
       <Details view={view} />

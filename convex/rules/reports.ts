@@ -3,12 +3,13 @@
  * own before an admin looks at it. VAL-17 (the form) lives in `validation.ts`.
  *
  * A report is "linked" when the two people met through the request it names: the subject posted it and the reporter
- * was alerted to it (`requester`), or the reporter posted it and the subject was alerted to it (`donor`). Only a linked
- * report freezes anything, so nobody can freeze a stranger's account by typing an id.
+ * was alerted to it or was the volunteer shown to the family (`requester`), the reporter posted it and the subject was
+ * alerted to it (`donor`), or the reporter posted it and the subject was the volunteer shown (`volunteer`, V09,
+ * Q-045). Only a linked report freezes anything, so nobody can freeze a stranger's account by typing an id.
  */
 import type { ReportReason } from './validation';
 
-export type ReportLink = 'requester' | 'donor' | 'none';
+export type ReportLink = 'requester' | 'donor' | 'volunteer' | 'none';
 export type ReportAutoAction = 'account_frozen' | 'reveals_frozen';
 export type ReportSeverity = 'high' | 'medium' | 'low';
 

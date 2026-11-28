@@ -159,6 +159,7 @@
   "contact.donorWillCall": "{{name}} will call you",
   "contact.role.donor": "Donor",
   "contact.role.requester": "Requester",
+  "contact.role.volunteer": "Volunteer",
   "donor.alertsFix": "Fix",
   "donor.alertsOff": "Alerts may not reach you. Fix it in 1 minute.",
   "donor.availability": "Your status",

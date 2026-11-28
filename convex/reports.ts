@@ -49,6 +49,20 @@ async function linkOf(
   if (request.requesterId === reporterId && (await responseOf(subjectId))) {
     return { link: 'donor', reporterConfirmed: false };
   }
+  // V09: the volunteer the hotline showed the family, and that family (whether or not the number still shows).
+  const shown = async (familyId: Id<'profiles'>, volunteerId: Id<'profiles'>) =>
+    (
+      await ctx.db
+        .query('contactReveals')
+        .withIndex('by_viewer_request', (q) => q.eq('viewerId', familyId).eq('requestId', request._id))
+        .collect()
+    ).some((r) => r.subjectId === volunteerId && r.reason === 'volunteer_hotline');
+  if (request.requesterId === reporterId && (await shown(reporterId, subjectId))) {
+    return { link: 'volunteer', reporterConfirmed: false };
+  }
+  if (request.requesterId === subjectId && (await shown(subjectId, reporterId))) {
+    return { link: 'requester', reporterConfirmed: false };
+  }
   return { link: 'none', reporterConfirmed: false };
 }
 

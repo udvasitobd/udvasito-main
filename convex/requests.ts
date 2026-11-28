@@ -22,7 +22,14 @@ import { closeRequest, neededByMoved } from './_lib/requestLifecycle';
 import { requestPlaceNames } from './_lib/requestPlace';
 import { getSetting, getSettings } from './_lib/settings';
 import { moreBagsNeeded, promoteStandby, replaceDonor, syncCoverage } from './_lib/slots';
-import { confirmedDonorPhoneFor, isOwnVerifiedPhone, moveSlotRevealExpiry, slotRevealExists } from './_lib/visibility';
+import {
+  confirmedDonorPhoneFor,
+  hotlinePhoneFor,
+  isOwnVerifiedPhone,
+  moveSlotRevealExpiry,
+  slotRevealExists,
+} from './_lib/visibility';
+import { onDutyFor } from './_lib/volunteers';
 import { autoCloseAt, canReopen, reopenUntil } from './rules/lifecycle';
 import { canCreateRequest } from './rules/limits';
 import { distanceKm, insideBangladesh } from './rules/places';
@@ -260,8 +267,9 @@ function progressOf(responses: Doc<'responses'>[]) {
 /**
  * `requests.getForOwner` 📞 (SCR-M03) — live status for the requester: progress counts and one card per confirmed
  * donor. A donor's number comes only through `confirmedDonorPhoneFor` (a live reveal; none for "I'll call them").
- * After S-13 without a "yes" it flags the helpline (`fallbackShown`; the number is fetched on tap, D-R3, so it is not
- * in this answer); when no donor matched at publish it adds the district's blood banks (F-504). Volunteers come in P3.
+ * After S-13 without a "yes" it shows up to S-14 on-duty volunteers with their numbers (V09, `hotlinePhoneFor`) — until
+ * then a countdown when one is on duty — or else the helpline (`fallbackShown`; its number is fetched on tap, D-R3,
+ * so it is not in this answer); when no donor matched at publish it adds the district's blood banks (F-504).
  */
 export const getForOwner = memberQuery({
   args: { requestId: v.id('requests') },
@@ -316,6 +324,26 @@ export const getForOwner = memberQuery({
     const live = request.status === 'live';
     // F-504: told at once when no donor matches at all, with the helpline and the district's blood banks.
     const noDonors = live && request.zeroEligibleAtPublish;
+    // V09: the volunteers the hotline showed this family, while the request is open.
+    const volunteers = [];
+    for (const volunteerId of request.status === 'closed' ? [] : request.volunteerShownIds) {
+      const volunteer = await ctx.db.get(volunteerId);
+      const profile = volunteer ? await ctx.db.get(volunteer.profileId) : null;
+      if (!volunteer || volunteer.status !== 'approved' || !profile || profile.status !== 'active') continue;
+      const phone = await hotlinePhoneFor(ctx, caller.profile, profile, request, now);
+      if (phone) volunteers.push({ profileId: profile._id, firstName: profile.firstName, phone });
+    }
+    const progress = progressOf(responses);
+    // "A volunteer's number will appear in 0:21" — only while one is on duty for this area and nobody has said yes.
+    const hotlineWaiting =
+      live &&
+      !request.fallbackShown &&
+      request.volunteerShownIds.length === 0 &&
+      progress.accepted === 0 &&
+      (await onDutyFor(ctx, request)).length > 0;
+    const volunteerAt = hotlineWaiting
+      ? (request.liveSince ?? request._creationTime) + (await getSetting(ctx, 'volunteerHotlineDelaySec')) * 1000
+      : null;
     return {
       request: {
         requestId: request._id,
@@ -336,14 +364,22 @@ export const getForOwner = memberQuery({
         ward: request.ward ?? null,
         note: request.note ?? null,
       },
-      progress: progressOf(responses),
+      progress,
       wave: request.wave,
       /** S-10 — "Search 2 of 3"; the final wave searches a wider area (compatible groups, S-11). */
       waveCount: await getSetting(ctx, 'waveCount'),
       nextWaveAt: request.nextWaveAt ?? null,
       confirmedDonors,
-      /** No donor said yes within S-13 → the helpline button (fetched on tap, D-R3). Volunteers join this in P3. */
-      fallbackShown: live && request.fallbackShown,
+      /** V09: on-duty volunteers shown after S-13 without a "yes" (first name and number), while the request is open. */
+      volunteers,
+      /** When the hotline looks for a volunteer (the countdown), or null. */
+      volunteerAt,
+      /**
+       * No donor said yes within S-13 and no volunteer is on duty → the helpline button (fetched on tap, D-R3). Also
+       * when every volunteer shown can no longer be shown (left, blocked), so the family is never left with nobody.
+       */
+      fallbackShown:
+        live && (request.fallbackShown || (request.volunteerShownIds.length > 0 && volunteers.length === 0)),
       noDonors: { show: noDonors, bloodBanks: noDonors ? await bloodBanksNear(ctx, request) : [] },
       revealsFrozen: request.revealsFrozen,
       /** "Reopen request" until then (S-34, before needed-by — Q-032); null = it cannot be reopened. */
@@ -488,6 +524,7 @@ export const reopen = memberMutation({
       escalatedAt: undefined,
       zeroEligibleAtPublish: false,
       fallbackShown: false,
+      volunteerShownIds: [],
       liveSince: now,
     };
     await ctx.db.patch(request._id, reset);

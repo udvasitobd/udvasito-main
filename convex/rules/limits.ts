@@ -42,13 +42,11 @@ export function requesterGetsNumber(shownToday: number, rules: Pick<Settings, 'r
   return shownToday < rules.revealsPerRequesterPerDay;
 }
 
-/** Reveals made by a volunteer or an admin (PRD §5.8 "admin/volunteer number reveals"), not a confirmed slot. */
-export const STAFF_REVEAL_REASONS = [
-  'volunteer_hotline',
-  'volunteer_optin_call',
-  'admin_reveal',
-  'volunteer_case',
-] as const;
+/**
+ * Reveals made by a volunteer or an admin (PRD §5.8 "admin/volunteer number reveals"): numbers they see. Not a
+ * confirmed slot, and not the hotline, where the family sees the volunteer's number (Q-045).
+ */
+export const STAFF_REVEAL_REASONS = ['volunteer_optin_call', 'admin_reveal', 'volunteer_case'] as const;
 
 /**
  * S-24: the volunteer's or admin's reveal that goes past `revealFlagPerDay` in a Dhaka day puts one `reveal_volume`

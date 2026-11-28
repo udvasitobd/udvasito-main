@@ -8,17 +8,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { formatDhakaDeadline } from '../src/lib/dates';
 
 import { api, internal } from './_generated/api';
-import type { Doc, Id } from './_generated/dataModel';
-import type { MutationCtx } from './_generated/server';
+import type { Id } from './_generated/dataModel';
 import { readAppError } from './_lib/errors';
-import { pushNotifications } from './_lib/push';
 import {
+  approvedVolunteer,
   insertProfile,
   postRequest,
+  pushesTo,
   setupMatching,
   signIn,
-  type MatchPlaces,
-  type ProfileOverrides,
+  withPushToken,
   type T,
 } from './test.setup';
 
@@ -43,41 +42,7 @@ async function errorOf(promise: Promise<unknown>): Promise<string | null> {
   }
 }
 
-type VolunteerOptions = {
-  profile?: ProfileOverrides;
-  volunteer?: Partial<Omit<Doc<'volunteerProfiles'>, '_id' | '_creationTime' | 'profileId'>>;
-};
-
-let people = 0;
-/** A signed-in approved volunteer covering Kotwali, off duty unless told otherwise. */
-async function volunteer(t: T, where: MatchPlaces, options: VolunteerOptions = {}) {
-  people += 1;
-  const isDemo = options.profile?.isDemo ?? false;
-  const { as, userId } = await signIn(t, `duty${people}@example.com`);
-  const profileId = await insertProfile(t, userId, {
-    name: `Volunteer ${people}`,
-    firstName: `Vol${people}`,
-    phone: `+88019${String(people).padStart(8, '0')}`,
-    phoneVerified: true,
-    role: 'volunteer',
-    ...options.profile,
-  });
-  const volunteerProfileId = await t.run((ctx) =>
-    ctx.db.insert('volunteerProfiles', {
-      profileId,
-      status: 'approved',
-      upazilaIds: [where.upazilaId],
-      districtIds: [],
-      motivation: 'I want families to find blood fast.',
-      numberDisplayConsentAt: Date.now(),
-      onDuty: false,
-      activeClaims: 0,
-      isDemo,
-      ...options.volunteer,
-    }),
-  );
-  return { as, profileId, volunteerProfileId };
-}
+const volunteer = approvedVolunteer;
 
 const row = (t: T, id: Id<'volunteerProfiles'>) => t.run((ctx) => ctx.db.get(id));
 const dutyEvents = (t: T) =>
@@ -93,18 +58,9 @@ const ntf03 = (t: T) =>
   t.run(async (ctx) => (await ctx.db.query('notifications').collect()).filter((n) => n.template === 'NTF-03'));
 const start = (t: T, requestId: Id<'requests'>) => t.mutation(internal.matching.startRequest, { requestId });
 
-/** A registered phone, so the alert's words reach the push component (the `notifications` row keeps none). */
-const withPhone = (t: T, profileId: Id<'profiles'>) =>
-  t.run((ctx) =>
-    pushNotifications.recordToken(ctx as unknown as MutationCtx, {
-      userId: profileId,
-      pushToken: `ExponentPushToken[token-${profileId}]`,
-    }),
-  );
+const withPhone = withPushToken;
 const pushedTo = async (t: T, profileId: Id<'profiles'>) => {
-  const list = await t.run((ctx) =>
-    pushNotifications.getNotificationsForUser(ctx as unknown as MutationCtx, { userId: profileId }),
-  );
+  const list = await pushesTo(t, profileId);
   expect(list).toHaveLength(1);
   return list[0]!;
 };

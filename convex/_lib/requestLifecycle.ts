@@ -14,7 +14,7 @@ import { logEvent } from './events';
 import { scheduleOutcomePrompt } from './outcomes';
 import { sendAlert } from './push';
 import { requestPlaceNames } from './requestPlace';
-import { moveSlotRevealExpiry } from './visibility';
+import { endHotlineReveals, moveSlotRevealExpiry } from './visibility';
 
 export type CloseReason = 'fulfilled' | 'not_needed' | 'expired';
 
@@ -45,6 +45,7 @@ export async function closeRequest(
     now,
     direction: 'earlier',
   });
+  await endHotlineReveals(ctx, request._id, now);
 
   if (reason !== 'expired' && request.bloodGroup !== 'not_sure') {
     const group = request.bloodGroup;

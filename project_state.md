@@ -3,7 +3,7 @@
 > Read this FIRST in every new context window, after CLAUDE.md. Keep it short and current.
 > Update it at the end of every slice. The human guide is `for_me.md`.
 
-Last updated: 2026-11-28 (Sat) — branch `p3/volunteers`, P3 plan approved ("ok"); slices 1–3 committed, slice 4 next
+Last updated: 2026-11-28 (Sat) — branch `p3/volunteers`, P3 plan approved ("ok"); slices 1–4 committed, slice 5 next
 
 ## P3 progress (branch `p3/volunteers`, PR into staging later; never merge before review + "merge")
 - PLAN (approved): 1 apply ✅ 4f1e70b · 2 admin People SCR-A04/A05 + Admin tab ✅ d2aee6d · 3 duty card + areas
@@ -24,6 +24,15 @@ Last updated: 2026-11-28 (Sat) — branch `p3/volunteers`, P3 plan approved ("ok
   UI: Volunteer tab (role ≥ volunteer, href null otherwise), VolunteerScreen + exported DutyCard, DutySwitch (also on
   Home with home.onDuty + "Open board"), AreaPicker (shared with ApplyScreen; applyForm tick/choose fns generic over
   AreaValue), /volunteer/areas. Q-044 logged. zz-preview cases: duty, duty-off, areas.
+- Slice 4 facts (Q-045): `rules/duty.ts` pickHotline; `matching.volunteerHotline` grants `volunteer_hotline` reveals
+  (viewer = requester, subject = volunteer, expiry = contactExpiry), sets lastShownAt + volunteerShownIds/At, NTF-05
+  (blood-requests) + NTF-06 (updates); frozen family / revealsFrozen / nobody on duty → fallbackShown.
+  `visibility.ts` hotlinePhoneFor + endHotlineReveals (closeRequest); moveSlotRevealExpiry also moves hotline reveals.
+  reopen empties volunteerShownIds. getForOwner: `volunteers` [{profileId, firstName, phone}], `volunteerAt`
+  countdown (only if onDutyFor > 0 and nobody accepted), fallbackShown also when every shown volunteer is gone.
+  STAFF_REVEAL_REASONS no longer has volunteer_hotline. reports.linkOf: hotline links both ways (ReportLink
+  'volunteer'). Test helpers approvedVolunteer / withPushToken / pushesTo live in convex/test.setup.ts.
+  zz-preview cases: hotline, waiting.
 - Still open from P2: NTF-07 (matching.escalate) url → change when the board exists (slice 5/6); NTF-17 for reports
   still opens /home until the P5 moderation queue (Q-035).
 
