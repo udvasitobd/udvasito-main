@@ -475,6 +475,7 @@ Template per screen: **Purpose · Layout (top → bottom) · Copy · States · B
 | `home.requestsForMeCount_one` / `_other` | {{count}} request waiting for your answer / {{count}} requests waiting for your answer | {{count}}টি অনুরোধ আপনার উত্তরের অপেক্ষায় |
 | `home.becomeDonor` | Become a donor — it takes 2 minutes | রক্তদাতা হোন — মাত্র ২ মিনিট লাগে |
 | `home.onDuty` | On duty | ডিউটিতে আছি |
+| `home.openBoard` | Open board | বোর্ড খুলুন |
 **States:** loading — skeleton for hero + 2 cards (hero renders instantly without data); empty — hero + Become a donor only; error — hero still works (static), other sections show inline `CMP-ErrorState` small variant; offline — banner; hero still opens the form (outbox).
 **Events:** none (navigation only).
 
@@ -582,6 +583,7 @@ Template per screen: **Purpose · Layout (top → bottom) · Copy · States · B
 | `contact.donorWillCall` | {{name}} will call you | {{name}} আপনাকে কল করবেন |
 | `contact.role.requester` | Requester | অনুরোধকারী |
 | `contact.role.donor` | Donor | রক্তদাতা |
+| `contact.role.volunteer` | Volunteer | স্বেচ্ছাসেবক |
 | `request.donorNotResponding` | Donor not responding | রক্তদাতা সাড়া দিচ্ছেন না |
 | `request.donorNotRespondingConfirm` | We'll confirm the next donor and keep searching. {{name}} stays on your list in case they call. | আমরা পরের রক্তদাতাকে নিশ্চিত করব এবং খোঁজা চালিয়ে যাব। {{name}} কল করলে যাতে পান, তালিকায় থাকবেন। |
 | `request.volunteerIn` | A volunteer's number will appear in {{time}} if no donor answers | কোনো রক্তদাতা সাড়া না দিলে {{time}} পর একজন স্বেচ্ছাসেবকের নম্বর দেখাবে |
@@ -799,11 +801,12 @@ a blocked standby donor never moves up — Q-037).
 
 #### SCR-M06 · Settings · `/settings`
 Rows: Language · Profile (name, date of birth read-only after 24 h, mobile number → re-verify) · Phone verification status · Notifications (link to alert guide) · Privacy & my data → `/settings/my-data` · Terms · Privacy notice · About · Sign out.
-**Copy:** `settings.title` "Settings" / "সেটিংস"; `settings.signOut` "Sign out" / "সাইন আউট"; `settings.phoneChangeNote` "Changing your number needs a new verification." / "নম্বর পরিবর্তন করলে আবার যাচাই করতে হবে।"; `settings.language` "Language" / "ভাষা"; `settings.privacy` "Privacy notice" / "গোপনীয়তা নীতি" (Q-014; the Terms row uses `welcome.terms`).
+**Copy:** `settings.title` "Settings" / "সেটিংস"; `settings.signOut` "Sign out" / "সাইন আউট"; `settings.phoneChangeNote` "Changing your number needs a new verification." / "নম্বর পরিবর্তন করলে আবার যাচাই করতে হবে।"; `settings.language` "Language" / "ভাষা"; `settings.privacy` "Privacy notice" / "গোপনীয়তা নীতি" (Q-014; the Terms row uses `welcome.terms`); `settings.myData` "Privacy & my data" / "গোপনীয়তা ও আমার তথ্য" (Q-049).
 
 #### SCR-M07 · Privacy & my data · `/settings/my-data`
 Sections: **Who has my number** — list of contact reveals (request date, hospital, the person's first name, role, until date) · **Download my data** — button → server builds a JSON file (profile, donor profile, my requests, my responses, consents) → download link valid 24 h · **Delete my account** — explains what is removed and kept (anonymous statistics) → confirm dialog requiring typing `DELETE` / `মুছুন` → status `deletion_pending` (cancelable for 30 days, S-27).
 **Copy:** `myData.who` "Who has my number" / "কারা আমার নম্বর পেয়েছেন"; `myData.whoEmpty` "Nobody has your number through UDVASITO." / "উদ্ভাসিতের মাধ্যমে কেউ আপনার নম্বর পায়নি।"; `myData.download` "Download my data" / "আমার তথ্য ডাউনলোড করুন"; `myData.delete` "Delete my account" / "আমার অ্যাকাউন্ট মুছে ফেলুন"; `myData.deleteBody` "We'll remove your name, number, date of birth, donor details and requests' personal details within 30 days. Anonymous counts (e.g. 'one B+ donation in Chattogram') stay." / "৩০ দিনের মধ্যে আপনার নাম, নম্বর, জন্ম তারিখ, রক্তদাতার তথ্য এবং অনুরোধের ব্যক্তিগত তথ্য মুছে ফেলা হবে। নাম-পরিচয়হীন হিসাব (যেমন 'চট্টগ্রামে একটি বি পজিটিভ রক্তদান') থেকে যাবে।"; `myData.typeToConfirm` "Type DELETE to confirm" / "নিশ্চিত করতে 'মুছুন' লিখুন".
+**Copy (Q-049):** `myData.forRequest` "Request of {{date}} · {{hospital}}" / "{{date}}-এর অনুরোধ · {{hospital}}"; `myData.noRequest` "Not for a request" / "কোনো অনুরোধের জন্য নয়"; `myData.until` "Until {{date}}" / "{{date}} পর্যন্ত"; `myData.downloadBody` "A file with your profile, donor details, requests, responses and consents. The link works for 24 hours." / "আপনার প্রোফাইল, রক্তদাতার তথ্য, অনুরোধ, সাড়া ও সম্মতির একটি ফাইল। লিংকটি ২৪ ঘণ্টা কাজ করবে।"; `myData.downloadReady` "Your file is ready. The link works until {{time}}." / "আপনার ফাইল তৈরি। লিংকটি {{time}} পর্যন্ত কাজ করবে।"; `myData.openFile` "Open the file" / "ফাইলটি খুলুন"; `myData.downloadLimit` "You can download your data twice a day. Please try again tomorrow." / "দিনে দুবার তথ্য ডাউনলোড করা যায়। আগামীকাল আবার চেষ্টা করুন।". Roles in "Who has my number" use `contact.role.requester` / `contact.role.donor` / `contact.role.volunteer` / `roles.admin`. Either confirm word works in either language (VAL-25). After the delete, gate G6 opens SCR-O06 with **Cancel deletion**.
 
 #### SCR-M08 · Can I donate? · `/assistant` (if-time)
 **Layout:** banner `assistant.banner`; chat list; input (VAL-21); suggested questions chips (5 from approved FAQ); each answer shows "From FAQ: <question>" link and `common.notMedicalAdvice`.
@@ -825,7 +828,7 @@ Rows: Settings · Can I donate? (if-time) · Learn about donating · Dengue & pl
 
 #### SCR-V01 · Apply to volunteer · `/volunteer/apply`
 **Layout:** intro · Areas (multi-select thanas with "Whole district" shortcut, VAL-16) · Institution (optional) · Why do you want to volunteer? (VAL-16) · checkbox `volunteer.apply.consent` (VAL-15) · verified-phone requirement notice (+ Verify button) · Submit.
-**Copy:** `volunteer.apply.title` "Become a volunteer" / "স্বেচ্ছাসেবক হোন"; `volunteer.apply.body` "Volunteers help families when no donor answers fast. You choose when you're on duty." / "কোনো রক্তদাতা দ্রুত সাড়া না দিলে স্বেচ্ছাসেবকরা পরিবারকে সাহায্য করেন। কখন ডিউটিতে থাকবেন, তা আপনি ঠিক করবেন।"; `volunteer.apply.areas` "Areas you can help with" / "যেসব এলাকায় সাহায্য করতে পারবেন"; `volunteer.apply.why` "Why do you want to volunteer?" / "কেন স্বেচ্ছাসেবক হতে চান?"; `volunteer.apply.consent` "While I'm on duty, my first name and phone number may be shown to people requesting blood in my areas." / "আমি ডিউটিতে থাকাকালীন আমার নামের প্রথম অংশ ও ফোন নম্বর আমার এলাকার রক্তপ্রার্থীদের দেখানো হতে পারে।"; `volunteer.apply.submit` "Send application" / "আবেদন পাঠান"; `volunteer.apply.pending` "Application received. An admin will review it soon." / "আবেদন পাওয়া গেছে। একজন অ্যাডমিন শিগগিরই পর্যালোচনা করবেন।"; `volunteer.apply.rejected` "Your application wasn't approved: {{reason}}" / "আপনার আবেদন অনুমোদিত হয়নি: {{reason}}"
+**Copy:** `volunteer.apply.title` "Become a volunteer" / "স্বেচ্ছাসেবক হোন"; `volunteer.apply.body` "Volunteers help families when no donor answers fast. You choose when you're on duty." / "কোনো রক্তদাতা দ্রুত সাড়া না দিলে স্বেচ্ছাসেবকরা পরিবারকে সাহায্য করেন। কখন ডিউটিতে থাকবেন, তা আপনি ঠিক করবেন।"; `volunteer.apply.areas` "Areas you can help with" / "যেসব এলাকায় সাহায্য করতে পারবেন"; `volunteer.apply.why` "Why do you want to volunteer?" / "কেন স্বেচ্ছাসেবক হতে চান?"; `volunteer.apply.consent` "While I'm on duty, my first name and phone number may be shown to people requesting blood in my areas." / "আমি ডিউটিতে থাকাকালীন আমার নামের প্রথম অংশ ও ফোন নম্বর আমার এলাকার রক্তপ্রার্থীদের দেখানো হতে পারে।"; `volunteer.apply.wholeDistrict` "Whole district" / "পুরো জেলা" (Q-042); `volunteer.apply.submit` "Send application" / "আবেদন পাঠান"; `volunteer.apply.pending` "Application received. An admin will review it soon." / "আবেদন পাওয়া গেছে। একজন অ্যাডমিন শিগগিরই পর্যালোচনা করবেন।"; `volunteer.apply.rejected` "Your application wasn't approved: {{reason}}" / "আপনার আবেদন অনুমোদিত হয়নি: {{reason}}"
 **States:** pending / rejected / approved (redirect to `/volunteer`).
 **Events:** `volunteer_applied`.
 
@@ -834,7 +837,7 @@ Rows: Settings · Can I donate? (if-time) · Learn about donating · Dengue & pl
 1. **Duty card:** big switch `volunteer.onDuty` + "since hh:mm" + areas summary + Edit areas; reminder text `volunteer.dutyNote`.
 2. **Board** (F-703): filters (group, component, status: Unclaimed / Mine / All, hospital search); list sorted by (urgency now first) then minutes without a confirmed donor desc. Item: group, component, units `x/y`, hospital, area, minutes waiting, wave `n/3`, claim chip ("Unclaimed" / "Nusrat is on it"), "Not sure" badge, verified/unverified chip, slip pending chip.
 3. Links: **Verify someone in person** (→ SCR-V06) · Slip checks (if-time, count) · Post for a family (if-time).
-**Copy:** `volunteer.title` "Volunteer" / "স্বেচ্ছাসেবক"; `volunteer.onDuty` "I'm on duty" / "আমি ডিউটিতে আছি"; `volunteer.dutyNote` "While on duty, families in your areas may see your number after 30 seconds without a donor." / "ডিউটিতে থাকাকালীন, ৩০ সেকেন্ডে কোনো রক্তদাতা না পেলে আপনার এলাকার পরিবারগুলো আপনার নম্বর দেখতে পারে।"; `volunteer.board` "Open requests" / "খোলা অনুরোধ"; `volunteer.waiting` "Waiting {{min}} min" / "{{min}} মিনিট ধরে অপেক্ষায়"; `volunteer.unclaimed` "Unclaimed" / "কেউ দায়িত্ব নেননি"; `volunteer.claimedBy` "{{name}} is on it" / "{{name}} দেখছেন"; `volunteer.boardEmpty` "No open requests in your areas. Thank you for being on duty." / "আপনার এলাকায় কোনো খোলা অনুরোধ নেই। ডিউটিতে থাকার জন্য ধন্যবাদ।"
+**Copy:** `volunteer.title` "Volunteer" / "স্বেচ্ছাসেবক"; `volunteer.onDuty` "I'm on duty" / "আমি ডিউটিতে আছি"; `volunteer.dutyNote` "While on duty, families in your areas may see your number after 30 seconds without a donor." / "ডিউটিতে থাকাকালীন, ৩০ সেকেন্ডে কোনো রক্তদাতা না পেলে আপনার এলাকার পরিবারগুলো আপনার নম্বর দেখতে পারে।"; `volunteer.board` "Open requests" / "খোলা অনুরোধ"; `volunteer.waiting` "Waiting {{min}} min" / "{{min}} মিনিট ধরে অপেক্ষায়"; `volunteer.unclaimed` "Unclaimed" / "কেউ দায়িত্ব নেননি"; `volunteer.claimedBy` "{{name}} is on it" / "{{name}} দেখছেন"; `volunteer.filterMine` "Mine" / "আমার"; `volunteer.filterAll` "All" / "সব"; `volunteer.allGroups` "All groups" / "সব গ্রুপ"; `volunteer.allComponents` "All types" / "সব ধরন"; `volunteer.showMore` "Show more" / "আরও দেখুন"; `volunteer.boardEmpty` "No open requests in your areas. Thank you for being on duty." / "আপনার এলাকায় কোনো খোলা অনুরোধ নেই। ডিউটিতে থাকার জন্য ধন্যবাদ।"; `volunteer.dutySince` "On duty since {{time}}" / "{{time}} থেকে ডিউটিতে আছেন"; `volunteer.editAreas` "Edit areas" / "এলাকা বদলান" (Q-044)
 **States:** pending application → status card only; board loading skeleton; empty; error; real-time updates.
 **Events:** `volunteer_duty_changed{onDuty}`.
 
@@ -846,7 +849,8 @@ Rows: Settings · Can I donate? (if-time) · Learn about donating · Dengue & pl
 4. **Find donors** (F-705): filters (group default = compatible per §5.2 of the PRD, area default = request thana, available now, eligible now, platelets); results list (first name, group, area, last active "2 h ago", eligibility chip, already-notified chip) with **Ask** button each; opt-in donors show "Can be called" chip + **Reveal number** (reason required, VAL-18).
 5. Slip (if-time): view image + Approve / Reject (reason).
 6. Report (requester) · Merge (if-time).
-**Copy:** `volunteer.claim` "I'm on it" / "আমি দেখছি"; `volunteer.unclaim` "Release" / "ছেড়ে দিন"; `volunteer.findDonors` "Find donors" / "রক্তদাতা খুঁজুন"; `volunteer.ask` "Ask" / "জিজ্ঞেস করুন"; `volunteer.asked` "Asked" / "জিজ্ঞেস করা হয়েছে"; `volunteer.canBeCalled` "Can be called" / "কল করা যাবে"; `volunteer.reveal` "Reveal number" / "নম্বর দেখুন"; `volunteer.revealReason` "Why do you need to call? (required)" / "কেন কল করা প্রয়োজন? (আবশ্যক)"; `volunteer.noResults` "No matching donors found. Try a wider area or call the blood banks." / "মিল আছে এমন রক্তদাতা পাওয়া যায়নি। আরও বড় এলাকা চেষ্টা করুন বা ব্লাড ব্যাংকে কল করুন।"; `volunteer.searchLimit` "Search limit reached. Try again in a few minutes." / "খোঁজার সীমা শেষ। কয়েক মিনিট পর আবার চেষ্টা করুন।"
+**Copy:** `volunteer.claim` "I'm on it" / "আমি দেখছি"; `volunteer.unclaim` "Release" / "ছেড়ে দিন"; `volunteer.findDonors` "Find donors" / "রক্তদাতা খুঁজুন"; `volunteer.ask` "Ask" / "জিজ্ঞেস করুন"; `volunteer.asked` "Asked" / "জিজ্ঞেস করা হয়েছে"; `volunteer.canBeCalled` "Can be called" / "কল করা যাবে"; `volunteer.reveal` "Reveal number" / "নম্বর দেখুন"; `volunteer.revealReason` "Why do you need to call? (required)" / "কেন কল করা প্রয়োজন? (আবশ্যক)"; `volunteer.noResults` "No matching donors found. Try a wider area or call the blood banks." / "মিল আছে এমন রক্তদাতা পাওয়া যায়নি। আরও বড় এলাকা চেষ্টা করুন বা ব্লাড ব্যাংকে কল করুন।"; `volunteer.searchLimit` "Search limit reached. Try again in a few minutes." / "খোঁজার সীমা শেষ। কয়েক মিনিট পর আবার চেষ্টা করুন।"; `volunteer.confirmedDonors` "Confirmed donors" / "নিশ্চিত রক্তদাতা"
+**Copy (Find donors, Q-048):** `volunteer.searchGroup` "Blood group" / "রক্তের গ্রুপ"; `volunteer.compatibleGroups` "All compatible groups" / "মিলে যায় এমন সব গ্রুপ"; `volunteer.area` "Area" / "এলাকা"; `volunteer.wholeDistrictOf` "All of {{district}}" / "পুরো {{district}}"; `volunteer.availableNow` "Available now" / "এখন প্রস্তুত"; `volunteer.eligibleNow` "Eligible to donate now" / "এখন রক্তদানের উপযুক্ত"; `volunteer.plateletsOnly` "Platelet donors only" / "শুধু প্লাটিলেট দাতা"; `volunteer.eligible` "Eligible" / "উপযুক্ত"; `volunteer.notEligible` "Not eligible yet" / "এখনো উপযুক্ত নন"; `volunteer.cantAskNow` "Can't be asked now" / "এখন জিজ্ঞেস করা যাবে না"; `volunteer.cantAsk` "This donor can't be asked for this request right now." / "এই অনুরোধের জন্য এই রক্তদাতাকে এখন জিজ্ঞেস করা যাবে না।"; `volunteer.activeRecently` "Active in the last hour" / "গত এক ঘণ্টায় সক্রিয়"; `volunteer.activeHours` "Active {{count}} h ago" / "{{count}} ঘণ্টা আগে সক্রিয়"; `volunteer.activeDays` "Active {{count}} d ago" / "{{count}} দিন আগে সক্রিয়"; `volunteer.activeLongAgo` "Active over a month ago" / "এক মাসেরও বেশি আগে সক্রিয়"; `volunteer.askedList` "Candidates already asked" / "যাদের ইতিমধ্যে জিজ্ঞেস করা হয়েছে". Results: at most 50, askable first; last active to the hour; an Ask sends NTF-02 (10 per request); ERR_RATE_LIMITED → `volunteer.searchLimit`, ERR_NOT_ELIGIBLE from Ask → `volunteer.cantAsk`.
 **States:** loading; not volunteer → G7; rate-limited (`ERR_RATE_LIMITED`); request closed → read-only.
 **Events:** `volunteer_claimed`, `volunteer_donor_search`, `volunteer_asked_donor`, `volunteer_revealed_optin_donor`.
 
@@ -902,10 +906,13 @@ Shows: reports (reasons, details), the request (with slip if any), subject's his
 
 #### SCR-A04 · People · `/admin/people`
 Tabs: **Volunteer applications** (pending first: name, areas, institution, motivation, phone verified ✅) with Approve / Reject (reason) · **Search people** by name or internal ID (not by phone — prevents directory use) → results with role, status, donor group, created.
-**Copy:** `admin.people` "People" / "মানুষ"; `admin.applications` "Volunteer applications" / "স্বেচ্ছাসেবক আবেদন"; `admin.approve` "Approve" / "অনুমোদন"; `admin.reject` "Reject" / "প্রত্যাখ্যান".
+**Copy:** `admin.people` "People" / "মানুষ"; `admin.applications` "Volunteer applications" / "স্বেচ্ছাসেবক আবেদন"; `admin.approve` "Approve" / "অনুমোদন"; `admin.reject` "Reject" / "প্রত্যাখ্যান"; `admin.searchPeople` "Search people" / "মানুষ খুঁজুন"; `admin.searchLabel` "Name or internal ID" / "নাম বা অভ্যন্তরীণ আইডি"; `admin.noApplications` "No applications waiting." / "কোনো আবেদন অপেক্ষায় নেই।"; `admin.phoneVerified` "Phone verified" / "ফোন নম্বর যাচাই করা"; `admin.phoneNotVerified` "Phone not verified" / "ফোন নম্বর যাচাই করা হয়নি"; `admin.areas` "Areas" / "এলাকা"; `admin.joined` "Joined {{date}}" / "যোগ দিয়েছেন {{date}}"; `admin.reason` "Reason (required)" / "কারণ (আবশ্যক)"; `admin.done` "Done. It's in the audit log." / "হয়ে গেছে। অডিট লগে লেখা হয়েছে।"; `admin.viewPerson` "View person" / "ব্যক্তির তথ্য দেখুন" (Q-043).
+**Roles and statuses (SCR-A04, SCR-A05):** `roles.member` "Member" / "সদস্য"; `roles.volunteer` "Volunteer" / "স্বেচ্ছাসেবক"; `roles.admin` "Admin" / "অ্যাডমিন"; `roles.superadmin` "Super-admin" / "সুপার-অ্যাডমিন"; `statuses.active` "Active" / "সক্রিয়"; `statuses.frozen` "Paused for review" / "পর্যালোচনার জন্য স্থগিত"; `statuses.suspended` "Suspended" / "সাময়িকভাবে বন্ধ"; `statuses.banned` "Banned" / "নিষিদ্ধ"; `statuses.deletion_pending` "Being deleted" / "মুছে ফেলা হচ্ছে"; `statuses.underage_blocked` "Under 18" / "১৮ বছরের কম" (Q-043).
 
 #### SCR-A05 · Person · `/admin/people/[id]`
 Profile (name, age — not full DOB, role, status, language, joined, phone **hidden**), donor profile summary, requests, responses, reports, consents. Actions: **Reveal number** (reason required → audit + flag check S-24) · Change role (member / volunteer / admin; super-admin only can grant admin; cannot remove the last admin → `ERR_LAST_ADMIN`) · Suspend / ban / restore (with reason) · **Undo phone verification** (reason required → `admin.people.revokeVerification`) · Toggle practice account (super-admin only).
+**Rules (Q-043):** nobody changes their own role or status here; only a super-admin changes an admin's role or status or grants admin; a super-admin's role and status change only from the CLI. "Volunteer" needs an application (it approves it); leaving the volunteer role revokes it and ends duty. Suspension lengths: 3, 7, 14 or 30 days. Suspending or banning ends duty and stops alerts (donor `live` recomputed); the person gets NTF-14. A reveal has no request (`contactReveals.requestId` optional, `subjectRole` `member` for people who are neither donor nor volunteer); each reveal writes its own row and audit entry. **Undo phone verification** and the practice-account switch come with the P5 admin screens; until then the CLI (`internal.admin.ops.setDemo`) covers practice accounts.
+**Copy (Q-043):** `admin.age` "Age {{age}}" / "বয়স {{age}}"; `admin.languageEn` "English" / "ইংরেজি"; `admin.languageBn` "Bangla" / "বাংলা"; `admin.phoneHidden` "Number hidden" / "নম্বর লুকানো"; `admin.reveal` "Reveal number" / "নম্বর দেখুন"; `admin.revealNote` "Every reveal is saved with your reason in the audit log." / "প্রতিবার নম্বর দেখা আপনার কারণসহ অডিট লগে সংরক্ষিত হয়।"; `admin.donor` "Donor" / "রক্তদাতা"; `admin.volunteer` "Volunteer" / "স্বেচ্ছাসেবক"; `admin.volunteerStatus.pending` "Application waiting" / "আবেদন অপেক্ষায়"; `admin.volunteerStatus.approved` "Approved" / "অনুমোদিত"; `admin.volunteerStatus.rejected` "Application rejected" / "আবেদন প্রত্যাখ্যাত"; `admin.volunteerStatus.revoked` "Role removed" / "ভূমিকা প্রত্যাহার করা হয়েছে"; `admin.activity` "Activity" / "কার্যক্রম"; `admin.requestsCount` "Requests posted: {{n}}" / "পোস্ট করা অনুরোধ: {{n}}"; `admin.responsesCount` "Answers to alerts: {{n}}" / "সতর্কবার্তার উত্তর: {{n}}"; `admin.reportsCount` "Reports about this person: {{n}}" / "এই ব্যক্তির বিরুদ্ধে রিপোর্ট: {{n}}"; `admin.consents` "Consents" / "সম্মতি"; `admin.consent.terms_privacy` "Terms and privacy" / "শর্তাবলি ও গোপনীয়তা"; `admin.consent.donor_health_contact` "Donor health and contact" / "রক্তদাতার স্বাস্থ্য ও যোগাযোগ"; `admin.consent.volunteer_number_display` "Volunteer number display" / "স্বেচ্ছাসেবকের নম্বর দেখানো"; `admin.consentLine` "Version {{version}} · {{date}}" / "সংস্করণ {{version}} · {{date}}"; `admin.changeRole` "Change role" / "ভূমিকা পরিবর্তন করুন"; `admin.suspend` "Suspend" / "সাময়িকভাবে বন্ধ করুন"; `admin.suspendFor` "How long?" / "কত দিনের জন্য?"; `admin.days` "{{n}} days" / "{{n}} দিন"; `admin.ban` "Ban" / "নিষিদ্ধ করুন"; `admin.restore` "Restore" / "পুনরায় চালু করুন"; `admin.until` "Until {{date}}" / "{{date}} পর্যন্ত"; `admin.restoredAction` "Your account is active again" / "আপনার অ্যাকাউন্ট আবার সক্রিয়"; `admin.needsApplication` "They need to apply as a volunteer first (More → Apply to volunteer)." / "আগে তাঁকে স্বেচ্ছাসেবক হিসেবে আবেদন করতে হবে (আরও → স্বেচ্ছাসেবক হতে আবেদন করুন)।".
 
 #### SCR-A06 · Audit log · `/admin/audit`
 Paginated table (50 per page): time, actor (name + role), action, target, reason. Filters: actor, action, date range. Read-only; export = super-admin only (if-time).
@@ -1069,6 +1076,7 @@ export default defineSchema({
     .index("by_phone", ["phone"])
     .index("by_role", ["role"])
     .index("by_status", ["status"])
+    .index("by_status_until", ["status", "statusUntil"])   // hourly: suspensions that have ended (Q-051)
     .searchIndex("search_name", { searchField: "name", filterFields: ["isDemo", "role"] }),
 
   donorProfiles: defineTable({
@@ -1214,6 +1222,7 @@ export default defineSchema({
   }).index("by_clientId", ["clientId"])
     .index("by_requester_status", ["requesterId", "status"])
     .index("by_status_district", ["isDemo", "status", "districtId"])
+    .index("by_claimed", ["claimedByVolunteerId", "status"])   // a volunteer's claims, released when they can't act (Q-051)
     .index("by_status_neededBy", ["status", "neededBy"])
     .index("by_publicSlug", ["publicSlug"])
     .index("by_dup", ["isDemo", "status", "bloodGroup", "hospitalId"])
@@ -1245,9 +1254,9 @@ export default defineSchema({
     .index("by_request_donor", ["requestId", "donorProfileId"]),
 
   contactReveals: defineTable({
-    requestId: v.id("requests"),
+    requestId: v.optional(v.id("requests")),      // absent for an admin reveal from SCR-A05 (Q-043)
     viewerId: v.id("profiles"), subjectId: v.id("profiles"),
-    subjectRole: v.union(v.literal("donor"), v.literal("requester"), v.literal("volunteer")),
+    subjectRole: v.union(v.literal("donor"), v.literal("requester"), v.literal("volunteer"), v.literal("member")),
     reason: v.union(v.literal("confirmed_slot"), v.literal("volunteer_hotline"), v.literal("volunteer_optin_call"),
       v.literal("admin_reveal"), v.literal("volunteer_case")),
     reasonText: v.optional(v.string()),           // required for admin_reveal / volunteer_optin_call
@@ -1299,7 +1308,8 @@ export default defineSchema({
       v.literal("suspend"), v.literal("ban"), v.literal("restore"))),
     decisionReason: v.optional(v.string()), decidedBy: v.optional(v.id("profiles")), decidedAt: v.optional(v.number()),
     isDemo: v.boolean(),
-  }).index("by_status", ["isDemo", "status"]),
+  }).index("by_status", ["isDemo", "status"])
+    .index("by_subject_kind", ["subjectId", "kind", "status"]),   // one open flag per person / request (Q-050)
 
   auditLog: defineTable({
     actorId: v.optional(v.id("profiles")),        // undefined = system
@@ -1391,6 +1401,8 @@ export default defineSchema({
 | `openRequestsUnverified` / `openRequestsVerified` / `requestsPerMonth` / `volunteerRequestsPerMonth` | 1 / 2 / 5 / 20 | 1–50 | S-22 |
 | `revealsPerRequesterPerDay` | 10 | 1–50 | S-23 (past it: the donor calls the family — Q-036) |
 | `revealFlagPerDay` | 20 | 5–200 | S-24 (one `reveal_volume` flag a day, nothing blocked — Q-036) |
+| `volunteerDonorSearchesPerHour` | 30 | 1–200 | F-705, PRD §5.8 (`volunteers.searchDonors` — Q-051) |
+| `askDonorPerRequest` | 10 | 1–50 | F-705, PRD §5.8 (`volunteers.askDonor`, all volunteers together, per day — Q-048, Q-051) |
 | `signupsPerDevicePerHour` | 5 | 1–50 | S-25 |
 | `slipDeleteMaxDaysAfterClose` | 7 | 0–30 | S-26 |
 | `deletionDays` | 30 | 1–30 | S-27 |
@@ -1404,6 +1416,8 @@ export default defineSchema({
 | `purgePersonalFieldsDays` | 30 | 7–90 | S-35 |
 | `aiLogRetentionDays` | 30 | 1–30 | S-36 |
 | `noShowPenalty` | {count: 2, days: 90} | 1–10 / 30–180 | S-37 |
+| `moneyWords` | bkash\*, bikash\*, nagad\*, rocket, upay, money, cash, taka\*, tk, pay, paid, payment\*, send money, fee, fees, cost\*, ৳, বিকাশ\*, নগদ\*, রকেট\*, টাকা\*, পেমেন্ট\*, ফি, খরচ\*, হাদিয়া\*, সম্মানী\*, বখশিশ\* | ≤ 200 entries of 1–40 characters; `*` = any word starting with it | F-803 (`money_mention` flag — Q-050) |
+| `requestFarmingFlag` | {days: 30, groups: 3, places: 3, donors: 15, unclosed: 3} | 7–90 / 2–10 / 2–20 / 5–200 / 2–20 | F-803, G-09 (`request_farming` flag — Q-050) |
 | `consentVersion` | `2026-11-28-pilot` at pilot go-live (D-R5); the final version after the law review (Day 12) | string | X08 |
 | `minimumAppVersion` / `latestAppVersion` / `apkUrl` / `apkSha256` | "1.0.0" / "1.0.0" / GitHub Release URL / hash | strings | ADR-007 |
 | `fallbackContactPhone` | super-admin's number | VAL-03 | OQ-06 |
@@ -1456,7 +1470,7 @@ reports *─1 moderationItems            notifications *─1 profiles, *─0..1 
 | `profiles.completeOnboarding` | mutation | `{name, dateOfBirth, phone, language, consentVersion, consentAcceptedAt, campaignCode?}` | `{result: "ok" \| "underage"}` | signed in, no complete profile | `ERR_VALIDATION`, `ERR_RATE_LIMITED` (S-25) | Creates/updates profile; `consents` row; underage → `status: underage_blocked`; event `profile_completed`; audit `consent_accepted` |
 | `profiles.updateLanguage` | mutation | `{language}` | `null` | member | — | — |
 | `profiles.updateProfile` | mutation | `{name?, phone?}` | `null` | member | `ERR_VALIDATION` | Phone change → `phoneVerified=false`, donor `live` recomputed |
-| `profiles.requestDeletion` | mutation | `{confirmWord}` | `{deleteBy}` | member | `ERR_VALIDATION` (VAL-25) | `status: deletion_pending`; purge scheduled at +S-27 days; audit |
+| `profiles.requestDeletion` | mutation | `{confirmWord}` | `{deleteBy}` | member | `ERR_VALIDATION` (VAL-25), `ERR_LAST_ADMIN` (the last active real admin — Q-051) | `status: deletion_pending`; purge scheduled at +S-27 days; audit |
 | `profiles.cancelDeletion` | mutation | — | `null` | deletion_pending | — | Restore `active`; cancel purge |
 | `profiles.exportMyData` | action | — | `{url, expiresAt}` | member | `ERR_RATE_LIMITED` (2/day) | JSON file in storage, `exports` row (24 h) |
 | `profiles.whoHasMyNumber` 📞-meta | query | — | `[{requestDate, hospitalName, viewerFirstName, viewerRole, until}]` | member | — | — |
@@ -1482,7 +1496,7 @@ reports *─1 moderationItems            notifications *─1 profiles, *─0..1 
 | `requests.create` 🔁 | mutation | `{clientId, bloodGroup, component, isDengue, unitsNeeded, hospitalId?, divisionId, districtId, upazilaId, placeText?, approxLat?, approxLng?, neededBy, contactPhone, patientName?, ward?, note?, source, aiAssisted, lang}` | `{requestId, existing: bool}` | member (active) | `ERR_VALIDATION`, `ERR_OPEN_REQUEST_LIMIT`, `ERR_MONTHLY_REQUEST_LIMIT`, `ERR_FROZEN`, `ERR_RATE_LIMITED` | Insert (urgency, slug, `contactPhoneVerified`); schedule `internal.matching.startRequest` now; money-word check → moderation flag (non-blocking); event `request_published` |
 | `requests.getForOwner` 📞 | query | `{requestId}` | `{request, progress: {notified, opened, accepted, confirmed}, wave, nextWaveAt, confirmedDonors: [{responseId, firstName, group, areaName, distanceKm, phone?, callMode}], volunteers: [{firstName, phone}], fallbackPhone?, noDonors: {show, bloodBanks[]}, revealsFrozen}` | owner | `ERR_NOT_FOUND` | Phones only for existing unexpired `contactReveals` |
 | `requests.listMine` | query | `{status: "active"\|"closed", paginationOpts}` | page of summaries | member | — | — |
-| `requests.update` | mutation | `{requestId, unitsNeeded?, neededBy?, note?}` | `null` | owner | `ERR_VALIDATION`, `ERR_REQUEST_CLOSED` | Units up while covered → `live` + next wave now; event `request_updated` |
+| `requests.update` | mutation | `{requestId, unitsNeeded?, neededBy?, note?}` | `null` | owner | `ERR_VALIDATION`, `ERR_REQUEST_CLOSED` | Units up while covered → `live` + next wave now; a changed note → money-word check (Q-050); event `request_updated` |
 | `requests.close` | mutation | `{requestId, reason: "fulfilled"\|"not_needed"}` | `null` | owner, volunteer (claimed), admin | `ERR_REQUEST_CLOSED` | Cancel scheduled jobs; NTF-09 to notified/opened/standby donors, and to confirmed donors when `not_needed` (Q-023); schedule confirmation prompt; event `request_closed` |
 | `requests.reopen` | mutation | `{requestId}` | `null` | owner | `ERR_REQUEST_CLOSED` (window passed) | `live` + wave 1 for donors not yet notified |
 | `requests.markDonorNotResponding` | mutation | `{requestId, responseId}` | `null` | owner | `ERR_NOT_FOUND` | Response → `not_responding` (kept visible); donor `noShowAt` += now; promote standby or run next wave now; event |
@@ -1517,13 +1531,13 @@ reports *─1 moderationItems            notifications *─1 profiles, *─0..1 
 | `volunteers.getMine` | query | — | volunteer profile | member | — | — |
 | `volunteers.setOnDuty` | mutation | `{onDuty}` | `null` | volunteer | — | event `volunteer_duty_changed` |
 | `volunteers.setAreas` | mutation | `{upazilaIds, districtIds}` | `null` | volunteer | `ERR_VALIDATION` | — |
-| `volunteers.board` | query | `{filters, paginationOpts}` | page of request summaries (no donor phones) | volunteer | — | — |
+| `volunteers.board` | query | `{filters, paginationOpts}` | page of request summaries (no donor phones); the page is as long as `numItems` asks (Q-046, Q-051) | volunteer | — | — |
 | `volunteers.getRequest` | query | `{requestId}` | request + progress + confirmed donors' first names + candidates already asked | volunteer | `ERR_NOT_FOUND` | — |
 | `volunteers.openCase` 📞 | mutation | `{requestId}` | `{requesterPhone}` | volunteer | — | `contactReveals` (volunteer_case) + audit (once per request) |
 | `volunteers.claim` / `unclaim` | mutation | `{requestId}` | `null` | volunteer | — | `claimedByVolunteerId`, `activeClaims`; event `volunteer_claimed` |
-| `volunteers.searchDonors` | mutation | `{requestId, group?, upazilaId?, districtId?, availableNow, eligibleNow, platelets}` | `[{donorProfileId, firstName, group, areaName, lastActive, eligible, alreadyNotified, canBeCalled}]` | volunteer | `ERR_RATE_LIMITED` (30/h) | audit `volunteer_donor_search` |
-| `volunteers.askDonor` | mutation | `{requestId, donorProfileId}` | `null` | volunteer | `ERR_RATE_LIMITED` (10/request), `ERR_NOT_ELIGIBLE` | Response (wave 0, viaVolunteerId) + NTF-02; event `volunteer_asked_donor` |
-| `volunteers.revealOptInDonor` 📞 | mutation | `{requestId, donorProfileId, reason}` | `{phone}` | volunteer | `ERR_FORBIDDEN` (donor not opted in), `ERR_VALIDATION` (VAL-18) | `contactReveals` (volunteer_optin_call) + audit + reveal-volume check |
+| `volunteers.searchDonors` | mutation | `{requestId, group?, upazilaId?, districtId?, availableNow, eligibleNow, platelets}` | `[{donorProfileId, firstName, group, areaName, lastActive, eligible, alreadyNotified, canBeCalled}]` | volunteer | `ERR_RATE_LIMITED` (30/h, `volunteerDonorSearchesPerHour`), `ERR_FORBIDDEN` (an area other than the request's thana or district — Q-051) | audit `volunteer_donor_search` |
+| `volunteers.askDonor` | mutation | `{requestId, donorProfileId}` | `null` | volunteer | `ERR_RATE_LIMITED` (10/request, `askDonorPerRequest`), `ERR_NOT_ELIGIBLE` (also a donor the search could not show — Q-051) | Response (wave 0, viaVolunteerId) + NTF-02; event `volunteer_asked_donor` |
+| `volunteers.revealOptInDonor` 📞 | mutation | `{requestId, donorProfileId, reason}` | `{phone}` | volunteer | `ERR_FORBIDDEN` (donor not opted in, or not one the search could show: another district, a group that can't give — Q-051), `ERR_VALIDATION` (VAL-18) | `contactReveals` (volunteer_optin_call) + audit + reveal-volume check |
 | `slips.queue` / `slips.review` | query / mutation | `{}` / `{requestId, decision: "approve"\|"reject", reason?}` | list / `null` | volunteer | — | Approve → `verifiedBadge`; audit (if-time) |
 | `reports.create` | mutation | `{subjectId, requestId?, reason, details?, block}` | `{autoAction?}` | member | `ERR_VALIDATION`, `ERR_RATE_LIMITED` (10/day) | `money` → subject `frozen`; `fake` by a confirmed donor → request `revealsFrozen`; moderation item; block; NTF-17; event `report_filed` (links, severity, NTF-17 target: Q-035) |
 | `blocks.create` / `blocks.remove` | mutation | `{profileId}` | `null` | member | — | — |
@@ -1537,11 +1551,11 @@ reports *─1 moderationItems            notifications *─1 profiles, *─0..1 
 | `admin.dashboard` | query | — | admin `statsSnapshots` | admin | `ERR_FORBIDDEN` | — |
 | `admin.recomputeStats` | mutation | — | `null` | admin | — | schedules stats job |
 | `admin.moderation.list` / `get` / `decide` | query / query / mutation | `{status}` / `{itemId}` / `{itemId, decision, reason, suspendDays?}` | — | admin | `ERR_VALIDATION` | Apply decision; NTF-14 to subject; audit `moderation_decided` |
-| `admin.people.applications` / `reviewVolunteer` | query / mutation | — / `{volunteerProfileId, decision, reason?}` | — | admin | — | NTF-15; audit |
+| `admin.people.applications` / `reviewVolunteer` | query / mutation | — / `{volunteerProfileId, decision, reason?}` | — | admin | `ERR_NOT_FOUND` (already reviewed), `ERR_VALIDATION` (VAL-18 on reject) | Approve: member → volunteer (never lowers a role); NTF-15 (`/volunteer`; rejected: `/volunteer/apply`); audit `volunteer_reviewed` (Q-043) |
 | `admin.people.search` / `get` | query | `{text}` / `{profileId}` | people **without phone** | admin | — | — |
 | `admin.people.setRole` | mutation | `{profileId, role, reason}` | `null` | admin (admin role: superadmin only) | `ERR_LAST_ADMIN`, `ERR_FORBIDDEN` | audit `role_changed` |
 | `admin.people.setStatus` | mutation | `{profileId, status, reason, until?}` | `null` | admin | — | audit `status_changed`; NTF-14 |
-| `admin.people.revealPhone` 📞 | mutation | `{profileId, reason}` | `{phone}` | admin | `ERR_VALIDATION` | `contactReveals` (admin_reveal) + audit + S-24 flag |
+| `admin.people.revealPhone` 📞 | mutation | `{profileId, reason}` | `{phone}` | admin | `ERR_VALIDATION`, `ERR_FORBIDDEN` (the person is deleting their account — Q-051) | `contactReveals` (admin_reveal) + audit + S-24 flag |
 | `admin.people.revokeVerification` | mutation | `{profileId, reason}` | `null` | admin | `ERR_VALIDATION` | `phoneVerified = false`; donor `live` recomputed; person notified; audit `phone_verification_revoked` |
 | `admin.audit.list` | query | `{actorId?, action?, from?, to?, paginationOpts}` | page | admin | — | — |
 | `admin.ai.status` / `setFeature` / `log` | query / mutation / query | — / `{feature, enabled}` / `{paginationOpts}` | — | admin | — | audit `ai_feature_changed` |
@@ -1577,16 +1591,17 @@ already verified on another account gets `errors.ERR_PHONE_IN_USE` and nothing c
 |---|---|---|
 | `internal.matching.startRequest` | `requests.create`, `reopen` | Count eligible candidates; `zeroEligibleAtPublish`; NTF-03 to on-duty volunteers covering the request's upazila/district; schedule `volunteerHotline` at +S-13; run `runWave(1)` (skip donor waves for `not_sure`) |
 | `internal.matching.runWave` | start; previous wave + S-09; immediate on no-show/withdraw without standby | Stop if not `live`; rank (PRD §5.3) excluding already-notified; size = S-08[wave] − opened-but-unanswered; create `responses` (notified) + NTF-01; set `wave`, `nextWaveAt`; if last wave → schedule `escalate` at +S-09 |
-| `internal.matching.volunteerHotline` | +S-13 after publish | If no donor `accepted` and request live: choose ≤ S-14 on-duty volunteers (least `lastShownAt`, then fewest `activeClaims`) → `volunteerShownIds`, `contactReveals` (volunteer_hotline), NTF-05 to volunteer, NTF-06 to requester; none on duty → `fallbackShown = true` |
+| `internal.matching.volunteerHotline` | +S-13 after publish (planned for that search: after a close and reopen the old job does nothing — Q-051) | If no donor `accepted` and request live: choose ≤ S-14 on-duty volunteers (least `lastShownAt`, then fewest `activeClaims`) → `volunteerShownIds`, `contactReveals` (volunteer_hotline), NTF-05 to volunteer, NTF-06 to requester; none on duty → `fallbackShown = true` |
 | `internal.matching.escalate` | after final wave interval | If live, no confirmed donor, unclaimed → NTF-07 to all on-duty volunteers in the district + admins; `escalatedAt` |
 | `internal.lifecycle.stillComingCheck` | confirm + S-15; neededBy − S-15c | If still confirmed and unanswered → NTF-08; schedule `stillComingTimeout` at +S-16 |
 | `internal.lifecycle.stillComingTimeout` | +S-16 | If unanswered → promote first standby (NTF-16) — or run next wave now; original donor stays confirmed |
 | `internal.lifecycle.autoClose` | neededBy + S-17 | If not closed → close `expired`; NTF-10 to requester |
+| `internal.flags.checkRequest` | `requests.create` (now); `requests.update` with a changed note | Never blocks the request (F-803). `moneyWords` in patient name, ward, place or note → one open `money_mention` item (medium) per request. On a member's own posting: their requests of the last `requestFarmingFlag.days` days with ≥ `groups` blood groups, ≥ `places` hospitals (or thanas without one), ≥ `donors` donors' numbers received or ≥ `unclosed` auto-closed requests → one open `request_farming` item (medium) per person. No notification (Q-050) |
 | `internal.admin.ops.setStatus` / `setRole` / `setDemo` / `closeRequest` (`convex/admin/ops.ts`) | Run from the CLI by the super-admin **until the admin screens exist** (P3/P5) | Same rules and audit entries as the matching admin screens (`status_changed`, `role_changed`, `demo_account_created`, `request_closed` by admin, reason required). `setRole` is how the operations admin (member 4) gets the admin role for in-person verification at the first drives. The Convex dashboard's data editor is never used to change live rows by hand — it skips audit and validation |
 | `internal.admin.bootstrap.bootstrapSuperAdmin` (`convex/admin/bootstrap.ts`) | Run **once per deployment from the CLI** by the developer: `npx convex run admin/bootstrap:bootstrapSuperAdmin '{"email":"<team Google email>"}'` (add `--prod` for production) | Refuses if any super-admin exists or the account has not finished onboarding; sets `role: "superadmin"`; audit `role_changed` with actor `system`. Internal only — never callable from the app |
 | `internal.lifecycle.confirmationPrompt` | first contact shared + S-19; reminder + S-19b | NTF-10 to requester and confirmed donors without an outcome |
 | `crons: every 5 min` | — | `stats.computeSnapshots` (public + admin) |
-| `crons: hourly` | — | End suspensions; expire `phoneVerifications`; end pauses (→ available + NTF-13; `internal.donors.endPauses`, 100 per run, more in a follow-up run) |
+| `crons: hourly` | — | End suspensions (`internal.admin.people.endSuspensions`: `statusUntil` passed → `active`, audit by the system, no notification, 100 per run — Q-051); expire `phoneVerifications`; end pauses (→ available + NTF-13; `internal.donors.endPauses`, 100 per run, more in a follow-up run) |
 | `crons: daily 03:00 Asia/Dhaka` | — | NTF-11 eligible-again; NTF-12 availability nudges (S-28); retention (slips S-26, personal fields S-35, AI logs S-36, events > 90 days → `dailyRollups`, expired exports, deletions due S-27); daily backup export (NFR-03); usage counters (Cloudinary Usage API) |
 | `crons: Monday 09:00 Asia/Dhaka` | — | Weekly AI summary from aggregates (if-time) |
 
@@ -1685,7 +1700,7 @@ AI problems are **never** thrown as errors; `intake.parse` and `assistant.ask` r
 |---|---|---|
 | Web landing `/` on Lighthouse mobile ("Slow 4G", mid-tier device) | LCP ≤ 3.0 s · INP ≤ 200 ms · CLS ≤ 0.1 · Performance score ≥ 70 · Accessibility score ≥ 95 | Lighthouse CI on the Cloudflare preview URL |
 | Web app shell JS (gzip) | ≤ 600 KB initial; map, assistant and admin code **lazy-loaded** | Bundle report in CI |
-| Android cold start → Home interactive | ≤ 3 s on a 2 GB RAM, Android 8–10 class phone | Manual timing, QA checklist |
+| Android cold start → Home interactive | ≤ 3 s on the slowest test phone (POCO M2, Android 10 class — Q-038) | Manual timing, QA checklist |
 | APK size | ≤ 45 MB (universal APK) | Build output |
 | `requests.create` server time | p95 ≤ 1.5 s | Convex logs |
 | Publish → first donor push sent | p95 ≤ 60 s (target ≤ 10 s) | `wave_sent` − `request_published` events |
@@ -1702,7 +1717,7 @@ Must pass, with evidence in the QA checklist:
 ### 7.3 Browser and device support
 | Platform | Supported | Notes |
 |---|---|---|
-| Android app | Android 7.0+ (API 24, Expo SDK 57) | Tested on: one 2 GB phone (Android 8–10 class) + one current phone |
+| Android app | Android 7.0+ (API 24, Expo SDK 57) | Tested on: POCO M2 (Android 10 class, the low-end phone), Redmi Note 12, iQOO Z10 Turbo Pro (Q-038) |
 | Chrome / Edge (Android and desktop) | Last 2 major versions | Full features incl. web push and voice |
 | Samsung Internet | Last 2 major versions | Voice may be unavailable → hidden |
 | Firefox | Last 2 major versions | Voice unavailable → hidden |
@@ -1756,7 +1771,7 @@ Implements PRD §3.3 (visibility), §5.9 (retention), consent versioning (NFR-10
 | App update | EAS Update (JS) + `minimumAppVersion` gate + `CMP-UpdateBanner` | `CMP-UpdateBanner` (reload) | `CMP-UpdateBanner` (reload) | `CMP-UpdateBanner` (reload) |
 
 ### 7.9 QA checklist per build (NFR-06 — run by member 3, results posted in the PR)
-1. Fresh install on the 2 GB test phone → welcome in Bangla (phone set to Bangla) → consent → sign in → onboarding → post a request **by voice** in Bangla. Two timings: first-timer end-to-end ≤ 2 min (US-X01); the request form itself — from tapping **Need blood** to **Post**, already signed in — ≤ 60 s (G4).
+1. Fresh install on the low-end test phone (POCO M2, Q-038) → welcome in Bangla (phone set to Bangla) → consent → sign in → onboarding → post a request **by voice** in Bangla. Two timings: first-timer end-to-end ≤ 2 min (US-X01); the request form itself — from tapping **Need blood** to **Post**, already signed in — ≤ 60 s (G4).
 2. Second phone (donor) receives the push ≤ 60 s with the screen locked; lock-screen text has no names or numbers.
 3. Donor accepts → requester sees contact + safety card; Call and WhatsApp buttons work.
 4. Wait 30 s on a new request with no donor answering → volunteer contact appears (volunteer phone on duty).

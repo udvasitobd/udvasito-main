@@ -52,7 +52,9 @@ export async function writeAudit(
   },
 ): Promise<Id<'auditLog'>> {
   return ctx.db.insert('auditLog', {
-    ...(entry.actor === 'system' ? { actorRole: 'system' } : { actorId: entry.actor.profileId, actorRole: entry.actor.role }),
+    ...(entry.actor === 'system'
+      ? { actorRole: 'system' }
+      : { actorId: entry.actor.profileId, actorRole: entry.actor.role }),
     action: entry.action,
     targetType: entry.targetType,
     targetId: entry.targetId,

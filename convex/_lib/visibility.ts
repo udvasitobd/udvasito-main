@@ -11,6 +11,10 @@
  *   sides of a confirmed slot; each side reads its number later).
  * - `requestContactFor` returns a request's contact number to a viewer holding a live `confirmed_slot` reveal of the
  *   requester (`responses.getForDonor`); nobody else ever gets it from here.
+ * - `revealCaseContact` / `caseContactFor` give a volunteer or admin a request's contact number (SCR-V03, PRD §3.3), with a
+ *   `volunteer_case` reveal and audit entry once per request, while the request is open.
+ * - `hotlinePhoneFor` returns an on-duty volunteer's number to the family the hotline showed it to, while the request
+ *   is open (V09); `endHotlineReveals` stops it when the request closes.
  * - Limits (PRD §5.8): `donorNumbersShownToday` feeds S-23; a volunteer's or admin's reveal past S-24 in a day puts a
  *   `reveal_volume` flag in the moderation queue (`grantReveal`).
  * The number never goes into the audit `meta`, events, logs or errors.
@@ -72,6 +76,11 @@ export function ownPhone(profile: Doc<'profiles'>): string {
   return profile.phone;
 }
 
+/** The contact number the requester typed on their own request (their "Download my data" file); never anyone else's. */
+export function ownRequestPhone(profile: Doc<'profiles'>, request: Doc<'requests'>): string | null {
+  return request.requesterId === profile._id && request.contactPhone !== '' ? request.contactPhone : null;
+}
+
 /**
  * Whether a request's contact number is the caller's own verified number (`requests.contactPhoneVerified`). Compared
  * on the server; only yes/no leaves this file.
@@ -110,7 +119,8 @@ export type RevealInput = {
   viewer: Doc<'profiles'>;
   subject: Doc<'profiles'>;
   subjectRole: RevealSubjectRole;
-  requestId: Id<'requests'>;
+  /** Absent only for an admin reveal from a person's page (SCR-A05, Q-043). */
+  requestId?: Id<'requests'>;
   reason: RevealReason;
   reasonText?: string;
   expiresAt: number;
@@ -132,17 +142,22 @@ export async function grantReveal(ctx: MutationCtx, input: RevealInput): Promise
     reasonText = checked.value;
   }
 
-  const existing = await ctx.db
-    .query('contactReveals')
-    .withIndex('by_viewer_request', (q) => q.eq('viewerId', viewer._id).eq('requestId', input.requestId))
-    .collect();
+  // A reveal tied to a request is written once and only lengthened; one without a request (an admin looking a
+  // person up) is a new row and audit entry every time.
+  const existing =
+    input.requestId === undefined
+      ? []
+      : await ctx.db
+          .query('contactReveals')
+          .withIndex('by_viewer_request', (q) => q.eq('viewerId', viewer._id).eq('requestId', input.requestId))
+          .collect();
   const already = existing.find((r) => r.subjectId === subject._id && r.reason === input.reason);
 
   if (already) {
     if (already.expiresAt < input.expiresAt) await ctx.db.patch(already._id, { expiresAt: input.expiresAt });
   } else {
     await ctx.db.insert('contactReveals', {
-      requestId: input.requestId,
+      ...(input.requestId !== undefined ? { requestId: input.requestId } : {}),
       viewerId: viewer._id,
       subjectId: subject._id,
       subjectRole: input.subjectRole,
@@ -157,7 +172,7 @@ export async function grantReveal(ctx: MutationCtx, input: RevealInput): Promise
       targetType: 'profile',
       targetId: subject._id,
       ...(reasonText !== undefined ? { reason: reasonText } : {}),
-      meta: { requestId: input.requestId, subjectRole: input.subjectRole, revealReason: input.reason },
+      meta: { requestId: input.requestId ?? null, subjectRole: input.subjectRole, revealReason: input.reason },
     });
     if (STAFF_REVEALS.has(input.reason)) await flagRevealVolume(ctx, viewer);
   }
@@ -178,9 +193,13 @@ async function flagRevealVolume(ctx: MutationCtx, viewer: Doc<'profiles'>): Prom
   });
 }
 
+/** Reveals whose end moves with the request (confirmed slots; the hotline also ends at close — `endHotlineReveals`). */
+const FOLLOW_REQUEST: ReadonlySet<RevealReason> = new Set<RevealReason>(['confirmed_slot', 'volunteer_hotline']);
+
 /**
- * Moves when the contact details of a request's confirmed slots stop showing, only `earlier` (a close) or only
- * `later` (a reopen, a later needed-by — Q-032). A number that has already stopped showing never comes back.
+ * Moves when the contact details of a request's confirmed slots (and hotline volunteers) stop showing, only `earlier`
+ * (a close) or only `later` (a reopen, a later needed-by — Q-032). A number that has already stopped showing never
+ * comes back.
  */
 export async function moveSlotRevealExpiry(
   ctx: MutationCtx,
@@ -192,10 +211,21 @@ export async function moveSlotRevealExpiry(
     .withIndex('by_request', (q) => q.eq('requestId', input.requestId))
     .collect();
   for (const reveal of reveals) {
-    if (reveal.reason !== 'confirmed_slot' || reveal.expiresAt <= now) continue;
+    if (!FOLLOW_REQUEST.has(reveal.reason) || reveal.expiresAt <= now) continue;
     const move = direction === 'earlier' ? reveal.expiresAt > expiresAt : reveal.expiresAt < expiresAt;
     if (move) await ctx.db.patch(reveal._id, { expiresAt });
   }
+}
+
+/** A volunteer's number is shown to the family only while the request is open (V09): it stops at close. */
+export async function endHotlineReveals(ctx: MutationCtx, requestId: Id<'requests'>, now: number): Promise<void> {
+  const reveals = await ctx.db
+    .query('contactReveals')
+    .withIndex('by_request', (q) => q.eq('requestId', requestId))
+    .collect();
+  for (const reveal of reveals)
+    if (reveal.reason === 'volunteer_hotline' && reveal.expiresAt > now)
+      await ctx.db.patch(reveal._id, { expiresAt: now });
 }
 
 /** Whether `viewer` holds an unexpired reveal of `subject` for this request and reason. */
@@ -258,4 +288,71 @@ export async function confirmedDonorPhoneFor(
     now,
   );
   return live ? donor.phone : undefined;
+}
+
+/**
+ * An on-duty volunteer's number for the family the hotline showed it to (SCR-M03 item 4, V09): only while the request
+ * is open, with a live `volunteer_hotline` reveal, never while contact details are paused, never across a block.
+ */
+export async function hotlinePhoneFor(
+  ctx: QueryCtx,
+  viewer: Doc<'profiles'>,
+  volunteer: Doc<'profiles'>,
+  request: Doc<'requests'>,
+  now: number,
+): Promise<string | undefined> {
+  if (request.status === 'closed' || request.revealsFrozen) return undefined;
+  if (viewer.isDemo !== request.isDemo || volunteer.isDemo !== request.isDemo) return undefined;
+  if (!(await mayShowNumber(ctx, viewer, volunteer._id))) return undefined;
+  const live = await hasLiveReveal(
+    ctx,
+    { viewerId: viewer._id, subjectId: volunteer._id, requestId: request._id, reason: 'volunteer_hotline' },
+    now,
+  );
+  return live ? volunteer.phone : undefined;
+}
+
+/**
+ * `volunteers.openCase` 📞 (SCR-V03): a volunteer or admin asks for the family's number. Writes the `volunteer_case`
+ * reveal and audit entry (once per request; S-24 check) and returns the request's contact number. Not on a closed
+ * request, not while contact details are paused, not across a block. Their own request needs no reveal.
+ */
+export async function revealCaseContact(
+  ctx: MutationCtx,
+  input: { viewer: Doc<'profiles'>; request: Doc<'requests'>; expiresAt: number },
+): Promise<string> {
+  const { viewer, request } = input;
+  if (request.status === 'closed') throw appError('ERR_REQUEST_CLOSED');
+  if (viewer._id === request.requesterId) return request.contactPhone;
+  if (request.revealsFrozen) throw appError('ERR_REVEALS_FROZEN');
+  if (await blockedEitherWay(ctx, viewer._id, request.requesterId)) throw appError('ERR_BLOCKED');
+  const requester = await ctx.db.get(request.requesterId);
+  if (!requester) throw appError('ERR_NOT_FOUND');
+  await grantReveal(ctx, {
+    viewer,
+    subject: requester,
+    subjectRole: 'requester',
+    requestId: request._id,
+    reason: 'volunteer_case',
+    expiresAt: input.expiresAt,
+  });
+  return request.contactPhone;
+}
+
+/** The family's number on SCR-V03 once the case was opened (a live `volunteer_case` reveal), while the request is open. */
+export async function caseContactFor(
+  ctx: QueryCtx,
+  viewer: Doc<'profiles'>,
+  request: Doc<'requests'>,
+  now: number,
+): Promise<string | undefined> {
+  if (request.status === 'closed' || viewer.isDemo !== request.isDemo) return undefined;
+  if (viewer._id === request.requesterId) return request.contactPhone;
+  if (request.revealsFrozen || !(await mayShowNumber(ctx, viewer, request.requesterId))) return undefined;
+  const live = await hasLiveReveal(
+    ctx,
+    { viewerId: viewer._id, subjectId: request.requesterId, requestId: request._id, reason: 'volunteer_case' },
+    now,
+  );
+  return live ? request.contactPhone : undefined;
 }

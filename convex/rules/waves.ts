@@ -46,10 +46,11 @@ export function afterWave(
 }
 
 /**
- * "Not sure" requests alert no donor (PRD §5.2), so they have no waves; escalation still comes when the final wave's
- * interval would have ended: S-10 intervals after publish.
+ * When escalation is due for a search that started at `publishedAt` (publish or reopen): S-10 intervals later — the
+ * end of the final wave's interval when the waves keep their schedule. "Not sure" requests alert no donor (PRD §5.2),
+ * so they have no waves and escalate then; a claim released after it escalates then too (Q-047).
  */
-export function escalateAtWithoutWaves(
+export function escalationDueAt(
   publishedAt: number,
   urgency: Urgency,
   settings: Pick<Settings, 'waveCount' | 'waveIntervalMin'>,

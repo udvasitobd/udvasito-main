@@ -1,6 +1,8 @@
 /**
  * Rate limits from specs §6 (function rows and HTTP endpoints). The fixed abuse limits written in the API tables are
- * named below; limits that are product rules (S-22…S-25) take their number from `settings` at call time.
+ * named below; limits that are product rules (S-22…S-25, PRD §5.8) take their number from `settings` at call time:
+ * `signupsPerNetwork` (S-25), `donorSearchPerHour` (`volunteerDonorSearchesPerHour`) and `askDonorPerRequest` (same
+ * name; counted per day, so a request open for days may ask again the next day — Q-048), in `volunteers.ts`.
  */
 import { DAY, HOUR, MINUTE, RateLimiter } from '@convex-dev/rate-limiter';
 
@@ -16,9 +18,11 @@ export const rateLimiter = new RateLimiter(components.rateLimiter, {
   phoneVerificationStart: { kind: 'fixed window', rate: 5, period: HOUR },
   /** `reports.create`: 10 per day per person — specs §6.4. */
   reportsPerDay: { kind: 'fixed window', rate: 10, period: DAY },
+  /** `profiles.exportMyData`: 2 per day per person — specs §6.1. */
+  myDataExportPerDay: { kind: 'fixed window', rate: 2, period: DAY },
 });
 
-export type RateLimitName = 'publicHelpline' | 'phoneVerificationStart' | 'reportsPerDay';
+export type RateLimitName = 'publicHelpline' | 'phoneVerificationStart' | 'reportsPerDay' | 'myDataExportPerDay';
 
 /** Minutes to wait, rounded up, at least 1 — the `{{minutes}}` of ERR_RATE_LIMITED. */
 export function retryAfterMinutes(retryAfterMs: number | undefined): number {

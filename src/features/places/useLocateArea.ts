@@ -2,12 +2,12 @@
  * "Use my location" (SCR-D02, SCR-M02): one foreground location fix, matched to the nearest thana/upazila on this device.
  * The coordinates never leave the phone — the app downloads the public place list and does the matching itself —
  * and are never stored or logged (`donor.setup.locationNote`). Any failure (denied, no fix, outside Bangladesh)
- * returns null and the person picks the area by hand.
+ * returns null and the person picks the area by hand. `expo-location` loads on the first tap, not with the app (on the
+ * web it is its own chunk — specs §7.1 first-load budget).
  */
 import { api } from '@convex/_generated/api';
 import { distanceKm, insideBangladesh } from '@convex/rules/places';
 import { useConvex } from 'convex/react';
-import * as Location from 'expo-location';
 import { useCallback } from 'react';
 
 import { nearestPlace } from '@/features/donor/setupForm';
@@ -43,6 +43,7 @@ export function useLocateArea() {
   const convex = useConvex();
   return useCallback(async (): Promise<LocatedArea | null> => {
     try {
+      const Location = await import('expo-location');
       const permission = await Location.requestForegroundPermissionsAsync();
       if (permission.status !== Location.PermissionStatus.GRANTED) return null;
       const position = await withTimeout(

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { formatDhakaDeadline } from '../../src/lib/dates';
 
 import {
+  applicationReviewText,
   componentText,
   donationPromptText,
   donorAlertText,
@@ -14,7 +15,9 @@ import {
   nowConfirmedText,
   pauseEndedText,
   reviewItemText,
+  statusNoticeText,
   stillComingText,
+  volunteerReviewText,
 } from './alertText';
 
 /** 27 Nov 2026, 10:00 in Dhaka. */
@@ -163,5 +166,41 @@ describe('NTF-17 — a new report to review (specs §6.8)', () => {
   it("names the reason in the admin's language", () => {
     expect(reviewItemText('money', 'en')).toEqual({ title: 'New item to review', body: 'Asked for money' });
     expect(reviewItemText('fake', 'bn')).toEqual({ title: 'পর্যালোচনার জন্য নতুন বিষয়', body: 'ভুয়া অনুরোধ' });
+  });
+});
+
+describe('NTF-17 — a volunteer application to review (Q-041)', () => {
+  it("names the People tab in the admin's language", () => {
+    expect(applicationReviewText('en')).toEqual({ title: 'New item to review', body: 'Volunteer applications' });
+    expect(applicationReviewText('bn')).toEqual({ title: 'পর্যালোচনার জন্য নতুন বিষয়', body: 'স্বেচ্ছাসেবক আবেদন' });
+  });
+});
+
+describe('NTF-15 — the volunteer decision (specs §6.8)', () => {
+  it('has its own title for a rejection', () => {
+    expect(volunteerReviewText('en', 'approve')).toEqual({
+      title: 'Volunteer application approved',
+      body: 'Open UDVASITO to start.',
+    });
+    expect(volunteerReviewText('bn', 'reject')).toEqual({
+      title: 'স্বেচ্ছাসেবক আবেদনের হালনাগাদ',
+      body: 'শুরু করতে উদ্ভাসিত খুলুন।',
+    });
+  });
+});
+
+describe('NTF-14 — a status change by an admin (Q-043)', () => {
+  it('says what happened and why', () => {
+    expect(statusNoticeText('en', 'suspended', 'Asked a donor for money')).toEqual({
+      title: 'Message from UDVASITO',
+      body: 'Your account is suspended: Asked a donor for money',
+    });
+    expect(statusNoticeText('en', 'banned', 'Repeated fake requests').body).toBe(
+      'Your account is closed: Repeated fake requests',
+    );
+    expect(statusNoticeText('bn', 'active', 'পর্যালোচনা শেষ')).toEqual({
+      title: 'উদ্ভাসিতের বার্তা',
+      body: 'আপনার অ্যাকাউন্ট আবার সক্রিয়: পর্যালোচনা শেষ',
+    });
   });
 });

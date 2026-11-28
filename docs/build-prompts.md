@@ -159,7 +159,7 @@ HUMAN STEPS TO ASK FOR (tell the developer when)
 DEFINITION OF DONE (report each item ✅/❌ with evidence)
 [ ] Google sign-in works on the Android dev build and in Chrome, on staging AND production;
     a profiles row is created
-[ ] Language switch changes every visible string; Bangla renders correctly on the 2 GB phone
+[ ] Language switch changes every visible string; Bangla renders correctly on the low-end test phone (POCO M2, Q-038)
 [ ] seed-places + seed-settings loaded on staging and production; hospitals importer ready
 [ ] A test push from the Convex dashboard reaches the dev build with the screen locked
 [ ] Lighthouse (throttled mobile): first screen ≤ 3 s on staging and production

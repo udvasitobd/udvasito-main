@@ -21,6 +21,7 @@ import { donorProfileOf, isLiveNow } from './_lib/donors';
 import { appError, validationError } from './_lib/errors';
 import { logEvent } from './_lib/events';
 import { outcomeTargets, requesterOwesAnswer } from './_lib/outcomes';
+import { trackRecord } from './_lib/requestFacts';
 import { requestPlaceNames, type Named } from './_lib/requestPlace';
 import { getSettings } from './_lib/settings';
 import { afterConfirmed, replaceDonor, syncCoverage } from './_lib/slots';
@@ -176,27 +177,6 @@ async function visibleRequest(ctx: QueryCtx, requestId: Id<'requests'>, isDemo: 
   const request = await ctx.db.get(requestId);
   if (!request || request.isDemo !== isDemo || request.hiddenByModerator) throw appError('ERR_NOT_FOUND');
   return request;
-}
-
-/** `alert.trackRecord`: member since, requests posted, donations confirmed by either side. */
-async function trackRecord(ctx: QueryCtx, requester: Doc<'profiles'>) {
-  let requests = 0;
-  let donations = 0;
-  for (const status of ['live', 'covered', 'closed'] as const) {
-    const posted = await ctx.db
-      .query('requests')
-      .withIndex('by_requester_status', (q) => q.eq('requesterId', requester._id).eq('status', status))
-      .collect();
-    requests += posted.length;
-    for (const request of posted) {
-      const confirmed = await ctx.db
-        .query('responses')
-        .withIndex('by_request_state', (q) => q.eq('requestId', request._id).eq('state', 'confirmed'))
-        .collect();
-      donations += confirmed.filter((r) => r.outcomeDonor === 'donated' || r.outcomeRequester === 'donated').length;
-    }
-  }
-  return { memberSince: requester._creationTime, requests, donations };
 }
 
 /**
@@ -420,7 +400,7 @@ async function ownResponse(ctx: QueryCtx, responseId: Id<'responses'>, donor: Do
  * donor, else the search runs again (`_lib/slots.ts`, Q-031). Nothing happens on a closed request or a response
  * that holds no place any more (a repeated tap).
  */
-async function withdrawResponse(
+export async function withdrawResponse(
   ctx: Parameters<typeof replaceDonor>[0],
   response: Doc<'responses'>,
   request: Doc<'requests'>,

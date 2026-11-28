@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { defaultSettings } from './settings';
-import { afterWave, escalateAtWithoutWaves, isFinalWave, nextWaveSize, waveIntervalMs } from './waves';
+import { afterWave, escalationDueAt, isFinalWave, nextWaveSize, waveIntervalMs } from './waves';
 
 const S = defaultSettings(); // S-08 [10, 25, 50], S-09 {now 5, today 15, later 30} min, S-10 3 waves
 const MIN = 60 * 1000;
@@ -45,7 +45,7 @@ describe('wave timing (S-09, S-10)', () => {
   });
 
   it('"Not sure" requests escalate when the final wave interval would have ended', () => {
-    expect(escalateAtWithoutWaves(T0, 'now', S)).toBe(T0 + 15 * MIN);
-    expect(escalateAtWithoutWaves(T0, 'later', S)).toBe(T0 + 90 * MIN);
+    expect(escalationDueAt(T0, 'now', S)).toBe(T0 + 15 * MIN);
+    expect(escalationDueAt(T0, 'later', S)).toBe(T0 + 90 * MIN);
   });
 });

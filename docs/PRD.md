@@ -472,7 +472,7 @@ All numbers below are **defaults**, stored as settings (§5.10) and never hard-c
 | AI provider terms | Gemini API is available in Bangladesh; unpaid-tier terms respected (§6); terms re-checked before building AI features (NFR-11) |
 | Accessibility | WCAG 2.2 AA on web; TalkBack-checked on Android; ≥ 48 dp targets; text scaling; never colour-only |
 | Internationalisation | Every user-facing string in English and Bangla from day one — no hard-coded text; Bangla digits and dates when Bangla is selected |
-| Devices | Android minimum version from Step 5 (NFR-12); 2 GB RAM phones; current Chrome, Safari (iOS PWA), Firefox, Edge |
+| Devices | Android minimum version from Step 5 (NFR-12); low-end Android phones (test phone POCO M2 — no 2 GB test phone, Q-038); current Chrome, Safari (iOS PWA), Firefox, Edge |
 | Observability | Events (§2.2) recorded; error reporting on app and backend (free tool, Step 5); usage monitor (F-911) |
 | Environments & delivery | Staging and production (NFR-01); tests per phase (NFR-02); daily export (NFR-03); seed scripts staging-only, practice area isolated (NFR-04, F-912) |
 | QA | Platform parity table (NFR-05); per-build checklist on a real low-end Android phone + TalkBack (NFR-06) |

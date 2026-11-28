@@ -3,7 +3,88 @@
 > Read this FIRST in every new context window, after CLAUDE.md. Keep it short and current.
 > Update it at the end of every slice. The human guide is `for_me.md`.
 
-Last updated: 2026-11-28 (Sat) — branch `p2/matching-engine` (PR #12 → staging)
+Last updated: 2026-11-29 (Sun) — branch `p3/volunteers`, P3 plan approved ("ok"); slices 1–9 committed (8 = 1ac37d4 + 205bed4, 9 = 1308e86); PR #13 open; high review done (9 findings, all fixed, Q-051); developer said "merge after code review done, and continue next task" → merge when CI is green, then staging deploy + seed:settings + EAS update, then P4
+
+## P3 progress (branch `p3/volunteers`, PR into staging later; never merge before review + "merge")
+- PLAN (approved): 1 apply ✅ 4f1e70b · 2 admin People SCR-A04/A05 + Admin tab ✅ d2aee6d · 3 duty card + areas
+  (SCR-V02), NTF-03 at publish ✅ (commit after d2aee6d) · 4 hotline rotation, NTF-05/06 · 5 board, claim, SCR-V03, openCase ✅ 176dd75 · 6 escalation to
+  district volunteers ✅ ab45eec · 7 donor search, ask, opt-in reveal ✅ ec3ed93 · 8 my data SCR-M07, export + deletion, retention cron ✅
+  1ac37d4+205bed4 (Q-049) · 9 automatic flags ✅ (Q-050) · then code review (high), fixes, PR comment, wait for "merge"; then EAS update
+  (hold-folder recipe) + QA phone run.
+- Slice 2 facts: contactReveals.requestId optional + subjectRole 'member' (Q-043, additive). `convex/rules/people.ts`
+  (mayManage, grantableRoles, SUSPEND_DAYS, suspensionEndValid). `_lib/admins.ts` exports ADMIN_ROLES, isAdminRole,
+  otherActiveAdmins. Admin tab = PeopleScreen root (Q-040), hidden with `href: null` for non-admins; TabBar skips
+  routes whose tabBarItemStyle is display:none. Routes /admin/people and /admin/people/[id]. P5 deferrals: undo
+  verification, practice toggle, two-column admin layout. zz-preview cases: person, person-suspended, applications.
+- Slice 3 facts: `convex/rules/duty.ts` coversArea; `_lib/volunteers.ts` checkAreaIds (VAL-16, shared by apply +
+  setAreas) and onDutyFor(request) (approved, on duty, same world, active, verified, role ≥ volunteer, not requester,
+  no block) — reuse it for the hotline (slice 4). NTF-03 sent in startRequest (also on reopen), url
+  /volunteer/request/{id} → SCR-V03 MUST exist before merge (slice 5). Alert words are NOT stored in `notifications`;
+  tests read them via pushNotifications.recordToken + getNotificationsForUser (convex/duty.test.ts withPhone/pushedTo).
+  UI: Volunteer tab (role ≥ volunteer, href null otherwise), VolunteerScreen + exported DutyCard, DutySwitch (also on
+  Home with home.onDuty + "Open board"), AreaPicker (shared with ApplyScreen; applyForm tick/choose fns generic over
+  AreaValue), /volunteer/areas. Q-044 logged. zz-preview cases: duty, duty-off, areas.
+- Slice 4 facts (Q-045): `rules/duty.ts` pickHotline; `matching.volunteerHotline` grants `volunteer_hotline` reveals
+  (viewer = requester, subject = volunteer, expiry = contactExpiry), sets lastShownAt + volunteerShownIds/At, NTF-05
+  (blood-requests) + NTF-06 (updates); frozen family / revealsFrozen / nobody on duty → fallbackShown.
+  `visibility.ts` hotlinePhoneFor + endHotlineReveals (closeRequest); moveSlotRevealExpiry also moves hotline reveals.
+  reopen empties volunteerShownIds. getForOwner: `volunteers` [{profileId, firstName, phone}], `volunteerAt`
+  countdown (only if onDutyFor > 0 and nobody accepted), fallbackShown also when every shown volunteer is gone.
+  STAFF_REVEAL_REASONS no longer has volunteer_hotline. reports.linkOf: hotline links both ways (ReportLink
+  'volunteer'). Test helpers approvedVolunteer / withPushToken / pushesTo live in convex/test.setup.ts.
+  zz-preview cases: hotline, waiting.
+- Slice 5 facts (Q-046, 176dd75): `rules/board.ts` (onBoard, compareBoard, minutesWaiting, foldText).
+  `_lib/requestFacts.ts` = searchStart, requestBasics (request card for SCR-M03 + SCR-V03), progressOf, trackRecord
+  (moved out of requests/responses/matching). `_lib/volunteers.ts` boardDistricts (whole districts + each thana's
+  district) and countClaim (activeClaims ±1: claim/reopen +1, unclaim/close −1). `visibility.ts` revealCaseContact
+  (📞 volunteer_case reveal, ERR_REQUEST_CLOSED / ERR_REVEALS_FROZEN / ERR_BLOCKED) + caseContactFor (number only while
+  open). volunteers.ts: caseRequest access (approved volunteer in board districts, admin any; else NOT_FOUND /
+  FORBIDDEN), board (offset cursor over sorted list, live+covered, max 100), getRequest (practice, request, progress,
+  wave, confirmedDonors first names, requester {profileId, firstName, phone, paused}, claim {state, firstName},
+  canClaim, canClose, canReport), openCase, claim (no takeover), unclaim (claimer only). requests.close via
+  closableRequest (owner, claimer, admin). reports.linkOf: claimer or case opener → requester link. NTF-07 url =
+  /volunteer/request/{id}. UI: Board.tsx (BoardCard exported for preview), VolunteerRequestView.tsx, route
+  app/(app)/volunteer/request/[id].tsx, CloseDialog.tsx shared, MyRequestView exports RequestSummary/Progress/Details,
+  ContactCard `action` slot, Volunteer tab ErrorBoundary. Tests convex/board.test.ts (10). zz-preview cases: board,
+  vrequest, vrequest-mine, vrequest-other, vrequest-paused.
+- Slice 6 facts (Q-047, ab45eec): `rules/waves.ts` escalationDueAt (was escalateAtWithoutWaves). `_lib/volunteers`
+  onDutyFor(ctx, request, reach 'area' | 'district'); NTF-07 = on-duty district volunteers + active admins, each once,
+  never the requester. matching.escalateAfterRelease (unclaim → runAt max(now, due)). Tests convex/escalation.test.ts (5).
+- Slice 7 facts (Q-048): `rules/donorSearch.ts` (searchableGroups/searchableGroup, inResults, eligibleNow, askRefusal,
+  compareResults, lastActiveHour, SEARCH_RESULTS_MAX 50). volunteers.searchDonors (mutation, rate limit
+  donorSearchPerHour 30/h per profile, audit volunteer_donor_search), askDonor (wave 0 response + NTF-02 via
+  alertText.volunteerAskText; askDonorPerRequest 10/day keyed by request, counted only after the checks), revealOptInDonor
+  📞 (revealPhone, volunteer_optin_call). getRequest adds `asked` (wave-0, first names) + `searchArea`. matching.recentAlerts
+  exported. ReasonSheet got `reasonLabel`. UI src/features/volunteer/FindDonors.tsx (FindDonorsPanel = no Convex, used
+  by zz-preview `finddonors`). Tests convex/donorSearch.test.ts (10), convex/rules/donorSearch.test.ts (12).
+- Slice 8 facts (Q-049): `rules/myData.ts` (viewerRoleOf, deletionDueAt/deletionDue, EXPORT_LINK_MS). `_lib/deletion.ts`
+  startDeletion (pending: reveals of the person end now, off duty + claims released, withdraw confirmed/standby, own
+  open requests closed not_needed) and purgeAccount (batch 500 notifications → 'more'; requests anonymised; donor /
+  volunteer / phoneVerifications / blocks / webPush / exports+files / invitations / push token / Better Auth
+  session+account+user deleted; profile last). `_lib/myData.ts` numberHolders + myDataFile (whitelist). profiles:
+  whoHasMyNumber, exportMyData (= `memberAction`, new wrapper in `_lib/auth.ts` → internal `callers.forAction`),
+  exportBuild/exportSaved/exportExpire (internal), requestDeletion (schedules retention.purge at deleteBy),
+  cancelDeletion. `retention.ts` daily (cron 21:00 UTC) + purge(profileId, requestedAt) guarded by status/requestedAt/due.
+  Rate limit myDataExportPerDay 2/day. responses.withdrawResponse now exported. settings.tsx moved to
+  app/(app)/settings/index.tsx; new app/(app)/settings/my-data.tsx; UI src/features/account/MyData.tsx (MyDataPanel,
+  preview `mydata`, `mydata-empty`); account-status has Cancel deletion. Tests convex/myData.test.ts (15),
+  convex/rules/myData.test.ts (9). Test note: fake timers can't hold > ~24.8 days, so 30-day tests run retention.daily.
+- Slice 9 facts (Q-050): `rules/flags.ts` (DEFAULT_MONEY_WORDS, moneyWordPattern/moneyWordsIn — `*` = prefix, letter/
+  mark boundaries; farmingSignals/farmingPlaceKey/farmingWindowStart). New settings `moneyWords`, `requestFarmingFlag`
+  (63 keys now; seedSettings inserts 63). `convex/flags.ts` internal `checkRequest({requestId, farming})` scheduled
+  runAfter(0) by requests.create (farming = caller.role === 'member') and requests.update (changed note, farming false).
+  New index moderationItems.by_subject_kind. Severity medium; no NTF, no audit. Tests convex/flags.test.ts (8),
+  convex/rules/flags.test.ts. SCR-V06 access test in convex/admin/people.test.ts + gates.test.ts. escalation.test.ts
+  "released before its time" now checks 5 s early (convex-test clock drifts 1 ms per call).
+  Reveal volume (S-24) was already built in P2 (`_lib/visibility.ts` flagRevealVolume).
+- Review fixes (Q-051, commit after 1308e86): `_lib/claims.ts` (releaseClaims via new index requests.by_claimed,
+  standDown = off duty + release, claimHolds for reopen) used by deletion, admin.people.setStatus/setRole, admin.ops
+  .setStatus and the "money" auto-freeze; `internal.admin.people.endSuspensions` hourly (index profiles.by_status_until,
+  no NTF); searchDonors only request thana/district (ERR_FORBIDDEN), ask/reveal only `inSearchReach` donors; last real
+  admin → ERR_LAST_ADMIN on requestDeletion; admin revealPhone refuses deletion_pending (+ `can.reveal`); board page
+  uncapped; settings volunteerDonorSearchesPerHour / askDonorPerRequest (65 keys); volunteerHotline takes `since`.
+  whats-new.json id 3 (P3). 1146 tests.
+- Still open from P2: NTF-17 for reports still opens /home until the P5 moderation queue (Q-035).
 
 ## 1. Where things are
 - Repo root: `E:\ROUGH CODING\Udvasito new` → GitHub `udvasitobd/udvasito-main` (PUBLIC). Push works via the developer's
@@ -233,8 +314,13 @@ across regions and Free plan has no metered billing → kept ADR T-2 (EU-Dublin)
   free places + blocked standby never promoted; reopen resets fallbackShown + new optional requests.liveSince for
   stale escalations / NTF-07 minutes; notifications.by_recipient_template for pendingOutcomes; LOAD_SPREAD_DAYS),
   2 kept as decided in Q-033 (rest period after a changed answer; no-show counted from the first event). Q-037
-  logged; summary comment posted on PR #12. WAITING: the developer's "merge". After merge: EAS update (recipe above) so
-  the phone gets P2, then ask for the three-phone DoD run (needs Q-010 phones).
+  logged; summary comment posted on PR #12. **MERGED 2026-11-28** (developer "merge", squash 9ad268b on staging);
+  staging Convex deployed (3 new indexes, nothing deleted); EAS update group 87e1fd21-bd38-4a0b-974d-f1cd8ea6c4d6
+  (preview channel, runtime d48c5a7b…, bundle checked: staging URL only, no sample number). Test phones (Q-010 ✅):
+  iQOO Z10 Turbo Pro (team Gmail, family), POCO M2 + Redmi Note 12 (donors); no 2 GB phone (Q-038, developer).
+  Three-phone script = for_me 👉 8 (90c9dfb). WAITING: the run. Donors need verified phones → in person by the team
+  account, which must be super-admin on staging: my `npx convex run --prod admin/bootstrap:bootstrapSuperAdmin` was
+  DENIED by the auto-mode classifier → the developer runs it from the dashboard (for_me 👉 8 A1). Don't retry it.
   P2 facts to remember: blocks work both ways (`_lib/blocks.ts`); frozen viewers get no numbers (`mayShowNumber` in
   visibility.ts); NTF-07 (matching.escalate) and NTF-17 (reports.create) open /home until admin/volunteer screens exist
   → P3/admin phase MUST change those urls. S-23 held-back donors show as donor_calls in getForOwner (computed from the

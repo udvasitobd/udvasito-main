@@ -161,7 +161,8 @@ and a Xiaomi/Redmi (spike S2); the P1 Definition of Done needs **three phones** 
 **Recommendation:** the team lends two more Android phones — ideally one cheap 2 GB phone and one Xiaomi/Redmi. The iQOO
 covers the Vivo battery-settings guide (SCR-M08 "Vivo").
 **Answer (2026-11-27, developer): "do the recommendations"** → borrow two phones (team job in for_me.md).
-Status: ⏳ waiting for two more phones
+**2026-11-28, developer:** the two more phones are a **POCO M2** and a **Redmi Note 12** (both Xiaomi family, so they
+also cover spike S2). No 2 GB phone — see Q-038. Status: ✅ answered
 
 
 ### Q-011 · 2026-11-27 · P1 · A date picker for date of birth, last donation and "pick date & time"
@@ -524,7 +525,7 @@ Options for the tap:
 (15 min for "Now" with the defaults), the same clock as every other request; no new rule number.
 
 **Decision 2026-11-28 (developer's standing instruction "do the recommendations"): A**, plus the "Not sure" timing.
-P3 must change the NTF-07 address in `convex/matching.ts` `escalate`. Status: ✅ decided
+P3 must change the NTF-07 address in `convex/matching.ts` `escalate` — done 2026-11-29 (Q-046 item 12). Status: ✅ decided
 
 ### Q-031 · 2026-11-28 · P2 · Gaps in "Still coming?", withdrawing and "Donor not responding"
 specs §6.3 / §6.6 and PRD §5.5–§5.6 leave four points open:
@@ -726,3 +727,278 @@ never slowed".
 
 **Recommendation: A for 1–4; 5 as decided.**
 **Decision 2026-11-28 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied
+
+### Q-038 · 2026-11-28 · P2 · No 2 GB test phone
+PRD §7, specs NFR-12 / the platform table, roadmap §2.3, P0's Definition of Done and DEP-14 name "a 2 GB RAM phone" as
+the test device.
+**Developer's decision (2026-11-28): "nowadays no one uses 2 GB RAM phones, so don't bother about devices."**
+Applied: the low-end test phone is the **POCO M2** (Android 10 class); the others are the Redmi Note 12 and the iQOO Z10
+Turbo Pro. The cold-start target (≤ 3 s) is now measured on the POCO M2. Nothing else changes: the app still installs
+on Android 7.0+ (API 24), and the "light app on weak networks" aims (vision principle 6, small bundles, no heavy
+shadows) stay. Status: ✅ decided
+
+### Q-041 · 2026-11-28 · P3 · Where the "new volunteer application" alert opens
+`volunteers.apply` sends NTF-17 to the admins; NTF-17's link is `/admin/moderation` (the moderation queue, P5), but
+applications wait in SCR-A04's **Volunteer applications** tab, which P3 builds.
+**Recommendation:** open `/admin/people` (SCR-A04); `{{kind}}` = `admin.applications` "Volunteer applications" in the
+admin's language. Reports keep opening Home until the moderation queue exists (Q-035).
+**Decision 2026-11-28 (proposed in the P3 plan, developer "ok"):** as recommended. Status: 🟦 applied
+
+### Q-042 · 2026-11-28 · P3 · Gaps in the volunteer application (SCR-V01, `volunteers.apply`)
+1. **"Whole district" label.** SCR-V01's layout names the shortcut but the copy has no key. **A.**
+   `volunteer.apply.wholeDistrict` "Whole district" / "পুরো জেলা" (standard translation, developer rule).
+2. **Applying again.** **A.** While pending, sending again replaces the answers (the admins are alerted once). After a
+   rejection or a revocation the person may apply again: back to pending, the old review is cleared, the admins are
+   alerted again (event `volunteer_applied{again: true}`). An approved volunteer's call changes nothing; areas change
+   on SCR-V02.
+3. **Areas.** **A.** Thanas from several districts and whole districts may be mixed; a thana inside a chosen whole
+   district is dropped; any id that is not a district / thana → VAL-16 "Choose at least one area."
+4. **Consent version.** **A.** The number-display consent follows the current legal version, like the donor's health
+   consent (Q-018); a `consents` row `volunteer_number_display` is written once per version. The tick is asked again
+   when applying after a rejection.
+5. **Who sees "Apply to volunteer".** **A.** Members (SCR-M10 "if not volunteer"); volunteers and admins already have
+   the Volunteer tab (admins' duty: slice 3).
+**Recommendation: A for all five.**
+**Decision 2026-11-28 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied
+
+### Q-040 · 2026-11-28 · P3 · What the Admin tab opens before the dashboard exists
+Specs §1.4.1 gives admins an **Admin** tab whose root is the dashboard (SCR-A01, P5). P3 builds only People
+(SCR-A04 / SCR-A05), and an empty or "coming soon" dashboard is not allowed (specs §1.9).
+**Options:** A. the Admin tab shows People (applications + search) as its root until P5 replaces it with the dashboard;
+B. no Admin tab in P3, People reached from More.
+**Recommendation: A** — admins see the tab they will keep, and it does real work from day one.
+**Decision 2026-11-28 (proposed in the P3 plan, developer "ok"):** A. Status: 🟦 applied
+
+### Q-043 · 2026-11-28 · P3 · Gaps in People and Person (SCR-A04, SCR-A05, `admin.people.*`)
+1. **Reveal without a request.** `admin.people.revealPhone {profileId, reason}` must write `contactReveals`, but the
+   table required `requestId` and a subject role of donor / requester / volunteer. **A.** `requestId` becomes optional
+   (absent for an admin reveal) and `subjectRole` gains `member` — an additive change, no live rows touched. Every
+   admin reveal is its own row and audit entry (no dedupe); reason `admin_reveal`.
+2. **Who may change whom.** **A.** Nobody changes their own role or status here; only a super-admin changes an admin
+   (role or status) or grants admin; a super-admin changes only from the CLI. The last active admin cannot be demoted,
+   suspended or banned (`ERR_LAST_ADMIN`). "Volunteer" needs an application and approves it; leaving the volunteer
+   role revokes it and ends duty. Approving never lowers a role.
+3. **Suspension lengths.** **A.** 3, 7, 14 or 30 days (`convex/rules/people.ts`, `SUSPEND_DAYS`); suspend / ban ends
+   duty and stops alerts; restore brings them back; the person gets NTF-14 opening `/account-status`.
+4. **Rejected application link.** **A.** NTF-15 for a rejection opens `/volunteer/apply` (the reason and "apply
+   again"); an approval opens `/volunteer`.
+5. **Copy.** **A.** The SCR-A04 / SCR-A05 labels, roles, statuses and confirmations listed in specs ("Copy (Q-043)",
+   "Roles and statuses") in standard Bangla (developer rule).
+6. **Deferred to P5 (with the other admin screens).** "Undo phone verification", the practice-account switch (the CLI
+   `internal.admin.ops.setDemo` covers it until then) and the two-column desktop admin layout (specs §1.4.1).
+**Recommendation: A for 1–5; 6 as listed.**
+**Decision 2026-11-28 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied
+
+### Q-044 · 2026-11-28 · P3 · Gaps in the duty switch and NTF-03 (SCR-V02 top, SCR-M01, `volunteers.setOnDuty` / `setAreas`)
+1. **Copy.** SCR-V02 names "since hh:mm" and "Edit areas", SCR-M01 names "Open board", but there are no keys. **A.**
+   `volunteer.dutySince` "On duty since {{time}}" / "{{time}} থেকে ডিউটিতে আছেন" (time = today's clock time, or the
+   date when duty began on another day); `volunteer.editAreas` "Edit areas" / "এলাকা বদলান"; `home.openBoard`
+   "Open board" / "বোর্ড খুলুন" (standard translation, developer rule).
+2. **Where "Edit areas" goes.** **A.** A sub-screen `/volunteer/areas` with the application's area picker; Save →
+   `volunteers.setAreas` (VAL-16) and back to the duty card.
+3. **Verified number for duty.** **A.** Going on duty needs a verified number (`ERR_PHONE_NOT_VERIFIED`) because that
+   number is what families see; going off duty always works.
+4. **Who hears of a new request (NTF-03, and later the hotline).** **A.** Approved and on duty, in the same world
+   (practice or real), account active, number verified, role volunteer or above; never the requester, never a pair
+   where one blocked the other. NTF-03 is sent again when a request is reopened (`startRequest` runs on reopen).
+5. **Admins on the Volunteer tab.** **A.** Admins see the tab (specs §1.4.1); one without an approved application sees
+   "Apply to volunteer" there instead of the switch; approval keeps the admin role (Q-043).
+6. **Approved and back on SCR-V01.** **A.** `/volunteer/apply` sends an approved volunteer to `/volunteer`.
+7. **NTF-03's link.** It opens `/volunteer/request/{id}` (SCR-V03), which this phase builds before the branch is merged.
+**Recommendation: A for 1–6.**
+**Decision 2026-11-28 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied
+
+### Q-045 · 2026-11-28 · P3 · Gaps in the on-duty hotline (V09, F-702, specs §6.6 `volunteerHotline`, SCR-M03 item 4)
+1. **How long the family sees a volunteer's number.** V09 says "only while the request is open". **A.** The
+   `volunteer_hotline` reveal ends when the request closes (any close); it moves with needed-by like a confirmed slot
+   while open. A reopen starts a new round (`volunteerShownIds` emptied): the hotline runs again after S-13 and may show
+   the same or other volunteers; numbers that ended at the close stay ended.
+2. **The countdown** ("A volunteer's number will appear in 0:21"). **A.** Shown only while at least one on-duty
+   volunteer covers the area and no donor has said yes — otherwise the words would promise something that won't come.
+3. **Family who may not see numbers now** (account frozen, contact details paused after a report). **A.** The helpline
+   instead; no volunteer's number is given and no NTF-05 is sent.
+4. **A volunteer shown who later can't be** (revoked, suspended, blocked either way). **A.** Hidden from the family;
+   if nobody is left, the helpline shows instead, so the family is never left with nobody.
+5. **Rotation ties.** Equal `lastShownAt` and `activeClaims` keep the order of the duty index (oldest row first).
+6. **S-24 (PRD §5.8 "admin/volunteer number reveals").** **A.** Counts numbers volunteers and admins *see*; the hotline
+   shows the volunteer's number to the family, so it no longer counts (removed from `STAFF_REVEAL_REASONS`).
+7. **Reporting.** V09: "volunteers can report and block requesters". **A.** A report naming the request is linked both
+   ways between the family and a volunteer shown to them (new link `volunteer`; the volunteer's report on the family is a
+   `requester` link). "Asked for money" freezes at once as for anyone; "Fake request" from a volunteer pauses nothing
+   (only a confirmed donor's does, G-09).
+8. **Copy.** The volunteer card's role chip: `contact.role.volunteer` "Volunteer" / "স্বেচ্ছাসেবক". The card shows the
+   first name and number only (no area or distance — V09 names just those).
+9. **Channels.** NTF-05 on `blood-requests` (the volunteer may get a call any moment); NTF-06 on `updates`.
+**Recommendation: A for 1–4, 6, 7.**
+**Decision 2026-11-28 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied
+
+### Q-046 · 2026-11-29 · P3 · Gaps in the volunteer board and request view (F-703, story V02, SCR-V02 item 2, SCR-V03, specs §6.4)
+1. **"Open requests in my district".** **A.** The districts the volunteer covers: each whole district they ticked, plus
+   the district of each thana they ticked (a thana-only volunteer sees the whole district). On duty or not. The request
+   view, claim and "Reveal number" are limited to the same districts; an admin may open any request in their world
+   (NTF-07 reaches admins).
+2. **Which requests.** **A.** Searching and covered ones (covered last, so "Mine" still shows a covered request to
+   close); never closed or moderator-hidden ones; "Not sure" included.
+3. **Order.** **A.** Searching before covered; "needed now" first; then requests with no confirmed donor, the longest
+   waiting at the top; then the earliest needed-by. "Waiting n min" counts from the start of the current search (publish
+   or reopen) while no donor is confirmed.
+4. **Pages.** specs gives `paginationOpts`; the board sorts across districts, so database pages cannot keep that
+   order. **A.** The arguments stay; the cursor is a position in the sorted list ~~, at most 100 a call~~ (the 100 cap was removed in Q-051 item 5). The screen shows
+   20 and "Show more" (`volunteer.showMore`) asks for 20 more, so the list stays live and never repeats an item.
+5. **Default filter.** **A.** All (Unclaimed / Mine / All), so a quiet board is never empty by surprise.
+6. **Two volunteers, one request.** **A.** "I'm on it" on a request someone else claimed changes nothing — the view
+   shows "Nusrat is on it"; only the claimer can release it. An admin without an approved application cannot claim (no
+   volunteer row); taking a claim over comes with the admin tools (P5).
+7. **Claims and the request's life.** **A.** The claim stays on the request through close and reopen; `activeClaims`
+   goes down at close and back up at a reopen. Releasing after the final wave should let the escalation run — that
+   joins the escalation slice (NTF-07 to on-duty volunteers).
+8. **The family's number** (`volunteers.openCase` 📞). **A.** The number the family gave on the request
+   (`contactPhone`), behind **Reveal number** (`volunteer.reveal`; no typed reason — VAL-18 asks one only for opt-in
+   donors and admins). One `volunteer_case` reveal and audit entry per request (S-24 counts it); it lasts like a
+   confirmed slot's. Not on a closed request (read-only, the number goes away), not while contact details are paused
+   (`ERR_REVEALS_FROZEN`), not across a block (`ERR_BLOCKED`).
+9. **What the view shows.** **A.** The same request card as SCR-M03 (patient name, ward; the note with any phone number
+   masked, as donors see it), the family's first name, progress, confirmed donors' first names. "Candidates already
+   asked" arrives with Find donors (slice 7). The slip-pending chip waits for slip upload (if-time); the board already
+   returns it.
+10. **Reports.** **A.** A volunteer who claimed the request or opened its case may report the family (link
+    `requester`); one with neither gets `ERR_NOT_FOUND`, as before.
+11. **Closing.** **A.** As specs §6.3: the family, the volunteer who claimed it, or an admin; the same "close?" question
+    as SCR-M03 (`CloseDialog`).
+12. **NTF-07.** **A.** Opens `/volunteer/request/{id}` now that it exists (closes the Home stop-gap of Q-030).
+13. **Copy** (standard Bangla): `volunteer.filterMine` "Mine" / "আমার", `volunteer.filterAll` "All" / "সব",
+    `volunteer.allGroups` "All groups" / "সব গ্রুপ", `volunteer.allComponents` "All types" / "সব ধরন",
+    `volunteer.showMore` "Show more" / "আরও দেখুন", `volunteer.confirmedDonors` "Confirmed donors" / "নিশ্চিত রক্তদাতা".
+**Recommendation: A for 1–12.**
+**Decision 2026-11-29 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied
+
+### Q-047 · 2026-11-29 · P3 · Gaps in escalation to volunteers (F-704, story V03, specs §6.6 `escalate`, NTF-07)
+1. **"All on-duty volunteers in the district".** **A.** Every on-duty volunteer whose board shows the request: a whole
+   district ticked, or any thana in the request's district (Q-046 item 1) — wider than NTF-03 and the hotline, which
+   reach the request's own thana or district. The same people as NTF-03 otherwise: approved, active, verified number,
+   no block either way with the family, same world (practice reaches practice people only).
+2. **Each once, never the requester.** **A.** An admin who is also on duty gets one alert. A person never gets
+   "No donor yet" about their own request (an admin who posted it included), as NTF-03 (Q-044). Admins are not
+   filtered by blocks (moderation duty), as before.
+3. **A released claim** (Q-046 item 7). `escalate` skips a claimed request and nothing ran it again. **A.** Releasing a
+   claim plans escalation for its time — S-10 × S-09 after the search started (publish or reopen), when the final
+   wave's interval ends on schedule — or straight away if that has passed. It still needs the final wave sent, no
+   donor confirmed, nobody on the case and no escalation yet in this search, so it fires once.
+4. **Words.** **A.** NTF-07 in each person's language; the volunteer who released it is told too if on duty there.
+**Recommendation: A for 1–4.**
+**Decision 2026-11-29 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied
+
+### Q-048 · 2026-11-29 · P3 · Gaps in Find donors / Ask / opt-in reveal (F-705, story V10, SCR-V03 item 4, specs §6.4)
+1. **Which groups.** "Group default = compatible per PRD §5.2". **A.** The exact group plus every red-cell-compatible
+   group for whole blood (as the final wave), exact only for platelets; "Any group" and "Not sure" search every group.
+   The group filter narrows within those only — a volunteer can never ask an incompatible donor.
+2. **Area.** **A.** The request's thana (default) or its whole district; one thana or district id per search.
+3. **Who never shows.** **A.** The family, the volunteer themselves, anyone blocked either way with the family or the
+   volunteer, hidden or not-live donors, donors of an unknown group, and the other world (practice ↔ real).
+4. **What a row shows.** **A.** First name, group, thana, last active **to the hour** (never a live trace), eligible
+   now (age + interval for this component), already asked (any response for this request: a wave or a volunteer),
+   "Can be called" (V10 opt-in) and whether Ask is possible now. Never a number. At most 50 rows, askable first, then
+   eligible, then the exact group, then most recently active.
+5. **When Ask is refused.** **A.** The donor's own choices decide as for a wave: available, platelet opt-in, interval,
+   travel range from their own area, verified-only, daily alert cap, quiet hours (urgent override for "now"). Refused →
+   ERR_NOT_ELIGIBLE; the volunteer only sees "This donor can't be asked for this request right now." (a block is never
+   named). Asked already → nothing again. Only accepted asks count toward the 10 per request (all volunteers together).
+6. **The ask itself.** **A.** A response row (wave 0, `viaVolunteerId`) and NTF-02 in the donor's language with the
+   same body as NTF-01 (units, time, distance); the donor answers on the usual alert screen and the normal flow follows.
+7. **Reveal.** **A.** Only a donor who opted in (`volunteersMayCall`), live, not blocking the volunteer, on an open
+   request; reason 5–200 characters (VAL-18); one `contactReveals` row (volunteer_optin_call), audit
+   `volunteer_optin_revealed`, S-24 volume check — the same path as every other 📞 function.
+8. **Limits and logs.** **A.** 30 searches an hour per volunteer; each search writes audit `volunteer_donor_search`
+   (filters + result count, no names or numbers) and the event.
+9. **Copy.** The screen needs labels specs did not list. **A.** Added to SCR-V03 "Copy (Find donors, Q-048)": group,
+   compatible groups, area, whole district, the three switches, eligible / not eligible yet, can't be asked now, can't
+   ask (error), last active (hour / hours / days / over a month) and "Candidates already asked".
+**Recommendation: A for 1–9.**
+**Decision 2026-11-29 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied
+
+### Q-049 · 2026-11-29 · P3 · Gaps in Privacy & my data (SCR-M07, F-603, story D07, PRD §5.9, specs §6.1)
+1. **What "deletion_pending" does at once.** Specs only say "status deletion_pending". **A.** From the moment the
+   person confirms: every number of theirs still showing stops (all their `contactReveals` end now); a volunteer goes
+   off duty and their claims are released (the escalation runs as after any release); their donor profile stops
+   matching and a confirmed or standby place goes to the next donor (as a withdraw); their open requests close as
+   "not needed". Cancelling restores `active` only — closed requests stay closed, duty and alerts start again as the
+   person chooses.
+2. **Who may delete.** **A.** An active account (consent current). Frozen, suspended and banned accounts ask the team
+   (helpline / email) — a pending review is not erased by the person under review. Practice accounts may delete too.
+3. **The purge (S-27 days later).** **A.** Deleted: profile, donor profile, volunteer application, phone checks, the
+   person's blocks, push tokens and web-push devices, notifications, download files, any invitation for their number,
+   and the sign-in itself (Better Auth sessions, accounts, user). Their requests keep only anonymous facts: patient
+   name, ward, note, contact number and slip photo removed, `personalDataPurgedAt` set. Kept with ids only: responses
+   (anonymous counts), contact-reveal records, consents and the audit log (12 months, PRD §5.9), reports. Audit
+   `deletion_completed` by the system.
+4. **When it runs.** **A.** Planned at the moment of the request (specs "purge scheduled at +S-27 days") and checked
+   again by the daily 03:00 retention run (safety net; follows a changed S-27). A purge runs only while the account is
+   still pending from that same request and it is due, so a cancelled deletion never runs.
+5. **Download file.** **A.** JSON, a whitelist of the person's own fields: profile (with their own number), donor
+   profile (place names), volunteer application, their requests (with the number they typed), their responses (request
+   date, group, component, hospital only), consents. Never another person's name, number or id. 2 a day; the link and
+   the file are deleted after 24 hours; audit `export_created`.
+6. **Who has my number.** **A.** Every reveal of the person's number, newest first (at most 100): the viewer's first
+   name, their role in it (family / donor / volunteer / admin, from the reveal's reason), the request's date and
+   hospital (none for an admin look-up), and until when. Past ones stay listed.
+7. **Copy.** **A.** Added to SCR-M06/SCR-M07 (Q-049): the settings row, the request line, "not for a request",
+   "until", the download text, the ready line, "Open the file" and the twice-a-day message.
+**Recommendation: A for 1–7.**
+**Decision 2026-11-29 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied
+
+### Q-050 · 2026-11-29 · P3 · Automatic flags: money words and request farming (F-803, story A02, G-09, G-10)
+Specs ask for a "money-word check → moderation flag (non-blocking)" on `requests.create` and A02 for "request-farming
+patterns (many groups / hospitals / reveals, requests never closed)", but give no word list and no numbers. Reveal
+volume (S-24) was settled in Q-036 and is built.
+1. **Money words.** **A.** A setting `moneyWords` (admins edit it with the other settings in P5): payment services,
+   money and paying in English, Banglish and Bangla — bkash\*, bikash\*, nagad\*, rocket, upay, money, cash, taka\*,
+   tk, pay, paid, payment\*, send money, fee, fees, cost\*, ৳, বিকাশ\*, নগদ\*, রকেট\*, টাকা\*, পেমেন্ট\*, ফি,
+   খরচ\*, হাদিয়া\*, সম্মানী\*, বখশিশ\*. Case doesn't matter; an entry matches a whole word, or with `*` any word
+   starting with it (Bangla endings: টাকার, বিকাশে); digits and symbols next to it don't join it ("500tk", "৳৫০০").
+   Read in everything typed on a request — patient name, ward, place, note — at posting and when the note changes.
+   **B.** A fixed list in the code — nobody but the developer could change it. **C.** Ask the AI — PRD §6: AI is a
+   suggestion, and the check must work with AI down.
+2. **Request farming.** **A.** A setting `requestFarmingFlag` = {days: 30, groups: 3, places: 3, donors: 15,
+   unclosed: 3}: over one person's requests created in the last 30 days (the new one included), 3 different blood
+   groups ("any" and "not sure" don't count), 3 different hospitals (a thana when no hospital was chosen), 15
+   different donors' numbers received through confirmed slots, or 3 requests left to close by themselves (auto-closed
+   `expired`). A family with one patient — even monthly thalassemia transfusions — stays under every line.
+   Checked when a **member** posts; requests posted by volunteers and admins are not read for farming (they post for
+   many families by design; their own reveals are covered by S-24).
+3. **Severity, repeats, no blocking.** **A.** Both `medium` (between a report's `high` "asked for money" and `low`
+   "other"). One open `money_mention` item per request and one open `request_farming` item per person; after a
+   decision, a pattern still there flags again at the next posting. The check runs in its own job after the request
+   is saved (`internal.flags.checkRequest`), so a flag never delays, blocks or fails a request (F-803, A02). New index
+   `moderationItems.by_subject_kind` (additive; no production data yet).
+4. **Notifications and audit.** **A.** No push for a flag — they wait in the queue (P5); NTF-17 stays for reports and
+   volunteer applications, so admins aren't woken for a word like "cost". No audit row (the item is the record; the
+   audit list §6.9 has no flag action), as for S-24.
+**Recommendation: A for 1–4.**
+**Decision 2026-11-29 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied
+
+### Q-051 · 2026-11-29 · P3 · Code review of PR #13: claims, suspensions, the search area and two limits
+The review of P3 found gaps where specs say what must hold but not how. Each is settled as below.
+1. **A claim must not outlive the volunteer.** When a volunteer is suspended, banned, frozen ("asked for money", or by
+   the operations CLI) or leaves the volunteer role, they go off duty **and** every open request they claimed is
+   released (the escalation is planned again, as after "Release") — as deletion already did. A reopened request keeps
+   its old claim only while that volunteer is still approved, active and in a volunteer role. New index
+   `requests.by_claimed` (additive; no production data yet).
+2. **Suspensions end by themselves** (specs §6.6 "End suspensions"): hourly, `statusUntil` passed → `active`, the
+   reason cleared, the donor profile matches again, audit `status_changed` by the system. **No notification** — §6.6
+   names none and copy may not be invented; the account simply works again. Duty and claims ended by the suspension stay
+   ended. New index `profiles.by_status_until`.
+3. **"Find donors" stays with the request.** The search accepts only the request's own thana or its district
+   (`ERR_FORBIDDEN` otherwise); "Ask" and "Reveal number" accept only a donor the search could show — in the request's
+   district, a group that can give. Otherwise the search would be the donor directory PRD §3.3 rules out.
+4. **The last admin and deletion.** The last active real admin can't start deleting their own account
+   (`ERR_LAST_ADMIN`, "There must always be at least one admin."), like a role or status change. Practice admins can.
+   An admin can't reveal the number of someone who is deleting their account (the promise is that it stops showing at
+   once); SCR-A05 hides **Reveal number** for them.
+5. **Board pages.** The 100-per-call cap is removed: the board is read whole for its order anyway, so "Show more" now
+   always reaches the next requests (CLAUDE.md rule 8).
+6. **Limits as settings** (CLAUDE.md rule 9, PRD §5.8 "Volunteer donor searches per hour 30; Ask this donor per
+   request 10"): new settings `volunteerDonorSearchesPerHour` (30, 1–200) and `askDonorPerRequest` (10, 1–50). The
+   download limit (2 a day) stays a fixed abuse limit, as written in the specs §6.1 table (like reports 10 a day).
+7. **The hotline job belongs to one search**, like the escalation (Q-037): a job planned before a close and reopen
+   does nothing; the new search waits its own S-13.
+**Decision 2026-11-29 (developer's standing instruction "do the recommendations"): as above.** Status: 🟦 applied

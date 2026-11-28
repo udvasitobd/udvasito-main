@@ -3,7 +3,8 @@
  * method is on; "Become a donor" (non-donors) and the donor status card (donors) with donor setup; the hero
  * "Need blood?" with the request form (P1 slice 8); "Your request" (up to 2 open requests → SCR-M03) and "Requests
  * for you" (donors: how many wait for an answer, the top 3 → SCR-D04), "Did the donation happen?" (requests the
- * caller was asked about and still owes an answer for → SCR-M09; G-19's card on next app open, Q-033), and so on.
+ * caller was asked about and still owes an answer for → SCR-M09; G-19's card on next app open, Q-033), the volunteer
+ * duty card (approved volunteers: the switch and "Open board" → SCR-V02), and so on.
  */
 import { api } from '@convex/_generated/api';
 import { useQuery } from 'convex/react';
@@ -17,6 +18,7 @@ import { InboxCard } from '@/features/alerts/InboxCard';
 import { requestLine } from '@/features/alerts/words';
 import { availabilityText, EligibilityLine } from '@/features/donor/DonorStatus';
 import { RequestCard } from '@/features/requests/RequestCard';
+import { DutySwitch } from '@/features/volunteer/DutySwitch';
 import { useAppConfig } from '@/lib/appConfig';
 import { toBanglaDigits } from '@/lib/dates';
 import { useNow } from '@/lib/useNow';
@@ -36,6 +38,8 @@ export default function Home() {
   const active = useQuery(api.requests.listMine, { status: 'active', paginationOpts: FIRST_TWO });
   const inbox = useQuery(api.responses.inbox, mine ? {} : 'skip');
   const outcomes = useQuery(api.responses.pendingOutcomes, {});
+  const role = me?.profile?.role;
+  const duty = useQuery(api.volunteers.getMine, role !== undefined && role !== 'member' ? {} : 'skip');
   const now = useNow(MINUTE);
   const showVerify = me?.profile?.phoneVerified === false && canVerify(config);
   const waiting = inbox?.needsAnswer ?? [];
@@ -136,6 +140,12 @@ export default function Home() {
           </View>
           <ChevronRight size={22} color={colors.text.muted} aria-hidden />
         </Pressable>
+      ) : null}
+      {duty?.status === 'approved' ? (
+        <View className="gap-s2 rounded-md border border-line bg-app p-s4">
+          <DutySwitch label={t('home.onDuty')} onDuty={duty.onDuty} onDutySince={duty.onDutySince} />
+          <Button label={t('home.openBoard')} variant="secondary" size="sm" onPress={() => router.push('/volunteer')} />
+        </View>
       ) : null}
       {mine === null ? (
         <ListGroup>

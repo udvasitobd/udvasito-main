@@ -37,6 +37,7 @@ export default defineSchema({
     .index("by_phone", ["phone"])
     .index("by_role", ["role"])
     .index("by_status", ["status"])
+    .index("by_status_until", ["status", "statusUntil"])   // hourly: suspensions that have ended
     .searchIndex("search_name", { searchField: "name", filterFields: ["isDemo", "role"] }),
 
   donorProfiles: defineTable({
@@ -182,6 +183,7 @@ export default defineSchema({
   }).index("by_clientId", ["clientId"])
     .index("by_requester_status", ["requesterId", "status"])
     .index("by_status_district", ["isDemo", "status", "districtId"])
+    .index("by_claimed", ["claimedByVolunteerId", "status"])   // a volunteer's claims, released when they can't act
     .index("by_status_neededBy", ["status", "neededBy"])
     .index("by_publicSlug", ["publicSlug"])
     .index("by_dup", ["isDemo", "status", "bloodGroup", "hospitalId"])
@@ -213,9 +215,9 @@ export default defineSchema({
     .index("by_request_donor", ["requestId", "donorProfileId"]),
 
   contactReveals: defineTable({
-    requestId: v.id("requests"),
+    requestId: v.optional(v.id("requests")),      // absent for an admin reveal from SCR-A05 (Q-043)
     viewerId: v.id("profiles"), subjectId: v.id("profiles"),
-    subjectRole: v.union(v.literal("donor"), v.literal("requester"), v.literal("volunteer")),
+    subjectRole: v.union(v.literal("donor"), v.literal("requester"), v.literal("volunteer"), v.literal("member")),
     reason: v.union(v.literal("confirmed_slot"), v.literal("volunteer_hotline"), v.literal("volunteer_optin_call"),
       v.literal("admin_reveal"), v.literal("volunteer_case")),
     reasonText: v.optional(v.string()),           // required for admin_reveal / volunteer_optin_call
@@ -267,7 +269,8 @@ export default defineSchema({
       v.literal("suspend"), v.literal("ban"), v.literal("restore"))),
     decisionReason: v.optional(v.string()), decidedBy: v.optional(v.id("profiles")), decidedAt: v.optional(v.number()),
     isDemo: v.boolean(),
-  }).index("by_status", ["isDemo", "status"]),
+  }).index("by_status", ["isDemo", "status"])
+    .index("by_subject_kind", ["subjectId", "kind", "status"]),   // one open flag per person / request (Q-050)
 
   auditLog: defineTable({
     actorId: v.optional(v.id("profiles")),        // undefined = system

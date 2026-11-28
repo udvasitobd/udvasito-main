@@ -64,6 +64,29 @@ export function donorAlertText(alert: DonorAlert, language: Language, now: numbe
   };
 }
 
+/**
+ * NTF-02 — a volunteer asked this donor ("Ask this donor", F-705); the body as NTF-01. A "Not sure" request names the
+ * donor's own group, the one the volunteer searched (Q-048).
+ */
+export function volunteerAskText(
+  alert: Omit<DonorAlert, 'urgency'>,
+  language: Language,
+  now: number,
+): { title: string; body: string } {
+  return {
+    title: fill(copyText('notifications.NTF-02.title', language), {
+      group: groupText(alert.bloodGroup, language),
+      component: componentText(alert.component, language),
+      hospital: alert.place,
+    }),
+    body: fill(copyText('notifications.NTF-02.body', language), {
+      units: digits(String(alert.units), language),
+      time: formatDhakaDeadline(alert.neededBy, now, language),
+      km: kmText(alert.km, language),
+    }),
+  };
+}
+
 /** NTF-04 — to the requester when a donor is confirmed: their first name, and who calls whom. */
 export function donorConfirmedText(
   donorFirstName: string,
@@ -119,6 +142,51 @@ export function noDonorYetText(
   };
 }
 
+/**
+ * NTF-03 — to on-duty volunteers whose areas cover a new (or reopened) request: the thana, the group ("Not sure" in
+ * words), the component, the hospital or place and the needed-by time.
+ */
+export function newRequestText(
+  alert: { bloodGroup: RequestGroup; component: Component; area: string; place: string; neededBy: number },
+  language: Language,
+  now: number,
+): { title: string; body: string } {
+  return {
+    title: fill(copyText('notifications.NTF-03.title', language), {
+      area: alert.area,
+      group: anyGroupText(alert.bloodGroup, language),
+      component: componentText(alert.component, language),
+    }),
+    body: fill(copyText('notifications.NTF-03.body', language), {
+      hospital: alert.place,
+      time: formatDhakaDeadline(alert.neededBy, now, language),
+    }),
+  };
+}
+
+/** NTF-05 — to a volunteer whose number the hotline showed a family (V09). */
+export function numberSharedText(
+  bloodGroup: RequestGroup,
+  place: string,
+  language: Language,
+): { title: string; body: string } {
+  return {
+    title: copyText('notifications.NTF-05.title', language),
+    body: fill(copyText('notifications.NTF-05.body', language), {
+      group: anyGroupText(bloodGroup, language),
+      hospital: place,
+    }),
+  };
+}
+
+/** NTF-06 — to the requester when a volunteer's number shows on their request (V09). */
+export function volunteerReadyText(language: Language): { title: string; body: string } {
+  return {
+    title: copyText('notifications.NTF-06.title', language),
+    body: copyText('notifications.NTF-06.body', language),
+  };
+}
+
 /** The group as alerts write it; "Not sure" in words. */
 function anyGroupText(bloodGroup: RequestGroup, language: Language): string {
   return bloodGroup === 'not_sure' ? copyText('blood.notSure', language) : groupText(bloodGroup, language);
@@ -168,5 +236,43 @@ export function reviewItemText(reason: ReportReason, language: Language): { titl
   return {
     title: copyText('notifications.NTF-17.title', language),
     body: fill(copyText('notifications.NTF-17.body', language), { kind: copyText(`report.${reason}`, language) }),
+  };
+}
+
+/** NTF-15 — the applicant hears the decision (SCR-A04); the rejection has its own title, the same body. */
+export function volunteerReviewText(
+  language: Language,
+  decision: 'approve' | 'reject',
+): { title: string; body: string } {
+  return {
+    title: copyText(
+      decision === 'approve' ? 'notifications.NTF-15.title' : 'notifications.NTF-15.title.rejected',
+      language,
+    ),
+    body: copyText('notifications.NTF-15.body', language),
+  };
+}
+
+/** NTF-14 — "{{action}}: {{reason}}" after an admin changes someone's status (SCR-A05, Q-043). */
+export function statusNoticeText(
+  language: Language,
+  status: 'active' | 'suspended' | 'banned',
+  reason: string,
+): { title: string; body: string } {
+  const action =
+    status === 'active'
+      ? copyText('admin.restoredAction', language)
+      : copyText(status === 'suspended' ? 'accountStatus.suspended.title' : 'accountStatus.banned.title', language);
+  return {
+    title: copyText('notifications.NTF-14.title', language),
+    body: fill(copyText('notifications.NTF-14.body', language), { action, reason }),
+  };
+}
+
+/** NTF-17 — a new volunteer application for the admins; `{{kind}}` names the SCR-A04 tab it waits in (Q-041). */
+export function applicationReviewText(language: Language): { title: string; body: string } {
+  return {
+    title: copyText('notifications.NTF-17.title', language),
+    body: fill(copyText('notifications.NTF-17.body', language), { kind: copyText('admin.applications', language) }),
   };
 }

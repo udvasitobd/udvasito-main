@@ -6,7 +6,9 @@ const h = (init: Record<string, string>) => new Headers(init);
 
 describe('clientAddress', () => {
   it('prefers the address Cloudflare sets', () => {
-    expect(clientAddress(h({ 'cf-connecting-ip': '198.51.100.20', 'x-forwarded-for': '203.0.113.7' }))).toBe('198.51.100.20');
+    expect(clientAddress(h({ 'cf-connecting-ip': '198.51.100.20', 'x-forwarded-for': '203.0.113.7' }))).toBe(
+      '198.51.100.20',
+    );
   });
 
   it('uses the last x-forwarded-for entry, never a caller-written first entry', () => {

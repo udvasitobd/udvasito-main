@@ -11,7 +11,7 @@ finished and what to do next.
 | ⏳ | Later — Claude will tell you when |
 | 👥 | A job for another team member |
 
-_Last updated: Sat 28 Nov 2026._
+_Last updated: Sun 29 Nov 2026._
 
 > 🔒 **Golden rules**
 > 1. **Never enter a credit/debit card** on any website for this project. If a site asks for a card, stop and tell Claude.
@@ -52,15 +52,75 @@ The first phone version of UDVASITO is ready (a test copy: it talks to the test 
 8. Look around. Then write in the chat: **"app installed"** and anything that looked wrong or confusing. A screenshot
    is fine — just cover any phone number on it.
 
-### 👉 7. Say **"merge"** for pull request #12 (P2 — the complete matching rules)
-Claude built P2, a code review found 9 problems, Claude fixed 7 (the other 2 were rules you had already accepted) and
-GitHub's checks are green. Nothing to click: just write **merge** in the chat. After that Claude sends the update to
-your phone; the bar at the top will say **"New version available"**.
+### ✅ 7. P2 merged (28 Nov) — the complete matching rules are on the test server
+You said "merge". The test server has the new rules, and your iQOO gets them through the bar at the top:
+**"New version available"** → **Update now**.
+
+### 👉 8. Three-phone test of P2 (about 45 minutes, with two helpers)
+**Why:** the computer tests prove the rules; this proves them on real phones: alerts arrive, numbers show, and a
+backup donor moves up by itself.
+**Phones:** **iQOO** = the family (posts the request, team Gmail) · **POCO M2** = donor A · **Redmi Note 12** = donor B.
+Each phone needs its **own SIM** (own number) and its **own Google account**.
+
+**A. Once, before the test (about 15 minutes)**
+1. **Make the team account the test server's boss (super-admin)**, so the iQOO can check the donors' numbers in person.
+   Claude's safety system doesn't let it do this itself (it decides who controls the server), so you click it:
+   **https://dashboard.convex.dev** → project **udvasito-staging** → deployment menu at the top → **Production**
+   (`outstanding-grasshopper-711`, the **test** database) → **Functions** (left) → **admin/bootstrap** →
+   **bootstrapSuperAdmin** → **Run function** → replace the box with
+   ```
+   {"email": "udvasitobd@gmail.com"}
+   ```
+   → **Run**. An answer with `"role": "superadmin"` = done. On the iQOO, the **More** tab now shows
+   **"Verify someone in person"** (close and reopen the app if it doesn't).
+2. **Let the helpers' Google accounts in** (Google only lets listed accounts sign in while we test):
+   **https://console.cloud.google.com** → project **UDVASITO** → **Google Auth Platform** → **Audience** →
+   **Test users** → **+ Add users** → type the two Gmail addresses that will sign in on the POCO and the Redmi → **Save**.
+3. **Install UDVASITO on the POCO and the Redmi:** the same taps as step 5 below (same link).
+4. **Xiaomi phones stop apps in the background unless you tell them not to.** On both phones: press and hold the
+   UDVASITO icon → **App info** → **Battery saver** → **No restrictions**; turn on **Autostart**; **Notifications** →
+   allow. Then open UDVASITO; if the bar says **"New version available"**, tap **Update now**.
+
+**B. Make the two donors (about 10 minutes, on the POCO and on the Redmi)**
+1. Sign in with the helper's Gmail, accept the terms, fill in the profile (age 18 or more).
+2. **Home** → **"Become a donor — it takes 2 minutes"** → blood group **O+** on both phones → District **Chattogram**
+   → Area **Panchlaish** → tick the three boxes → **"Start receiving requests"**.
+3. Check the number: **Home** → **Verify** → **"Verify in person (at a campus drive or with a volunteer)"**. The donor
+   phone shows **"Your code: ……"** (valid for 10 minutes).
+   On the **iQOO**: **More** → **"Verify someone in person"** → type that code → the iQOO says *"Ask … to call your
+   phone now"* → call the iQOO from the donor phone → reject the call → check the last 4 digits → **"It matches"**.
+
+**C. The test (about 20 minutes): write down the time of each ✔**
+1. **iQOO:** **Home** → **"Request blood now"** → **O+**, **1** bag, where: **Chattogram → Panchlaish**, when: today,
+   a few hours from now → **"Post request"**.
+   ✔ Within about a minute **both** donor phones get an alert, also with the screen locked.
+2. **POCO:** open the alert → **"I can help"** → **Confirm**.
+   ✔ The iQOO shows the POCO donor's name and a **Call** button; the POCO shows the family's number. Call once: it rings.
+3. **Redmi:** open the alert → **"I can help"** → **Confirm**.
+   ✔ The Redmi says *"… You're on standby — we'll tell you right away if you're needed."*
+4. **POCO:** open the request → **"I can't make it anymore"** → **Confirm**.
+   ✔ The Redmi gets an alert that it is now confirmed; the iQOO now shows the Redmi donor.
+5. **iQOO:** open the request → **"All bags arranged — close request"** → **Confirm**.
+   ✔ The donor phones show the request as closed.
+6. **Pause test:** **Redmi** → **Donate** tab → **Pause requests** → **1 week** → **Pause**. **iQOO** posts a second
+   request (same as step 1). ✔ Only the **POCO** gets the alert. Then close it like step 5, and on the Redmi turn
+   requests back on.
+7. **Tomorrow:** the Redmi gets **"Did the donation happen?"**. Tap **No** (nobody really donated, so no rest period
+   starts).
+8. Write in the chat: **"three-phone test done"**, with the times and anything that didn't work. A screenshot is fine:
+   cover any phone number on it.
+
+### ✅ 9. P3 reviewed and fixed (29 Nov) — you said "merge after code review done"
+P3 (volunteers, "a human within 30 seconds", and "Privacy & my data") passed the careful review: it found 9 problems
+(for example, a suspended volunteer kept the requests they had taken), and Claude fixed all 9, with 12 new automatic
+tests (1146 in all). Claude merges **pull request #13** as soon as GitHub's checks are green, puts it on the test
+server and sends the update to the phones (the bar at the top). The short **30-second volunteer** phone test comes
+with the next step.
 
 ### 👉 2. Share the team to-do doc with members 2–5
 Open **https://claude.ai/artifact/PJT9GL12qaHMyQ63Tw2L6v** → **Share** → add the four members (or copy the link and send it in your team group). The most
 urgent jobs in it: **member 4 books the law teacher** to read the privacy notice + terms Claude wrote, **the hospital
-list** (members 2 + 4) and **two more test phones** (anyone). Nobody else can open the link until you share it.
+list** (members 2 + 4). (The test phones are found: POCO M2 and Redmi Note 12.) Nobody else can open the link until you share it.
 
 ### 👉 3. Make the **test** Telegram bot (about 5 minutes)
 **Why:** people verify their phone number by tapping a button that opens this bot in Telegram. The code is ready; it
@@ -136,6 +196,7 @@ someone taps the button. You type it yourself because it is your personal number
 | ✅ | **Step 6** — got the update on the phone, accepted the terms, filled in your profile ("profile done") | 28 Nov |
 | ✅ | Asked for the **"New version available" bar** with what's new — built and sent to the phone | 28 Nov |
 | ✅ | Said **continue with the next phases** → P2 (complete matching rules) has started | 28 Nov |
+| ✅ | Said **merge** for P2 and gave the two other test phones (**POCO M2**, **Redmi Note 12**); said **ok** to the P3 plan | 28 Nov |
 
 > 💡 Namecheap **auto-renew is off** — the domain is paid until **26 Nov 2027**. Turning it on is your choice (it uses
 > the card saved at Namecheap — the project's one yearly payment). Claude will remind you in October 2027.
@@ -151,9 +212,6 @@ someone taps the button. You type it yourself because it is your personal number
 - ⏳ **Law teacher's read** of the privacy notice and terms (member 4 arranges it): before the real website goes live,
   the teacher reads them at **https://staging.udvasito.com/privacy** and **/terms** (both languages) and sends notes;
   Claude puts the fixes in. Nothing goes to the real website before this.
-- ⏳ **Sign in once** on the app with **udvasitobd@gmail.com** → Claude makes that account the first super-admin.
-- ⏳ **Three-phone test of P2** (after pull request #12 is merged and the phone has updated): one phone posts a request,
-  two phones answer as donors. Claude gives you a step-by-step script. Needs two more test phones (Q-010).
 
 ---
 
@@ -172,7 +230,9 @@ Every job for members 2–5 is now in one shared doc: **UDVASITO team to-do** �
 ## ❓ Questions waiting for you / the team
 See `docs/questions.md` — Claude writes each question with a recommended answer. You said "do the recommendations",
 so Claude follows them unless you say otherwise. Still waiting on people: **Q-005** (member 3's texts), **Q-009**
-(the law teacher's read of the draft Claude wrote — member 4 arranges it), **Q-010** (two more phones).
+(the law teacher's read of the draft Claude wrote — member 4 arranges it).
+- ✅ **Q-010** — the test phones: iQOO Z10 Turbo Pro, POCO M2, Redmi Note 12. **Q-038** — no 2 GB phone (your
+  decision, 28 Nov): the POCO M2 is the low-end test phone.
 - ✅ Q-011, Q-012, Q-013, Q-014 — you answered (recommended options; "default Bangla translation everywhere").
 - 🟦 **Q-015** (one verified account per phone number), **Q-017** (what the Telegram bot says), **Q-018** (donor
   form words; the health-data consent follows the main consent version) and **Q-019** (request form words; a request
@@ -185,6 +245,9 @@ so Claude follows them unless you say otherwise. Still waiting on people: **Q-00
 - 🟦 **Q-029 … Q-036** — small rules Claude had to fill in while building P2 (waves, "still coming?", pausing,
   reports, daily limits). Claude used the recommendation each time (you said "do the recommendations"); read them if
   you like.
+- 🟦 **Q-039 … Q-050** — the same for P3: volunteers, the hotline, the board, finding donors, "Privacy & my data"
+  (what deleting an account removes and when) and the automatic flags (the list of money words like "bKash" and
+  "টাকা" that put a request in front of an admin). Read them if you like; say if you want something different.
 - ❓ **Q-027** — how long the daily backups are kept (the privacy notice needs it). Not urgent: no backups exist yet.
 - ❓ **Q-016** — when a volunteer says "It doesn't match", should the person see a short message? Claude suggests yes
   (option A, the text is in the file). Until you answer, the screen simply shows the button again.

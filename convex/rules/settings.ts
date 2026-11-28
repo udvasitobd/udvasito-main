@@ -8,6 +8,8 @@
  */
 import { z } from 'zod';
 
+import { DEFAULT_MONEY_WORDS } from './flags';
+
 export type Range = { min: number; max: number };
 
 type Def<S extends z.ZodType> = {
@@ -103,9 +105,14 @@ export const SETTING_DEFS = {
   extraConfirmedSlots: intDef(1, 0, 3, 'S-12'),
   volunteerHotlineDelaySec: intDef(30, 10, 600, 'S-13'),
   maxVolunteersShown: intDef(2, 1, 5, 'S-14'),
-  stillComingAfterMin: def(z.object({ now: int(5, 120), other: int(5, 120) }).strict(), { now: 10, other: 20 }, 'S-15', {
-    range: { min: 5, max: 120 },
-  }),
+  stillComingAfterMin: def(
+    z.object({ now: int(5, 120), other: int(5, 120) }).strict(),
+    { now: 10, other: 20 },
+    'S-15',
+    {
+      range: { min: 5, max: 120 },
+    },
+  ),
   stillComingBeforeNeededMin: intDef(30, 10, 180, 'S-15c'),
   stillComingAnswerMin: intDef(5, 2, 30, 'S-16'),
 
@@ -130,6 +137,8 @@ export const SETTING_DEFS = {
   volunteerRequestsPerMonth: intDef(20, 1, 50, 'S-22'),
   revealsPerRequesterPerDay: intDef(10, 1, 50, 'S-23'),
   revealFlagPerDay: intDef(20, 5, 200, 'S-24'),
+  volunteerDonorSearchesPerHour: intDef(30, 1, 200, 'F-705'),
+  askDonorPerRequest: intDef(10, 1, 50, 'F-705'),
   signupsPerDevicePerHour: intDef(5, 1, 50, 'S-25'),
 
   // ── Retention and reminders (S-26…S-28) ──
@@ -151,6 +160,18 @@ export const SETTING_DEFS = {
   purgePersonalFieldsDays: intDef(30, 7, 90, 'S-35'),
   aiLogRetentionDays: intDef(30, 1, 30, 'S-36'),
   noShowPenalty: def(z.object({ count: int(1, 10), days: int(30, 180) }).strict(), { count: 2, days: 90 }, 'S-37'),
+
+  // ── Automatic flags (F-803, Q-050) ──
+  /** Words that put a `money_mention` flag on a request (`*` = any word starting with it). */
+  moneyWords: def(z.array(z.string().min(1).max(40)).max(200), [...DEFAULT_MONEY_WORDS], 'Q-050'),
+  /** G-09: a member's requests over `days` days with this many groups / places / donors' numbers / self-closed. */
+  requestFarmingFlag: def(
+    z
+      .object({ days: int(7, 90), groups: int(2, 10), places: int(2, 20), donors: int(5, 200), unclosed: int(2, 20) })
+      .strict(),
+    { days: 30, groups: 3, places: 3, donors: 15, unclosed: 3 },
+    'Q-050',
+  ),
 
   // ── Consent, app versions, contact ──
   consentVersion: def(z.string().min(1).max(60), '2026-11-28-pilot', 'X08'),
@@ -228,9 +249,7 @@ export function defaultSettings(): Settings {
   return out as Settings;
 }
 
-export type SettingCheck<K extends SettingKey> =
-  | { ok: true; value: Settings[K] }
-  | { ok: false; range?: Range };
+export type SettingCheck<K extends SettingKey> = { ok: true; value: Settings[K] } | { ok: false; range?: Range };
 
 /** Validates one value against its key's range (VAL-19). */
 export function checkSetting<K extends SettingKey>(key: K, value: unknown): SettingCheck<K> {

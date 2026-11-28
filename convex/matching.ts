@@ -4,8 +4,9 @@
  * Each wave schedules the next one S-09 minutes later (`runWave`, waves 2…S-10; compatible groups only in the final
  * wave), and the final wave schedules `escalate`. All jobs re-check state first, so a retry does nothing twice.
  *
- * `volunteerHotline` runs S-13 seconds after publish: if no donor has said yes, the requester's screen shows the
- * helpline (`fallbackShown`). On-duty volunteers in that step and in escalation, NTF-03/05/06 (P3).
+ * At publish, on-duty volunteers whose areas cover the request hear of it (NTF-03). `volunteerHotline` runs S-13
+ * seconds after publish: if no donor has said yes, the requester sees up to S-14 of those volunteers' numbers
+ * (least-busy rotation, NTF-05/06) — or the helpline when none is on duty (`fallbackShown`).
  */
 import { v } from 'convex/values';
 
@@ -13,31 +14,35 @@ import { internal } from './_generated/api';
 import type { Doc, Id } from './_generated/dataModel';
 import { internalMutation, type MutationCtx } from './_generated/server';
 import { activeAdmins } from './_lib/admins';
-import { donorAlertText, noDonorYetText } from './_lib/alertText';
+import { donorAlertText, newRequestText, noDonorYetText, numberSharedText, volunteerReadyText } from './_lib/alertText';
 import { blockedEitherWay } from './_lib/blocks';
 import { isLiveNow } from './_lib/donors';
 import { logEvent } from './_lib/events';
 import { sendAlert } from './_lib/push';
+import { searchStart } from './_lib/requestFacts';
 import { requestPlaceNames } from './_lib/requestPlace';
 import { getSettings } from './_lib/settings';
+import { grantReveal } from './_lib/visibility';
+import { onDutyFor } from './_lib/volunteers';
 import { groupsFor } from './rules/compatibility';
+import { contactExpiry } from './rules/responses';
+import { pickHotline } from './rules/duty';
 import { LOAD_SPREAD_DAYS, rankCandidates, type Candidate } from './rules/ranking';
 import type { Settings } from './rules/settings';
 import { DAY_MS, dhakaDayStart } from './rules/time';
-import { afterWave, escalateAtWithoutWaves, isFinalWave, nextWaveSize } from './rules/waves';
+import { afterWave, escalationDueAt, isFinalWave, nextWaveSize } from './rules/waves';
 
 type Point = { lat: number; lng: number };
 
 const MINUTE_MS = 60 * 1000;
 
 /** When the request's current search began: its publish, or its last reopen (Q-037). */
-const searchStart = (request: Doc<'requests'>) => request.liveSince ?? request._creationTime;
 
 /** Request alerts a donor received (NTF-01 wave alerts, NTF-02 volunteer asks) — what S-20 and the load spread count. */
 const ALERT_TEMPLATES = new Set(['NTF-01', 'NTF-02']);
 
 /** Alerts since 00:00 today (Dhaka) and in the last `LOAD_SPREAD_DAYS` (by_recipient + `_creationTime`). */
-async function recentAlerts(ctx: MutationCtx, recipientId: Id<'profiles'>, now: number) {
+export async function recentAlerts(ctx: MutationCtx, recipientId: Id<'profiles'>, now: number) {
   const rows = await ctx.db
     .query('notifications')
     .withIndex('by_recipient', (q) =>
@@ -235,7 +240,10 @@ async function sendWave(
   return { eligible: ranked.length, sent: chosen.length };
 }
 
-/** After publish: wave 1 now, and `zeroEligibleAtPublish` when no donor at all matches (SCR-M03 "no donors yet"). */
+/**
+ * After publish (and after a reopen): wave 1 now, `zeroEligibleAtPublish` when no donor at all matches (SCR-M03 "no
+ * donors yet"), and NTF-03 to the on-duty volunteers whose areas cover the request.
+ */
 export const startRequest = internalMutation({
   args: { requestId: v.id('requests') },
   handler: async (ctx, { requestId }) => {
@@ -246,36 +254,121 @@ export const startRequest = internalMutation({
     const { eligible } = await sendWave(ctx, request, 1, settings, now);
     if (eligible === 0 && !request.zeroEligibleAtPublish)
       await ctx.db.patch(requestId, { zeroEligibleAtPublish: true });
+    await alertOnDutyVolunteers(ctx, request, now);
     // "Not sure" requests alert no donor (PRD §5.2): the helpline path and, when the final wave would have ended,
     // the escalation handle them.
     if (request.bloodGroup === 'not_sure')
-      await ctx.scheduler.runAt(escalateAtWithoutWaves(now, request.urgency, settings), internal.matching.escalate, {
+      await ctx.scheduler.runAt(escalationDueAt(now, request.urgency, settings), internal.matching.escalate, {
         requestId,
         since: searchStart(request),
       });
     await ctx.scheduler.runAfter(settings.volunteerHotlineDelaySec * 1000, internal.matching.volunteerHotline, {
       requestId,
+      since: searchStart(request),
     });
     return null;
   },
 });
 
+/** NTF-03 (specs §6.6 `startRequest`): one alert per on-duty volunteer covering the request, in their language. */
+async function alertOnDutyVolunteers(ctx: MutationCtx, request: Doc<'requests'>, now: number): Promise<void> {
+  const volunteers = await onDutyFor(ctx, request);
+  if (volunteers.length === 0) return;
+  const { place, area } = await requestPlaceNames(ctx, request);
+  for (const { profile } of volunteers) {
+    await sendAlert(ctx, {
+      recipientId: profile._id,
+      template: 'NTF-03',
+      requestId: request._id,
+      ...newRequestText(
+        {
+          bloodGroup: request.bloodGroup,
+          component: request.component,
+          area: area[profile.language],
+          place: place[profile.language],
+          neededBy: request.neededBy,
+        },
+        profile.language,
+        now,
+      ),
+      url: `/volunteer/request/${request._id}`,
+      androidChannel: 'blood-requests',
+      isDemo: request.isDemo,
+    });
+  }
+}
+
 /**
- * S-13 after publish (specs §6.6): no donor has said yes and the request is still live → the requester sees a way to
- * reach a person now. Nobody can be on duty before volunteers exist (P3, F-702), so in P1 this is always the helpline
- * (`fallbackShown`); the number itself is fetched only when tapped (D-R3).
+ * S-13 after publish (specs §6.6, V09): no donor has said yes and the request is still live → the requester gets a
+ * person now. Up to S-14 on-duty volunteers covering the area (least-busy rotation, `rules/duty.ts`) — their numbers
+ * are granted to the requester (`contactReveals` volunteer_hotline + audit), each volunteer hears it (NTF-05) and so
+ * does the requester (NTF-06). Nobody on duty (or the family cannot be shown numbers now) → the helpline
+ * (`fallbackShown`; its number is fetched only when tapped, D-R3). Runs once per search: a reopen starts a new one,
+ * and a job planned for the search before (`since`) does nothing — the new search waits its own S-13.
  */
 export const volunteerHotline = internalMutation({
-  args: { requestId: v.id('requests') },
-  handler: async (ctx, { requestId }) => {
+  args: { requestId: v.id('requests'), since: v.optional(v.number()) },
+  handler: async (ctx, { requestId, since }) => {
     const request = await ctx.db.get(requestId);
-    if (!request || request.status !== 'live' || request.fallbackShown) return null;
+    if (!request || request.status !== 'live' || request.fallbackShown || request.volunteerShownIds.length > 0)
+      return null;
+    if (since !== undefined && since !== searchStart(request)) return null;
     const responses = await ctx.db
       .query('responses')
       .withIndex('by_request_state', (q) => q.eq('requestId', requestId))
       .collect();
     if (responses.some((r) => r.acceptedAt !== undefined)) return null;
-    await ctx.db.patch(requestId, { fallbackShown: true });
+
+    const requester = await ctx.db.get(request.requesterId);
+    const canShow = requester !== null && requester.status === 'active' && !request.revealsFrozen;
+    const onDuty = canShow ? await onDutyFor(ctx, request) : [];
+    if (!requester || onDuty.length === 0) {
+      await ctx.db.patch(requestId, { fallbackShown: true });
+      return null;
+    }
+
+    const settings = await getSettings(ctx);
+    const now = Date.now();
+    const chosen = pickHotline(
+      onDuty.map((d) => ({
+        ...d,
+        lastShownAt: d.volunteer.lastShownAt ?? null,
+        activeClaims: d.volunteer.activeClaims,
+      })),
+      settings.maxVolunteersShown,
+    );
+    const expiresAt = contactExpiry(request, now, settings);
+    const { place, area } = await requestPlaceNames(ctx, request);
+    for (const { volunteer, profile } of chosen) {
+      await grantReveal(ctx, {
+        viewer: requester,
+        subject: profile,
+        subjectRole: 'volunteer',
+        requestId,
+        reason: 'volunteer_hotline',
+        expiresAt,
+      });
+      await ctx.db.patch(volunteer._id, { lastShownAt: now });
+      await sendAlert(ctx, {
+        recipientId: profile._id,
+        template: 'NTF-05',
+        requestId,
+        ...numberSharedText(request.bloodGroup, place[profile.language] || area[profile.language], profile.language),
+        url: `/volunteer/request/${requestId}`,
+        androidChannel: 'blood-requests',
+        isDemo: request.isDemo,
+      });
+    }
+    await ctx.db.patch(requestId, { volunteerShownIds: chosen.map((c) => c.volunteer._id), volunteerShownAt: now });
+    await sendAlert(ctx, {
+      recipientId: requester._id,
+      template: 'NTF-06',
+      requestId,
+      ...volunteerReadyText(requester.language),
+      url: `/request/${requestId}`,
+      androidChannel: 'updates',
+      isDemo: request.isDemo,
+    });
     return null;
   },
 });
@@ -303,9 +396,10 @@ export const runWave = internalMutation({
 
 /**
  * One S-09 interval after the final wave (specs §6.6, F-704): still live, no donor confirmed and no volunteer claim →
- * NTF-07 to the admins (on-duty volunteers in the district join in P3) and `escalatedAt`. Runs once.
- * Until the volunteer request screen exists (SCR-V03, P3) the alert opens Home (Q-030). `since`: the search it was
- * planned for — one planned before a close and reopen does nothing (Q-037).
+ * NTF-07 to every on-duty volunteer in the request's district (as their board) and the admins, each once and never the
+ * requester (Q-047), and `escalatedAt`. Runs once. The alert opens the volunteer's request view (SCR-V03). `since`:
+ * the search it was planned for — one planned before a close and reopen does nothing (Q-037). A claimed request is
+ * skipped; releasing the claim plans it again (`escalateAfterRelease`).
  */
 export const escalate = internalMutation({
   args: { requestId: v.id('requests'), since: v.optional(v.number()) },
@@ -324,14 +418,18 @@ export const escalate = internalMutation({
     const now = Date.now();
     const minutes = Math.max(1, Math.round((now - searchStart(request)) / MINUTE_MS));
     const { place } = await requestPlaceNames(ctx, request);
-    // Practice escalations reach practice admins only.
-    for (const admin of await activeAdmins(ctx, request.isDemo)) {
+    // Practice escalations reach practice people only (both lists are per world).
+    const recipients = new Map<Id<'profiles'>, Doc<'profiles'>>();
+    for (const { profile } of await onDutyFor(ctx, request, 'district')) recipients.set(profile._id, profile);
+    for (const admin of await activeAdmins(ctx, request.isDemo))
+      if (admin._id !== request.requesterId) recipients.set(admin._id, admin);
+    for (const person of recipients.values()) {
       await sendAlert(ctx, {
-        recipientId: admin._id,
+        recipientId: person._id,
         template: 'NTF-07',
         requestId,
-        ...noDonorYetText(request.bloodGroup, place[admin.language], minutes, admin.language),
-        url: '/home',
+        ...noDonorYetText(request.bloodGroup, place[person.language], minutes, person.language),
+        url: `/volunteer/request/${requestId}`,
         androidChannel: 'blood-requests',
         isDemo: request.isDemo,
       });
@@ -340,3 +438,15 @@ export const escalate = internalMutation({
     return null;
   },
 });
+
+/**
+ * After a volunteer releases a claim (Q-047): `escalate` skipped the request while it was claimed, so it is planned
+ * again for when it is due — now if that time has passed. `escalate` re-checks everything (final wave sent, no donor
+ * confirmed, still unclaimed, not escalated yet), so a second plan does nothing twice.
+ */
+export async function escalateAfterRelease(ctx: MutationCtx, request: Doc<'requests'>): Promise<void> {
+  if (request.status !== 'live' || request.escalatedAt !== undefined) return;
+  const since = searchStart(request);
+  const due = escalationDueAt(since, request.urgency, await getSettings(ctx));
+  await ctx.scheduler.runAt(Math.max(Date.now(), due), internal.matching.escalate, { requestId: request._id, since });
+}

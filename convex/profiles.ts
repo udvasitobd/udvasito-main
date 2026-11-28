@@ -1,18 +1,32 @@
 /**
- * Accounts — specs §6.1. `profiles.me` (P0) and `profiles.completeOnboarding` (P1, SCR-O03); edits and deletion
- * come in P3.
+ * Accounts — specs §6.1. `profiles.me` (P0), `profiles.completeOnboarding` (P1, SCR-O03) and, for SCR-M07 (P3,
+ * Q-049), `whoHasMyNumber`, `exportMyData`, `requestDeletion` / `cancelDeletion`.
  */
 import { v } from 'convex/values';
 
-import { memberMutationWith, signedInMutation, signedInQuery } from './_lib/auth';
+import { internal } from './_generated/api';
+import { internalMutation } from './_generated/server';
+import {
+  memberAction,
+  memberMutation,
+  memberMutationWith,
+  memberQuery,
+  signedInMutation,
+  signedInQuery,
+} from './_lib/auth';
+import { isAdminRole, otherActiveAdmins } from './_lib/admins';
 import { writeAudit } from './_lib/audit';
+import { startDeletion } from './_lib/deletion';
+import { refreshDonorLive } from './_lib/donors';
 import { appError, validationError } from './_lib/errors';
 import { logEvent } from './_lib/events';
-import { checkSignupLimit } from './_lib/rateLimits';
+import { myDataFile, numberHolders } from './_lib/myData';
+import { checkSignupLimit, rateLimitedError, rateLimiter } from './_lib/rateLimits';
 import { getSettings } from './_lib/settings';
 import { ownPhone } from './_lib/visibility';
-import { DAY_MS, dhakaDate } from './rules/time';
-import { checkDateOfBirth, checkName, checkPhone, firstNameOf } from './rules/validation';
+import { deletionDueAt, EXPORT_LINK_MS } from './rules/myData';
+import { dhakaDate } from './rules/time';
+import { checkDateOfBirth, checkDeleteWord, checkName, checkPhone, firstNameOf } from './rules/validation';
 import { lang } from './schema';
 
 export const me = signedInQuery({
@@ -55,7 +69,7 @@ export const me = signedInQuery({
         statusReason: profile.statusReason ?? null,
         deletionRequestedAt: profile.deletionRequestedAt ?? null,
         // When personal data is removed (S-27), so SCR-O06 never computes rule numbers on the device.
-        deletionDueAt: profile.deletionRequestedAt ? profile.deletionRequestedAt + deletionDays * DAY_MS : null,
+        deletionDueAt: profile.deletionRequestedAt ? deletionDueAt(profile.deletionRequestedAt, deletionDays) : null,
         practiceId: profile.practiceId ?? null,
         isDemo: profile.isDemo,
       },
@@ -211,6 +225,124 @@ export const updateLanguage = memberMutationWith({
   handler: async (ctx, { language }) => {
     const { profile } = ctx.caller;
     if (profile.language !== language) await ctx.db.patch(profile._id, { language });
+    return null;
+  },
+});
+
+// ── SCR-M07 · Privacy & my data (F-603, story D07, PRD §5.9, Q-049) ──────────
+
+/** "Who has my number": every reveal of the caller's number, newest first — first name, role, request, until when. */
+export const whoHasMyNumber = memberQuery({
+  args: {},
+  handler: async (ctx) => numberHolders(ctx, ctx.caller.profile),
+});
+
+/**
+ * "Download my data": a JSON file of the caller's own data in storage, an `exports` row, a link that works 24 hours
+ * (the file and row are deleted then). 2 a day per person.
+ */
+export const exportMyData = memberAction({
+  args: {},
+  handler: async (ctx): Promise<{ url: string; expiresAt: number }> => {
+    const profileId = ctx.caller.profile._id;
+    const json: string = await ctx.runMutation(internal.profiles.exportBuild, { profileId });
+    const fileId = await ctx.storage.store(new Blob([json], { type: 'application/json' }));
+    return await ctx.runMutation(internal.profiles.exportSaved, { profileId, fileId });
+  },
+});
+
+/** Step 1 of `exportMyData`: the daily limit, then the file's contents. Internal — only that action calls it. */
+export const exportBuild = internalMutation({
+  args: { profileId: v.id('profiles') },
+  handler: async (ctx, { profileId }): Promise<string> => {
+    const profile = await ctx.db.get(profileId);
+    if (!profile) throw appError('ERR_NOT_FOUND');
+    const limit = await rateLimiter.limit(ctx, 'myDataExportPerDay', { key: profileId });
+    if (!limit.ok) throw rateLimitedError(limit.retryAfter);
+    return JSON.stringify(await myDataFile(ctx, profile, Date.now()), null, 2);
+  },
+});
+
+/** Step 2 of `exportMyData`: the `exports` row, its deletion at expiry, the audit entry and the link. */
+export const exportSaved = internalMutation({
+  args: { profileId: v.id('profiles'), fileId: v.id('_storage') },
+  handler: async (ctx, { profileId, fileId }): Promise<{ url: string; expiresAt: number }> => {
+    const profile = await ctx.db.get(profileId);
+    const url = await ctx.storage.getUrl(fileId);
+    if (!profile || !url) throw appError('ERR_NOT_FOUND');
+    const expiresAt = Date.now() + EXPORT_LINK_MS;
+    const exportId = await ctx.db.insert('exports', { kind: 'my_data', requestedBy: profileId, fileId, expiresAt });
+    await ctx.scheduler.runAt(expiresAt, internal.profiles.exportExpire, { exportId });
+    await writeAudit(ctx, {
+      actor: { profileId, role: profile.role },
+      action: 'export_created',
+      targetType: 'profile',
+      targetId: profileId,
+      meta: { kind: 'my_data' },
+    });
+    return { url, expiresAt };
+  },
+});
+
+/** The download link stops working: the file and its row go (also when the account was deleted meanwhile). */
+export const exportExpire = internalMutation({
+  args: { exportId: v.id('exports') },
+  handler: async (ctx, { exportId }) => {
+    const row = await ctx.db.get(exportId);
+    if (!row) return null;
+    await ctx.storage.delete(row.fileId);
+    await ctx.db.delete(exportId);
+    return null;
+  },
+});
+
+/**
+ * "Delete my account" (VAL-25: exactly `DELETE` or `মুছুন`). The account is `deletion_pending` at once — numbers stop
+ * showing, duty and claims end, places pass to the next donor, open requests close — and its personal data is removed
+ * S-27 days later unless the person cancels (`retention.purge`).
+ */
+export const requestDeletion = memberMutation({
+  args: { confirmWord: v.string() },
+  handler: async (ctx, { confirmWord }) => {
+    const checked = checkDeleteWord(confirmWord);
+    if (!checked.ok) throw validationError(checked.error);
+    const { profile } = ctx.caller;
+    // There must always be at least one admin (as for a role or status change).
+    if (isAdminRole(profile.role) && !profile.isDemo && (await otherActiveAdmins(ctx, profile._id)) === 0)
+      throw appError('ERR_LAST_ADMIN');
+    const now = Date.now();
+    await startDeletion(ctx, profile, now);
+    const { deletionDays } = await getSettings(ctx);
+    const deleteBy = deletionDueAt(now, deletionDays);
+    await ctx.scheduler.runAt(deleteBy, internal.retention.purge, { profileId: profile._id, requestedAt: now });
+    await writeAudit(ctx, {
+      actor: { profileId: profile._id, role: profile.role },
+      action: 'deletion_requested',
+      targetType: 'profile',
+      targetId: profile._id,
+      meta: { deletionDays },
+    });
+    return { deleteBy };
+  },
+});
+
+/**
+ * "Cancel deletion" (SCR-O06): back to `active` before the purge ran; the planned purge then does nothing. Requests
+ * closed when deletion began stay closed; duty and donor alerts start again as the person chooses.
+ */
+export const cancelDeletion = memberMutationWith({ statuses: ['deletion_pending'], allowStaleConsent: true })({
+  args: {},
+  handler: async (ctx) => {
+    const { profile } = ctx.caller;
+    await ctx.db.patch(profile._id, { status: 'active', deletionRequestedAt: undefined });
+    await refreshDonorLive(ctx, profile._id);
+    await writeAudit(ctx, {
+      actor: { profileId: profile._id, role: profile.role },
+      action: 'status_changed',
+      targetType: 'profile',
+      targetId: profile._id,
+      meta: { from: 'deletion_pending', to: 'active' },
+    });
     return null;
   },
 });

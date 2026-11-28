@@ -10,17 +10,19 @@ describe('blockByDefault (SCR-C01)', () => {
 });
 
 describe('reportAutoAction (PRD §5.8)', () => {
-  const links: ReportLink[] = ['requester', 'donor', 'none'];
+  const links: ReportLink[] = ['requester', 'donor', 'volunteer', 'none'];
 
   it('"Asked for money" freezes the account of anyone met through the request', () => {
     expect(reportAutoAction({ reason: 'money', link: 'requester', reporterConfirmed: false })).toBe('account_frozen');
     expect(reportAutoAction({ reason: 'money', link: 'donor', reporterConfirmed: false })).toBe('account_frozen');
+    expect(reportAutoAction({ reason: 'money', link: 'volunteer', reporterConfirmed: false })).toBe('account_frozen');
   });
 
   it('"Fake request" pauses contact details only when a confirmed donor reports the requester', () => {
     expect(reportAutoAction({ reason: 'fake', link: 'requester', reporterConfirmed: true })).toBe('reveals_frozen');
     expect(reportAutoAction({ reason: 'fake', link: 'requester', reporterConfirmed: false })).toBeUndefined();
     expect(reportAutoAction({ reason: 'fake', link: 'donor', reporterConfirmed: true })).toBeUndefined();
+    expect(reportAutoAction({ reason: 'fake', link: 'volunteer', reporterConfirmed: true })).toBeUndefined();
   });
 
   it('harassment and other freeze nothing; nothing freezes without a link', () => {

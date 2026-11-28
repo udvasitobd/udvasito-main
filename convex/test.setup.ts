@@ -10,6 +10,8 @@ import { convexTest } from 'convex-test';
 
 import { api, components } from './_generated/api';
 import type { Doc, Id } from './_generated/dataModel';
+import type { MutationCtx } from './_generated/server';
+import { pushNotifications } from './_lib/push';
 import schema from './schema';
 
 // Function modules + _generated, without *.config.ts, *.test.ts, type declarations or this file.
@@ -272,3 +274,51 @@ export async function postRequest(
   const { requestId } = await as.mutation(api.requests.create, requestArgs(where, overrides));
   return { requestId, as };
 }
+
+export type VolunteerOptions = {
+  profile?: ProfileOverrides;
+  volunteer?: Partial<Omit<Doc<'volunteerProfiles'>, '_id' | '_creationTime' | 'profileId'>>;
+};
+
+/** A signed-in approved volunteer (verified number) covering Kotwali, off duty unless told otherwise. */
+export async function approvedVolunteer(t: T, where: MatchPlaces, options: VolunteerOptions = {}) {
+  people += 1;
+  const isDemo = options.profile?.isDemo ?? false;
+  const { as, userId } = await signIn(t, `volunteer${people}@example.com`);
+  const profileId = await insertProfile(t, userId, {
+    name: `Volunteer ${people}`,
+    firstName: `Vol${people}`,
+    phone: `+88019${String(people).padStart(8, '0')}`,
+    phoneVerified: true,
+    role: 'volunteer',
+    ...options.profile,
+  });
+  const volunteerProfileId = await t.run((ctx) =>
+    ctx.db.insert('volunteerProfiles', {
+      profileId,
+      status: 'approved',
+      upazilaIds: [where.upazilaId],
+      districtIds: [],
+      motivation: 'I want families to find blood fast.',
+      numberDisplayConsentAt: Date.now(),
+      onDuty: false,
+      activeClaims: 0,
+      isDemo,
+      ...options.volunteer,
+    }),
+  );
+  return { as, profileId, volunteerProfileId };
+}
+
+/** A registered phone, so an alert's words reach the push component (the `notifications` row keeps none). */
+export const withPushToken = (t: T, profileId: Id<'profiles'>) =>
+  t.run((ctx) =>
+    pushNotifications.recordToken(ctx as unknown as MutationCtx, {
+      userId: profileId,
+      pushToken: `ExponentPushToken[token-${profileId}]`,
+    }),
+  );
+
+/** What the push component was asked to send to this person (title, body, data.url). */
+export const pushesTo = (t: T, profileId: Id<'profiles'>) =>
+  t.run((ctx) => pushNotifications.getNotificationsForUser(ctx as unknown as MutationCtx, { userId: profileId }));

@@ -192,3 +192,25 @@ export function checkReportDetails(input: string | null | undefined): Checked<st
   if (details === '') return ok(undefined);
   return [...details].length > REPORT_DETAILS_MAX ? fail('details', 'validation.VAL-17.long') : ok(details);
 }
+
+/** VAL-16 Volunteer application (SCR-V01): at least one area — a thana/upazila or a whole district; repeats dropped. */
+export function checkVolunteerAreas<Id extends string>(
+  upazilaIds: readonly Id[],
+  districtIds: readonly Id[],
+): Checked<{ upazilaIds: Id[]; districtIds: Id[] }> {
+  const upazilas = [...new Set(upazilaIds)];
+  const districts = [...new Set(districtIds)];
+  if (upazilas.length + districts.length === 0) return fail('areas', 'validation.VAL-16.areas');
+  return ok({ upazilaIds: upazilas, districtIds: districts });
+}
+
+/** VAL-16 "Why do you want to volunteer?": 10–300 characters (counted by letter, so Bangla counts fairly). */
+export const MOTIVATION_MIN = 10;
+export const MOTIVATION_MAX = 300;
+
+export function checkMotivation(input: string): Checked<string> {
+  const motivation = input.trim();
+  const length = [...motivation].length;
+  if (length < MOTIVATION_MIN || length > MOTIVATION_MAX) return fail('motivation', 'validation.VAL-16.motivation');
+  return ok(motivation);
+}
