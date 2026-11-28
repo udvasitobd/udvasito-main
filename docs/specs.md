@@ -1685,7 +1685,7 @@ AI problems are **never** thrown as errors; `intake.parse` and `assistant.ask` r
 |---|---|---|
 | Web landing `/` on Lighthouse mobile ("Slow 4G", mid-tier device) | LCP ≤ 3.0 s · INP ≤ 200 ms · CLS ≤ 0.1 · Performance score ≥ 70 · Accessibility score ≥ 95 | Lighthouse CI on the Cloudflare preview URL |
 | Web app shell JS (gzip) | ≤ 600 KB initial; map, assistant and admin code **lazy-loaded** | Bundle report in CI |
-| Android cold start → Home interactive | ≤ 3 s on a 2 GB RAM, Android 8–10 class phone | Manual timing, QA checklist |
+| Android cold start → Home interactive | ≤ 3 s on the slowest test phone (POCO M2, Android 10 class — Q-038) | Manual timing, QA checklist |
 | APK size | ≤ 45 MB (universal APK) | Build output |
 | `requests.create` server time | p95 ≤ 1.5 s | Convex logs |
 | Publish → first donor push sent | p95 ≤ 60 s (target ≤ 10 s) | `wave_sent` − `request_published` events |
@@ -1702,7 +1702,7 @@ Must pass, with evidence in the QA checklist:
 ### 7.3 Browser and device support
 | Platform | Supported | Notes |
 |---|---|---|
-| Android app | Android 7.0+ (API 24, Expo SDK 57) | Tested on: one 2 GB phone (Android 8–10 class) + one current phone |
+| Android app | Android 7.0+ (API 24, Expo SDK 57) | Tested on: POCO M2 (Android 10 class, the low-end phone), Redmi Note 12, iQOO Z10 Turbo Pro (Q-038) |
 | Chrome / Edge (Android and desktop) | Last 2 major versions | Full features incl. web push and voice |
 | Samsung Internet | Last 2 major versions | Voice may be unavailable → hidden |
 | Firefox | Last 2 major versions | Voice unavailable → hidden |
@@ -1756,7 +1756,7 @@ Implements PRD §3.3 (visibility), §5.9 (retention), consent versioning (NFR-10
 | App update | EAS Update (JS) + `minimumAppVersion` gate + `CMP-UpdateBanner` | `CMP-UpdateBanner` (reload) | `CMP-UpdateBanner` (reload) | `CMP-UpdateBanner` (reload) |
 
 ### 7.9 QA checklist per build (NFR-06 — run by member 3, results posted in the PR)
-1. Fresh install on the 2 GB test phone → welcome in Bangla (phone set to Bangla) → consent → sign in → onboarding → post a request **by voice** in Bangla. Two timings: first-timer end-to-end ≤ 2 min (US-X01); the request form itself — from tapping **Need blood** to **Post**, already signed in — ≤ 60 s (G4).
+1. Fresh install on the low-end test phone (POCO M2, Q-038) → welcome in Bangla (phone set to Bangla) → consent → sign in → onboarding → post a request **by voice** in Bangla. Two timings: first-timer end-to-end ≤ 2 min (US-X01); the request form itself — from tapping **Need blood** to **Post**, already signed in — ≤ 60 s (G4).
 2. Second phone (donor) receives the push ≤ 60 s with the screen locked; lock-screen text has no names or numbers.
 3. Donor accepts → requester sees contact + safety card; Call and WhatsApp buttons work.
 4. Wait 30 s on a new request with no donor answering → volunteer contact appears (volunteer phone on duty).

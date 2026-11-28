@@ -161,7 +161,8 @@ and a Xiaomi/Redmi (spike S2); the P1 Definition of Done needs **three phones** 
 **Recommendation:** the team lends two more Android phones — ideally one cheap 2 GB phone and one Xiaomi/Redmi. The iQOO
 covers the Vivo battery-settings guide (SCR-M08 "Vivo").
 **Answer (2026-11-27, developer): "do the recommendations"** → borrow two phones (team job in for_me.md).
-Status: ⏳ waiting for two more phones
+**2026-11-28, developer:** the two more phones are a **POCO M2** and a **Redmi Note 12** (both Xiaomi family, so they
+also cover spike S2). No 2 GB phone — see Q-038. Status: ✅ answered
 
 
 ### Q-011 · 2026-11-27 · P1 · A date picker for date of birth, last donation and "pick date & time"
@@ -726,3 +727,12 @@ never slowed".
 
 **Recommendation: A for 1–4; 5 as decided.**
 **Decision 2026-11-28 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied
+
+### Q-038 · 2026-11-28 · P2 · No 2 GB test phone
+PRD §7, specs NFR-12 / the platform table, roadmap §2.3, P0's Definition of Done and DEP-14 name "a 2 GB RAM phone" as
+the test device.
+**Developer's decision (2026-11-28): "nowadays no one uses 2 GB RAM phones, so don't bother about devices."**
+Applied: the low-end test phone is the **POCO M2** (Android 10 class); the others are the Redmi Note 12 and the iQOO Z10
+Turbo Pro. The cold-start target (≤ 3 s) is now measured on the POCO M2. Nothing else changes: the app still installs
+on Android 7.0+ (API 24), and the "light app on weak networks" aims (vision principle 6, small bundles, no heavy
+shadows) stay. Status: ✅ decided

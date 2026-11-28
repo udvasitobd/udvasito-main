@@ -104,7 +104,7 @@ gantt
 - Every screen built in the phase has its loading, empty, error and offline states from `specs.md`.
 - **No placeholder, mock data or dead control** reaches production; links to screens of later phases stay hidden until those screens work (`specs.md` §1.9).
 - Rule numbers come from the `settings` table — never typed into logic.
-- Deployed to staging and tried on the 2 GB Android phone and in Chrome.
+- Deployed to staging and tried on the low-end test phone (POCO M2, Q-038) and in Chrome.
 
 ### 2.4 Native build budget (EAS free plan: 15 Android builds a month)
 Check on expo.dev **on Day 0** when the monthly build quota resets for this account, and write the date here: `____`.
@@ -185,7 +185,7 @@ Status column (update as you go): ⬜ not started · 🟦 in progress · ✅ don
 **Depends on:** accounts (Day 0); app icon, adaptive icon and splash from member 5 (DEP-11, placeholder allowed in build #1); test phones (DEP-14).
 **Phase Definition of Done**
 - Google sign-in works on the Android dev build and in Chrome, on staging **and** production; a `profiles` row is created.
-- Switching language changes every visible string; Bangla text renders without empty boxes on the 2 GB phone.
+- Switching language changes every visible string; Bangla text renders without empty boxes on the low-end test phone (POCO M2, Q-038).
 - `seed-places` loads all 64 districts with their upazilas and the Chattogram metropolitan thanas (EN + BN names, centres, neighbours within S-32 km); a unit test checks the counts.
 - A test push sent from the Convex dashboard reaches the dev build with the screen locked.
 - Staging and production URLs show the first screen in ≤ 3 s on Lighthouse's throttled mobile profile.
@@ -258,7 +258,7 @@ Status column (update as you go): ⬜ not started · 🟦 in progress · ✅ don
 
 ---
 
-### P2 — Matching engine and request lifecycle · Day 6–7 · Sun 29 – Mon 30 Nov · 🟦 started 2026-11-28 · all features built 2026-11-28 (PR #12; waiting: review fixes, merge, three-phone run)
+### P2 — Matching engine and request lifecycle · Day 6–7 · Sun 29 – Mon 30 Nov · 🟦 started 2026-11-28 · built, reviewed and merged 2026-11-28 (PR #12 → staging 9ad268b; waiting: three-phone run)
 **Goal:** the rules are complete — the right donors, in the right order, in waves — and every "what if nobody comes" path is automatic.
 
 **In scope**
@@ -285,7 +285,7 @@ Status column (update as you go): ⬜ not started · 🟦 in progress · ✅ don
 
 ---
 
-### P3 — Volunteers, a human within 30 seconds, data rights · Day 8–9 · Tue 1 – Wed 2 Dec · ⬜
+### P3 — Volunteers, a human within 30 seconds, data rights · Day 8–9 · Tue 1 – Wed 2 Dec · 🟦 started 2026-11-28
 **Goal:** when no donor answers within 30 seconds, a real volunteer's number appears; volunteers can work the board and ask donors without seeing their numbers; every person can see and control their data.
 
 **In scope**
@@ -422,7 +422,7 @@ DEP-01 to DEP-07 are from `PRD.md` §10.1; DEP-02b onwards were added while plan
 | DEP-11 | App icon 1024 px, adaptive icon (foreground + background), splash, favicon, social preview image, logo SVG | Member 5 | **Day 4** (final before build #3) | P0/P1 | `assets/` (§5.7) |
 | DEP-12 | Slides and public-voting campaign | Member 5 | Day 14 | Judging | — |
 | DEP-13 | Bangla review of each phase's new strings | Member 3 | Within 24 h, rolling | Every phase | Comments on the PR / issue |
-| DEP-14 | Test devices: a 2 GB Android (Xiaomi/Redmi preferred), a Samsung, one other brand, an iPhone on iOS 16.4+ | Team | **Day 1** | P0 spikes, all QA | — |
+| DEP-14 | Test devices: a low-end Android (Xiaomi/Redmi preferred), a Samsung, one other brand, an iPhone on iOS 16.4+ — **have:** iQOO Z10 Turbo Pro, POCO M2, Redmi Note 12 (no 2 GB phone, Q-038) | Team | **Day 1** | P0 spikes, all QA | — |
 
 ### 4.2 Day-by-day (members 2–5)
 | Day | Member 2 — recruitment | Member 3 — Bangla, FAQ, QA | Member 4 — operations, data protection | Member 5 — presentation |
