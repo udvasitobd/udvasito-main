@@ -52,7 +52,11 @@ describe('profiles.me (signed in)', () => {
     const t = makeT();
     const { as, userId } = await signIn(t, 'paused@example.com');
     const requestedAt = Date.UTC(2026, 10, 1);
-    await insertProfile(t, userId, { status: 'deletion_pending', statusReason: 'Asked for money', deletionRequestedAt: requestedAt });
+    await insertProfile(t, userId, {
+      status: 'deletion_pending',
+      statusReason: 'Asked for money',
+      deletionRequestedAt: requestedAt,
+    });
     const { profile } = await as.query(api.profiles.me, {});
     expect(profile?.statusReason).toBe('Asked for money');
     expect(profile?.deletionDueAt).toBe(requestedAt + 30 * 24 * 60 * 60 * 1000);
@@ -105,7 +109,9 @@ describe('loadCaller', () => {
     expect(await callerCode({ status }, { role: 'member' })).toBe('ERR_FORBIDDEN');
   });
   it('deletion_pending may call when the function allows it (cancelDeletion)', async () => {
-    expect(await callerCode({ status: 'deletion_pending' }, { role: 'member', statuses: ['deletion_pending'] })).toBeNull();
+    expect(
+      await callerCode({ status: 'deletion_pending' }, { role: 'member', statuses: ['deletion_pending'] }),
+    ).toBeNull();
   });
   it('roles are ranked: member < volunteer < admin < superadmin', async () => {
     expect(await callerCode({ role: 'member' }, { role: 'volunteer' })).toBe('ERR_FORBIDDEN');
@@ -163,30 +169,33 @@ describe('admin bootstrap and ops (internal)', () => {
     const after = await t.run((ctx) => ctx.db.get(profileId));
     expect(after?.role).toBe('superadmin');
     const audit = await t.run((ctx) =>
-      ctx.db.query('auditLog').withIndex('by_action', (q) => q.eq('action', 'role_changed')).collect(),
+      ctx.db
+        .query('auditLog')
+        .withIndex('by_action', (q) => q.eq('action', 'role_changed'))
+        .collect(),
     );
     expect(audit).toHaveLength(1);
     expect(audit[0]).toMatchObject({ actorRole: 'system', targetId: profileId });
-    await expect(t.mutation(internal.admin.bootstrap.bootstrapSuperAdmin, { email: 'team@example.com' })).rejects.toThrow(
-      /already exists/,
-    );
+    await expect(
+      t.mutation(internal.admin.bootstrap.bootstrapSuperAdmin, { email: 'team@example.com' }),
+    ).rejects.toThrow(/already exists/);
   });
 
   it('refuses an account that has not finished onboarding', async () => {
     const t = makeT();
     await signIn(t, 'half@example.com');
-    await expect(t.mutation(internal.admin.bootstrap.bootstrapSuperAdmin, { email: 'half@example.com' })).rejects.toThrow(
-      /onboarding/,
-    );
+    await expect(
+      t.mutation(internal.admin.bootstrap.bootstrapSuperAdmin, { email: 'half@example.com' }),
+    ).rejects.toThrow(/onboarding/);
   });
 
   it('setRole needs a reason and keeps at least one admin', async () => {
     const t = makeT();
     const { userId } = await signIn(t, 'only-admin@example.com');
     const id = await insertProfile(t, userId, { role: 'superadmin' });
-    await expect(t.mutation(internal.admin.ops.setRole, { profileId: id, role: 'member', reason: 'no' })).rejects.toThrow(
-      /reason/,
-    );
+    await expect(
+      t.mutation(internal.admin.ops.setRole, { profileId: id, role: 'member', reason: 'no' }),
+    ).rejects.toThrow(/reason/);
     await expect(
       t.mutation(internal.admin.ops.setRole, { profileId: id, role: 'member', reason: 'Stepping down' }),
     ).rejects.toThrow(/ERR_LAST_ADMIN/);
@@ -230,7 +239,10 @@ describe('admin bootstrap and ops (internal)', () => {
       reason: 'Go-live step 2',
     });
     const audit = await t.run((ctx) =>
-      ctx.db.query('auditLog').withIndex('by_action', (q) => q.eq('action', 'setting_changed')).collect(),
+      ctx.db
+        .query('auditLog')
+        .withIndex('by_action', (q) => q.eq('action', 'setting_changed'))
+        .collect(),
     );
     expect(audit).toHaveLength(1);
     expect(JSON.stringify(audit[0])).not.toContain('8801812345678');
@@ -247,7 +259,10 @@ describe('admin bootstrap and ops (internal)', () => {
     expect(second.inserted).toBe(0);
     expect(await t.query(api.public.appConfig, {})).toMatchObject({ practiceAreaEnabled: true });
     const waveCount = await t.run((ctx) =>
-      ctx.db.query('settings').withIndex('by_key', (q) => q.eq('key', 'waveCount')).unique(),
+      ctx.db
+        .query('settings')
+        .withIndex('by_key', (q) => q.eq('key', 'waveCount'))
+        .unique(),
     );
     expect(waveCount?.value).toBe(2);
     vi.unstubAllEnvs();

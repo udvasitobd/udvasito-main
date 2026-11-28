@@ -213,9 +213,9 @@ export default defineSchema({
     .index("by_request_donor", ["requestId", "donorProfileId"]),
 
   contactReveals: defineTable({
-    requestId: v.id("requests"),
+    requestId: v.optional(v.id("requests")),      // absent for an admin reveal from SCR-A05 (Q-043)
     viewerId: v.id("profiles"), subjectId: v.id("profiles"),
-    subjectRole: v.union(v.literal("donor"), v.literal("requester"), v.literal("volunteer")),
+    subjectRole: v.union(v.literal("donor"), v.literal("requester"), v.literal("volunteer"), v.literal("member")),
     reason: v.union(v.literal("confirmed_slot"), v.literal("volunteer_hotline"), v.literal("volunteer_optin_call"),
       v.literal("admin_reveal"), v.literal("volunteer_case")),
     reasonText: v.optional(v.string()),           // required for admin_reveal / volunteer_optin_call

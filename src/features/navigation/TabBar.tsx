@@ -4,17 +4,26 @@
  * A tab's `tabBarBadge` shows as a count pill on its icon and is read out with the label.
  */
 import type { BottomTabBarProps } from 'expo-router/tabs';
-import { Pressable, View } from 'react-native';
+import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Text, useLanguage } from '@/components';
-import { ClipboardList, Droplet, House, Menu, type LucideIcon } from '@/components/icons';
+import { ClipboardList, Droplet, House, Menu, Shield, type LucideIcon } from '@/components/icons';
 import { cn } from '@/lib/cn';
 import { toBanglaDigits } from '@/lib/dates';
 import { colors } from '@/theme/tokens';
 
 /** Route name → icon (specs §1.4.1 icon column). */
-const ICONS: Record<string, LucideIcon> = { home: House, requests: ClipboardList, donor: Droplet, more: Menu };
+const ICONS: Record<string, LucideIcon> = {
+  home: House,
+  requests: ClipboardList,
+  donor: Droplet,
+  admin: Shield,
+  more: Menu,
+};
+
+/** Expo Router hides a tab whose `href` is null by giving it `display: none`; this bar skips such tabs. */
+const isHidden = (style: unknown) => StyleSheet.flatten(style as StyleProp<ViewStyle>)?.display === 'none';
 
 export function TabBar({ state, descriptors, navigation, sidebar }: BottomTabBarProps & { sidebar: boolean }) {
   const insets = useSafeAreaInsets();
@@ -22,6 +31,7 @@ export function TabBar({ state, descriptors, navigation, sidebar }: BottomTabBar
 
   const items = state.routes.map((route, index) => {
     const { options } = descriptors[route.key]!;
+    if (isHidden(options.tabBarItemStyle)) return null;
     const label = options.title ?? route.name;
     const focused = state.index === index;
     const Icon = ICONS[route.name] ?? Menu;

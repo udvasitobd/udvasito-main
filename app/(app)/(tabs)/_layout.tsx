@@ -1,6 +1,7 @@
 /**
- * Tabs of the signed-in area (specs §1.4.1). Home, Requests, Donate and More for now; Volunteer and Admin join as
- * their screens are built — never before (specs §1.9). The gate wraps this whole navigator (app/(app)/_layout.tsx).
+ * Tabs of the signed-in area (specs §1.4.1). Home, Requests, Donate, Admin (admins only; People until the dashboard
+ * exists — Q-040) and More; Volunteer joins when its screen is built — never before (specs §1.9). The gate wraps this
+ * whole navigator (app/(app)/_layout.tsx).
  * Donate carries a badge with the number of alerts waiting for an answer.
  */
 import { api } from '@convex/_generated/api';
@@ -16,6 +17,8 @@ export default function TabsLayout() {
   const { t } = useTranslation();
   const sidebar = useWindowDimensions().width >= breakpoints.lg;
   const waiting = useQuery(api.responses.inbox)?.needsAnswer.length ?? 0;
+  const role = useQuery(api.profiles.me)?.profile?.role;
+  const admin = role === 'admin' || role === 'superadmin';
   return (
     <Tabs
       screenOptions={{
@@ -31,6 +34,7 @@ export default function TabsLayout() {
         name="donor"
         options={{ title: t('tabs.donate'), ...(waiting > 0 ? { tabBarBadge: waiting } : {}) }}
       />
+      <Tabs.Screen name="admin" options={{ title: t('tabs.admin'), ...(admin ? {} : { href: null }) }} />
       <Tabs.Screen name="more" options={{ title: t('tabs.more') }} />
     </Tabs>
   );

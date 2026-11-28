@@ -39,8 +39,15 @@ describe('revealPhone', () => {
             expiresAt: Date.now() + 60_000,
           });
         })
-        .then(() => null, (e: unknown) => e);
-      expect(readAppError(error)).toMatchObject({ code: 'ERR_VALIDATION', field: 'reason', messageKey: 'validation.VAL-18.invalid' });
+        .then(
+          () => null,
+          (e: unknown) => e,
+        );
+      expect(readAppError(error)).toMatchObject({
+        code: 'ERR_VALIDATION',
+        field: 'reason',
+        messageKey: 'validation.VAL-18.invalid',
+      });
     },
   );
 
@@ -58,7 +65,10 @@ describe('revealPhone', () => {
           expiresAt: Date.now() + 60_000,
         }),
       )
-      .then(() => null, (e: unknown) => e);
+      .then(
+        () => null,
+        (e: unknown) => e,
+      );
     expect(readAppError(error)?.code).toBe('ERR_DEMO_ISOLATION');
   });
 });

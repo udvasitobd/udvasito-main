@@ -171,6 +171,36 @@ export function reviewItemText(reason: ReportReason, language: Language): { titl
   };
 }
 
+/** NTF-15 — the applicant hears the decision (SCR-A04); the rejection has its own title, the same body. */
+export function volunteerReviewText(
+  language: Language,
+  decision: 'approve' | 'reject',
+): { title: string; body: string } {
+  return {
+    title: copyText(
+      decision === 'approve' ? 'notifications.NTF-15.title' : 'notifications.NTF-15.title.rejected',
+      language,
+    ),
+    body: copyText('notifications.NTF-15.body', language),
+  };
+}
+
+/** NTF-14 — "{{action}}: {{reason}}" after an admin changes someone's status (SCR-A05, Q-043). */
+export function statusNoticeText(
+  language: Language,
+  status: 'active' | 'suspended' | 'banned',
+  reason: string,
+): { title: string; body: string } {
+  const action =
+    status === 'active'
+      ? copyText('admin.restoredAction', language)
+      : copyText(status === 'suspended' ? 'accountStatus.suspended.title' : 'accountStatus.banned.title', language);
+  return {
+    title: copyText('notifications.NTF-14.title', language),
+    body: fill(copyText('notifications.NTF-14.body', language), { action, reason }),
+  };
+}
+
 /** NTF-17 — a new volunteer application for the admins; `{{kind}}` names the SCR-A04 tab it waits in (Q-041). */
 export function applicationReviewText(language: Language): { title: string; body: string } {
   return {

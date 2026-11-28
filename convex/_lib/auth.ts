@@ -83,7 +83,10 @@ export async function loadCaller(ctx: QueryCtx, access: Access, kind: 'query' | 
   const { authUserId, profile } = await loadSignedIn(ctx);
   // Signed in but onboarding not finished → the app sends the person to onboarding/consent (gate G4).
   if (!profile) throw appError('ERR_CONSENT_REQUIRED');
-  const statusCode = statusError(profile.status, access.statuses ?? (kind === 'query' ? QUERY_STATUSES : MUTATION_STATUSES));
+  const statusCode = statusError(
+    profile.status,
+    access.statuses ?? (kind === 'query' ? QUERY_STATUSES : MUTATION_STATUSES),
+  );
   if (statusCode) throw appError(statusCode);
   if (!access.allowStaleConsent) {
     const current = await getSetting(ctx, 'consentVersion');

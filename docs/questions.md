@@ -760,3 +760,31 @@ admin's language. Reports keep opening Home until the moderation queue exists (Q
    the Volunteer tab (admins' duty: slice 3).
 **Recommendation: A for all five.**
 **Decision 2026-11-28 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied
+
+### Q-040 · 2026-11-28 · P3 · What the Admin tab opens before the dashboard exists
+Specs §1.4.1 gives admins an **Admin** tab whose root is the dashboard (SCR-A01, P5). P3 builds only People
+(SCR-A04 / SCR-A05), and an empty or "coming soon" dashboard is not allowed (specs §1.9).
+**Options:** A. the Admin tab shows People (applications + search) as its root until P5 replaces it with the dashboard;
+B. no Admin tab in P3, People reached from More.
+**Recommendation: A** — admins see the tab they will keep, and it does real work from day one.
+**Decision 2026-11-28 (proposed in the P3 plan, developer "ok"):** A. Status: 🟦 applied
+
+### Q-043 · 2026-11-28 · P3 · Gaps in People and Person (SCR-A04, SCR-A05, `admin.people.*`)
+1. **Reveal without a request.** `admin.people.revealPhone {profileId, reason}` must write `contactReveals`, but the
+   table required `requestId` and a subject role of donor / requester / volunteer. **A.** `requestId` becomes optional
+   (absent for an admin reveal) and `subjectRole` gains `member` — an additive change, no live rows touched. Every
+   admin reveal is its own row and audit entry (no dedupe); reason `admin_reveal`.
+2. **Who may change whom.** **A.** Nobody changes their own role or status here; only a super-admin changes an admin
+   (role or status) or grants admin; a super-admin changes only from the CLI. The last active admin cannot be demoted,
+   suspended or banned (`ERR_LAST_ADMIN`). "Volunteer" needs an application and approves it; leaving the volunteer
+   role revokes it and ends duty. Approving never lowers a role.
+3. **Suspension lengths.** **A.** 3, 7, 14 or 30 days (`convex/rules/people.ts`, `SUSPEND_DAYS`); suspend / ban ends
+   duty and stops alerts; restore brings them back; the person gets NTF-14 opening `/account-status`.
+4. **Rejected application link.** **A.** NTF-15 for a rejection opens `/volunteer/apply` (the reason and "apply
+   again"); an approval opens `/volunteer`.
+5. **Copy.** **A.** The SCR-A04 / SCR-A05 labels, roles, statuses and confirmations listed in specs ("Copy (Q-043)",
+   "Roles and statuses") in standard Bangla (developer rule).
+6. **Deferred to P5 (with the other admin screens).** "Undo phone verification", the practice-account switch (the CLI
+   `internal.admin.ops.setDemo` covers it until then) and the two-column desktop admin layout (specs §1.4.1).
+**Recommendation: A for 1–5; 6 as listed.**
+**Decision 2026-11-28 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied

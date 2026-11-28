@@ -28,6 +28,7 @@ export { default as Languages } from 'lucide-react-native/icons/languages';
 export { default as Mail } from 'lucide-react-native/icons/mail';
 export { default as Menu } from 'lucide-react-native/icons/menu';
 export { default as Settings } from 'lucide-react-native/icons/settings';
+export { default as Shield } from 'lucide-react-native/icons/shield';
 export { default as ShieldCheck } from 'lucide-react-native/icons/shield-check';
 export { default as Smartphone } from 'lucide-react-native/icons/smartphone';
 export { default as Send } from 'lucide-react-native/icons/send';

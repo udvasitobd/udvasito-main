@@ -110,7 +110,8 @@ export type RevealInput = {
   viewer: Doc<'profiles'>;
   subject: Doc<'profiles'>;
   subjectRole: RevealSubjectRole;
-  requestId: Id<'requests'>;
+  /** Absent only for an admin reveal from a person's page (SCR-A05, Q-043). */
+  requestId?: Id<'requests'>;
   reason: RevealReason;
   reasonText?: string;
   expiresAt: number;
@@ -132,17 +133,22 @@ export async function grantReveal(ctx: MutationCtx, input: RevealInput): Promise
     reasonText = checked.value;
   }
 
-  const existing = await ctx.db
-    .query('contactReveals')
-    .withIndex('by_viewer_request', (q) => q.eq('viewerId', viewer._id).eq('requestId', input.requestId))
-    .collect();
+  // A reveal tied to a request is written once and only lengthened; one without a request (an admin looking a
+  // person up) is a new row and audit entry every time.
+  const existing =
+    input.requestId === undefined
+      ? []
+      : await ctx.db
+          .query('contactReveals')
+          .withIndex('by_viewer_request', (q) => q.eq('viewerId', viewer._id).eq('requestId', input.requestId))
+          .collect();
   const already = existing.find((r) => r.subjectId === subject._id && r.reason === input.reason);
 
   if (already) {
     if (already.expiresAt < input.expiresAt) await ctx.db.patch(already._id, { expiresAt: input.expiresAt });
   } else {
     await ctx.db.insert('contactReveals', {
-      requestId: input.requestId,
+      ...(input.requestId !== undefined ? { requestId: input.requestId } : {}),
       viewerId: viewer._id,
       subjectId: subject._id,
       subjectRole: input.subjectRole,
@@ -157,7 +163,7 @@ export async function grantReveal(ctx: MutationCtx, input: RevealInput): Promise
       targetType: 'profile',
       targetId: subject._id,
       ...(reasonText !== undefined ? { reason: reasonText } : {}),
-      meta: { requestId: input.requestId, subjectRole: input.subjectRole, revealReason: input.reason },
+      meta: { requestId: input.requestId ?? null, subjectRole: input.subjectRole, revealReason: input.reason },
     });
     if (STAFF_REVEALS.has(input.reason)) await flagRevealVolume(ctx, viewer);
   }
