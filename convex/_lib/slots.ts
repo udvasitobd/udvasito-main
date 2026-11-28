@@ -7,6 +7,7 @@
 import { internal } from '../_generated/api';
 import type { Doc } from '../_generated/dataModel';
 import type { MutationCtx } from '../_generated/server';
+import { requesterGetsNumber } from '../rules/limits';
 import {
   contactExpiry,
   firstInLine,
@@ -21,7 +22,7 @@ import { donorConfirmedText, nowConfirmedText } from './alertText';
 import { logEvent } from './events';
 import { sendAlert } from './push';
 import { requestPlaceNames } from './requestPlace';
-import { grantReveal } from './visibility';
+import { donorNumbersShownToday, grantReveal } from './visibility';
 
 /**
  * `unitsConfirmed` (never counting the extra slot) and live ⇄ covered from the confirmed responses (PRD §5.6: covered
@@ -71,11 +72,16 @@ export async function afterConfirmed(
   }
   const requester = await ctx.db.get(request.requesterId);
   if (!requester) return;
+  // S-23: past the day's limit the family is not shown this donor's number; the donor calls them (Q-036).
+  const shared =
+    callMode === 'mutual' && requesterGetsNumber(await donorNumbersShownToday(ctx, requester._id, now), settings)
+      ? 'mutual'
+      : 'donor_calls';
   if (!request.revealsFrozen) {
     const reveal = { requestId: request._id, reason: 'confirmed_slot' as const };
     const expiresAt = contactExpiry(request, now, settings);
     await grantReveal(ctx, { ...reveal, viewer: donor, subject: requester, subjectRole: 'requester', expiresAt });
-    if (callMode === 'mutual') {
+    if (shared === 'mutual') {
       await grantReveal(ctx, { ...reveal, viewer: requester, subject: donor, subjectRole: 'donor', expiresAt });
     }
     await logEvent(ctx, {
@@ -83,7 +89,7 @@ export async function afterConfirmed(
       requestId: request._id,
       actorRole: donor.role,
       name: 'contact_shared',
-      props: { mode: callMode },
+      props: { mode: shared },
     });
   }
   if (input.promoted) {
@@ -102,7 +108,7 @@ export async function afterConfirmed(
     recipientId: requester._id,
     template: 'NTF-04',
     requestId: request._id,
-    ...donorConfirmedText(donor.firstName, callMode, requester.language),
+    ...donorConfirmedText(donor.firstName, shared, requester.language),
     url: `/request/${request._id}`,
     androidChannel: 'updates',
     isDemo: request.isDemo,

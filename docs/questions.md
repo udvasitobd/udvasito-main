@@ -677,3 +677,25 @@ now only drawn there (WCAG 2.4.3 / 4.1.2).
 
 **Recommendation: A for all six.**
 **Decision 2026-11-28 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied
+
+### Q-036 · 2026-11-28 · P2 · What the last two limits do (S-23, S-24; PRD §5.8, story X06)
+PRD §5.8 gives the numbers — "contact reveals received by a requester per day: 10" and "admin/volunteer number reveals
+per person per day before a flag: 20" — but not what happens at the line. X06: "honest users' emergency requests are
+never slowed".
+1. **S-23, past the line.** Options: **A.** the donor who says yes is still confirmed and gets the family's number (they
+   are already told "Please contact the family now"); the family is not shown that donor's number and sees "{{name}}
+   will call you" (`contact.donorWillCall`, NTF-04 `body.donorCalls` — existing copy). Nothing is refused or delayed.
+   **B.** refuse the yes (`ERR_RATE_LIMITED`) — a donor turned away in an emergency. **C.** show the number tomorrow —
+   too late to matter. Counting (A): donors' numbers shown to the requester through confirmed slots since midnight in
+   Dhaka, over all their requests; a donor who chose "I'll call them" does not count; a donor held back stays "will
+   call you" on that request. The donor's own screen shows their choice unchanged.
+2. **S-24.** **A.** A flag, not a block (PRD "before a flag"): the volunteer's or admin's reveal that goes past the line
+   in a Dhaka day adds one `reveal_volume` item (medium) to the moderation queue, about that person; once a day; the
+   same number again (same request, same reason) does not count; confirmed slots never count. It sits in
+   `grantReveal`, so the volunteer and admin reveal functions of later phases (F-705, F-805, SCR-A05) get it without
+   extra code. F-705 also says "rate-limited (S-24)": the volunteer phase decides whether "Ask this donor" needs a hard
+   stop besides its own limit of 10 per request.
+3. **New index** `contactReveals.by_viewer` (additive; no production data yet) so both counts read only today's rows.
+
+**Recommendation: A for all three.**
+**Decision 2026-11-28 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied

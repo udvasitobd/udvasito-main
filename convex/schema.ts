@@ -221,6 +221,7 @@ export default defineSchema({
     expiresAt: v.number(),
     isDemo: v.boolean(),
   }).index("by_viewer_request", ["viewerId", "requestId"])
+    .index("by_viewer", ["viewerId"])                // numbers shown to one person today: S-23, S-24 (Q-036)
     .index("by_subject", ["subjectId"])
     .index("by_request", ["requestId"]),
 

@@ -22,7 +22,7 @@ import { closeRequest, neededByMoved } from './_lib/requestLifecycle';
 import { requestPlaceNames } from './_lib/requestPlace';
 import { getSetting, getSettings } from './_lib/settings';
 import { moreBagsNeeded, promoteStandby, replaceDonor, syncCoverage } from './_lib/slots';
-import { confirmedDonorPhoneFor, isOwnVerifiedPhone, moveSlotRevealExpiry } from './_lib/visibility';
+import { confirmedDonorPhoneFor, isOwnVerifiedPhone, moveSlotRevealExpiry, slotRevealExists } from './_lib/visibility';
 import { autoCloseAt, canReopen, reopenUntil } from './rules/lifecycle';
 import { canCreateRequest } from './rules/limits';
 import { distanceKm, insideBangladesh } from './rules/places';
@@ -295,6 +295,11 @@ export const getForOwner = memberQuery({
       if (!donorProfile || !profile) continue;
       const home = await ctx.db.get(donorProfile.upazilaId);
       const phone = await confirmedDonorPhoneFor(ctx, caller.profile, profile, request, now);
+      // A "share numbers" donor whose number was held back by S-23 calls the family instead (Q-036).
+      const held =
+        response.callMode === 'mutual' &&
+        !request.revealsFrozen &&
+        !(await slotRevealExists(ctx, { viewerId: caller.profile._id, subjectId: profile._id, requestId }));
       confirmedDonors.push({
         responseId: response._id,
         /** Who "Report a problem" on this card is about (SCR-C01). */
@@ -304,7 +309,7 @@ export const getForOwner = memberQuery({
         area: { en: home?.nameEn ?? '', bn: home?.nameBn ?? '' },
         km: home ? roundKm(distanceKm(home, point)) : null,
         phone: phone ?? null,
-        callMode: response.callMode,
+        callMode: held ? ('donor_calls' as const) : response.callMode,
         notResponding: response.state === 'not_responding',
       });
     }

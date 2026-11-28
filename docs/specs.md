@@ -1251,6 +1251,7 @@ export default defineSchema({
     expiresAt: v.number(),
     isDemo: v.boolean(),
   }).index("by_viewer_request", ["viewerId", "requestId"])
+    .index("by_viewer", ["viewerId"])                // numbers shown to one person today: S-23, S-24 (Q-036)
     .index("by_subject", ["subjectId"])
     .index("by_request", ["requestId"]),
 
@@ -1384,8 +1385,8 @@ export default defineSchema({
 | `donorAlertCapPerDay` | 3 | 1–10 | S-20 |
 | `quietHours` | {start: "00:00", end: "07:00"} | HH:mm | S-21 |
 | `openRequestsUnverified` / `openRequestsVerified` / `requestsPerMonth` / `volunteerRequestsPerMonth` | 1 / 2 / 5 / 20 | 1–50 | S-22 |
-| `revealsPerRequesterPerDay` | 10 | 1–50 | S-23 |
-| `revealFlagPerDay` | 20 | 5–200 | S-24 |
+| `revealsPerRequesterPerDay` | 10 | 1–50 | S-23 (past it: the donor calls the family — Q-036) |
+| `revealFlagPerDay` | 20 | 5–200 | S-24 (one `reveal_volume` flag a day, nothing blocked — Q-036) |
 | `signupsPerDevicePerHour` | 5 | 1–50 | S-25 |
 | `slipDeleteMaxDaysAfterClose` | 7 | 0–30 | S-26 |
 | `deletionDays` | 30 | 1–30 | S-27 |
