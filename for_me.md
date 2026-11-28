@@ -147,6 +147,8 @@ someone taps the button. You type it yourself because it is your personal number
   the teacher reads them at **https://staging.udvasito.com/privacy** and **/terms** (both languages) and sends notes;
   Claude puts the fixes in. Nothing goes to the real website before this.
 - ⏳ **Sign in once** on the app with **udvasitobd@gmail.com** → Claude makes that account the first super-admin.
+- ⏳ **Three-phone test of P2** (after pull request #12 is merged and the phone has updated): one phone posts a request,
+  two phones answer as donors. Claude gives you a step-by-step script. Needs two more test phones (Q-010).
 
 ---
 
@@ -175,6 +177,10 @@ so Claude follows them unless you say otherwise. Still waiting on people: **Q-00
   read them if you like.
 - ✅ **Q-022 … Q-026** — you said "your recommendation" (28 Nov): copy-number button on Android (arrives with the next
   app build), "No longer needed" message to donors who already said yes, and Q-024/025/026 kept as built.
+- 🟦 **Q-029 … Q-036** — small rules Claude had to fill in while building P2 (waves, "still coming?", pausing,
+  reports, daily limits). Claude used the recommendation each time (you said "do the recommendations"); read them if
+  you like.
+- ❓ **Q-027** — how long the daily backups are kept (the privacy notice needs it). Not urgent: no backups exist yet.
 - ❓ **Q-016** — when a volunteer says "It doesn't match", should the person see a short message? Claude suggests yes
   (option A, the text is in the file). Until you answer, the screen simply shows the button again.
 

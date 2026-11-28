@@ -3,7 +3,7 @@
 > Read this FIRST in every new context window, after CLAUDE.md. Keep it short and current.
 > Update it at the end of every slice. The human guide is `for_me.md`.
 
-Last updated: 2026-11-27 (Fri) — branch `p1/walking-skeleton`
+Last updated: 2026-11-28 (Sat) — branch `p2/matching-engine` (PR #12 → staging)
 
 ## 1. Where things are
 - Repo root: `E:\ROUGH CODING\Udvasito new` → GitHub `udvasitobd/udvasito-main` (PUBLIC). Push works via the developer's
@@ -224,6 +224,19 @@ across regions and Free plan has no metered billing → kept ADR T-2 (EU-Dublin)
   root — never commit it.
   NEXT (was): ask the developer for EAS build #1 (preview APK, 1 of 15/month); Telegram bot wiring when the token is in;
   then the 3-phone DoD run; Sentry DSN as a Cloudflare build var (public value) when the dashboard tab works.
+- P2 (2026-11-28) branch `p2/matching-engine`, **PR #12 → staging** (https://github.com/udvasitobd/udvasito-main/pull/12).
+  ALL P2 FEATURES BUILT, 8 slices: 057e4f0 ranking · b107252 waves 2–3 + final-wave groups + escalate · efdf8e7 still
+  coming / withdraw / not responding · 0cc5136 need more / needed-by / auto-close / reopen · b927b14 SCR-M09 donation
+  confirmation + rest period · 84c1a4c availability pause + hourly cron · e214032 report & block + automatic freezes +
+  read-only G6 · f3630a3 S-23/S-24. 76 test files / 951 tests. Decisions Q-029…Q-036 (standing instruction, all
+  logged). whats-new.json entry id 2 added for P2. Code review (high) started on PR #12 (background) → fix ALL
+  findings, push, comment on the PR, then wait for the developer's "merge". After merge: EAS update (recipe above) so
+  the phone gets P2, then ask for the three-phone DoD run (needs Q-010 phones).
+  P2 facts to remember: blocks work both ways (`_lib/blocks.ts`); frozen viewers get no numbers (`mayShowNumber` in
+  visibility.ts); NTF-07 (matching.escalate) and NTF-17 (reports.create) open /home until admin/volunteer screens exist
+  → P3/admin phase MUST change those urls. S-23 held-back donors show as donor_calls in getForOwner (computed from the
+  missing reveal, not stored). S-24 flag lives in grantReveal → P3 staff reveal functions get it for free; F-705 may
+  want a hard stop too (Q-036). New index contactReveals.by_viewer. `blocks.remove` has no UI (no blocked list in specs).
 - TEAM TO-DO DOC (Claude Docs, made 2026-11-27): https://claude.ai/artifact/PJT9GL12qaHMyQ63Tw2L6v — project
   b498ce34-9880-4845-8fc5-54431dd450cb; tab "To-do" 1e0a4b77-629a (body 8e30bb71-e1ec), tab "Bangla to check"
   fc1b86ea-accf (body 054015cc-eff6, table mnm1hfaezn3.358: Screen | English | Claude's Bangla | Your fix | Key;
