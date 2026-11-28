@@ -19,7 +19,7 @@ import { checkPlaceChain } from './_lib/places';
 import { sendAlert } from './_lib/push';
 import { randomBytes } from './_lib/random';
 import { requestPlaceNames } from './_lib/requestPlace';
-import { getSettings } from './_lib/settings';
+import { getSetting, getSettings } from './_lib/settings';
 import { confirmedDonorPhoneFor, isOwnVerifiedPhone } from './_lib/visibility';
 import { canCreateRequest } from './rules/limits';
 import { distanceKm, insideBangladesh } from './rules/places';
@@ -320,6 +320,8 @@ export const getForOwner = memberQuery({
       },
       progress: progressOf(responses),
       wave: request.wave,
+      /** S-10 — "Search 2 of 3"; the final wave searches a wider area (compatible groups, S-11). */
+      waveCount: await getSetting(ctx, 'waveCount'),
       nextWaveAt: request.nextWaveAt ?? null,
       confirmedDonors,
       /** No donor said yes within S-13 → the helpline button (fetched on tap, D-R3). Volunteers join this in P3. */

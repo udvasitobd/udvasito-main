@@ -1,8 +1,11 @@
 /**
- * Wave sizes — PRD §5.4, specs §6.10. Pure TypeScript, no Convex imports; sizes come from S-08 / S-10.
- * Matching v1 (P1) sends wave 1 only; the timing of waves 2–3 (`nextWaveAt`, S-09) arrives with them in P2.
+ * Waves — PRD §5.4, specs §6.10. Pure TypeScript, no Convex imports. Sizes come from S-08, the number of waves from
+ * S-10 and the time between waves from S-09 (by urgency). Compatible groups join only in the final wave (S-11).
  */
+import type { Urgency } from './request';
 import type { Settings } from './settings';
+
+const MINUTE_MS = 60 * 1000;
 
 /**
  * How many new donors wave `waveIndex` (1-based) alerts: its S-08 size minus the donors who opened an earlier alert
@@ -16,4 +19,40 @@ export function nextWaveSize(
   if (!Number.isInteger(waveIndex) || waveIndex < 1 || waveIndex > settings.waveCount) return 0;
   const size = settings.waveSizes[waveIndex - 1] ?? 0;
   return Math.max(0, size - Math.max(0, openedUnanswered));
+}
+
+/** The final wave is wave S-10; only it adds compatible groups (S-11). */
+export function isFinalWave(waveIndex: number, settings: Pick<Settings, 'waveCount'>): boolean {
+  return waveIndex >= settings.waveCount;
+}
+
+/** Time from one wave to the next — and from the final wave to escalation — for the request's urgency (S-09). */
+export function waveIntervalMs(urgency: Urgency, settings: Pick<Settings, 'waveIntervalMin'>): number {
+  return settings.waveIntervalMin[urgency] * MINUTE_MS;
+}
+
+/**
+ * What follows wave `waveIndex`, sent at `sentAt`: the next wave at `at`, or — after the final wave — escalation
+ * (`internal.matching.escalate`) at `at`. Both wait one S-09 interval.
+ */
+export function afterWave(
+  waveIndex: number,
+  sentAt: number,
+  urgency: Urgency,
+  settings: Pick<Settings, 'waveCount' | 'waveIntervalMin'>,
+): { kind: 'wave'; wave: number; at: number } | { kind: 'escalate'; at: number } {
+  const at = sentAt + waveIntervalMs(urgency, settings);
+  return isFinalWave(waveIndex, settings) ? { kind: 'escalate', at } : { kind: 'wave', wave: waveIndex + 1, at };
+}
+
+/**
+ * "Not sure" requests alert no donor (PRD §5.2), so they have no waves; escalation still comes when the final wave's
+ * interval would have ended: S-10 intervals after publish.
+ */
+export function escalateAtWithoutWaves(
+  publishedAt: number,
+  urgency: Urgency,
+  settings: Pick<Settings, 'waveCount' | 'waveIntervalMin'>,
+): number {
+  return publishedAt + settings.waveCount * waveIntervalMs(urgency, settings);
 }

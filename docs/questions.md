@@ -505,3 +505,23 @@ from being alerted every day) would never matter.
 result never changes between two runs.
 
 **Decision 2026-11-28 (developer's standing instruction "do the recommendations"): B.** Status: ✅ decided
+
+### Q-030 · 2026-11-28 · P2 · Where does the "No donor yet" alert (NTF-07) open before the volunteer screens exist?
+Roadmap P2 (F-704 hook) says `internal.matching.escalate` notifies admins now. specs §6.8 says NTF-07 opens
+`/volunteer/request/{id}` (SCR-V03), but that screen is built in P3 — before then the tap would open "page not found",
+which CLAUDE.md rule 8 forbids (no dead links). Two smaller points with the same cause:
+- **"Not sure" requests** send no donor waves (PRD §5.2), so "after the final wave interval" has no wave to count from.
+- **Who counts as an admin:** active profiles with the role `admin` or `superadmin`, in the same world as the request
+  (practice requests reach practice admins only — CLAUDE.md rule 6).
+
+Options for the tap:
+- **A.** Open Home in P2; switch to `/volunteer/request/{id}` when SCR-V03 ships in P3. The alert words are as specs
+  says; the admin acts by phone or in the Convex dashboard tools until P3.
+- **B.** Send nothing until P3 (contradicts the roadmap).
+- **C.** Build a small admin request screen now (admin screens are out of P2 scope).
+
+**Recommendation: A**, and for "Not sure": escalate when the final wave would have ended — S-10 × S-09 after publish
+(15 min for "Now" with the defaults), the same clock as every other request; no new rule number.
+
+**Decision 2026-11-28 (developer's standing instruction "do the recommendations"): A**, plus the "Not sure" timing.
+P3 must change the NTF-07 address in `convex/matching.ts` `escalate`. Status: ✅ decided

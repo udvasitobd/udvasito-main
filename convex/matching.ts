@@ -1,18 +1,18 @@
 /**
- * Matching v1 — specs §6.6, build prompt P1 item 9. `startRequest` runs right after `requests.create` and sends
- * wave 1: the nearest eligible donors of the exact group in the request's district (`rules/ranking.ts`), each with a
- * `responses` row (`notified`) and an NTF-01 alert. All jobs re-check state first, so a retry does nothing twice.
+ * Matching — specs §6.6, PRD §5.3–§5.4. `startRequest` runs right after `requests.create` and sends wave 1: the
+ * best-ranked eligible donors (`rules/ranking.ts`), each with a `responses` row (`notified`) and an NTF-01 alert.
+ * Each wave schedules the next one S-09 minutes later (`runWave`, waves 2…S-10; compatible groups only in the final
+ * wave), and the final wave schedules `escalate`. All jobs re-check state first, so a retry does nothing twice.
  *
  * `volunteerHotline` runs S-13 seconds after publish: if no donor has said yes, the requester's screen shows the
- * helpline (`fallbackShown`). On-duty volunteers in that step, NTF-03/05/06 (P3); waves 2–3, compatible groups and
- * escalation (P2).
+ * helpline (`fallbackShown`). On-duty volunteers in that step and in escalation, NTF-03/05/06 (P3).
  */
 import { v } from 'convex/values';
 
 import { internal } from './_generated/api';
 import type { Doc, Id } from './_generated/dataModel';
 import { internalMutation, type MutationCtx } from './_generated/server';
-import { donorAlertText } from './_lib/alertText';
+import { donorAlertText, noDonorYetText } from './_lib/alertText';
 import { isLiveNow } from './_lib/donors';
 import { logEvent } from './_lib/events';
 import { sendAlert } from './_lib/push';
@@ -22,9 +22,11 @@ import { groupsFor } from './rules/compatibility';
 import { rankCandidates, type Candidate } from './rules/ranking';
 import type { Settings } from './rules/settings';
 import { DAY_MS, dhakaDayStart } from './rules/time';
-import { nextWaveSize } from './rules/waves';
+import { afterWave, escalateAtWithoutWaves, isFinalWave, nextWaveSize } from './rules/waves';
 
 type Point = { lat: number; lng: number };
+
+const MINUTE_MS = 60 * 1000;
 
 /** Request alerts a donor received (NTF-01 wave alerts, NTF-02 volunteer asks) — what S-20 and the load spread count. */
 const ALERT_TEMPLATES = new Set(['NTF-01', 'NTF-02']);
@@ -130,10 +132,12 @@ async function loadCandidates(
 }
 
 /**
- * Sends wave `wave` unless it was already sent (idempotent). Returns how many donors were eligible before the wave
- * size cut, and how many were alerted.
+ * Sends wave `wave` unless it was already sent or the request is no longer live (covered requests send no waves —
+ * PRD §5.6), then schedules what follows: the next wave one S-09 interval later (`nextWaveAt`), or after the final
+ * wave (S-10) the escalation. Compatible groups join only in the final wave (S-11). Returns how many donors were
+ * eligible before the wave size cut, and how many were alerted.
  */
-async function runWave(
+async function sendWave(
   ctx: MutationCtx,
   request: Doc<'requests'>,
   wave: number,
@@ -141,14 +145,16 @@ async function runWave(
   now: number,
 ): Promise<{ eligible: number; sent: number }> {
   const bloodGroup = request.bloodGroup;
-  if (request.status !== 'live' || request.wave >= wave || bloodGroup === 'not_sure') return { eligible: 0, sent: 0 };
+  if (request.status !== 'live' || request.wave >= wave || wave > settings.waveCount || bloodGroup === 'not_sure')
+    return { eligible: 0, sent: 0 };
+  const finalWave = isFinalWave(wave, settings);
   const earlier = await ctx.db
     .query('responses')
     .withIndex('by_request_donor', (q) => q.eq('requestId', request._id))
     .collect();
   const openedUnanswered = earlier.filter((r) => r.state === 'opened').length;
   const alreadyNotified = new Set<string>(earlier.map((r) => r.donorProfileId));
-  const { candidates, rows, places } = await loadCandidates(ctx, request, settings, false, alreadyNotified, now);
+  const { candidates, rows, places } = await loadCandidates(ctx, request, settings, finalWave, alreadyNotified, now);
   const thana = await ctx.db.get(request.upazilaId);
   const ranked = rankCandidates(
     candidates,
@@ -167,7 +173,7 @@ async function runWave(
     places,
     settings,
     now,
-    { finalWave: false, alreadyNotified },
+    { finalWave, alreadyNotified },
   );
   const chosen = ranked.slice(0, nextWaveSize(wave, openedUnanswered, settings));
   const { place } = chosen.length > 0 ? await requestPlaceNames(ctx, request) : { place: { en: '', bn: '' } };
@@ -211,7 +217,14 @@ async function runWave(
     });
   }
 
-  await ctx.db.patch(request._id, { wave });
+  const next = afterWave(wave, now, request.urgency, settings);
+  if (next.kind === 'wave') {
+    await ctx.scheduler.runAt(next.at, internal.matching.runWave, { requestId: request._id, wave: next.wave });
+    await ctx.db.patch(request._id, { wave, nextWaveAt: next.at });
+  } else {
+    await ctx.scheduler.runAt(next.at, internal.matching.escalate, { requestId: request._id });
+    await ctx.db.patch(request._id, { wave, nextWaveAt: undefined });
+  }
   await logEvent(ctx, {
     name: 'wave_sent',
     isDemo: request.isDemo,
@@ -228,10 +241,16 @@ export const startRequest = internalMutation({
     const request = await ctx.db.get(requestId);
     if (!request || request.status !== 'live' || request.wave > 0) return null;
     const settings = await getSettings(ctx);
-    // "Not sure" requests alert no donor (PRD §5.2); the helpline path handles them.
-    const { eligible } = await runWave(ctx, request, 1, settings, Date.now());
+    const now = Date.now();
+    const { eligible } = await sendWave(ctx, request, 1, settings, now);
     if (eligible === 0 && !request.zeroEligibleAtPublish)
       await ctx.db.patch(requestId, { zeroEligibleAtPublish: true });
+    // "Not sure" requests alert no donor (PRD §5.2): the helpline path and, when the final wave would have ended,
+    // the escalation handle them.
+    if (request.bloodGroup === 'not_sure')
+      await ctx.scheduler.runAt(escalateAtWithoutWaves(now, request.urgency, settings), internal.matching.escalate, {
+        requestId,
+      });
     await ctx.scheduler.runAfter(settings.volunteerHotlineDelaySec * 1000, internal.matching.volunteerHotline, {
       requestId,
     });
@@ -255,6 +274,65 @@ export const volunteerHotline = internalMutation({
       .collect();
     if (responses.some((r) => r.acceptedAt !== undefined)) return null;
     await ctx.db.patch(requestId, { fallbackShown: true });
+    return null;
+  },
+});
+
+/** Wave 2…S-10, one S-09 interval after the one before (scheduled by `sendWave`); re-checks everything first. */
+export const runWave = internalMutation({
+  args: { requestId: v.id('requests'), wave: v.number() },
+  handler: async (ctx, { requestId, wave }) => {
+    const request = await ctx.db.get(requestId);
+    if (!request) return null;
+    await sendWave(ctx, request, wave, await getSettings(ctx), Date.now());
+    return null;
+  },
+});
+
+/** Who hears NTF-07 now: active admins of the same world (practice escalations reach practice admins only). */
+async function escalationRecipients(ctx: MutationCtx, isDemo: boolean) {
+  const people: Doc<'profiles'>[] = [];
+  for (const role of ['admin', 'superadmin'] as const) {
+    const rows = await ctx.db
+      .query('profiles')
+      .withIndex('by_role', (q) => q.eq('role', role))
+      .collect();
+    people.push(...rows.filter((p) => p.status === 'active' && p.isDemo === isDemo));
+  }
+  return people;
+}
+
+/**
+ * One S-09 interval after the final wave (specs §6.6, F-704): still live, no donor confirmed and no volunteer claim →
+ * NTF-07 to the admins (on-duty volunteers in the district join in P3) and `escalatedAt`. Runs once.
+ * Until the volunteer request screen exists (SCR-V03, P3) the alert opens Home (Q-030).
+ */
+export const escalate = internalMutation({
+  args: { requestId: v.id('requests') },
+  handler: async (ctx, { requestId }) => {
+    const request = await ctx.db.get(requestId);
+    if (!request || request.status !== 'live' || request.escalatedAt !== undefined) return null;
+    if (request.claimedByVolunteerId !== undefined) return null;
+    const confirmed = await ctx.db
+      .query('responses')
+      .withIndex('by_request_state', (q) => q.eq('requestId', requestId).eq('state', 'confirmed'))
+      .first();
+    if (confirmed) return null;
+    const now = Date.now();
+    const minutes = Math.max(1, Math.round((now - request._creationTime) / MINUTE_MS));
+    const { place } = await requestPlaceNames(ctx, request);
+    for (const admin of await escalationRecipients(ctx, request.isDemo)) {
+      await sendAlert(ctx, {
+        recipientId: admin._id,
+        template: 'NTF-07',
+        requestId,
+        ...noDonorYetText(request.bloodGroup, place[admin.language], minutes, admin.language),
+        url: '/home',
+        androidChannel: 'blood-requests',
+        isDemo: request.isDemo,
+      });
+    }
+    await ctx.db.patch(requestId, { escalatedAt: now });
     return null;
   },
 });

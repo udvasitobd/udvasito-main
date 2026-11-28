@@ -98,3 +98,20 @@ export function noLongerNeededText(
     }),
   };
 }
+
+/**
+ * NTF-07 — escalation to admins (and on-duty volunteers from P3) when the final wave's interval passed with no donor
+ * confirmed: the group ("Not sure" in words), the hospital or place and how many minutes the family has waited.
+ */
+export function noDonorYetText(
+  bloodGroup: RequestGroup,
+  place: string,
+  minutes: number,
+  language: Language,
+): { title: string; body: string } {
+  const group = bloodGroup === 'not_sure' ? copyText('blood.notSure', language) : groupText(bloodGroup, language);
+  return {
+    title: fill(copyText('notifications.NTF-07.title', language), { group, hospital: place }),
+    body: fill(copyText('notifications.NTF-07.body', language), { min: digits(String(minutes), language) }),
+  };
+}

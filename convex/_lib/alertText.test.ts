@@ -2,7 +2,15 @@ import { describe, expect, it } from 'vitest';
 
 import { formatDhakaDeadline } from '../../src/lib/dates';
 
-import { componentText, donorAlertText, fill, groupText, kmText, noLongerNeededText } from './alertText';
+import {
+  componentText,
+  donorAlertText,
+  fill,
+  groupText,
+  kmText,
+  noDonorYetText,
+  noLongerNeededText,
+} from './alertText';
 
 /** 27 Nov 2026, 10:00 in Dhaka. */
 const NOW = Date.UTC(2026, 10, 27, 4, 0);
@@ -80,6 +88,26 @@ describe('alert words (specs §6.8)', () => {
     });
     expect(noLongerNeededText('O+', 'চমেক', 'not_needed', 'bn').body).toBe(
       'চমেক-এর O+ অনুরোধটির আর প্রয়োজন নেই। প্রস্তুত থাকার জন্য ধন্যবাদ।',
+    );
+  });
+});
+
+describe('NTF-07 — no donor yet (specs §6.8)', () => {
+  it('names the group and the place, and how long the family has waited', () => {
+    expect(noDonorYetText('A-', 'Max Hospital', 50, 'en')).toEqual({
+      title: 'No donor yet: A− at Max Hospital',
+      body: 'Waiting 50 min. Can you help?',
+    });
+    expect(noDonorYetText('B+', 'ম্যাক্স হাসপাতাল', 50, 'bn')).toEqual({
+      title: 'এখনো রক্তদাতা নেই: ম্যাক্স হাসপাতাল-এ B+',
+      body: '৫০ মিনিট ধরে অপেক্ষায়। সাহায্য করতে পারবেন?',
+    });
+  });
+
+  it('"Not sure" and "Any group" in words', () => {
+    expect(noDonorYetText('not_sure', 'Kotwali', 15, 'en').title).toBe('No donor yet: Not sure at Kotwali');
+    expect(noDonorYetText('any', 'Kotwali', 15, 'en').title).toBe(
+      'No donor yet: Any group (replacement donor) at Kotwali',
     );
   });
 });

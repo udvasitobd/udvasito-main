@@ -15,6 +15,7 @@ import {
   Button,
   Chip,
   ContactCard,
+  CountdownChip,
   HelplineButton,
   SafetyCard,
   StatusTimeline,
@@ -174,8 +175,12 @@ function Progress({ view }: { view: OwnerView }) {
           accepted: digits(view.progress.accepted),
         })
       : null;
+  // Waves (PRD §5.4): "Search 2 of 3", the final one searches a wider area; the next one comes after S-09.
+  const searching = view.request.status === 'live' && view.wave > 0;
+  const finalWave = searching && view.wave >= view.waveCount;
+  const nextWaveAt = searching && !finalWave ? view.nextWaveAt : null;
   return (
-    <View className="rounded-md border border-line bg-app p-s4">
+    <View className="gap-s4 rounded-md border border-line bg-app p-s4">
       <StatusTimeline
         steps={[
           { key: 'searching', label: t('requestStatus.live'), detail: counts, state: states.searching },
@@ -183,6 +188,15 @@ function Progress({ view }: { view: OwnerView }) {
           { key: 'closed', label: t('requestStatus.closed'), state: states.closed },
         ]}
       />
+      {searching ? (
+        <View className="gap-s2">
+          <Text variant="bodyStrong">
+            {t('request.wave', { n: digits(Math.min(view.wave, view.waveCount)), total: digits(view.waveCount) })}
+          </Text>
+          {finalWave ? <Text tone="muted">{t('request.waveWider')}</Text> : null}
+          {nextWaveAt !== null ? <CountdownChip until={nextWaveAt} labelKey="request.nextWaveIn" /> : null}
+        </View>
+      ) : null}
     </View>
   );
 }
