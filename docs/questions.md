@@ -945,3 +945,33 @@ B. no Admin tab in P3, People reached from More.
    "until", the download text, the ready line, "Open the file" and the twice-a-day message.
 **Recommendation: A for 1–7.**
 **Decision 2026-11-29 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied
+
+### Q-050 · 2026-11-29 · P3 · Automatic flags: money words and request farming (F-803, story A02, G-09, G-10)
+Specs ask for a "money-word check → moderation flag (non-blocking)" on `requests.create` and A02 for "request-farming
+patterns (many groups / hospitals / reveals, requests never closed)", but give no word list and no numbers. Reveal
+volume (S-24) was settled in Q-036 and is built.
+1. **Money words.** **A.** A setting `moneyWords` (admins edit it with the other settings in P5): payment services,
+   money and paying in English, Banglish and Bangla — bkash\*, bikash\*, nagad\*, rocket, upay, money, cash, taka\*,
+   tk, pay, paid, payment\*, send money, fee, fees, cost\*, ৳, বিকাশ\*, নগদ\*, রকেট\*, টাকা\*, পেমেন্ট\*, ফি,
+   খরচ\*, হাদিয়া\*, সম্মানী\*, বখশিশ\*. Case doesn't matter; an entry matches a whole word, or with `*` any word
+   starting with it (Bangla endings: টাকার, বিকাশে); digits and symbols next to it don't join it ("500tk", "৳৫০০").
+   Read in everything typed on a request — patient name, ward, place, note — at posting and when the note changes.
+   **B.** A fixed list in the code — nobody but the developer could change it. **C.** Ask the AI — PRD §6: AI is a
+   suggestion, and the check must work with AI down.
+2. **Request farming.** **A.** A setting `requestFarmingFlag` = {days: 30, groups: 3, places: 3, donors: 15,
+   unclosed: 3}: over one person's requests created in the last 30 days (the new one included), 3 different blood
+   groups ("any" and "not sure" don't count), 3 different hospitals (a thana when no hospital was chosen), 15
+   different donors' numbers received through confirmed slots, or 3 requests left to close by themselves (auto-closed
+   `expired`). A family with one patient — even monthly thalassemia transfusions — stays under every line.
+   Checked when a **member** posts; requests posted by volunteers and admins are not read for farming (they post for
+   many families by design; their own reveals are covered by S-24).
+3. **Severity, repeats, no blocking.** **A.** Both `medium` (between a report's `high` "asked for money" and `low`
+   "other"). One open `money_mention` item per request and one open `request_farming` item per person; after a
+   decision, a pattern still there flags again at the next posting. The check runs in its own job after the request
+   is saved (`internal.flags.checkRequest`), so a flag never delays, blocks or fails a request (F-803, A02). New index
+   `moderationItems.by_subject_kind` (additive; no production data yet).
+4. **Notifications and audit.** **A.** No push for a flag — they wait in the queue (P5); NTF-17 stays for reports and
+   volunteer applications, so admins aren't woken for a word like "cost". No audit row (the item is the record; the
+   audit list §6.9 has no flag action), as for S-24.
+**Recommendation: A for 1–4.**
+**Decision 2026-11-29 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied

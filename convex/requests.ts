@@ -241,6 +241,9 @@ export const create = memberMutation({
     });
     await ctx.scheduler.runAfter(0, internal.matching.startRequest, { requestId });
     await ctx.scheduler.runAt(autoCloseAt(neededBy, settings), internal.lifecycle.autoClose, { requestId });
+    // Automatic flags in a job of their own, so they never delay or fail the request (F-803, Q-050). Volunteers and
+    // admins post for many families, so only a member's own requests are read for request farming.
+    await ctx.scheduler.runAfter(0, internal.flags.checkRequest, { requestId, farming: caller.role === 'member' });
     return { requestId, existing: false };
   },
 });
@@ -468,6 +471,9 @@ export const update = memberMutation({
       ...(neededBy !== request.neededBy ? { urgency: urgencyOf(neededBy, now) } : {}),
     };
     await ctx.db.patch(request._id, changes);
+    if (note !== request.note && note) {
+      await ctx.scheduler.runAfter(0, internal.flags.checkRequest, { requestId: request._id, farming: false });
+    }
     const updated: Doc<'requests'> = { ...request, ...changes };
     const settings = await getSettings(ctx);
     if (neededBy !== request.neededBy) await neededByMoved(ctx, { before: request, after: updated, settings, now });

@@ -267,7 +267,8 @@ export default defineSchema({
       v.literal("suspend"), v.literal("ban"), v.literal("restore"))),
     decisionReason: v.optional(v.string()), decidedBy: v.optional(v.id("profiles")), decidedAt: v.optional(v.number()),
     isDemo: v.boolean(),
-  }).index("by_status", ["isDemo", "status"]),
+  }).index("by_status", ["isDemo", "status"])
+    .index("by_subject_kind", ["subjectId", "kind", "status"]),   // one open flag per person / request (Q-050)
 
   auditLog: defineTable({
     actorId: v.optional(v.id("profiles")),        // undefined = system

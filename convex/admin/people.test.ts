@@ -232,6 +232,32 @@ describe('volunteer applications (SCR-A04)', () => {
   });
 });
 
+describe('in-person verification (SCR-V06)', () => {
+  it('opens with the approval, not before; it closes when the role is taken away', async () => {
+    const { t, where, admin } = await scene();
+    type Who = Awaited<ReturnType<typeof person>>;
+    const today = (who: Who) => errorOf(who.as.query(api.phoneVerification.inPersonToday, {}));
+    const plain = await person(t);
+    const app = await applicant(t, where);
+    expect(await today(plain)).toBe('ERR_FORBIDDEN');
+    expect(await today(app)).toBe('ERR_FORBIDDEN'); // applied, still pending
+
+    await admin.as.mutation(api.admin.people.reviewVolunteer, {
+      volunteerProfileId: app.volunteerProfileId,
+      decision: 'approve',
+    });
+    expect(await today(app)).toBeNull();
+    expect(await today(admin)).toBeNull();
+
+    await admin.as.mutation(api.admin.people.setRole, {
+      profileId: app.profileId,
+      role: 'member',
+      reason: 'Left the team',
+    });
+    expect(await today(app)).toBe('ERR_FORBIDDEN');
+  });
+});
+
 describe('search and person (SCR-A04, SCR-A05)', () => {
   it('finds people by name or internal ID in this world, never by phone', async () => {
     const { t, where, admin } = await scene();

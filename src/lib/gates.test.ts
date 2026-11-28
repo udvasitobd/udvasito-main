@@ -19,9 +19,9 @@ const gate = (over: Partial<GateInput>) => resolveGate({ ...base, ...over });
 
 describe('routes', () => {
   it('classifies public, onboarding and app routes', () => {
-    expect(['/', '/r/abc', '/learn', '/learn/dengue', '/about', '/privacy', '/terms', '/download'].map(routeKind)).toEqual(
-      Array(8).fill('public'),
-    );
+    expect(
+      ['/', '/r/abc', '/learn', '/learn/dengue', '/about', '/privacy', '/terms', '/download'].map(routeKind),
+    ).toEqual(Array(8).fill('public'));
     expect(routeKind('/sign-in')).toBe('onboarding');
     expect(routeKind('/home')).toBe('app');
     expect(routeKind('/request/new')).toBe('app');
@@ -31,6 +31,7 @@ describe('routes', () => {
     expect(requiredRole('/admin/people/1')).toBe('admin');
     expect(requiredRole('/volunteer')).toBe('volunteer');
     expect(requiredRole('/volunteer/apply')).toBe('member');
+    expect(requiredRole('/volunteer/verify')).toBe('volunteer'); // SCR-V06: approved volunteers and admins
     expect(requiredRole('/home')).toBe('member');
   });
 });
@@ -49,7 +50,9 @@ describe('resolveGate', () => {
   });
 
   it('public routes need nothing else', () => {
-    expect(gate({ path: '/privacy', auth: 'signedOut', localConsentVersion: null, me: undefined })).toEqual({ kind: 'ok' });
+    expect(gate({ path: '/privacy', auth: 'signedOut', localConsentVersion: null, me: undefined })).toEqual({
+      kind: 'ok',
+    });
   });
 
   it('G3: no consent on this device → welcome, unless the server has it', () => {
@@ -67,7 +70,9 @@ describe('resolveGate', () => {
 
   it('G3: offline with any stored consent is fine; sign-in is exempt', () => {
     expect(gate({ config: undefined, localConsentVersion: 'any' })).toEqual({ kind: 'ok' });
-    expect(gate({ path: '/sign-in', localConsentVersion: null, auth: 'signedOut', me: undefined })).toEqual({ kind: 'ok' });
+    expect(gate({ path: '/sign-in', localConsentVersion: null, auth: 'signedOut', me: undefined })).toEqual({
+      kind: 'ok',
+    });
   });
 
   it('G4: signed out → sign-in with next', () => {
@@ -97,15 +102,22 @@ describe('resolveGate', () => {
     expect(gate({ path: '/volunteer', me: { ...base.me!, role: 'volunteer' } })).toEqual({ kind: 'ok' });
     expect(gate({ path: '/volunteer', me: { ...base.me!, role: 'admin' } })).toEqual({ kind: 'ok' });
     expect(gate({ path: '/admin', me: { ...base.me!, role: 'volunteer' } })).toEqual({ kind: 'forbidden' });
+    expect(gate({ path: '/volunteer/verify' })).toEqual({ kind: 'forbidden' });
+    expect(gate({ path: '/volunteer/verify', me: { ...base.me!, role: 'volunteer' } })).toEqual({ kind: 'ok' });
   });
 
   it('gates whose screens are not built yet stay off', () => {
     const p0 = new Set(['/sign-in', '/home']);
     expect(gate({ available: p0, localConsentVersion: null })).toEqual({ kind: 'ok' });
-    expect(gate({ available: p0, me: { needsOnboarding: true, serverConsentCurrent: false, status: null, role: null } })).toEqual({
+    expect(
+      gate({ available: p0, me: { needsOnboarding: true, serverConsentCurrent: false, status: null, role: null } }),
+    ).toEqual({
       kind: 'ok',
     });
-    expect(gate({ available: p0, auth: 'signedOut', me: undefined })).toEqual({ kind: 'redirect', to: '/sign-in?next=%2Fhome' });
+    expect(gate({ available: p0, auth: 'signedOut', me: undefined })).toEqual({
+      kind: 'redirect',
+      to: '/sign-in?next=%2Fhome',
+    });
     expect(gate({ available: p0, appVersion: '0.0.1' })).toEqual({ kind: 'ok' });
   });
 
@@ -115,7 +127,10 @@ describe('resolveGate', () => {
     expect([...without]).toEqual(['/sign-in', '/home', '/update-required', '/account-status']);
     expect(withLegal.has('/welcome') && withLegal.has('/onboarding')).toBe(true);
 
-    const newcomer = { localConsentVersion: null, me: { needsOnboarding: true, serverConsentCurrent: false, status: null, role: null } };
+    const newcomer = {
+      localConsentVersion: null,
+      me: { needsOnboarding: true, serverConsentCurrent: false, status: null, role: null },
+    };
     expect(gate({ ...newcomer, available: without })).toEqual({ kind: 'ok' });
     expect(gate({ ...newcomer, available: withLegal })).toEqual({ kind: 'redirect', to: '/welcome?next=%2Fhome' });
     expect(gate({ ...newcomer, localConsentVersion: '2026-11-28-pilot', available: withLegal })).toEqual({

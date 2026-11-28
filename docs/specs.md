@@ -1306,7 +1306,8 @@ export default defineSchema({
       v.literal("suspend"), v.literal("ban"), v.literal("restore"))),
     decisionReason: v.optional(v.string()), decidedBy: v.optional(v.id("profiles")), decidedAt: v.optional(v.number()),
     isDemo: v.boolean(),
-  }).index("by_status", ["isDemo", "status"]),
+  }).index("by_status", ["isDemo", "status"])
+    .index("by_subject_kind", ["subjectId", "kind", "status"]),   // one open flag per person / request (Q-050)
 
   auditLog: defineTable({
     actorId: v.optional(v.id("profiles")),        // undefined = system
@@ -1411,6 +1412,8 @@ export default defineSchema({
 | `purgePersonalFieldsDays` | 30 | 7–90 | S-35 |
 | `aiLogRetentionDays` | 30 | 1–30 | S-36 |
 | `noShowPenalty` | {count: 2, days: 90} | 1–10 / 30–180 | S-37 |
+| `moneyWords` | bkash\*, bikash\*, nagad\*, rocket, upay, money, cash, taka\*, tk, pay, paid, payment\*, send money, fee, fees, cost\*, ৳, বিকাশ\*, নগদ\*, রকেট\*, টাকা\*, পেমেন্ট\*, ফি, খরচ\*, হাদিয়া\*, সম্মানী\*, বখশিশ\* | ≤ 200 entries of 1–40 characters; `*` = any word starting with it | F-803 (`money_mention` flag — Q-050) |
+| `requestFarmingFlag` | {days: 30, groups: 3, places: 3, donors: 15, unclosed: 3} | 7–90 / 2–10 / 2–20 / 5–200 / 2–20 | F-803, G-09 (`request_farming` flag — Q-050) |
 | `consentVersion` | `2026-11-28-pilot` at pilot go-live (D-R5); the final version after the law review (Day 12) | string | X08 |
 | `minimumAppVersion` / `latestAppVersion` / `apkUrl` / `apkSha256` | "1.0.0" / "1.0.0" / GitHub Release URL / hash | strings | ADR-007 |
 | `fallbackContactPhone` | super-admin's number | VAL-03 | OQ-06 |
@@ -1489,7 +1492,7 @@ reports *─1 moderationItems            notifications *─1 profiles, *─0..1 
 | `requests.create` 🔁 | mutation | `{clientId, bloodGroup, component, isDengue, unitsNeeded, hospitalId?, divisionId, districtId, upazilaId, placeText?, approxLat?, approxLng?, neededBy, contactPhone, patientName?, ward?, note?, source, aiAssisted, lang}` | `{requestId, existing: bool}` | member (active) | `ERR_VALIDATION`, `ERR_OPEN_REQUEST_LIMIT`, `ERR_MONTHLY_REQUEST_LIMIT`, `ERR_FROZEN`, `ERR_RATE_LIMITED` | Insert (urgency, slug, `contactPhoneVerified`); schedule `internal.matching.startRequest` now; money-word check → moderation flag (non-blocking); event `request_published` |
 | `requests.getForOwner` 📞 | query | `{requestId}` | `{request, progress: {notified, opened, accepted, confirmed}, wave, nextWaveAt, confirmedDonors: [{responseId, firstName, group, areaName, distanceKm, phone?, callMode}], volunteers: [{firstName, phone}], fallbackPhone?, noDonors: {show, bloodBanks[]}, revealsFrozen}` | owner | `ERR_NOT_FOUND` | Phones only for existing unexpired `contactReveals` |
 | `requests.listMine` | query | `{status: "active"\|"closed", paginationOpts}` | page of summaries | member | — | — |
-| `requests.update` | mutation | `{requestId, unitsNeeded?, neededBy?, note?}` | `null` | owner | `ERR_VALIDATION`, `ERR_REQUEST_CLOSED` | Units up while covered → `live` + next wave now; event `request_updated` |
+| `requests.update` | mutation | `{requestId, unitsNeeded?, neededBy?, note?}` | `null` | owner | `ERR_VALIDATION`, `ERR_REQUEST_CLOSED` | Units up while covered → `live` + next wave now; a changed note → money-word check (Q-050); event `request_updated` |
 | `requests.close` | mutation | `{requestId, reason: "fulfilled"\|"not_needed"}` | `null` | owner, volunteer (claimed), admin | `ERR_REQUEST_CLOSED` | Cancel scheduled jobs; NTF-09 to notified/opened/standby donors, and to confirmed donors when `not_needed` (Q-023); schedule confirmation prompt; event `request_closed` |
 | `requests.reopen` | mutation | `{requestId}` | `null` | owner | `ERR_REQUEST_CLOSED` (window passed) | `live` + wave 1 for donors not yet notified |
 | `requests.markDonorNotResponding` | mutation | `{requestId, responseId}` | `null` | owner | `ERR_NOT_FOUND` | Response → `not_responding` (kept visible); donor `noShowAt` += now; promote standby or run next wave now; event |
@@ -1589,6 +1592,7 @@ already verified on another account gets `errors.ERR_PHONE_IN_USE` and nothing c
 | `internal.lifecycle.stillComingCheck` | confirm + S-15; neededBy − S-15c | If still confirmed and unanswered → NTF-08; schedule `stillComingTimeout` at +S-16 |
 | `internal.lifecycle.stillComingTimeout` | +S-16 | If unanswered → promote first standby (NTF-16) — or run next wave now; original donor stays confirmed |
 | `internal.lifecycle.autoClose` | neededBy + S-17 | If not closed → close `expired`; NTF-10 to requester |
+| `internal.flags.checkRequest` | `requests.create` (now); `requests.update` with a changed note | Never blocks the request (F-803). `moneyWords` in patient name, ward, place or note → one open `money_mention` item (medium) per request. On a member's own posting: their requests of the last `requestFarmingFlag.days` days with ≥ `groups` blood groups, ≥ `places` hospitals (or thanas without one), ≥ `donors` donors' numbers received or ≥ `unclosed` auto-closed requests → one open `request_farming` item (medium) per person. No notification (Q-050) |
 | `internal.admin.ops.setStatus` / `setRole` / `setDemo` / `closeRequest` (`convex/admin/ops.ts`) | Run from the CLI by the super-admin **until the admin screens exist** (P3/P5) | Same rules and audit entries as the matching admin screens (`status_changed`, `role_changed`, `demo_account_created`, `request_closed` by admin, reason required). `setRole` is how the operations admin (member 4) gets the admin role for in-person verification at the first drives. The Convex dashboard's data editor is never used to change live rows by hand — it skips audit and validation |
 | `internal.admin.bootstrap.bootstrapSuperAdmin` (`convex/admin/bootstrap.ts`) | Run **once per deployment from the CLI** by the developer: `npx convex run admin/bootstrap:bootstrapSuperAdmin '{"email":"<team Google email>"}'` (add `--prod` for production) | Refuses if any super-admin exists or the account has not finished onboarding; sets `role: "superadmin"`; audit `role_changed` with actor `system`. Internal only — never callable from the app |
 | `internal.lifecycle.confirmationPrompt` | first contact shared + S-19; reminder + S-19b | NTF-10 to requester and confirmed donors without an outcome |

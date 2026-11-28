@@ -152,7 +152,9 @@ describe('claims and escalation', () => {
     await volunteer.as.mutation(api.volunteers.claim, { requestId });
     await volunteer.as.mutation(api.volunteers.unclaim, { requestId });
 
-    await advanceTo(t, due - SEC);
+    // A few seconds early: the test clock moves 1 ms per backend call, so "due" here and the release's own due time
+    // differ by about that much.
+    await advanceTo(t, due - 5 * SEC);
     expect((await requestOf(t, requestId)).escalatedAt).toBeUndefined();
     await advanceTo(t, due + SEC);
     expect((await requestOf(t, requestId)).escalatedAt).toBeDefined();

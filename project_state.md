@@ -3,13 +3,13 @@
 > Read this FIRST in every new context window, after CLAUDE.md. Keep it short and current.
 > Update it at the end of every slice. The human guide is `for_me.md`.
 
-Last updated: 2026-11-29 (Sun) — branch `p3/volunteers`, P3 plan approved ("ok"); slices 1–8 committed (5 = 176dd75, 6 = ab45eec, 7 = ec3ed93, 8 = see git log), slice 9 next
+Last updated: 2026-11-29 (Sun) — branch `p3/volunteers`, P3 plan approved ("ok"); slices 1–9 committed (8 = 1ac37d4 + 205bed4, 9 = see git log); next: PR into staging + high code review
 
 ## P3 progress (branch `p3/volunteers`, PR into staging later; never merge before review + "merge")
 - PLAN (approved): 1 apply ✅ 4f1e70b · 2 admin People SCR-A04/A05 + Admin tab ✅ d2aee6d · 3 duty card + areas
   (SCR-V02), NTF-03 at publish ✅ (commit after d2aee6d) · 4 hotline rotation, NTF-05/06 · 5 board, claim, SCR-V03, openCase ✅ 176dd75 · 6 escalation to
   district volunteers ✅ ab45eec · 7 donor search, ask, opt-in reveal ✅ ec3ed93 · 8 my data SCR-M07, export + deletion, retention cron ✅
-  (Q-039) · 9 automatic flags · then code review (high), fixes, PR comment, wait for "merge"; then EAS update
+  1ac37d4+205bed4 (Q-049) · 9 automatic flags ✅ (Q-050) · then code review (high), fixes, PR comment, wait for "merge"; then EAS update
   (hold-folder recipe) + QA phone run.
 - Slice 2 facts: contactReveals.requestId optional + subjectRole 'member' (Q-043, additive). `convex/rules/people.ts`
   (mayManage, grantableRoles, SUSPEND_DAYS, suspensionEndValid). `_lib/admins.ts` exports ADMIN_ROLES, isAdminRole,
@@ -69,6 +69,14 @@ Last updated: 2026-11-29 (Sun) — branch `p3/volunteers`, P3 plan approved ("ok
   app/(app)/settings/index.tsx; new app/(app)/settings/my-data.tsx; UI src/features/account/MyData.tsx (MyDataPanel,
   preview `mydata`, `mydata-empty`); account-status has Cancel deletion. Tests convex/myData.test.ts (15),
   convex/rules/myData.test.ts (9). Test note: fake timers can't hold > ~24.8 days, so 30-day tests run retention.daily.
+- Slice 9 facts (Q-050): `rules/flags.ts` (DEFAULT_MONEY_WORDS, moneyWordPattern/moneyWordsIn — `*` = prefix, letter/
+  mark boundaries; farmingSignals/farmingPlaceKey/farmingWindowStart). New settings `moneyWords`, `requestFarmingFlag`
+  (63 keys now; seedSettings inserts 63). `convex/flags.ts` internal `checkRequest({requestId, farming})` scheduled
+  runAfter(0) by requests.create (farming = caller.role === 'member') and requests.update (changed note, farming false).
+  New index moderationItems.by_subject_kind. Severity medium; no NTF, no audit. Tests convex/flags.test.ts (8),
+  convex/rules/flags.test.ts. SCR-V06 access test in convex/admin/people.test.ts + gates.test.ts. escalation.test.ts
+  "released before its time" now checks 5 s early (convex-test clock drifts 1 ms per call).
+  Reveal volume (S-24) was already built in P2 (`_lib/visibility.ts` flagRevealVolume).
 - Still open from P2: NTF-17 for reports still opens /home until the P5 moderation queue (Q-035).
 
 ## 1. Where things are
