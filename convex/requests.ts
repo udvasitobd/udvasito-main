@@ -12,12 +12,13 @@ import { internal } from './_generated/api';
 import type { Doc, Id } from './_generated/dataModel';
 import type { MutationCtx, QueryCtx } from './_generated/server';
 import { roundKm } from './_lib/alertText';
-import { assertSameArea, memberMutation, memberQuery } from './_lib/auth';
+import { assertSameArea, hasRole, memberMutation, memberQuery, type Role } from './_lib/auth';
 import { bloodBanksNear } from './_lib/bloodBanks';
 import { appError, validationError } from './_lib/errors';
 import { logEvent } from './_lib/events';
 import { checkPlaceChain } from './_lib/places';
 import { randomBytes } from './_lib/random';
+import { progressOf, requestBasics } from './_lib/requestFacts';
 import { closeRequest, neededByMoved } from './_lib/requestLifecycle';
 import { requestPlaceNames } from './_lib/requestPlace';
 import { getSetting, getSettings } from './_lib/settings';
@@ -29,7 +30,7 @@ import {
   moveSlotRevealExpiry,
   slotRevealExists,
 } from './_lib/visibility';
-import { onDutyFor } from './_lib/volunteers';
+import { countClaim, onDutyFor, volunteerProfileOf } from './_lib/volunteers';
 import { autoCloseAt, canReopen, reopenUntil } from './rules/lifecycle';
 import { canCreateRequest } from './rules/limits';
 import { distanceKm, insideBangladesh } from './rules/places';
@@ -254,14 +255,20 @@ async function ownRequest(ctx: QueryCtx, requestId: Id<'requests'>, caller: Owne
   return request;
 }
 
-/** SCR-M03's search progress: everyone alerted, who saw it, who said yes, who holds a slot. */
-function progressOf(responses: Doc<'responses'>[]) {
-  return {
-    notified: responses.length,
-    opened: responses.filter((r) => r.openedAt !== undefined || r.state !== 'notified').length,
-    accepted: responses.filter((r) => r.acceptedAt !== undefined).length,
-    confirmed: responses.filter((r) => r.state === 'confirmed').length,
-  };
+/** Who may close a request (specs §6.3 `requests.close`): its family, the volunteer who claimed it, or an admin. */
+async function closableRequest(
+  ctx: QueryCtx,
+  requestId: Id<'requests'>,
+  caller: Owner & { role: Role },
+): Promise<Doc<'requests'>> {
+  const request = await ctx.db.get(requestId);
+  if (!request || request.isDemo !== caller.isDemo) throw appError('ERR_NOT_FOUND');
+  if (request.requesterId === caller.profile._id || hasRole(caller.role, 'admin')) return request;
+  if (request.claimedByVolunteerId !== undefined) {
+    const volunteer = await volunteerProfileOf(ctx, caller.profile._id);
+    if (volunteer?._id === request.claimedByVolunteerId && volunteer.status === 'approved') return request;
+  }
+  throw appError('ERR_NOT_FOUND');
 }
 
 /**
@@ -345,25 +352,7 @@ export const getForOwner = memberQuery({
       ? (request.liveSince ?? request._creationTime) + (await getSetting(ctx, 'volunteerHotlineDelaySec')) * 1000
       : null;
     return {
-      request: {
-        requestId: request._id,
-        status: request.status,
-        closeReason: request.closeReason ?? null,
-        bloodGroup: request.bloodGroup,
-        component: request.component,
-        isDengue: request.isDengue,
-        unitsNeeded: request.unitsNeeded,
-        unitsConfirmed: request.unitsConfirmed,
-        neededBy: request.neededBy,
-        createdAt: request._creationTime,
-        verified: request.verifiedBadge,
-        phoneVerified: request.contactPhoneVerified,
-        place: names.place,
-        area: names.area,
-        patientName: request.patientName ?? null,
-        ward: request.ward ?? null,
-        note: request.note ?? null,
-      },
+      request: requestBasics(request, names),
       progress,
       wave: request.wave,
       /** S-10 — "Search 2 of 3"; the final wave searches a wider area (compatible groups, S-11). */
@@ -434,15 +423,14 @@ export const listMine = memberQuery({
 });
 
 /**
- * `requests.close` (F-501, SCR-M03) — "All bags arranged" or "No longer needed" (`_lib/requestLifecycle.ts`: who is
- * told, contact details S-18 days from now). Volunteer and admin closing join with their roles (P3, P5); the
- * donation-confirmation prompt comes with SCR-M09.
+ * `requests.close` (F-501, SCR-M03, SCR-V03) — "All bags arranged" or "No longer needed" (`_lib/requestLifecycle.ts`:
+ * who is told, contact details S-18 days from now). The family, the volunteer who claimed it, or an admin (specs §6.3).
  */
 export const close = memberMutation({
   args: { requestId: v.id('requests'), reason: v.union(v.literal('fulfilled'), v.literal('not_needed')) },
   handler: async (ctx, { requestId, reason }) => {
     const { caller } = ctx;
-    const request = await ownRequest(ctx, requestId, caller);
+    const request = await closableRequest(ctx, requestId, caller);
     if (request.status === 'closed') throw appError('ERR_REQUEST_CLOSED');
     const settings = await getSettings(ctx);
     await closeRequest(ctx, { request, reason, actorRole: caller.role, settings, now: Date.now() });
@@ -528,6 +516,7 @@ export const reopen = memberMutation({
       liveSince: now,
     };
     await ctx.db.patch(request._id, reset);
+    await countClaim(ctx, request.claimedByVolunteerId, 1);
     const opened: Doc<'requests'> = { ...request, ...reset };
     await moveSlotRevealExpiry(ctx, {
       requestId: request._id,

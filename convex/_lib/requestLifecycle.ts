@@ -15,6 +15,7 @@ import { scheduleOutcomePrompt } from './outcomes';
 import { sendAlert } from './push';
 import { requestPlaceNames } from './requestPlace';
 import { endHotlineReveals, moveSlotRevealExpiry } from './visibility';
+import { countClaim } from './volunteers';
 
 export type CloseReason = 'fulfilled' | 'not_needed' | 'expired';
 
@@ -46,6 +47,7 @@ export async function closeRequest(
     direction: 'earlier',
   });
   await endHotlineReveals(ctx, request._id, now);
+  await countClaim(ctx, request.claimedByVolunteerId, -1);
 
   if (reason !== 'expired' && request.bloodGroup !== 'not_sure') {
     const group = request.bloodGroup;

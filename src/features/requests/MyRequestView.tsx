@@ -38,6 +38,9 @@ export type OwnerView = FunctionReturnType<typeof api.requests.getForOwner>;
 export type OwnerDonor = OwnerView['confirmedDonors'][number];
 /** Someone the family can report from this screen: a confirmed donor or a volunteer shown to them. */
 export type ReportTarget = Pick<OwnerDonor, 'profileId' | 'firstName'>;
+/** The request card's facts (`_lib/requestFacts.ts` requestBasics) — the same on SCR-M03 and SCR-V03. */
+export type RequestFacts = OwnerView['request'];
+export type ProgressView = Pick<OwnerView, 'request' | 'progress' | 'wave' | 'waveCount' | 'nextWaveAt'>;
 
 function HelpComing({
   view,
@@ -231,7 +234,8 @@ function NoDonors({ view }: { view: OwnerView }) {
   );
 }
 
-function Progress({ view }: { view: OwnerView }) {
+/** The search timeline with counts and waves (SCR-M03 item 5; SCR-V03 item 3). */
+export function Progress({ view }: { view: ProgressView }) {
   const { t } = useTranslation();
   const language = useLanguage();
   const digits = (value: number) => (language === 'bn' ? toBanglaDigits(String(value)) : String(value));
@@ -281,10 +285,10 @@ function Detail({ label, value }: { label: string; value: string }) {
   );
 }
 
-function Details({ view }: { view: OwnerView }) {
+/** Patient name, ward and note, collapsed (SCR-M03 item 8; SCR-V03 item 1). */
+export function Details({ request }: { request: RequestFacts }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
-  const { request } = view;
   const Chevron = open ? ChevronUp : ChevronDown;
   if (!request.patientName && !request.ward && !request.note) return null;
   return (
@@ -324,15 +328,32 @@ export function MyRequestView({
   /** Opens the report sheet about that donor or volunteer (SCR-C01). */
   onReport?: (person: ReportTarget) => void;
 }) {
+  const { request } = view;
+  return (
+    <View className="gap-s6">
+      <RequestSummary request={request} now={now} />
+      <HelpComing view={view} {...(onNotResponding ? { onNotResponding } : {})} {...(onReport ? { onReport } : {})} />
+      <VolunteerHelp view={view} {...(onReport ? { onReport } : {})} />
+      <Progress view={view} />
+      <NoDonors view={view} />
+      <Details request={request} />
+    </View>
+  );
+}
+
+/**
+ * The top of the request card: group, component, dengue, status and badge chips, the place, the deadline, the units
+ * bar and how it was closed (SCR-M03 items 1–2; SCR-V03 item 1).
+ */
+export function RequestSummary({ request, now }: { request: RequestFacts; now: number }) {
   const { t } = useTranslation();
   const language = useLanguage();
-  const { request } = view;
   const closed = request.status === 'closed';
   const covered = request.status === 'covered';
   const status = statusChip(request, t);
   const place = request.place[language] || request.area[language];
   return (
-    <View className="gap-s6">
+    <>
       <View className="gap-s3">
         <View className="flex-row flex-wrap items-center gap-s2">
           <Chip label={groupWords(request.bloodGroup, t)} tone="brand" />
@@ -362,12 +383,6 @@ export function MyRequestView({
         <Banner kind="info" text={t('requestStatus.closed')} />
       ) : null}
       {covered ? <Banner kind="success" text={t('requestStatus.covered')} /> : null}
-
-      <HelpComing view={view} {...(onNotResponding ? { onNotResponding } : {})} {...(onReport ? { onReport } : {})} />
-      <VolunteerHelp view={view} {...(onReport ? { onReport } : {})} />
-      <Progress view={view} />
-      <NoDonors view={view} />
-      <Details view={view} />
-    </View>
+    </>
   );
 }

@@ -11,6 +11,8 @@
  *   sides of a confirmed slot; each side reads its number later).
  * - `requestContactFor` returns a request's contact number to a viewer holding a live `confirmed_slot` reveal of the
  *   requester (`responses.getForDonor`); nobody else ever gets it from here.
+ * - `revealCaseContact` / `caseContactFor` give a volunteer or admin a request's contact number (SCR-V03, PRD §3.3), with a
+ *   `volunteer_case` reveal and audit entry once per request, while the request is open.
  * - `hotlinePhoneFor` returns an on-duty volunteer's number to the family the hotline showed it to, while the request
  *   is open (V09); `endHotlineReveals` stops it when the request closes.
  * - Limits (PRD §5.8): `donorNumbersShownToday` feeds S-23; a volunteer's or admin's reveal past S-24 in a day puts a
@@ -303,4 +305,49 @@ export async function hotlinePhoneFor(
     now,
   );
   return live ? volunteer.phone : undefined;
+}
+
+/**
+ * `volunteers.openCase` 📞 (SCR-V03): a volunteer or admin asks for the family's number. Writes the `volunteer_case`
+ * reveal and audit entry (once per request; S-24 check) and returns the request's contact number. Not on a closed
+ * request, not while contact details are paused, not across a block. Their own request needs no reveal.
+ */
+export async function revealCaseContact(
+  ctx: MutationCtx,
+  input: { viewer: Doc<'profiles'>; request: Doc<'requests'>; expiresAt: number },
+): Promise<string> {
+  const { viewer, request } = input;
+  if (request.status === 'closed') throw appError('ERR_REQUEST_CLOSED');
+  if (viewer._id === request.requesterId) return request.contactPhone;
+  if (request.revealsFrozen) throw appError('ERR_REVEALS_FROZEN');
+  if (await blockedEitherWay(ctx, viewer._id, request.requesterId)) throw appError('ERR_BLOCKED');
+  const requester = await ctx.db.get(request.requesterId);
+  if (!requester) throw appError('ERR_NOT_FOUND');
+  await grantReveal(ctx, {
+    viewer,
+    subject: requester,
+    subjectRole: 'requester',
+    requestId: request._id,
+    reason: 'volunteer_case',
+    expiresAt: input.expiresAt,
+  });
+  return request.contactPhone;
+}
+
+/** The family's number on SCR-V03 once the case was opened (a live `volunteer_case` reveal), while the request is open. */
+export async function caseContactFor(
+  ctx: QueryCtx,
+  viewer: Doc<'profiles'>,
+  request: Doc<'requests'>,
+  now: number,
+): Promise<string | undefined> {
+  if (request.status === 'closed' || viewer.isDemo !== request.isDemo) return undefined;
+  if (viewer._id === request.requesterId) return request.contactPhone;
+  if (request.revealsFrozen || !(await mayShowNumber(ctx, viewer, request.requesterId))) return undefined;
+  const live = await hasLiveReveal(
+    ctx,
+    { viewerId: viewer._id, subjectId: request.requesterId, requestId: request._id, reason: 'volunteer_case' },
+    now,
+  );
+  return live ? request.contactPhone : undefined;
 }

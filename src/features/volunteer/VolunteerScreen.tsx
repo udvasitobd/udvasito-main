@@ -15,6 +15,7 @@ import { BadgeCheck, HandHeart } from '@/components/icons';
 import { areaLabel } from '@/features/admin/words';
 import { useAppConfig } from '@/lib/appConfig';
 
+import { Board } from './Board';
 import { DutySwitch } from './DutySwitch';
 
 export function VolunteerScreen() {
@@ -48,6 +49,7 @@ export function VolunteerScreen() {
   return (
     <Screen root title={t('volunteer.title')}>
       <DutyCard mine={mine} />
+      <Board />
       {config?.verification.inPerson ? (
         <ListGroup>
           <ListRow

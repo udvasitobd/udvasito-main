@@ -525,7 +525,7 @@ Options for the tap:
 (15 min for "Now" with the defaults), the same clock as every other request; no new rule number.
 
 **Decision 2026-11-28 (developer's standing instruction "do the recommendations"): A**, plus the "Not sure" timing.
-P3 must change the NTF-07 address in `convex/matching.ts` `escalate`. Status: ✅ decided
+P3 must change the NTF-07 address in `convex/matching.ts` `escalate` — done 2026-11-29 (Q-046 item 12). Status: ✅ decided
 
 ### Q-031 · 2026-11-28 · P2 · Gaps in "Still coming?", withdrawing and "Donor not responding"
 specs §6.3 / §6.6 and PRD §5.5–§5.6 leave four points open:
@@ -831,3 +831,43 @@ B. no Admin tab in P3, People reached from More.
 9. **Channels.** NTF-05 on `blood-requests` (the volunteer may get a call any moment); NTF-06 on `updates`.
 **Recommendation: A for 1–4, 6, 7.**
 **Decision 2026-11-28 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied
+
+### Q-046 · 2026-11-29 · P3 · Gaps in the volunteer board and request view (F-703, story V02, SCR-V02 item 2, SCR-V03, specs §6.4)
+1. **"Open requests in my district".** **A.** The districts the volunteer covers: each whole district they ticked, plus
+   the district of each thana they ticked (a thana-only volunteer sees the whole district). On duty or not. The request
+   view, claim and "Reveal number" are limited to the same districts; an admin may open any request in their world
+   (NTF-07 reaches admins).
+2. **Which requests.** **A.** Searching and covered ones (covered last, so "Mine" still shows a covered request to
+   close); never closed or moderator-hidden ones; "Not sure" included.
+3. **Order.** **A.** Searching before covered; "needed now" first; then requests with no confirmed donor, the longest
+   waiting at the top; then the earliest needed-by. "Waiting n min" counts from the start of the current search (publish
+   or reopen) while no donor is confirmed.
+4. **Pages.** specs gives `paginationOpts`; the board sorts across districts, so database pages cannot keep that
+   order. **A.** The arguments stay; the cursor is a position in the sorted list, at most 100 a call. The screen shows
+   20 and "Show more" (`volunteer.showMore`) asks for 20 more, so the list stays live and never repeats an item.
+5. **Default filter.** **A.** All (Unclaimed / Mine / All), so a quiet board is never empty by surprise.
+6. **Two volunteers, one request.** **A.** "I'm on it" on a request someone else claimed changes nothing — the view
+   shows "Nusrat is on it"; only the claimer can release it. An admin without an approved application cannot claim (no
+   volunteer row); taking a claim over comes with the admin tools (P5).
+7. **Claims and the request's life.** **A.** The claim stays on the request through close and reopen; `activeClaims`
+   goes down at close and back up at a reopen. Releasing after the final wave should let the escalation run — that
+   joins the escalation slice (NTF-07 to on-duty volunteers).
+8. **The family's number** (`volunteers.openCase` 📞). **A.** The number the family gave on the request
+   (`contactPhone`), behind **Reveal number** (`volunteer.reveal`; no typed reason — VAL-18 asks one only for opt-in
+   donors and admins). One `volunteer_case` reveal and audit entry per request (S-24 counts it); it lasts like a
+   confirmed slot's. Not on a closed request (read-only, the number goes away), not while contact details are paused
+   (`ERR_REVEALS_FROZEN`), not across a block (`ERR_BLOCKED`).
+9. **What the view shows.** **A.** The same request card as SCR-M03 (patient name, ward; the note with any phone number
+   masked, as donors see it), the family's first name, progress, confirmed donors' first names. "Candidates already
+   asked" arrives with Find donors (slice 7). The slip-pending chip waits for slip upload (if-time); the board already
+   returns it.
+10. **Reports.** **A.** A volunteer who claimed the request or opened its case may report the family (link
+    `requester`); one with neither gets `ERR_NOT_FOUND`, as before.
+11. **Closing.** **A.** As specs §6.3: the family, the volunteer who claimed it, or an admin; the same "close?" question
+    as SCR-M03 (`CloseDialog`).
+12. **NTF-07.** **A.** Opens `/volunteer/request/{id}` now that it exists (closes the Home stop-gap of Q-030).
+13. **Copy** (standard Bangla): `volunteer.filterMine` "Mine" / "আমার", `volunteer.filterAll` "All" / "সব",
+    `volunteer.allGroups` "All groups" / "সব গ্রুপ", `volunteer.allComponents` "All types" / "সব ধরন",
+    `volunteer.showMore` "Show more" / "আরও দেখুন", `volunteer.confirmedDonors` "Confirmed donors" / "নিশ্চিত রক্তদাতা".
+**Recommendation: A for 1–12.**
+**Decision 2026-11-29 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied

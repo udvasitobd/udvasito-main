@@ -1,6 +1,6 @@
 /** Volunteer profiles (specs §6.4, PRD §3.2): one row per person, `pending` → `approved` / `rejected` / `revoked`. */
 import type { Doc, Id } from '../_generated/dataModel';
-import type { QueryCtx } from '../_generated/server';
+import type { MutationCtx, QueryCtx } from '../_generated/server';
 import { coversArea } from '../rules/duty';
 import { checkVolunteerAreas } from '../rules/validation';
 import { hasRole } from './auth';
@@ -96,4 +96,28 @@ export async function onDutyFor(
     found.push({ volunteer, profile });
   }
   return found;
+}
+
+/** `activeClaims` (the hotline rotation's second key) moves with claims: +1 claim/reopen, −1 release/close; never < 0. */
+export async function countClaim(
+  ctx: MutationCtx,
+  volunteerProfileId: Id<'volunteerProfiles'> | undefined,
+  delta: 1 | -1,
+): Promise<void> {
+  if (volunteerProfileId === undefined) return;
+  const volunteer = await ctx.db.get(volunteerProfileId);
+  if (volunteer) await ctx.db.patch(volunteer._id, { activeClaims: Math.max(0, volunteer.activeClaims + delta) });
+}
+
+/** The districts a volunteer's board covers (F-703 "my district"): whole districts and each ticked thana's district. */
+export async function boardDistricts(
+  ctx: QueryCtx,
+  volunteer: Pick<Doc<'volunteerProfiles'>, 'upazilaIds' | 'districtIds'>,
+): Promise<Id<'places'>[]> {
+  const districts = new Set<Id<'places'>>(volunteer.districtIds);
+  for (const upazilaId of volunteer.upazilaIds) {
+    const thana = await ctx.db.get(upazilaId);
+    if (thana?.parentId) districts.add(thana.parentId);
+  }
+  return [...districts];
 }

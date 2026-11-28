@@ -63,6 +63,17 @@ async function linkOf(
   if (request.requesterId === subjectId && (await shown(subjectId, reporterId))) {
     return { link: 'requester', reporterConfirmed: false };
   }
+  // A volunteer who claimed the request or opened its case (SCR-V03).
+  if (request.requesterId === subjectId) {
+    const claimer = request.claimedByVolunteerId ? await ctx.db.get(request.claimedByVolunteerId) : null;
+    const opened = (
+      await ctx.db
+        .query('contactReveals')
+        .withIndex('by_viewer_request', (q) => q.eq('viewerId', reporterId).eq('requestId', request._id))
+        .collect()
+    ).some((r) => r.subjectId === subjectId && r.reason === 'volunteer_case');
+    if (claimer?.profileId === reporterId || opened) return { link: 'requester', reporterConfirmed: false };
+  }
   return { link: 'none', reporterConfirmed: false };
 }
 

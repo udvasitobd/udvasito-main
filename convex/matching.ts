@@ -19,6 +19,7 @@ import { blockedEitherWay } from './_lib/blocks';
 import { isLiveNow } from './_lib/donors';
 import { logEvent } from './_lib/events';
 import { sendAlert } from './_lib/push';
+import { searchStart } from './_lib/requestFacts';
 import { requestPlaceNames } from './_lib/requestPlace';
 import { getSettings } from './_lib/settings';
 import { grantReveal } from './_lib/visibility';
@@ -36,7 +37,6 @@ type Point = { lat: number; lng: number };
 const MINUTE_MS = 60 * 1000;
 
 /** When the request's current search began: its publish, or its last reopen (Q-037). */
-const searchStart = (request: Doc<'requests'>) => request.liveSince ?? request._creationTime;
 
 /** Request alerts a donor received (NTF-01 wave alerts, NTF-02 volunteer asks) — what S-20 and the load spread count. */
 const ALERT_TEMPLATES = new Set(['NTF-01', 'NTF-02']);
@@ -393,9 +393,9 @@ export const runWave = internalMutation({
 
 /**
  * One S-09 interval after the final wave (specs §6.6, F-704): still live, no donor confirmed and no volunteer claim →
- * NTF-07 to the admins (on-duty volunteers in the district join in P3) and `escalatedAt`. Runs once.
- * Until the volunteer request screen exists (SCR-V03, P3) the alert opens Home (Q-030). `since`: the search it was
- * planned for — one planned before a close and reopen does nothing (Q-037).
+ * NTF-07 to the admins (on-duty volunteers in the district join in P3) and `escalatedAt`. Runs once. The alert
+ * opens the volunteer's request view (SCR-V03). `since`: the search it was planned for — one planned before a close
+ * and reopen does nothing (Q-037).
  */
 export const escalate = internalMutation({
   args: { requestId: v.id('requests'), since: v.optional(v.number()) },
@@ -421,7 +421,7 @@ export const escalate = internalMutation({
         template: 'NTF-07',
         requestId,
         ...noDonorYetText(request.bloodGroup, place[admin.language], minutes, admin.language),
-        url: '/home',
+        url: `/volunteer/request/${requestId}`,
         androidChannel: 'blood-requests',
         isDemo: request.isDemo,
       });
