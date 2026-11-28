@@ -11,7 +11,7 @@ finished and what to do next.
 | ⏳ | Later — Claude will tell you when |
 | 👥 | A job for another team member |
 
-_Last updated: Sat 28 Nov 2026._
+_Last updated: Sun 29 Nov 2026._
 
 > 🔒 **Golden rules**
 > 1. **Never enter a credit/debit card** on any website for this project. If a site asks for a card, stop and tell Claude.
@@ -110,6 +110,13 @@ Each phone needs its **own SIM** (own number) and its **own Google account**.
 8. Write in the chat: **"three-phone test done"**, with the times and anything that didn't work. A screenshot is fine:
    cover any phone number on it.
 
+### ✅ 9. P3 reviewed and fixed (29 Nov) — you said "merge after code review done"
+P3 (volunteers, "a human within 30 seconds", and "Privacy & my data") passed the careful review: it found 9 problems
+(for example, a suspended volunteer kept the requests they had taken), and Claude fixed all 9, with 12 new automatic
+tests (1146 in all). Claude merges **pull request #13** as soon as GitHub's checks are green, puts it on the test
+server and sends the update to the phones (the bar at the top). The short **30-second volunteer** phone test comes
+with the next step.
+
 ### 👉 2. Share the team to-do doc with members 2–5
 Open **https://claude.ai/artifact/PJT9GL12qaHMyQ63Tw2L6v** → **Share** → add the four members (or copy the link and send it in your team group). The most
 urgent jobs in it: **member 4 books the law teacher** to read the privacy notice + terms Claude wrote, **the hospital
@@ -189,6 +196,7 @@ someone taps the button. You type it yourself because it is your personal number
 | ✅ | **Step 6** — got the update on the phone, accepted the terms, filled in your profile ("profile done") | 28 Nov |
 | ✅ | Asked for the **"New version available" bar** with what's new — built and sent to the phone | 28 Nov |
 | ✅ | Said **continue with the next phases** → P2 (complete matching rules) has started | 28 Nov |
+| ✅ | Said **merge** for P2 and gave the two other test phones (**POCO M2**, **Redmi Note 12**); said **ok** to the P3 plan | 28 Nov |
 
 > 💡 Namecheap **auto-renew is off** — the domain is paid until **26 Nov 2027**. Turning it on is your choice (it uses
 > the card saved at Namecheap — the project's one yearly payment). Claude will remind you in October 2027.
@@ -237,6 +245,9 @@ so Claude follows them unless you say otherwise. Still waiting on people: **Q-00
 - 🟦 **Q-029 … Q-036** — small rules Claude had to fill in while building P2 (waves, "still coming?", pausing,
   reports, daily limits). Claude used the recommendation each time (you said "do the recommendations"); read them if
   you like.
+- 🟦 **Q-039 … Q-050** — the same for P3: volunteers, the hotline, the board, finding donors, "Privacy & my data"
+  (what deleting an account removes and when) and the automatic flags (the list of money words like "bKash" and
+  "টাকা" that put a request in front of an admin). Read them if you like; say if you want something different.
 - ❓ **Q-027** — how long the daily backups are kept (the privacy notice needs it). Not urgent: no backups exist yet.
 - ❓ **Q-016** — when a volunteer says "It doesn't match", should the person see a short message? Claude suggests yes
   (option A, the text is in the file). Until you answer, the screen simply shows the button again.

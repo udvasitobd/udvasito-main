@@ -400,6 +400,134 @@ describe('volunteers.claim / unclaim and closing', () => {
   });
 });
 
+describe('a claim never outlives the volunteer (review of PR #13)', () => {
+  const DAY = 24 * HOUR;
+  /** The escalations planned for a request (each re-checks everything when it runs). */
+  const escalations = (t: T, requestId: Id<'requests'>) =>
+    t.run(async (ctx) =>
+      (await ctx.db.system.query('_scheduled_functions').collect()).filter(
+        (job) => job.name.includes('escalate') && (job.args[0] as { requestId?: string })?.requestId === requestId,
+      ),
+    );
+
+  it('suspended, banned, frozen or out of the volunteer role → off duty, claims released, escalation planned', async () => {
+    const { t, where } = await setupMatching();
+    const boss = await admin(t);
+    const cases = [
+      (vol: { profileId: Id<'profiles'> }) =>
+        boss.as.mutation(api.admin.people.setStatus, {
+          profileId: vol.profileId,
+          status: 'suspended',
+          reason: 'Asked a family for money',
+          until: Date.now() + 3 * DAY,
+        }),
+      (vol: { profileId: Id<'profiles'> }) =>
+        boss.as.mutation(api.admin.people.setStatus, {
+          profileId: vol.profileId,
+          status: 'banned',
+          reason: 'Asked a family for money',
+        }),
+      (vol: { profileId: Id<'profiles'> }) =>
+        boss.as.mutation(api.admin.people.setRole, {
+          profileId: vol.profileId,
+          role: 'member',
+          reason: 'Stepped back from volunteering',
+        }),
+      (vol: { profileId: Id<'profiles'> }) =>
+        t.mutation(internal.admin.ops.setStatus, {
+          profileId: vol.profileId,
+          status: 'frozen',
+          reason: 'Fraud check by the operations team',
+        }),
+    ];
+    for (const act of cases) {
+      const vol = await approvedVolunteer(t, where, { volunteer: { onDuty: true, onDutySince: Date.now() } });
+      const { requestId } = await postRequest(t, where);
+      await vol.as.mutation(api.volunteers.claim, { requestId });
+      const before = (await escalations(t, requestId)).length;
+
+      await act(vol);
+      expect((await request(t, requestId))?.claimedByVolunteerId).toBeUndefined();
+      expect(await volunteerRow(t, vol.volunteerProfileId)).toMatchObject({ onDuty: false, activeClaims: 0 });
+      expect((await escalations(t, requestId)).length).toBe(before + 1);
+      // Someone else can take it now.
+      const next = await approvedVolunteer(t, where);
+      await next.as.mutation(api.volunteers.claim, { requestId });
+      expect((await request(t, requestId))?.claimedByVolunteerId).toBe(next.volunteerProfileId);
+    }
+  });
+
+  it('"Asked for money" about the hotline volunteer freezes them and releases their claim', async () => {
+    const { t, where } = await setupMatching();
+    const vol = await approvedVolunteer(t, where);
+    const { requestId, as: family } = await postRequest(t, where);
+    const requesterId = (await request(t, requestId))!.requesterId;
+    await vol.as.mutation(api.volunteers.claim, { requestId });
+    await t.run((ctx) =>
+      ctx.db.insert('contactReveals', {
+        requestId,
+        viewerId: requesterId,
+        subjectId: vol.profileId,
+        subjectRole: 'volunteer',
+        reason: 'volunteer_hotline',
+        expiresAt: Date.now() + DAY,
+        isDemo: false,
+      }),
+    );
+    await family.mutation(api.reports.create, { subjectId: vol.profileId, requestId, reason: 'money', block: false });
+    expect((await t.run((ctx) => ctx.db.get(vol.profileId)))?.status).toBe('frozen');
+    expect((await request(t, requestId))?.claimedByVolunteerId).toBeUndefined();
+    expect((await volunteerRow(t, vol.volunteerProfileId))?.activeClaims).toBe(0);
+  });
+
+  it('a reopened request comes back unclaimed when its volunteer can no longer act', async () => {
+    const { t, where } = await setupMatching();
+    const vol = await approvedVolunteer(t, where);
+    const boss = await admin(t);
+    const { requestId, as: family } = await postRequest(t, where);
+    await vol.as.mutation(api.volunteers.claim, { requestId });
+    await family.mutation(api.requests.close, { requestId, reason: 'not_needed' });
+    expect((await request(t, requestId))?.claimedByVolunteerId).toBe(vol.volunteerProfileId);
+
+    await boss.as.mutation(api.admin.people.setStatus, {
+      profileId: vol.profileId,
+      status: 'suspended',
+      reason: 'Did not answer families',
+      until: Date.now() + 3 * DAY,
+    });
+    await family.mutation(api.requests.reopen, { requestId });
+    expect(await request(t, requestId)).toMatchObject({ status: 'live' });
+    expect((await request(t, requestId))?.claimedByVolunteerId).toBeUndefined();
+    expect((await volunteerRow(t, vol.volunteerProfileId))?.activeClaims).toBe(0);
+    expect(await vol.as.query(api.volunteers.getRequest, { requestId }).catch((e) => readAppError(e)?.code)).toBe(
+      'ERR_FORBIDDEN',
+    );
+  });
+});
+
+describe('the board past 100 requests (review of PR #13)', () => {
+  it('"Show more" keeps reaching new requests: a page is as long as asked', async () => {
+    const { t, where } = await setupMatching();
+    const vol = await approvedVolunteer(t, where);
+    const { requestId } = await postRequest(t, where);
+    const original = (await request(t, requestId))!;
+    await t.run(async (ctx) => {
+      const { _id, _creationTime, ...copy } = original;
+      for (let i = 0; i < 129; i += 1) await ctx.db.insert('requests', { ...copy, clientId: `copy-${i}` });
+    });
+    const shown = async (numItems: number) =>
+      vol.as.query(api.volunteers.board, { filters: all, paginationOpts: { numItems, cursor: null } });
+    expect(await shown(100)).toMatchObject({ isDone: false });
+    const longer = await shown(120);
+    expect(longer.page).toHaveLength(120);
+    expect(longer.isDone).toBe(false);
+    const all130 = await shown(140);
+    expect(all130.page).toHaveLength(130);
+    expect(all130.isDone).toBe(true);
+    expect(new Set(all130.page.map((r) => r.requestId)).size).toBe(130);
+  });
+});
+
 describe('NTF-07 opens the volunteer request view', () => {
   it('links the escalation alert to /volunteer/request/<id>', async () => {
     const { t, where } = await setupMatching();

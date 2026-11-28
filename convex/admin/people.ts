@@ -4,16 +4,19 @@
  * Admins see people **without phone numbers**; `revealPhone` 📞 is the one way to a number, with a typed reason, a
  * `contactReveals` row, an audit entry and the S-24 volume flag (convex/_lib/visibility.ts). Search is by name or
  * internal ID only — never by phone, so the panel can't be used as a directory. Every change writes an audit entry;
- * practice and real people never meet (the caller's world only).
+ * practice and real people never meet (the caller's world only). A volunteer who is suspended, banned or leaves the
+ * role goes off duty and lets go of every claim (`_lib/claims.ts`); a suspension ends by itself (`endSuspensions`).
  */
 import { v } from 'convex/values';
 
+import { internal } from '../_generated/api';
 import type { Doc, Id } from '../_generated/dataModel';
-import type { MutationCtx, QueryCtx } from '../_generated/server';
+import { internalMutation, type QueryCtx } from '../_generated/server';
 import { isAdminRole, otherActiveAdmins } from '../_lib/admins';
 import { statusNoticeText, volunteerReviewText } from '../_lib/alertText';
 import { writeAudit } from '../_lib/audit';
 import { adminMutation, adminQuery, type Caller } from '../_lib/auth';
+import { releaseClaims, standDown } from '../_lib/claims';
 import { donorProfileOf, refreshDonorLive } from '../_lib/donors';
 import { appError, validationError } from '../_lib/errors';
 import { sendAlert } from '../_lib/push';
@@ -42,11 +45,6 @@ const asPerson = (profile: Doc<'profiles'>) => ({ id: profile._id as string, rol
 
 function requireManage(caller: Caller, target: Doc<'profiles'>): void {
   if (!mayManage(asPerson(caller.profile), asPerson(target))) throw appError('ERR_FORBIDDEN');
-}
-
-/** Ends duty (and the volunteer role's standing) when someone leaves the volunteer role or is suspended or banned. */
-async function endDuty(ctx: MutationCtx, volunteer: Doc<'volunteerProfiles'> | null): Promise<void> {
-  if (volunteer?.onDuty) await ctx.db.patch(volunteer._id, { onDuty: false, onDutySince: undefined });
 }
 
 // ── SCR-A04 · Volunteer applications ────────────────────────────────────────
@@ -222,6 +220,7 @@ export const get = adminQuery({
       /** What this admin may do here (SCR-A05 shows only these). */
       can: {
         roles: grantableRoles(asPerson(caller.profile), asPerson(person)),
+        reveal: person.status !== 'deletion_pending',
         status:
           manage &&
           (person.status === 'active' ||
@@ -273,6 +272,7 @@ export const setRole = adminMutation({
         reviewedAt: now,
         reviewReason: reason,
       });
+      await releaseClaims(ctx, volunteer);
     }
     await ctx.db.patch(person._id, { role: args.role });
     await writeAudit(ctx, {
@@ -314,7 +314,7 @@ export const setStatus = adminMutation({
       statusReason: reason,
       statusUntil: args.status === 'suspended' ? args.until : undefined,
     });
-    if (args.status !== 'active') await endDuty(ctx, await volunteerProfileOf(ctx, person._id));
+    if (args.status !== 'active') await standDown(ctx, await volunteerProfileOf(ctx, person._id));
     await refreshDonorLive(ctx, person._id);
 
     await writeAudit(ctx, {
@@ -343,6 +343,8 @@ export const revealPhone = adminMutation({
   handler: async (ctx, args) => {
     const { caller } = ctx;
     const person = await personOf(ctx, caller, args.profileId);
+    // Asking to delete the account stops every number of theirs showing at once (Q-049) — admins included (Q-051).
+    if (person.status === 'deletion_pending') throw appError('ERR_FORBIDDEN');
     const donor = await donorProfileOf(ctx, person._id);
     const volunteer = await volunteerProfileOf(ctx, person._id);
     const subjectRole: RevealSubjectRole = donor ? 'donor' : volunteer?.status === 'approved' ? 'volunteer' : 'member';
@@ -355,5 +357,37 @@ export const revealPhone = adminMutation({
       expiresAt: Date.now(),
     });
     return { phone };
+  },
+});
+
+/** Suspended people whose end time has come, per run; the rest follow in a run straight after. */
+const SUSPENSIONS_PER_RUN = 100;
+
+/**
+ * Hourly cron (specs §6.6 "End suspensions"): a suspension whose `statusUntil` has passed → `active` again, audit
+ * `status_changed` by the system. No notification (§6.6 names none; the account simply works again — Q-051). Duty
+ * and claims ended with the suspension stay ended: the volunteer goes on duty again when they choose.
+ */
+export const endSuspensions = internalMutation({
+  args: {},
+  handler: async (ctx) => {
+    const now = Date.now();
+    const due = await ctx.db
+      .query('profiles')
+      .withIndex('by_status_until', (q) => q.eq('status', 'suspended').gt('statusUntil', 0).lte('statusUntil', now))
+      .take(SUSPENSIONS_PER_RUN);
+    for (const person of due) {
+      await ctx.db.patch(person._id, { status: 'active', statusReason: undefined, statusUntil: undefined });
+      await refreshDonorLive(ctx, person._id);
+      await writeAudit(ctx, {
+        actor: 'system',
+        action: 'status_changed',
+        targetType: 'profile',
+        targetId: person._id,
+        meta: { from: 'suspended', to: 'active', until: person.statusUntil ?? null },
+      });
+    }
+    if (due.length === SUSPENSIONS_PER_RUN) await ctx.scheduler.runAfter(0, internal.admin.people.endSuspensions, {});
+    return null;
   },
 });

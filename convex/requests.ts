@@ -30,6 +30,7 @@ import {
   moveSlotRevealExpiry,
   slotRevealExists,
 } from './_lib/visibility';
+import { claimHolds } from './_lib/claims';
 import { countClaim, onDutyFor, volunteerProfileOf } from './_lib/volunteers';
 import { autoCloseAt, canReopen, reopenUntil } from './rules/lifecycle';
 import { canCreateRequest } from './rules/limits';
@@ -509,6 +510,8 @@ export const reopen = memberMutation({
     const now = Date.now();
     if (!canReopen(request, now, settings)) throw appError('ERR_REQUEST_CLOSED');
 
+    // The volunteer who had claimed it keeps the claim only while they can still act on it (approved, active).
+    const keepClaim = await claimHolds(ctx, request.claimedByVolunteerId);
     const reset = {
       status: 'live' as const,
       closeReason: undefined,
@@ -520,9 +523,10 @@ export const reopen = memberMutation({
       fallbackShown: false,
       volunteerShownIds: [],
       liveSince: now,
+      ...(keepClaim ? {} : { claimedByVolunteerId: undefined }),
     };
     await ctx.db.patch(request._id, reset);
-    await countClaim(ctx, request.claimedByVolunteerId, 1);
+    if (keepClaim) await countClaim(ctx, request.claimedByVolunteerId, 1);
     const opened: Doc<'requests'> = { ...request, ...reset };
     await moveSlotRevealExpiry(ctx, {
       requestId: request._id,

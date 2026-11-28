@@ -14,11 +14,14 @@ import { reviewItemText } from './_lib/alertText';
 import { writeAudit } from './_lib/audit';
 import { memberMutation } from './_lib/auth';
 import { addBlock } from './_lib/blocks';
+import { standDown } from './_lib/claims';
+import { refreshDonorLive } from './_lib/donors';
 import { releasePlacesBetween } from './_lib/slots';
 import { appError, validationError } from './_lib/errors';
 import { logEvent } from './_lib/events';
 import { sendAlert } from './_lib/push';
 import { rateLimitedError, rateLimiter } from './_lib/rateLimits';
+import { volunteerProfileOf } from './_lib/volunteers';
 import { reportAutoAction, reportSeverity, type ReportLink } from './rules/reports';
 import { checkReportDetails } from './rules/validation';
 
@@ -131,6 +134,9 @@ export const create = memberMutation({
 
     if (autoAction === 'account_frozen') {
       await ctx.db.patch(subject._id, { status: 'frozen' });
+      // A frozen account can't act: a volunteer goes off duty and lets go of their claims; a donor stops matching.
+      await standDown(ctx, await volunteerProfileOf(ctx, subject._id));
+      await refreshDonorLive(ctx, subject._id);
       await writeAudit(ctx, {
         actor: 'system',
         action: 'account_frozen_auto',

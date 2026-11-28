@@ -14,6 +14,7 @@ import {
   signedInMutation,
   signedInQuery,
 } from './_lib/auth';
+import { isAdminRole, otherActiveAdmins } from './_lib/admins';
 import { writeAudit } from './_lib/audit';
 import { startDeletion } from './_lib/deletion';
 import { refreshDonorLive } from './_lib/donors';
@@ -306,6 +307,9 @@ export const requestDeletion = memberMutation({
     const checked = checkDeleteWord(confirmWord);
     if (!checked.ok) throw validationError(checked.error);
     const { profile } = ctx.caller;
+    // There must always be at least one admin (as for a role or status change).
+    if (isAdminRole(profile.role) && !profile.isDemo && (await otherActiveAdmins(ctx, profile._id)) === 0)
+      throw appError('ERR_LAST_ADMIN');
     const now = Date.now();
     await startDeletion(ctx, profile, now);
     const { deletionDays } = await getSettings(ctx);

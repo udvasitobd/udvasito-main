@@ -264,6 +264,7 @@ export const startRequest = internalMutation({
       });
     await ctx.scheduler.runAfter(settings.volunteerHotlineDelaySec * 1000, internal.matching.volunteerHotline, {
       requestId,
+      since: searchStart(request),
     });
     return null;
   },
@@ -302,14 +303,16 @@ async function alertOnDutyVolunteers(ctx: MutationCtx, request: Doc<'requests'>,
  * person now. Up to S-14 on-duty volunteers covering the area (least-busy rotation, `rules/duty.ts`) — their numbers
  * are granted to the requester (`contactReveals` volunteer_hotline + audit), each volunteer hears it (NTF-05) and so
  * does the requester (NTF-06). Nobody on duty (or the family cannot be shown numbers now) → the helpline
- * (`fallbackShown`; its number is fetched only when tapped, D-R3). Runs once per search: a reopen starts a new one.
+ * (`fallbackShown`; its number is fetched only when tapped, D-R3). Runs once per search: a reopen starts a new one,
+ * and a job planned for the search before (`since`) does nothing — the new search waits its own S-13.
  */
 export const volunteerHotline = internalMutation({
-  args: { requestId: v.id('requests') },
-  handler: async (ctx, { requestId }) => {
+  args: { requestId: v.id('requests'), since: v.optional(v.number()) },
+  handler: async (ctx, { requestId, since }) => {
     const request = await ctx.db.get(requestId);
     if (!request || request.status !== 'live' || request.fallbackShown || request.volunteerShownIds.length > 0)
       return null;
+    if (since !== undefined && since !== searchStart(request)) return null;
     const responses = await ctx.db
       .query('responses')
       .withIndex('by_request_state', (q) => q.eq('requestId', requestId))

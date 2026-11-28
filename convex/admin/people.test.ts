@@ -5,7 +5,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { api } from '../_generated/api';
+import { api, internal } from '../_generated/api';
 import type { Id } from '../_generated/dataModel';
 import { readAppError } from '../_lib/errors';
 import { insertPlaces, insertProfile, makeT, signIn, type ProfileOverrides, type T } from '../test.setup';
@@ -311,6 +311,7 @@ describe('search and person (SCR-A04, SCR-A05)', () => {
     // An admin may look at another admin but not change them; nobody changes themselves.
     expect((await admin.as.query(api.admin.people.get, { profileId: superadmin.profileId })).can).toEqual({
       roles: [],
+      reveal: true,
       status: false,
     });
     expect((await admin.as.query(api.admin.people.get, { profileId: admin.profileId })).can.roles).toEqual([]);
@@ -426,6 +427,48 @@ describe('status (SCR-A05)', () => {
     expect(await alerts(t, 'NTF-14')).toHaveLength(2);
   });
 
+  it('a suspension ends by itself when its time has come (hourly), audited; a ban stays', async () => {
+    const { t, where, admin } = await scene();
+    const short = await person(t);
+    const long = await person(t);
+    const banned = await person(t);
+    const donorId = await addDonorProfile(t, short.profileId, where);
+    const suspend = (profileId: Id<'profiles'>, days: number) =>
+      admin.as.mutation(api.admin.people.setStatus, {
+        profileId,
+        status: 'suspended',
+        reason: 'Repeated fake requests',
+        until: Date.now() + days * DAY,
+      });
+    const shortUntil = Date.now() + 3 * DAY;
+    await suspend(short.profileId, 3);
+    await suspend(long.profileId, 7);
+    await admin.as.mutation(api.admin.people.setStatus, {
+      profileId: banned.profileId,
+      status: 'banned',
+      reason: 'Repeated fake requests',
+    });
+    expect((await t.run((ctx) => ctx.db.get(donorId)))?.live).toBe(false);
+
+    vi.setSystemTime(Date.now() + 2 * DAY);
+    await t.mutation(internal.admin.people.endSuspensions, {});
+    expect((await profileOf(t, short.profileId))?.status).toBe('suspended');
+
+    vi.setSystemTime(shortUntil + 60 * 1000);
+    await t.mutation(internal.admin.people.endSuspensions, {});
+    const back = await profileOf(t, short.profileId);
+    expect(back).toMatchObject({ status: 'active' });
+    expect(back?.statusUntil).toBeUndefined();
+    expect(back?.statusReason).toBeUndefined();
+    expect((await t.run((ctx) => ctx.db.get(donorId)))?.live).toBe(true);
+    expect((await profileOf(t, long.profileId))?.status).toBe('suspended');
+    expect((await profileOf(t, banned.profileId))?.status).toBe('banned');
+    const ended = (await audits(t, 'status_changed')).filter((a) => a.actorRole === 'system');
+    expect(ended).toMatchObject([
+      { targetId: short.profileId, meta: { from: 'suspended', to: 'active', until: shortUntil } },
+    ]);
+  });
+
   it('refuses a suspension without a valid end, another admin, oneself and a deletion in progress', async () => {
     const { t, admin, superadmin } = await scene();
     const target = await person(t);
@@ -495,6 +538,21 @@ describe('reveal number (A14)', () => {
     expect(new Set(roles)).toEqual(new Set(['member']));
     const flags = await t.run((ctx) => ctx.db.query('moderationItems').collect());
     expect(flags).toMatchObject([{ kind: 'reveal_volume', subjectId: admin.profileId }]);
+  });
+
+  it('not while the person is deleting their account: the number stopped showing (Q-049, Q-051)', async () => {
+    const { t, admin } = await scene();
+    const leaving = await person(t, { status: 'deletion_pending' });
+    expect((await admin.as.query(api.admin.people.get, { profileId: leaving.profileId })).can.reveal).toBe(false);
+    expect(
+      await errorOf(
+        admin.as.mutation(api.admin.people.revealPhone, {
+          profileId: leaving.profileId,
+          reason: 'Checking a report about this person',
+        }),
+      ),
+    ).toBe('ERR_FORBIDDEN');
+    expect(await t.run((ctx) => ctx.db.query('contactReveals').collect())).toEqual([]);
   });
 
   it('never across worlds', async () => {

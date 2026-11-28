@@ -1,6 +1,20 @@
 {
   "releases": [
     {
+      "id": 3,
+      "date": "2026-11-29",
+      "en": [
+        "Volunteers: anyone with a verified number can tap “Become a volunteer”. While on duty, a volunteer is shown to a family within 30 seconds if no donor has said yes yet.",
+        "Volunteers see the open requests of their district, tap “I'm on it” to take one, and can use “Find donors” to ask a donor directly — without seeing donors' numbers.",
+        "New in Settings: “Privacy & my data” — see who has your number, download your data, or delete your account (you have 30 days to change your mind)."
+      ],
+      "bn": [
+        "স্বেচ্ছাসেবক: যাচাই করা নম্বর থাকলে যে কেউ “স্বেচ্ছাসেবক হোন” চাপতে পারেন। কোনো রক্তদাতা এখনো রাজি না হলে, ডিউটিতে থাকা একজন স্বেচ্ছাসেবককে ৩০ সেকেন্ডের মধ্যে পরিবারকে দেখানো হয়।",
+        "স্বেচ্ছাসেবকরা তাঁদের জেলার খোলা অনুরোধগুলো দেখেন, একটি নিতে “আমি দেখছি” চাপেন, আর “রক্তদাতা খুঁজুন” দিয়ে সরাসরি একজন রক্তদাতাকে জিজ্ঞেস করতে পারেন — রক্তদাতাদের নম্বর না দেখেই।",
+        "সেটিংসে নতুন: “গোপনীয়তা ও আমার তথ্য” — কারা আপনার নম্বর পেয়েছেন দেখুন, আপনার তথ্য ডাউনলোড করুন, বা অ্যাকাউন্ট মুছে ফেলুন (মত বদলানোর জন্য ৩০ দিন সময় পাবেন)।"
+      ]
+    },
+    {
       "id": 2,
       "date": "2026-11-28",
       "en": [

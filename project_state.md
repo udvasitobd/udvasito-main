@@ -3,7 +3,7 @@
 > Read this FIRST in every new context window, after CLAUDE.md. Keep it short and current.
 > Update it at the end of every slice. The human guide is `for_me.md`.
 
-Last updated: 2026-11-29 (Sun) — branch `p3/volunteers`, P3 plan approved ("ok"); slices 1–9 committed (8 = 1ac37d4 + 205bed4, 9 = see git log); next: PR into staging + high code review
+Last updated: 2026-11-29 (Sun) — branch `p3/volunteers`, P3 plan approved ("ok"); slices 1–9 committed (8 = 1ac37d4 + 205bed4, 9 = 1308e86); PR #13 open; high review done (9 findings, all fixed, Q-051); developer said "merge after code review done, and continue next task" → merge when CI is green, then staging deploy + seed:settings + EAS update, then P4
 
 ## P3 progress (branch `p3/volunteers`, PR into staging later; never merge before review + "merge")
 - PLAN (approved): 1 apply ✅ 4f1e70b · 2 admin People SCR-A04/A05 + Admin tab ✅ d2aee6d · 3 duty card + areas
@@ -77,6 +77,13 @@ Last updated: 2026-11-29 (Sun) — branch `p3/volunteers`, P3 plan approved ("ok
   convex/rules/flags.test.ts. SCR-V06 access test in convex/admin/people.test.ts + gates.test.ts. escalation.test.ts
   "released before its time" now checks 5 s early (convex-test clock drifts 1 ms per call).
   Reveal volume (S-24) was already built in P2 (`_lib/visibility.ts` flagRevealVolume).
+- Review fixes (Q-051, commit after 1308e86): `_lib/claims.ts` (releaseClaims via new index requests.by_claimed,
+  standDown = off duty + release, claimHolds for reopen) used by deletion, admin.people.setStatus/setRole, admin.ops
+  .setStatus and the "money" auto-freeze; `internal.admin.people.endSuspensions` hourly (index profiles.by_status_until,
+  no NTF); searchDonors only request thana/district (ERR_FORBIDDEN), ask/reveal only `inSearchReach` donors; last real
+  admin → ERR_LAST_ADMIN on requestDeletion; admin revealPhone refuses deletion_pending (+ `can.reveal`); board page
+  uncapped; settings volunteerDonorSearchesPerHour / askDonorPerRequest (65 keys); volunteerHotline takes `since`.
+  whats-new.json id 3 (P3). 1146 tests.
 - Still open from P2: NTF-17 for reports still opens /home until the P5 moderation queue (Q-035).
 
 ## 1. Where things are

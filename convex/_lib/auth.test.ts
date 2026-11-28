@@ -253,7 +253,7 @@ describe('admin bootstrap and ops (internal)', () => {
     const t = makeT();
     const first = await t.mutation(internal.admin.seed.seedSettings, {});
     expect(first.environment).toBe('staging');
-    expect(first.inserted).toBe(63);
+    expect(first.inserted).toBe(65);
     await t.mutation(internal.admin.ops.setSetting, { key: 'waveCount', value: 2, reason: 'Pilot tuning' });
     const second = await t.mutation(internal.admin.seed.seedSettings, {});
     expect(second.inserted).toBe(0);

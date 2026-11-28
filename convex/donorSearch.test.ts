@@ -69,8 +69,39 @@ async function scene(overrides: Record<string, unknown> = {}) {
 const search = (
   as: Awaited<ReturnType<typeof scene>>['volunteer']['as'],
   requestId: Id<'requests'>,
-  options: Partial<typeof defaults> & { group?: 'B+' | 'O-' | 'A+'; districtId?: Id<'places'> } = {},
+  options: Partial<typeof defaults> & {
+    group?: 'B+' | 'O-' | 'A+';
+    districtId?: Id<'places'>;
+    upazilaId?: Id<'places'>;
+  } = {},
 ) => as.mutation(api.volunteers.searchDonors, { requestId, ...defaults, ...options });
+
+/** A settings row changed by an admin (the limits are read from settings at call time). */
+const setSetting = (t: T, key: string, value: unknown) =>
+  t.run(async (ctx) => {
+    const row = await ctx.db
+      .query('settings')
+      .withIndex('by_key', (q) => q.eq('key', key))
+      .unique();
+    if (row) await ctx.db.patch(row._id, { value });
+    else await ctx.db.insert('settings', { key, value });
+  });
+
+/** A thana in Cox's Bazar (another district of the division). */
+const coxThana = (t: T, where: MatchPlaces) =>
+  t.run((ctx) =>
+    ctx.db.insert('places', {
+      level: 'upazila',
+      code: '202294',
+      nameEn: 'Ukhia',
+      nameBn: 'উখিয়া',
+      parentId: where.otherDistrict,
+      lat: 21.28,
+      lng: 92.1,
+      isMetroThana: false,
+      neighbourIds: [],
+    }),
+  );
 
 describe('volunteers.searchDonors', () => {
   it('lists compatible donors in the request’s thana — first name, group, area, last active — and never a number', async () => {
@@ -166,6 +197,26 @@ describe('volunteers.searchDonors', () => {
     expect(await search(volunteer.as, requestId)).toHaveLength(1);
   });
 
+  it('searches only the request’s own thana or its district, never another one (not a directory)', async () => {
+    const { t, where, volunteer, requestId } = await scene();
+    await person(t, where, { upazilaId: where.panchlaish });
+    const far = await coxThana(t, where);
+    await person(t, where, { districtId: where.otherDistrict, upazilaId: far });
+    expect(await errorOf(search(volunteer.as, requestId, { upazilaId: where.panchlaish }))).toBe('ERR_FORBIDDEN');
+    expect(await errorOf(search(volunteer.as, requestId, { upazilaId: far }))).toBe('ERR_FORBIDDEN');
+    expect(await errorOf(search(volunteer.as, requestId, { districtId: where.otherDistrict }))).toBe('ERR_FORBIDDEN');
+    expect(await search(volunteer.as, requestId, { upazilaId: where.upazilaId })).toEqual([]);
+    expect(await search(volunteer.as, requestId, { districtId: where.districtId })).toHaveLength(1);
+  });
+
+  it('the hourly limit is the volunteerDonorSearchesPerHour setting', async () => {
+    const { t, volunteer, requestId } = await scene();
+    await setSetting(t, 'volunteerDonorSearchesPerHour', 2);
+    await search(volunteer.as, requestId);
+    await search(volunteer.as, requestId);
+    expect(await errorOf(search(volunteer.as, requestId))).toBe('ERR_RATE_LIMITED');
+  });
+
   it('only volunteers on the case: a member, another district, a closed request', async () => {
     const { t, where, volunteer, requestId, family } = await scene();
     const { as: member, userId } = await signIn(t, 'search-member@example.com');
@@ -239,6 +290,23 @@ describe('volunteers.askDonor', () => {
     expect(await t.run((ctx) => ctx.db.query('responses').collect())).toEqual([]);
   });
 
+  it('a donor the search could not show (another district) is "not available"; the limit is a setting', async () => {
+    const { t, where, volunteer, requestId } = await scene();
+    const far = await person(t, where, { districtId: where.otherDistrict, upazilaId: await coxThana(t, where) });
+    expect(
+      await errorOf(volunteer.as.mutation(api.volunteers.askDonor, { requestId, donorProfileId: far.donorProfileId })),
+    ).toBe('ERR_NOT_ELIGIBLE');
+
+    await setSetting(t, 'askDonorPerRequest', 1);
+    const [first, second] = [await person(t, where), await person(t, where)];
+    await volunteer.as.mutation(api.volunteers.askDonor, { requestId, donorProfileId: first.donorProfileId });
+    expect(
+      await errorOf(
+        volunteer.as.mutation(api.volunteers.askDonor, { requestId, donorProfileId: second.donorProfileId }),
+      ),
+    ).toBe('ERR_RATE_LIMITED');
+  });
+
   it('10 asks per request, from all volunteers together', async () => {
     const { t, where, volunteer, requestId } = await scene();
     const other = await approvedVolunteer(t, where);
@@ -294,6 +362,27 @@ describe('volunteers.revealOptInDonor 📞', () => {
     );
     expect(audit).toHaveLength(1);
     expect(JSON.stringify(audit)).not.toContain(phone);
+  });
+
+  it('only a donor the search could show: not another district, not a group that cannot give', async () => {
+    const { t, where, volunteer, requestId } = await scene();
+    const far = await person(t, where, {
+      districtId: where.otherDistrict,
+      upazilaId: await coxThana(t, where),
+      volunteersMayCall: true,
+    });
+    const wrongGroup = await person(t, where, { bloodGroup: 'A+', volunteersMayCall: true });
+    for (const who of [far, wrongGroup])
+      expect(
+        await errorOf(
+          volunteer.as.mutation(api.volunteers.revealOptInDonor, {
+            requestId,
+            donorProfileId: who.donorProfileId,
+            reason: 'Patient in ICU, nobody answered',
+          }),
+        ),
+      ).toBe('ERR_FORBIDDEN');
+    expect(await t.run((ctx) => ctx.db.query('contactReveals').collect())).toEqual([]);
   });
 
   it('not across a block, not on a closed request', async () => {

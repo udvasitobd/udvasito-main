@@ -16,39 +16,21 @@
 import { components } from '../_generated/api';
 import type { Doc } from '../_generated/dataModel';
 import type { MutationCtx } from '../_generated/server';
-import { escalateAfterRelease } from '../matching';
 import { withdrawResponse } from '../responses';
+import { standDown } from './claims';
 import { donorProfileOf, refreshDonorLive } from './donors';
 import { pushNotifications } from './push';
 import { closeRequest } from './requestLifecycle';
 import { getSettings } from './settings';
-import { countClaim, volunteerProfileOf } from './volunteers';
+import { volunteerProfileOf } from './volunteers';
 
 const OPEN = ['live', 'covered'] as const;
-
-/** Releases every open request this volunteer has claimed (anywhere in their world). */
-async function releaseClaims(ctx: MutationCtx, volunteer: Doc<'volunteerProfiles'>): Promise<void> {
-  for (const status of OPEN) {
-    const open = await ctx.db
-      .query('requests')
-      .withIndex('by_status_district', (q) => q.eq('isDemo', volunteer.isDemo).eq('status', status))
-      .collect();
-    for (const request of open) {
-      if (request.claimedByVolunteerId !== volunteer._id) continue;
-      await ctx.db.patch(request._id, { claimedByVolunteerId: undefined });
-      await countClaim(ctx, volunteer._id, -1);
-      await escalateAfterRelease(ctx, request);
-    }
-  }
-}
 
 export async function startDeletion(ctx: MutationCtx, profile: Doc<'profiles'>, now: number): Promise<void> {
   await ctx.db.patch(profile._id, { status: 'deletion_pending', deletionRequestedAt: now });
   const settings = await getSettings(ctx);
 
-  const volunteer = await volunteerProfileOf(ctx, profile._id);
-  if (volunteer?.onDuty) await ctx.db.patch(volunteer._id, { onDuty: false, onDutySince: undefined });
-  if (volunteer && volunteer.activeClaims > 0) await releaseClaims(ctx, volunteer);
+  await standDown(ctx, await volunteerProfileOf(ctx, profile._id));
 
   await refreshDonorLive(ctx, profile._id);
   if (await donorProfileOf(ctx, profile._id)) {

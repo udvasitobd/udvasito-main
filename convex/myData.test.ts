@@ -135,6 +135,32 @@ describe('access', () => {
   });
 });
 
+describe('the last admin (review of PR #13)', () => {
+  it('cannot delete their own account; with another active admin, or in the practice area, they can', async () => {
+    const { t } = await setupMatching();
+    const adminOf = async (n: number, overrides: Record<string, unknown> = {}) => {
+      const { as, userId } = await signIn(t, `mydata-admin${n}@example.com`);
+      const profileId = await insertProfile(t, userId, {
+        role: n === 1 ? 'superadmin' : 'admin',
+        phone: `+8801600000${String(n).padStart(3, '0')}`,
+        ...overrides,
+      });
+      return { as, profileId };
+    };
+    const first = await adminOf(1);
+    const second = await adminOf(2);
+    const practice = await adminOf(3, { isDemo: true });
+
+    await second.as.mutation(api.profiles.requestDeletion, { confirmWord: 'DELETE' });
+    expect(await codeOf(first.as.mutation(api.profiles.requestDeletion, { confirmWord: 'DELETE' }))).toBe(
+      'ERR_LAST_ADMIN',
+    );
+    expect((await t.run((ctx) => ctx.db.get(first.profileId)))?.status).toBe('active');
+    await practice.as.mutation(api.profiles.requestDeletion, { confirmWord: 'DELETE' });
+    expect((await t.run((ctx) => ctx.db.get(practice.profileId)))?.status).toBe('deletion_pending');
+  });
+});
+
 describe('profiles.whoHasMyNumber', () => {
   it('lists who saw my number — first name, role, request date, hospital, until — and never a number', async () => {
     const { t, nasrin, karim, requestId } = await scene();

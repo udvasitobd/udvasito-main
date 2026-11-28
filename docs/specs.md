@@ -1076,6 +1076,7 @@ export default defineSchema({
     .index("by_phone", ["phone"])
     .index("by_role", ["role"])
     .index("by_status", ["status"])
+    .index("by_status_until", ["status", "statusUntil"])   // hourly: suspensions that have ended (Q-051)
     .searchIndex("search_name", { searchField: "name", filterFields: ["isDemo", "role"] }),
 
   donorProfiles: defineTable({
@@ -1221,6 +1222,7 @@ export default defineSchema({
   }).index("by_clientId", ["clientId"])
     .index("by_requester_status", ["requesterId", "status"])
     .index("by_status_district", ["isDemo", "status", "districtId"])
+    .index("by_claimed", ["claimedByVolunteerId", "status"])   // a volunteer's claims, released when they can't act (Q-051)
     .index("by_status_neededBy", ["status", "neededBy"])
     .index("by_publicSlug", ["publicSlug"])
     .index("by_dup", ["isDemo", "status", "bloodGroup", "hospitalId"])
@@ -1399,6 +1401,8 @@ export default defineSchema({
 | `openRequestsUnverified` / `openRequestsVerified` / `requestsPerMonth` / `volunteerRequestsPerMonth` | 1 / 2 / 5 / 20 | 1–50 | S-22 |
 | `revealsPerRequesterPerDay` | 10 | 1–50 | S-23 (past it: the donor calls the family — Q-036) |
 | `revealFlagPerDay` | 20 | 5–200 | S-24 (one `reveal_volume` flag a day, nothing blocked — Q-036) |
+| `volunteerDonorSearchesPerHour` | 30 | 1–200 | F-705, PRD §5.8 (`volunteers.searchDonors` — Q-051) |
+| `askDonorPerRequest` | 10 | 1–50 | F-705, PRD §5.8 (`volunteers.askDonor`, all volunteers together, per day — Q-048, Q-051) |
 | `signupsPerDevicePerHour` | 5 | 1–50 | S-25 |
 | `slipDeleteMaxDaysAfterClose` | 7 | 0–30 | S-26 |
 | `deletionDays` | 30 | 1–30 | S-27 |
@@ -1466,7 +1470,7 @@ reports *─1 moderationItems            notifications *─1 profiles, *─0..1 
 | `profiles.completeOnboarding` | mutation | `{name, dateOfBirth, phone, language, consentVersion, consentAcceptedAt, campaignCode?}` | `{result: "ok" \| "underage"}` | signed in, no complete profile | `ERR_VALIDATION`, `ERR_RATE_LIMITED` (S-25) | Creates/updates profile; `consents` row; underage → `status: underage_blocked`; event `profile_completed`; audit `consent_accepted` |
 | `profiles.updateLanguage` | mutation | `{language}` | `null` | member | — | — |
 | `profiles.updateProfile` | mutation | `{name?, phone?}` | `null` | member | `ERR_VALIDATION` | Phone change → `phoneVerified=false`, donor `live` recomputed |
-| `profiles.requestDeletion` | mutation | `{confirmWord}` | `{deleteBy}` | member | `ERR_VALIDATION` (VAL-25) | `status: deletion_pending`; purge scheduled at +S-27 days; audit |
+| `profiles.requestDeletion` | mutation | `{confirmWord}` | `{deleteBy}` | member | `ERR_VALIDATION` (VAL-25), `ERR_LAST_ADMIN` (the last active real admin — Q-051) | `status: deletion_pending`; purge scheduled at +S-27 days; audit |
 | `profiles.cancelDeletion` | mutation | — | `null` | deletion_pending | — | Restore `active`; cancel purge |
 | `profiles.exportMyData` | action | — | `{url, expiresAt}` | member | `ERR_RATE_LIMITED` (2/day) | JSON file in storage, `exports` row (24 h) |
 | `profiles.whoHasMyNumber` 📞-meta | query | — | `[{requestDate, hospitalName, viewerFirstName, viewerRole, until}]` | member | — | — |
@@ -1527,13 +1531,13 @@ reports *─1 moderationItems            notifications *─1 profiles, *─0..1 
 | `volunteers.getMine` | query | — | volunteer profile | member | — | — |
 | `volunteers.setOnDuty` | mutation | `{onDuty}` | `null` | volunteer | — | event `volunteer_duty_changed` |
 | `volunteers.setAreas` | mutation | `{upazilaIds, districtIds}` | `null` | volunteer | `ERR_VALIDATION` | — |
-| `volunteers.board` | query | `{filters, paginationOpts}` | page of request summaries (no donor phones) | volunteer | — | — |
+| `volunteers.board` | query | `{filters, paginationOpts}` | page of request summaries (no donor phones); the page is as long as `numItems` asks (Q-046, Q-051) | volunteer | — | — |
 | `volunteers.getRequest` | query | `{requestId}` | request + progress + confirmed donors' first names + candidates already asked | volunteer | `ERR_NOT_FOUND` | — |
 | `volunteers.openCase` 📞 | mutation | `{requestId}` | `{requesterPhone}` | volunteer | — | `contactReveals` (volunteer_case) + audit (once per request) |
 | `volunteers.claim` / `unclaim` | mutation | `{requestId}` | `null` | volunteer | — | `claimedByVolunteerId`, `activeClaims`; event `volunteer_claimed` |
-| `volunteers.searchDonors` | mutation | `{requestId, group?, upazilaId?, districtId?, availableNow, eligibleNow, platelets}` | `[{donorProfileId, firstName, group, areaName, lastActive, eligible, alreadyNotified, canBeCalled}]` | volunteer | `ERR_RATE_LIMITED` (30/h) | audit `volunteer_donor_search` |
-| `volunteers.askDonor` | mutation | `{requestId, donorProfileId}` | `null` | volunteer | `ERR_RATE_LIMITED` (10/request), `ERR_NOT_ELIGIBLE` | Response (wave 0, viaVolunteerId) + NTF-02; event `volunteer_asked_donor` |
-| `volunteers.revealOptInDonor` 📞 | mutation | `{requestId, donorProfileId, reason}` | `{phone}` | volunteer | `ERR_FORBIDDEN` (donor not opted in), `ERR_VALIDATION` (VAL-18) | `contactReveals` (volunteer_optin_call) + audit + reveal-volume check |
+| `volunteers.searchDonors` | mutation | `{requestId, group?, upazilaId?, districtId?, availableNow, eligibleNow, platelets}` | `[{donorProfileId, firstName, group, areaName, lastActive, eligible, alreadyNotified, canBeCalled}]` | volunteer | `ERR_RATE_LIMITED` (30/h, `volunteerDonorSearchesPerHour`), `ERR_FORBIDDEN` (an area other than the request's thana or district — Q-051) | audit `volunteer_donor_search` |
+| `volunteers.askDonor` | mutation | `{requestId, donorProfileId}` | `null` | volunteer | `ERR_RATE_LIMITED` (10/request, `askDonorPerRequest`), `ERR_NOT_ELIGIBLE` (also a donor the search could not show — Q-051) | Response (wave 0, viaVolunteerId) + NTF-02; event `volunteer_asked_donor` |
+| `volunteers.revealOptInDonor` 📞 | mutation | `{requestId, donorProfileId, reason}` | `{phone}` | volunteer | `ERR_FORBIDDEN` (donor not opted in, or not one the search could show: another district, a group that can't give — Q-051), `ERR_VALIDATION` (VAL-18) | `contactReveals` (volunteer_optin_call) + audit + reveal-volume check |
 | `slips.queue` / `slips.review` | query / mutation | `{}` / `{requestId, decision: "approve"\|"reject", reason?}` | list / `null` | volunteer | — | Approve → `verifiedBadge`; audit (if-time) |
 | `reports.create` | mutation | `{subjectId, requestId?, reason, details?, block}` | `{autoAction?}` | member | `ERR_VALIDATION`, `ERR_RATE_LIMITED` (10/day) | `money` → subject `frozen`; `fake` by a confirmed donor → request `revealsFrozen`; moderation item; block; NTF-17; event `report_filed` (links, severity, NTF-17 target: Q-035) |
 | `blocks.create` / `blocks.remove` | mutation | `{profileId}` | `null` | member | — | — |
@@ -1551,7 +1555,7 @@ reports *─1 moderationItems            notifications *─1 profiles, *─0..1 
 | `admin.people.search` / `get` | query | `{text}` / `{profileId}` | people **without phone** | admin | — | — |
 | `admin.people.setRole` | mutation | `{profileId, role, reason}` | `null` | admin (admin role: superadmin only) | `ERR_LAST_ADMIN`, `ERR_FORBIDDEN` | audit `role_changed` |
 | `admin.people.setStatus` | mutation | `{profileId, status, reason, until?}` | `null` | admin | — | audit `status_changed`; NTF-14 |
-| `admin.people.revealPhone` 📞 | mutation | `{profileId, reason}` | `{phone}` | admin | `ERR_VALIDATION` | `contactReveals` (admin_reveal) + audit + S-24 flag |
+| `admin.people.revealPhone` 📞 | mutation | `{profileId, reason}` | `{phone}` | admin | `ERR_VALIDATION`, `ERR_FORBIDDEN` (the person is deleting their account — Q-051) | `contactReveals` (admin_reveal) + audit + S-24 flag |
 | `admin.people.revokeVerification` | mutation | `{profileId, reason}` | `null` | admin | `ERR_VALIDATION` | `phoneVerified = false`; donor `live` recomputed; person notified; audit `phone_verification_revoked` |
 | `admin.audit.list` | query | `{actorId?, action?, from?, to?, paginationOpts}` | page | admin | — | — |
 | `admin.ai.status` / `setFeature` / `log` | query / mutation / query | — / `{feature, enabled}` / `{paginationOpts}` | — | admin | — | audit `ai_feature_changed` |
@@ -1587,7 +1591,7 @@ already verified on another account gets `errors.ERR_PHONE_IN_USE` and nothing c
 |---|---|---|
 | `internal.matching.startRequest` | `requests.create`, `reopen` | Count eligible candidates; `zeroEligibleAtPublish`; NTF-03 to on-duty volunteers covering the request's upazila/district; schedule `volunteerHotline` at +S-13; run `runWave(1)` (skip donor waves for `not_sure`) |
 | `internal.matching.runWave` | start; previous wave + S-09; immediate on no-show/withdraw without standby | Stop if not `live`; rank (PRD §5.3) excluding already-notified; size = S-08[wave] − opened-but-unanswered; create `responses` (notified) + NTF-01; set `wave`, `nextWaveAt`; if last wave → schedule `escalate` at +S-09 |
-| `internal.matching.volunteerHotline` | +S-13 after publish | If no donor `accepted` and request live: choose ≤ S-14 on-duty volunteers (least `lastShownAt`, then fewest `activeClaims`) → `volunteerShownIds`, `contactReveals` (volunteer_hotline), NTF-05 to volunteer, NTF-06 to requester; none on duty → `fallbackShown = true` |
+| `internal.matching.volunteerHotline` | +S-13 after publish (planned for that search: after a close and reopen the old job does nothing — Q-051) | If no donor `accepted` and request live: choose ≤ S-14 on-duty volunteers (least `lastShownAt`, then fewest `activeClaims`) → `volunteerShownIds`, `contactReveals` (volunteer_hotline), NTF-05 to volunteer, NTF-06 to requester; none on duty → `fallbackShown = true` |
 | `internal.matching.escalate` | after final wave interval | If live, no confirmed donor, unclaimed → NTF-07 to all on-duty volunteers in the district + admins; `escalatedAt` |
 | `internal.lifecycle.stillComingCheck` | confirm + S-15; neededBy − S-15c | If still confirmed and unanswered → NTF-08; schedule `stillComingTimeout` at +S-16 |
 | `internal.lifecycle.stillComingTimeout` | +S-16 | If unanswered → promote first standby (NTF-16) — or run next wave now; original donor stays confirmed |
@@ -1597,7 +1601,7 @@ already verified on another account gets `errors.ERR_PHONE_IN_USE` and nothing c
 | `internal.admin.bootstrap.bootstrapSuperAdmin` (`convex/admin/bootstrap.ts`) | Run **once per deployment from the CLI** by the developer: `npx convex run admin/bootstrap:bootstrapSuperAdmin '{"email":"<team Google email>"}'` (add `--prod` for production) | Refuses if any super-admin exists or the account has not finished onboarding; sets `role: "superadmin"`; audit `role_changed` with actor `system`. Internal only — never callable from the app |
 | `internal.lifecycle.confirmationPrompt` | first contact shared + S-19; reminder + S-19b | NTF-10 to requester and confirmed donors without an outcome |
 | `crons: every 5 min` | — | `stats.computeSnapshots` (public + admin) |
-| `crons: hourly` | — | End suspensions; expire `phoneVerifications`; end pauses (→ available + NTF-13; `internal.donors.endPauses`, 100 per run, more in a follow-up run) |
+| `crons: hourly` | — | End suspensions (`internal.admin.people.endSuspensions`: `statusUntil` passed → `active`, audit by the system, no notification, 100 per run — Q-051); expire `phoneVerifications`; end pauses (→ available + NTF-13; `internal.donors.endPauses`, 100 per run, more in a follow-up run) |
 | `crons: daily 03:00 Asia/Dhaka` | — | NTF-11 eligible-again; NTF-12 availability nudges (S-28); retention (slips S-26, personal fields S-35, AI logs S-36, events > 90 days → `dailyRollups`, expired exports, deletions due S-27); daily backup export (NFR-03); usage counters (Cloudinary Usage API) |
 | `crons: Monday 09:00 Asia/Dhaka` | — | Weekly AI summary from aggregates (if-time) |
 

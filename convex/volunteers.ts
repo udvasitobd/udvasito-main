@@ -7,6 +7,7 @@
  * Consent to show the first name and number while on duty is part of the current legal version, like the donor's
  * health consent (Q-018).
  */
+import { DAY, HOUR } from '@convex-dev/rate-limiter';
 import { paginationOptsValidator } from 'convex/server';
 import { v } from 'convex/values';
 
@@ -281,7 +282,8 @@ export const board = volunteerQuery({
     rows.sort((a, b) => compareBoard(a.row, b.row));
     const parsed = Number(paginationOpts.cursor ?? 0);
     const start = Number.isInteger(parsed) && parsed > 0 ? parsed : 0;
-    const end = start + Math.max(1, Math.min(paginationOpts.numItems, 100));
+    // The whole board is read anyway; "Show more" asks for a longer page, so a page is as long as asked (Q-051).
+    const end = start + Math.max(1, paginationOpts.numItems);
     const page = [];
     for (const { row, request, names } of rows.slice(start, end)) {
       page.push({
@@ -501,17 +503,23 @@ async function searchArea(
   args: { upazilaId?: Id<'places'>; districtId?: Id<'places'> },
   request: Doc<'requests'>,
 ): Promise<SearchArea> {
+  // Only the request's own thana or its whole district (SCR-V03): the search is for this request, never a directory.
   if (args.upazilaId !== undefined) {
-    const thana = await ctx.db.get(args.upazilaId);
-    if (thana?.level !== 'upazila') throw appError('ERR_NOT_FOUND');
-    return { kind: 'thana', upazilaId: thana._id };
+    if (args.upazilaId !== request.upazilaId) throw appError('ERR_FORBIDDEN');
+    return { kind: 'thana', upazilaId: request.upazilaId };
   }
   if (args.districtId !== undefined) {
-    const district = await ctx.db.get(args.districtId);
-    if (district?.level !== 'district') throw appError('ERR_NOT_FOUND');
-    return { kind: 'district', districtId: district._id };
+    if (args.districtId !== request.districtId) throw appError('ERR_FORBIDDEN');
+    return { kind: 'district', districtId: request.districtId };
   }
   return { kind: 'thana', upazilaId: request.upazilaId };
+}
+
+/** A donor "Find donors" could show for this request: a compatible group, in the request's district. */
+function inSearchReach(donor: Doc<'donorProfiles'>, request: Doc<'requests'>): boolean {
+  return (
+    donor.districtId === request.districtId && searchableGroup(donor.bloodGroup, request.bloodGroup, request.component)
+  );
 }
 
 /** Donor rows of these groups in the area, live by the stored flag (by_upazila / by_match). */
@@ -545,7 +553,8 @@ async function donorsIn(
  * `volunteers.searchDonors` (SCR-V03 "Find donors"): donors for an open request — first name, group, thana, last active
  * (to the hour), eligibility, already asked, "can be called" and whether they may be asked now. **Never a number.**
  * Groups: compatible ones only (`searchableGroups`); the family, the volunteer and blocked donors never show. At most
- * `SEARCH_RESULTS_MAX`, best first. 30 searches an hour; each one audit-logged.
+ * `SEARCH_RESULTS_MAX`, best first. Only in the request's thana or district; `volunteerDonorSearchesPerHour` searches
+ * an hour (30); each one audit-logged.
  */
 export const searchDonors = volunteerMutation({
   args: {
@@ -562,11 +571,14 @@ export const searchDonors = volunteerMutation({
     const { request } = await caseRequest(ctx, args.requestId, caller);
     if (request.status === 'closed') throw appError('ERR_REQUEST_CLOSED');
     const area = await searchArea(ctx, args, request);
-    const limit = await rateLimiter.limit(ctx, 'donorSearchPerHour', { key: caller.profile._id });
+    const settings = await getSettings(ctx);
+    const limit = await rateLimiter.limit(ctx, 'donorSearchPerHour', {
+      key: caller.profile._id,
+      config: { kind: 'fixed window', rate: settings.volunteerDonorSearchesPerHour, period: HOUR },
+    });
     if (!limit.ok) throw rateLimitedError(limit.retryAfter);
 
     const now = Date.now();
-    const settings = await getSettings(ctx);
     const wanted = searchRequestOf(request);
     const allowed = searchableGroups(request.bloodGroup, request.component);
     const groups = args.group === undefined ? allowed : allowed.filter((group) => group === args.group);
@@ -642,7 +654,8 @@ export const searchDonors = volunteerMutation({
 /**
  * `volunteers.askDonor` (SCR-V03 "Ask"): a direct alert (NTF-02) to a donor the volunteer chose; the donor answers on the
  * usual screen and the normal flow follows (wave 0, `viaVolunteerId`). Asked already → nothing again. The donor's own
- * choices decide as for a wave (`askRefusal` → ERR_NOT_ELIGIBLE, the reason never naming a block). 10 asks per request.
+ * choices decide as for a wave (`askRefusal` → ERR_NOT_ELIGIBLE, the reason never naming a block); a donor the search
+ * could not show (another district, a group that can't give) is "not available". `askDonorPerRequest` asks (10).
  */
 export const askDonor = volunteerMutation({
   args: { requestId: v.id('requests'), donorProfileId: v.id('donorProfiles') },
@@ -661,9 +674,7 @@ export const askDonor = volunteerMutation({
 
     const now = Date.now();
     const settings = await getSettings(ctx);
-    const apart =
-      !searchableGroup(donor.bloodGroup, request.bloodGroup, request.component) ||
-      (await keptApart(ctx, donor, request, caller));
+    const apart = !inSearchReach(donor, request) || (await keptApart(ctx, donor, request, caller));
     const refusal = apart
       ? 'not_available'
       : askRefusal(
@@ -678,7 +689,10 @@ export const askDonor = volunteerMutation({
           settings,
         );
     if (refusal !== null) throw appError('ERR_NOT_ELIGIBLE', { reason: refusal });
-    const limit = await rateLimiter.limit(ctx, 'askDonorPerRequest', { key: request._id });
+    const limit = await rateLimiter.limit(ctx, 'askDonorPerRequest', {
+      key: request._id,
+      config: { kind: 'fixed window', rate: settings.askDonorPerRequest, period: DAY },
+    });
     if (!limit.ok) throw rateLimitedError(limit.retryAfter);
 
     await ctx.db.insert('responses', {
@@ -746,7 +760,7 @@ export const revealOptInDonor = volunteerMutation({
     const donor = await ctx.db.get(donorProfileId);
     const profile = donor && donor.isDemo === request.isDemo ? await ctx.db.get(donor.profileId) : null;
     if (!donor || !profile || !isLiveNow(profile, donor, now, settings)) throw appError('ERR_NOT_FOUND');
-    if (!donor.volunteersMayCall) throw appError('ERR_FORBIDDEN');
+    if (!donor.volunteersMayCall || !inSearchReach(donor, request)) throw appError('ERR_FORBIDDEN');
     if (await blockedEitherWay(ctx, donor.profileId, caller.profile._id)) throw appError('ERR_BLOCKED');
     const phone = await revealPhone(ctx, {
       viewer: caller.profile,

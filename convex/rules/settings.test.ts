@@ -14,8 +14,8 @@ import {
 } from './settings';
 
 describe('settings definitions (specs §5.2)', () => {
-  it('has every key of §5.2 (53 rows, grouped rows split → 63 keys)', () => {
-    expect(SETTING_KEYS).toHaveLength(63);
+  it('has every key of §5.2 (55 rows, grouped rows split → 65 keys)', () => {
+    expect(SETTING_KEYS).toHaveLength(65);
     for (const key of [
       'minAge', 'maxDonorAge', 'minWeightKg', 'intervalWholeMaleDays', 'intervalWholeOtherDays',
       'intervalPlateletDays', 'intervalPlateletToWholeDays', 'waveSizes', 'waveIntervalMin', 'waveCount',
@@ -27,7 +27,7 @@ describe('settings definitions (specs §5.2)', () => {
       'slipDeleteMaxDaysAfterClose', 'deletionDays', 'availabilityNudgeDays', 'aiIntakeCallsPerRequest',
       'assistantQuestionsPerDay', 'usageWarnPct', 'usageCriticalPct', 'duplicateWindowHours', 'neighbourKm',
       'realtimeFallbackSec', 'reopenWindowHours', 'purgePersonalFieldsDays', 'aiLogRetentionDays', 'noShowPenalty',
-      'moneyWords', 'requestFarmingFlag',
+      'moneyWords', 'requestFarmingFlag', 'volunteerDonorSearchesPerHour', 'askDonorPerRequest',
       'consentVersion', 'minimumAppVersion', 'latestAppVersion', 'apkUrl', 'apkSha256', 'fallbackContactPhone',
       'contactEmail', 'medicalReviewer', 'ai.features', 'ai.models', 'ai.limits', 'verification',
       'inPersonVerificationsPerDay', 'emailSignInEnabled', 'demoAreaEnabled', 'pilotDistrictIds', 'features',
@@ -135,7 +135,7 @@ describe('resolveSettings', () => {
     expect(settings.waveCount).toBe(2);
     expect(settings.maxDonorAge).toBe(65);
     expect(invalid).toEqual(['maxDonorAge']);
-    expect(missing).toHaveLength(61);
+    expect(missing).toHaveLength(63);
   });
 
   it('returns copies that callers can mutate safely', () => {

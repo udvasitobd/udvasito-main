@@ -15,7 +15,10 @@ import type { Doc } from '../_generated/dataModel';
 import { internalMutation, type MutationCtx } from '../_generated/server';
 import { ADMIN_ROLES, otherActiveAdmins } from '../_lib/admins';
 import { writeAudit } from '../_lib/audit';
+import { standDown } from '../_lib/claims';
+import { refreshDonorLive } from '../_lib/donors';
 import { getSettings } from '../_lib/settings';
+import { volunteerProfileOf } from '../_lib/volunteers';
 import { checkSetting, crossCheck, isSettingKey } from '../rules/settings';
 import { checkReason } from '../rules/validation';
 import { role as roleValidator } from '../schema';
@@ -80,6 +83,8 @@ export const setStatus = internalMutation({
       statusReason: reason,
       statusUntil: args.status === 'suspended' ? args.until : undefined,
     });
+    if (args.status !== 'active') await standDown(ctx, await volunteerProfileOf(ctx, profile._id));
+    await refreshDonorLive(ctx, profile._id);
     await writeAudit(ctx, {
       actor: 'system',
       action: 'status_changed',

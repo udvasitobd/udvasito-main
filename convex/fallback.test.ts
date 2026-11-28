@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { api, internal } from './_generated/api';
 import type { Id } from './_generated/dataModel';
 import { bloodBanksNear } from './_lib/bloodBanks';
+import { searchStart } from './_lib/requestFacts';
 import { donor, postRequest, setupMatching, signIn, type MatchPlaces, type T } from './test.setup';
 
 const NOW = Date.UTC(2026, 10, 27, 4, 0); // 10:00 in Dhaka
@@ -75,11 +76,38 @@ describe('volunteerHotline (S-13)', () => {
     const { requestId } = await postRequest(t, where);
     await start(t, requestId);
     const jobs = await scheduledHotlines(t);
-    expect(jobs.map((j) => [j.args, Math.round((j.scheduledTime - NOW) / 1000)])).toEqual([[[{ requestId }], 45]]);
+    // Planned for this search (`since`): a close and reopen starts a new one that waits its own S-13.
+    expect(jobs.map((j) => [j.args, Math.round((j.scheduledTime - NOW) / 1000)])).toEqual([
+      [[{ requestId, since: expect.any(Number) }], 45],
+    ]);
 
     // startRequest runs once per request, so a retry does not schedule a second job.
     await start(t, requestId);
     expect(await scheduledHotlines(t)).toHaveLength(1);
+  });
+
+  it('a job planned before a close and reopen does nothing: the new search waits its own S-13', async () => {
+    const { t, where } = await setupMatching();
+    const { requestId, as: owner } = await postRequest(t, where);
+    await start(t, requestId);
+    const [planned] = await scheduledHotlines(t);
+    const { since } = planned!.args[0] as { since: number };
+
+    vi.setSystemTime(NOW + 10_000);
+    await owner.mutation(api.requests.close, { requestId, reason: 'not_needed' });
+    vi.setSystemTime(NOW + 20_000);
+    await owner.mutation(api.requests.reopen, { requestId });
+    vi.setSystemTime(NOW + 30_000);
+    await t.mutation(internal.matching.volunteerHotline, { requestId, since });
+    expect(await t.run((ctx) => ctx.db.get(requestId))).toMatchObject({
+      status: 'live',
+      fallbackShown: false,
+      volunteerShownIds: [],
+    });
+
+    const reopened = (await t.run((ctx) => ctx.db.get(requestId)))!;
+    await t.mutation(internal.matching.volunteerHotline, { requestId, since: searchStart(reopened) });
+    expect(await t.run((ctx) => ctx.db.get(requestId))).toMatchObject({ fallbackShown: true });
   });
 
   it('no "yes" in time → the requester sees the helpline; nothing changes a second time', async () => {

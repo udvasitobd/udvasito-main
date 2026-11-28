@@ -843,7 +843,7 @@ B. no Admin tab in P3, People reached from More.
    waiting at the top; then the earliest needed-by. "Waiting n min" counts from the start of the current search (publish
    or reopen) while no donor is confirmed.
 4. **Pages.** specs gives `paginationOpts`; the board sorts across districts, so database pages cannot keep that
-   order. **A.** The arguments stay; the cursor is a position in the sorted list, at most 100 a call. The screen shows
+   order. **A.** The arguments stay; the cursor is a position in the sorted list ~~, at most 100 a call~~ (the 100 cap was removed in Q-051 item 5). The screen shows
    20 and "Show more" (`volunteer.showMore`) asks for 20 more, so the list stays live and never repeats an item.
 5. **Default filter.** **A.** All (Unclaimed / Mine / All), so a quiet board is never empty by surprise.
 6. **Two volunteers, one request.** **A.** "I'm on it" on a request someone else claimed changes nothing — the view
@@ -975,3 +975,30 @@ volume (S-24) was settled in Q-036 and is built.
    audit list §6.9 has no flag action), as for S-24.
 **Recommendation: A for 1–4.**
 **Decision 2026-11-29 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied
+
+### Q-051 · 2026-11-29 · P3 · Code review of PR #13: claims, suspensions, the search area and two limits
+The review of P3 found gaps where specs say what must hold but not how. Each is settled as below.
+1. **A claim must not outlive the volunteer.** When a volunteer is suspended, banned, frozen ("asked for money", or by
+   the operations CLI) or leaves the volunteer role, they go off duty **and** every open request they claimed is
+   released (the escalation is planned again, as after "Release") — as deletion already did. A reopened request keeps
+   its old claim only while that volunteer is still approved, active and in a volunteer role. New index
+   `requests.by_claimed` (additive; no production data yet).
+2. **Suspensions end by themselves** (specs §6.6 "End suspensions"): hourly, `statusUntil` passed → `active`, the
+   reason cleared, the donor profile matches again, audit `status_changed` by the system. **No notification** — §6.6
+   names none and copy may not be invented; the account simply works again. Duty and claims ended by the suspension stay
+   ended. New index `profiles.by_status_until`.
+3. **"Find donors" stays with the request.** The search accepts only the request's own thana or its district
+   (`ERR_FORBIDDEN` otherwise); "Ask" and "Reveal number" accept only a donor the search could show — in the request's
+   district, a group that can give. Otherwise the search would be the donor directory PRD §3.3 rules out.
+4. **The last admin and deletion.** The last active real admin can't start deleting their own account
+   (`ERR_LAST_ADMIN`, "There must always be at least one admin."), like a role or status change. Practice admins can.
+   An admin can't reveal the number of someone who is deleting their account (the promise is that it stops showing at
+   once); SCR-A05 hides **Reveal number** for them.
+5. **Board pages.** The 100-per-call cap is removed: the board is read whole for its order anyway, so "Show more" now
+   always reaches the next requests (CLAUDE.md rule 8).
+6. **Limits as settings** (CLAUDE.md rule 9, PRD §5.8 "Volunteer donor searches per hour 30; Ask this donor per
+   request 10"): new settings `volunteerDonorSearchesPerHour` (30, 1–200) and `askDonorPerRequest` (10, 1–50). The
+   download limit (2 a day) stays a fixed abuse limit, as written in the specs §6.1 table (like reports 10 a day).
+7. **The hotline job belongs to one search**, like the escalation (Q-037): a job planned before a close and reopen
+   does nothing; the new search waits its own S-13.
+**Decision 2026-11-29 (developer's standing instruction "do the recommendations"): as above.** Status: 🟦 applied

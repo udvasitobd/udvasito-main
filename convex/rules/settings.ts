@@ -137,6 +137,8 @@ export const SETTING_DEFS = {
   volunteerRequestsPerMonth: intDef(20, 1, 50, 'S-22'),
   revealsPerRequesterPerDay: intDef(10, 1, 50, 'S-23'),
   revealFlagPerDay: intDef(20, 5, 200, 'S-24'),
+  volunteerDonorSearchesPerHour: intDef(30, 1, 200, 'F-705'),
+  askDonorPerRequest: intDef(10, 1, 50, 'F-705'),
   signupsPerDevicePerHour: intDef(5, 1, 50, 'S-25'),
 
   // ── Retention and reminders (S-26…S-28) ──

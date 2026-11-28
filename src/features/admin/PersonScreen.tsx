@@ -114,7 +114,9 @@ export function PersonView({ person }: { person: Person }) {
           <Text tone="muted" className="flex-1">
             {t('admin.phoneHidden')}
           </Text>
-          <Button label={t('admin.reveal')} size="sm" variant="secondary" onPress={() => setAction('reveal')} />
+          {person.can.reveal ? (
+            <Button label={t('admin.reveal')} size="sm" variant="secondary" onPress={() => setAction('reveal')} />
+          ) : null}
         </View>
       )}
 
