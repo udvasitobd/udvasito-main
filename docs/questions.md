@@ -736,3 +736,27 @@ Applied: the low-end test phone is the **POCO M2** (Android 10 class); the other
 Turbo Pro. The cold-start target (≤ 3 s) is now measured on the POCO M2. Nothing else changes: the app still installs
 on Android 7.0+ (API 24), and the "light app on weak networks" aims (vision principle 6, small bundles, no heavy
 shadows) stay. Status: ✅ decided
+
+### Q-041 · 2026-11-28 · P3 · Where the "new volunteer application" alert opens
+`volunteers.apply` sends NTF-17 to the admins; NTF-17's link is `/admin/moderation` (the moderation queue, P5), but
+applications wait in SCR-A04's **Volunteer applications** tab, which P3 builds.
+**Recommendation:** open `/admin/people` (SCR-A04); `{{kind}}` = `admin.applications` "Volunteer applications" in the
+admin's language. Reports keep opening Home until the moderation queue exists (Q-035).
+**Decision 2026-11-28 (proposed in the P3 plan, developer "ok"):** as recommended. Status: 🟦 applied
+
+### Q-042 · 2026-11-28 · P3 · Gaps in the volunteer application (SCR-V01, `volunteers.apply`)
+1. **"Whole district" label.** SCR-V01's layout names the shortcut but the copy has no key. **A.**
+   `volunteer.apply.wholeDistrict` "Whole district" / "পুরো জেলা" (standard translation, developer rule).
+2. **Applying again.** **A.** While pending, sending again replaces the answers (the admins are alerted once). After a
+   rejection or a revocation the person may apply again: back to pending, the old review is cleared, the admins are
+   alerted again (event `volunteer_applied{again: true}`). An approved volunteer's call changes nothing; areas change
+   on SCR-V02.
+3. **Areas.** **A.** Thanas from several districts and whole districts may be mixed; a thana inside a chosen whole
+   district is dropped; any id that is not a district / thana → VAL-16 "Choose at least one area."
+4. **Consent version.** **A.** The number-display consent follows the current legal version, like the donor's health
+   consent (Q-018); a `consents` row `volunteer_number_display` is written once per version. The tick is asked again
+   when applying after a rejection.
+5. **Who sees "Apply to volunteer".** **A.** Members (SCR-M10 "if not volunteer"); volunteers and admins already have
+   the Volunteer tab (admins' duty: slice 3).
+**Recommendation: A for all five.**
+**Decision 2026-11-28 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied

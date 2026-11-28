@@ -170,3 +170,11 @@ export function reviewItemText(reason: ReportReason, language: Language): { titl
     body: fill(copyText('notifications.NTF-17.body', language), { kind: copyText(`report.${reason}`, language) }),
   };
 }
+
+/** NTF-17 — a new volunteer application for the admins; `{{kind}}` names the SCR-A04 tab it waits in (Q-041). */
+export function applicationReviewText(language: Language): { title: string; body: string } {
+  return {
+    title: copyText('notifications.NTF-17.title', language),
+    body: fill(copyText('notifications.NTF-17.body', language), { kind: copyText('admin.applications', language) }),
+  };
+}

@@ -32,6 +32,7 @@ import type * as _lib_slots from "../_lib/slots.js";
 import type * as _lib_telegram from "../_lib/telegram.js";
 import type * as _lib_verification from "../_lib/verification.js";
 import type * as _lib_visibility from "../_lib/visibility.js";
+import type * as _lib_volunteers from "../_lib/volunteers.js";
 import type * as admin_bootstrap from "../admin/bootstrap.js";
 import type * as admin_ops from "../admin/ops.js";
 import type * as admin_seed from "../admin/seed.js";
@@ -76,6 +77,7 @@ import type * as rules_waves from "../rules/waves.js";
 import type * as support from "../support.js";
 import type * as supportInternal from "../supportInternal.js";
 import type * as telegram from "../telegram.js";
+import type * as volunteers from "../volunteers.js";
 
 import type {
   ApiFromModules,
@@ -108,6 +110,7 @@ declare const fullApi: ApiFromModules<{
   "_lib/telegram": typeof _lib_telegram;
   "_lib/verification": typeof _lib_verification;
   "_lib/visibility": typeof _lib_visibility;
+  "_lib/volunteers": typeof _lib_volunteers;
   "admin/bootstrap": typeof admin_bootstrap;
   "admin/ops": typeof admin_ops;
   "admin/seed": typeof admin_seed;
@@ -152,6 +155,7 @@ declare const fullApi: ApiFromModules<{
   support: typeof support;
   supportInternal: typeof supportInternal;
   telegram: typeof telegram;
+  volunteers: typeof volunteers;
 }>;
 
 /**

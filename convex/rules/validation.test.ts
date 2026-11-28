@@ -7,6 +7,7 @@ import {
   checkDeleteWord,
   checkDonorChecklist,
   checkLastDonation,
+  checkMotivation,
   checkName,
   checkPauseUntil,
   checkPhone,
@@ -16,6 +17,7 @@ import {
   checkShortText,
   checkTicked,
   checkVerificationCode,
+  checkVolunteerAreas,
   firstNameOf,
 } from './validation';
 
@@ -206,5 +208,31 @@ describe('VAL-17 report', () => {
       ok: false,
       error: { field: 'details', messageKey: 'validation.VAL-17.long' },
     });
+  });
+});
+
+describe('VAL-16 volunteer application', () => {
+  it('needs at least one area; a whole district counts; repeats are dropped', () => {
+    expect(checkVolunteerAreas([], [])).toEqual({
+      ok: false,
+      error: { field: 'areas', messageKey: 'validation.VAL-16.areas' },
+    });
+    expect(checkVolunteerAreas([], ['d1'])).toEqual({ ok: true, value: { upazilaIds: [], districtIds: ['d1'] } });
+    expect(checkVolunteerAreas(['u1', 'u2', 'u1'], ['d1', 'd1'])).toEqual({
+      ok: true,
+      value: { upazilaIds: ['u1', 'u2'], districtIds: ['d1'] },
+    });
+  });
+
+  it('motivation is 10 to 300 letters after trimming', () => {
+    expect(checkMotivation('  I want to help.  ')).toEqual({ ok: true, value: 'I want to help.' });
+    expect(checkMotivation('ক'.repeat(10))).toEqual({ ok: true, value: 'ক'.repeat(10) });
+    expect(checkMotivation('a'.repeat(300))).toMatchObject({ ok: true });
+    for (const bad of ['', '   short   ', 'ক'.repeat(9), 'a'.repeat(301)]) {
+      expect(checkMotivation(bad)).toEqual({
+        ok: false,
+        error: { field: 'motivation', messageKey: 'validation.VAL-16.motivation' },
+      });
+    }
   });
 });
