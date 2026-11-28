@@ -9,13 +9,16 @@
  *   volunteerQuery / volunteerMutation  role volunteer or higher
  *   adminQuery / adminMutation        role admin or higher
  *   superadminMutation                role superadmin
+ *   memberAction                      as memberMutation, for an action (the caller is loaded by `callers.forAction`)
  *
  * Practice-area isolation: `ctx.caller.isDemo` scopes every read and write (`assertSameArea`).
  */
+import type { RegisteredAction } from 'convex/server';
 import type { ObjectType, PropertyValidators } from 'convex/values';
 
+import { internal } from '../_generated/api';
 import type { Doc } from '../_generated/dataModel';
-import { mutation, query, type MutationCtx, type QueryCtx } from '../_generated/server';
+import { action, mutation, query, type ActionCtx, type MutationCtx, type QueryCtx } from '../_generated/server';
 import { authComponent } from '../auth';
 import { appError } from './errors';
 import { getSetting } from './settings';
@@ -112,6 +115,7 @@ export type SignedInQueryCtx = QueryCtx & { signedIn: SignedIn };
 export type SignedInMutationCtx = MutationCtx & { signedIn: SignedIn };
 export type DonorQueryCtx = CallerQueryCtx & { donor: Doc<'donorProfiles'> };
 export type DonorMutationCtx = CallerMutationCtx & { donor: Doc<'donorProfiles'> };
+export type CallerActionCtx = ActionCtx & { caller: Caller };
 
 export function publicQuery<A extends PropertyValidators, R>(def: Def<QueryCtx, A, R>) {
   return query({ args: def.args, handler: (ctx, args: ObjectType<A>) => def.handler(ctx, args) });
@@ -187,6 +191,22 @@ export function donorMutation<A extends PropertyValidators, R>(def: Def<DonorMut
     handler: async (ctx, args: ObjectType<A>) => {
       const caller = await loadCaller(ctx, { role: 'member' }, 'mutation');
       return def.handler({ ...ctx, caller, donor: await loadDonor(ctx, caller) }, args);
+    },
+  });
+}
+
+/**
+ * An action cannot read the database: `callers.forAction` (an internal query, run with the action's own identity)
+ * loads the caller with the same checks as `memberMutation` — signed in, profile, active, consent current.
+ */
+export function memberAction<A extends PropertyValidators, R>(
+  def: Def<CallerActionCtx, A, R>,
+): RegisteredAction<'public', ObjectType<A>, Promise<R>> {
+  return action({
+    args: def.args,
+    handler: async (ctx, args: ObjectType<A>): Promise<R> => {
+      const caller: Caller = await ctx.runQuery(internal.callers.forAction, {});
+      return def.handler({ ...ctx, caller }, args);
     },
   });
 }

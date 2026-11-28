@@ -76,6 +76,11 @@ export function ownPhone(profile: Doc<'profiles'>): string {
   return profile.phone;
 }
 
+/** The contact number the requester typed on their own request (their "Download my data" file); never anyone else's. */
+export function ownRequestPhone(profile: Doc<'profiles'>, request: Doc<'requests'>): string | null {
+  return request.requesterId === profile._id && request.contactPhone !== '' ? request.contactPhone : null;
+}
+
 /**
  * Whether a request's contact number is the caller's own verified number (`requests.contactPhoneVerified`). Compared
  * on the server; only yes/no leaves this file.

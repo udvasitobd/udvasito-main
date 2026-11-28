@@ -22,6 +22,7 @@ export { default as Check } from 'lucide-react-native/icons/check';
 export { default as ChevronDown } from 'lucide-react-native/icons/chevron-down';
 export { default as ChevronRight } from 'lucide-react-native/icons/chevron-right';
 export { default as Download } from 'lucide-react-native/icons/download';
+export { default as Trash2 } from 'lucide-react-native/icons/trash-2';
 export { default as FileText } from 'lucide-react-native/icons/file-text';
 export { default as House } from 'lucide-react-native/icons/house';
 export { default as Languages } from 'lucide-react-native/icons/languages';

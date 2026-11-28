@@ -915,3 +915,33 @@ B. no Admin tab in P3, People reached from More.
    ask (error), last active (hour / hours / days / over a month) and "Candidates already asked".
 **Recommendation: A for 1–9.**
 **Decision 2026-11-29 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied
+
+### Q-049 · 2026-11-29 · P3 · Gaps in Privacy & my data (SCR-M07, F-603, story D07, PRD §5.9, specs §6.1)
+1. **What "deletion_pending" does at once.** Specs only say "status deletion_pending". **A.** From the moment the
+   person confirms: every number of theirs still showing stops (all their `contactReveals` end now); a volunteer goes
+   off duty and their claims are released (the escalation runs as after any release); their donor profile stops
+   matching and a confirmed or standby place goes to the next donor (as a withdraw); their open requests close as
+   "not needed". Cancelling restores `active` only — closed requests stay closed, duty and alerts start again as the
+   person chooses.
+2. **Who may delete.** **A.** An active account (consent current). Frozen, suspended and banned accounts ask the team
+   (helpline / email) — a pending review is not erased by the person under review. Practice accounts may delete too.
+3. **The purge (S-27 days later).** **A.** Deleted: profile, donor profile, volunteer application, phone checks, the
+   person's blocks, push tokens and web-push devices, notifications, download files, any invitation for their number,
+   and the sign-in itself (Better Auth sessions, accounts, user). Their requests keep only anonymous facts: patient
+   name, ward, note, contact number and slip photo removed, `personalDataPurgedAt` set. Kept with ids only: responses
+   (anonymous counts), contact-reveal records, consents and the audit log (12 months, PRD §5.9), reports. Audit
+   `deletion_completed` by the system.
+4. **When it runs.** **A.** Planned at the moment of the request (specs "purge scheduled at +S-27 days") and checked
+   again by the daily 03:00 retention run (safety net; follows a changed S-27). A purge runs only while the account is
+   still pending from that same request and it is due, so a cancelled deletion never runs.
+5. **Download file.** **A.** JSON, a whitelist of the person's own fields: profile (with their own number), donor
+   profile (place names), volunteer application, their requests (with the number they typed), their responses (request
+   date, group, component, hospital only), consents. Never another person's name, number or id. 2 a day; the link and
+   the file are deleted after 24 hours; audit `export_created`.
+6. **Who has my number.** **A.** Every reveal of the person's number, newest first (at most 100): the viewer's first
+   name, their role in it (family / donor / volunteer / admin, from the reveal's reason), the request's date and
+   hospital (none for an admin look-up), and until when. Past ones stay listed.
+7. **Copy.** **A.** Added to SCR-M06/SCR-M07 (Q-049): the settings row, the request line, "not for a request",
+   "until", the download text, the ready line, "Open the file" and the twice-a-day message.
+**Recommendation: A for 1–7.**
+**Decision 2026-11-29 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied

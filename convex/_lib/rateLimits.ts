@@ -23,6 +23,8 @@ export const rateLimiter = new RateLimiter(components.rateLimiter, {
    * request open for days may ask again the next day (Q-048).
    */
   askDonorPerRequest: { kind: 'fixed window', rate: 10, period: DAY },
+  /** `profiles.exportMyData`: 2 per day per person — specs §6.1. */
+  myDataExportPerDay: { kind: 'fixed window', rate: 2, period: DAY },
 });
 
 export type RateLimitName =
@@ -30,7 +32,8 @@ export type RateLimitName =
   | 'phoneVerificationStart'
   | 'reportsPerDay'
   | 'donorSearchPerHour'
-  | 'askDonorPerRequest';
+  | 'askDonorPerRequest'
+  | 'myDataExportPerDay';
 
 /** Minutes to wait, rounded up, at least 1 — the `{{minutes}}` of ERR_RATE_LIMITED. */
 export function retryAfterMinutes(retryAfterMs: number | undefined): number {

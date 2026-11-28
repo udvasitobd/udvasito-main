@@ -1,13 +1,13 @@
 /**
- * SCR-M06 · Settings — P1 shell: language, terms, privacy notice, sign out (build-prompts P1 slice 5). Profile,
- * phone verification, notifications and "Privacy & my data" join with their features (specs §1.9).
+ * SCR-M06 · Settings: language, Privacy & my data (SCR-M07, P3), terms, privacy notice, sign out. Profile, phone
+ * verification and notifications join with their features (specs §1.9).
  */
 import { router } from 'expo-router';
 import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { LanguageToggle, ListGroup, ListRow, Screen, Text } from '@/components';
-import { FileText, ShieldCheck } from '@/components/icons';
+import { FileText, Shield, ShieldCheck } from '@/components/icons';
 import { SignOutButton } from '@/features/account/SignOutButton';
 import { LEGAL_READY } from '@/features/legal/LegalDoc';
 
@@ -21,6 +21,9 @@ export default function SettingsScreen() {
         </Text>
         <LanguageToggle large />
       </View>
+      <ListGroup>
+        <ListRow label={t('settings.myData')} icon={Shield} onPress={() => router.push('/settings/my-data')} />
+      </ListGroup>
       {LEGAL_READY ? (
         <ListGroup>
           <ListRow label={t('welcome.terms')} icon={FileText} onPress={() => router.push('/terms')} />

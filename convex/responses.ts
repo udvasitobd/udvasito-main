@@ -400,7 +400,7 @@ async function ownResponse(ctx: QueryCtx, responseId: Id<'responses'>, donor: Do
  * donor, else the search runs again (`_lib/slots.ts`, Q-031). Nothing happens on a closed request or a response
  * that holds no place any more (a repeated tap).
  */
-async function withdrawResponse(
+export async function withdrawResponse(
   ctx: Parameters<typeof replaceDonor>[0],
   response: Doc<'responses'>,
   request: Doc<'requests'>,

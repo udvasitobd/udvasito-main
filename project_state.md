@@ -3,12 +3,12 @@
 > Read this FIRST in every new context window, after CLAUDE.md. Keep it short and current.
 > Update it at the end of every slice. The human guide is `for_me.md`.
 
-Last updated: 2026-11-29 (Sun) — branch `p3/volunteers`, P3 plan approved ("ok"); slices 1–7 committed (5 = 176dd75, 6 = ab45eec, 7 = see git log), slice 8 next
+Last updated: 2026-11-29 (Sun) — branch `p3/volunteers`, P3 plan approved ("ok"); slices 1–8 committed (5 = 176dd75, 6 = ab45eec, 7 = ec3ed93, 8 = see git log), slice 9 next
 
 ## P3 progress (branch `p3/volunteers`, PR into staging later; never merge before review + "merge")
 - PLAN (approved): 1 apply ✅ 4f1e70b · 2 admin People SCR-A04/A05 + Admin tab ✅ d2aee6d · 3 duty card + areas
   (SCR-V02), NTF-03 at publish ✅ (commit after d2aee6d) · 4 hotline rotation, NTF-05/06 · 5 board, claim, SCR-V03, openCase ✅ 176dd75 · 6 escalation to
-  district volunteers ✅ ab45eec · 7 donor search, ask, opt-in reveal ✅ · 8 my data SCR-M07, export + deletion, retention cron
+  district volunteers ✅ ab45eec · 7 donor search, ask, opt-in reveal ✅ ec3ed93 · 8 my data SCR-M07, export + deletion, retention cron ✅
   (Q-039) · 9 automatic flags · then code review (high), fixes, PR comment, wait for "merge"; then EAS update
   (hold-folder recipe) + QA phone run.
 - Slice 2 facts: contactReveals.requestId optional + subjectRole 'member' (Q-043, additive). `convex/rules/people.ts`
@@ -57,6 +57,18 @@ Last updated: 2026-11-29 (Sun) — branch `p3/volunteers`, P3 plan approved ("ok
   📞 (revealPhone, volunteer_optin_call). getRequest adds `asked` (wave-0, first names) + `searchArea`. matching.recentAlerts
   exported. ReasonSheet got `reasonLabel`. UI src/features/volunteer/FindDonors.tsx (FindDonorsPanel = no Convex, used
   by zz-preview `finddonors`). Tests convex/donorSearch.test.ts (10), convex/rules/donorSearch.test.ts (12).
+- Slice 8 facts (Q-049): `rules/myData.ts` (viewerRoleOf, deletionDueAt/deletionDue, EXPORT_LINK_MS). `_lib/deletion.ts`
+  startDeletion (pending: reveals of the person end now, off duty + claims released, withdraw confirmed/standby, own
+  open requests closed not_needed) and purgeAccount (batch 500 notifications → 'more'; requests anonymised; donor /
+  volunteer / phoneVerifications / blocks / webPush / exports+files / invitations / push token / Better Auth
+  session+account+user deleted; profile last). `_lib/myData.ts` numberHolders + myDataFile (whitelist). profiles:
+  whoHasMyNumber, exportMyData (= `memberAction`, new wrapper in `_lib/auth.ts` → internal `callers.forAction`),
+  exportBuild/exportSaved/exportExpire (internal), requestDeletion (schedules retention.purge at deleteBy),
+  cancelDeletion. `retention.ts` daily (cron 21:00 UTC) + purge(profileId, requestedAt) guarded by status/requestedAt/due.
+  Rate limit myDataExportPerDay 2/day. responses.withdrawResponse now exported. settings.tsx moved to
+  app/(app)/settings/index.tsx; new app/(app)/settings/my-data.tsx; UI src/features/account/MyData.tsx (MyDataPanel,
+  preview `mydata`, `mydata-empty`); account-status has Cancel deletion. Tests convex/myData.test.ts (15),
+  convex/rules/myData.test.ts (9). Test note: fake timers can't hold > ~24.8 days, so 30-day tests run retention.daily.
 - Still open from P2: NTF-17 for reports still opens /home until the P5 moderation queue (Q-035).
 
 ## 1. Where things are
