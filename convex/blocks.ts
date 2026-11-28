@@ -6,6 +6,7 @@ import { v } from 'convex/values';
 
 import { memberMutation } from './_lib/auth';
 import { addBlock, removeBlock } from './_lib/blocks';
+import { releasePlacesBetween } from './_lib/slots';
 import { appError } from './_lib/errors';
 
 export const create = memberMutation({
@@ -15,6 +16,7 @@ export const create = memberMutation({
     const other = await ctx.db.get(profileId);
     if (!other || other._id === me._id || other.isDemo !== me.isDemo) throw appError('ERR_NOT_FOUND');
     await addBlock(ctx, me._id, other._id);
+    await releasePlacesBetween(ctx, me._id, other._id, me.role);
     return null;
   },
 });

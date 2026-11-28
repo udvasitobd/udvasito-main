@@ -290,8 +290,8 @@ describe('blocks', () => {
     expect(await rows(t, 'blocks')).toEqual([]);
   });
 
-  it('a blocked donor cannot accept (ERR_BLOCKED) and the two stop seeing each other’s numbers', async () => {
-    const { t, a, b, requestId, family, familyId } = await scene();
+  it('a blocked donor cannot accept (ERR_BLOCKED); their screen says so', async () => {
+    const { t, b, requestId, family, familyId } = await scene();
     // The family blocks b from the report sheet ("Harassment", block on).
     expect(
       await family.mutation(api.reports.create, {
@@ -303,7 +303,62 @@ describe('blocks', () => {
     ).toEqual({});
     expect(await rows(t, 'blocks')).toMatchObject([{ blockerId: familyId, blockedId: b.profileId }]);
     expect(await codeOf(yes(b, requestId))).toBe('ERR_BLOCKED');
+    expect((await b.as.query(api.responses.getForDonor, { requestId })).blocked).toBe(true);
+  });
 
+  it('a block frees the confirmed place: the first standby donor moves up, nobody blocked does (Q-037)', async () => {
+    const { t, where, a, b, requestId, family, familyId } = await scene();
+    await yes(b, requestId); // the extra place (S-12)
+    const c = await signedInDonor(t, where);
+    await t.run(async (ctx) => {
+      const response = await ctx.db
+        .query('responses')
+        .withIndex('by_request_donor', (q) => q.eq('requestId', requestId).eq('donorProfileId', b.donorProfileId))
+        .unique();
+      // c waits on standby; b is on standby too, behind c, after a block made elsewhere.
+      await ctx.db.insert('responses', {
+        ...response!,
+        _id: undefined,
+        _creationTime: undefined,
+        donorProfileId: c.donorProfileId,
+        donorId: c.profileId,
+        state: 'standby',
+        acceptedAt: Date.now(),
+        confirmedAt: undefined,
+      } as never);
+      await ctx.db.patch(response!._id, { state: 'standby', acceptedAt: Date.now() + 1, confirmedAt: undefined });
+      await ctx.db.insert('blocks', { blockerId: c.profileId, blockedId: familyId });
+    });
+    // The family blocks a (confirmed) from the report sheet.
+    await family.mutation(api.reports.create, { subjectId: a.profileId, requestId, reason: 'other', block: true });
+
+    const states = Object.fromEntries(
+      (await t.run((ctx) => ctx.db.query('responses').collect())).map((r) => [r.donorId, r.state]),
+    );
+    expect(states[a.profileId]).toBe('withdrew'); // released
+    expect(states[c.profileId]).toBe('standby'); // blocked: never moves up
+    expect(states[b.profileId]).toBe('confirmed'); // the first standby donor nobody blocked
+    expect((await eventNames(t)).filter((n) => n === 'donor_withdrew')).toHaveLength(1);
+    const view = await family.query(api.requests.getForOwner, { requestId });
+    expect(view.confirmedDonors.map((d) => d.profileId)).toEqual([b.profileId]);
+    expect(await a.as.query(api.responses.getForDonor, { requestId })).toMatchObject({
+      blocked: true,
+      requester: null,
+    });
+  });
+
+  it('a donor who blocks the family leaves their place; the search goes on', async () => {
+    const { t, a, requestId, family, familyId } = await scene();
+    expect((await requestOf(t, requestId)).status).toBe('covered');
+    await a.as.mutation(api.blocks.create, { profileId: familyId });
+    expect((await requestOf(t, requestId)).status).toBe('live');
+    expect((await family.query(api.requests.getForOwner, { requestId })).confirmedDonors).toEqual([]);
+    expect((await a.as.query(api.responses.getForDonor, { requestId })).blocked).toBe(true);
+  });
+
+  it('on a closed request the place stays; the two stop seeing each other’s numbers until unblocked', async () => {
+    const { a, requestId, family, familyId } = await scene();
+    await family.mutation(api.requests.close, { requestId, reason: 'fulfilled' });
     expect((await a.as.query(api.responses.getForDonor, { requestId })).requester?.phone).not.toBeNull();
     await a.as.mutation(api.blocks.create, { profileId: familyId });
     expect((await a.as.query(api.responses.getForDonor, { requestId })).requester?.phone).toBeNull();

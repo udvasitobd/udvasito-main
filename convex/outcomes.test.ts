@@ -165,6 +165,18 @@ describe('internal.lifecycle.confirmationPrompt (S-19, S-19b)', () => {
     expect(await promptsTo(t, familyId)).toHaveLength(1);
     expect(await family.query(api.responses.pendingOutcomes, {})).toMatchObject([{ requestId, bloodGroup: 'B+' }]);
     expect(await a.as.query(api.responses.pendingOutcomes, {})).toMatchObject([{ requestId }]);
+    // Many newer alerts (an active donor, an admin) do not push the question off Home (Q-037).
+    await t.run(async (ctx) => {
+      for (let i = 0; i < 60; i++)
+        await ctx.db.insert('notifications', {
+          recipientId: a.profileId,
+          template: 'NTF-01',
+          channel: 'expo',
+          status: 'sent',
+          isDemo: false,
+        });
+    });
+    expect(await a.as.query(api.responses.pendingOutcomes, {})).toMatchObject([{ requestId }]);
 
     await a.as.mutation(api.responses.recordOutcome, { requestId, outcome: 'donated' });
     expect(await a.as.query(api.responses.pendingOutcomes, {})).toEqual([]);

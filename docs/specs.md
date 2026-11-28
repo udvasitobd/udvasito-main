@@ -793,7 +793,9 @@ List of donor-confirmed donations (date, hospital, group, component) · total ·
 state, about the requester; SCR-M03 shows it under each donor card, about that donor. A report that names a request must
 be about someone met through it (the requester of a request the reporter was alerted to, or a donor alerted to the
 reporter's own request) → else `ERR_NOT_FOUND`; only such a report freezes anything. A frozen account sees its request
-read-only: no actions and no phone numbers; a block hides the two people's numbers from each other.
+read-only: no actions and no phone numbers; a block hides the two people's numbers from each other and frees a
+confirmed or standby place either holds on the other's open requests (the blocked donor's SCR-D04 shows `ERR_BLOCKED`;
+a blocked standby donor never moves up — Q-037).
 
 #### SCR-M06 · Settings · `/settings`
 Rows: Language · Profile (name, date of birth read-only after 24 h, mobile number → re-verify) · Phone verification status · Notifications (link to alert guide) · Privacy & my data → `/settings/my-data` · Terms · Privacy notice · About · Sign out.
@@ -1197,6 +1199,7 @@ export default defineSchema({
     fallbackShown: v.boolean(),
     claimedByVolunteerId: v.optional(v.id("volunteerProfiles")),
     escalatedAt: v.optional(v.number()),
+    liveSince: v.optional(v.number()),            // the current search began (a reopen); unset = _creationTime (Q-037)
     zeroEligibleAtPublish: v.boolean(),
     verifiedBadge: v.boolean(),
     slipStatus: v.union(v.literal("none"), v.literal("pending"), v.literal("approved"), v.literal("rejected")),
@@ -1266,6 +1269,7 @@ export default defineSchema({
     openedAt: v.optional(v.number()),
     isDemo: v.boolean(),
   }).index("by_recipient", ["recipientId"])
+    .index("by_recipient_template", ["recipientId", "template"])  // owed "Did the donation happen?" answers (Q-037)
     .index("by_request", ["requestId"]),
 
   webPushSubscriptions: defineTable({

@@ -487,6 +487,8 @@ export const reopen = memberMutation({
       nextWaveAt: undefined,
       escalatedAt: undefined,
       zeroEligibleAtPublish: false,
+      fallbackShown: false,
+      liveSince: now,
     };
     await ctx.db.patch(request._id, reset);
     const opened: Doc<'requests'> = { ...request, ...reset };

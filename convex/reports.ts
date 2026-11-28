@@ -14,6 +14,7 @@ import { reviewItemText } from './_lib/alertText';
 import { writeAudit } from './_lib/audit';
 import { memberMutation } from './_lib/auth';
 import { addBlock } from './_lib/blocks';
+import { releasePlacesBetween } from './_lib/slots';
 import { appError, validationError } from './_lib/errors';
 import { logEvent } from './_lib/events';
 import { sendAlert } from './_lib/push';
@@ -124,7 +125,10 @@ export const create = memberMutation({
         meta: { moderationItemId },
       });
     }
-    if (args.block) await addBlock(ctx, reporter._id, subject._id);
+    if (args.block) {
+      await addBlock(ctx, reporter._id, subject._id);
+      await releasePlacesBetween(ctx, reporter._id, subject._id, reporter.role);
+    }
 
     // Until the moderation screen exists (admin phase) the alert opens Home, as NTF-07 does (Q-030, Q-035).
     for (const admin of await activeAdmins(ctx, isDemo)) {

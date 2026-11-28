@@ -167,6 +167,7 @@ export default defineSchema({
     fallbackShown: v.boolean(),
     claimedByVolunteerId: v.optional(v.id("volunteerProfiles")),
     escalatedAt: v.optional(v.number()),
+    liveSince: v.optional(v.number()),            // the current search began (a reopen); unset = _creationTime (Q-037)
     zeroEligibleAtPublish: v.boolean(),
     verifiedBadge: v.boolean(),
     slipStatus: v.union(v.literal("none"), v.literal("pending"), v.literal("approved"), v.literal("rejected")),
@@ -236,6 +237,7 @@ export default defineSchema({
     openedAt: v.optional(v.number()),
     isDemo: v.boolean(),
   }).index("by_recipient", ["recipientId"])
+    .index("by_recipient_template", ["recipientId", "template"])  // owed "Did the donation happen?" answers (Q-037)
     .index("by_request", ["requestId"]),
 
   webPushSubscriptions: defineTable({

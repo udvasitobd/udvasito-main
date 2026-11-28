@@ -21,7 +21,7 @@ import { sendAlert } from './_lib/push';
 import { requestPlaceNames } from './_lib/requestPlace';
 import { getSettings } from './_lib/settings';
 import { groupsFor } from './rules/compatibility';
-import { rankCandidates, type Candidate } from './rules/ranking';
+import { LOAD_SPREAD_DAYS, rankCandidates, type Candidate } from './rules/ranking';
 import type { Settings } from './rules/settings';
 import { DAY_MS, dhakaDayStart } from './rules/time';
 import { afterWave, escalateAtWithoutWaves, isFinalWave, nextWaveSize } from './rules/waves';
@@ -30,14 +30,19 @@ type Point = { lat: number; lng: number };
 
 const MINUTE_MS = 60 * 1000;
 
+/** When the request's current search began: its publish, or its last reopen (Q-037). */
+const searchStart = (request: Doc<'requests'>) => request.liveSince ?? request._creationTime;
+
 /** Request alerts a donor received (NTF-01 wave alerts, NTF-02 volunteer asks) — what S-20 and the load spread count. */
 const ALERT_TEMPLATES = new Set(['NTF-01', 'NTF-02']);
 
-/** Alerts since 00:00 today (Dhaka) and in the last 7 days (by_recipient + `_creationTime`). */
+/** Alerts since 00:00 today (Dhaka) and in the last `LOAD_SPREAD_DAYS` (by_recipient + `_creationTime`). */
 async function recentAlerts(ctx: MutationCtx, recipientId: Id<'profiles'>, now: number) {
   const rows = await ctx.db
     .query('notifications')
-    .withIndex('by_recipient', (q) => q.eq('recipientId', recipientId).gt('_creationTime', now - 7 * DAY_MS))
+    .withIndex('by_recipient', (q) =>
+      q.eq('recipientId', recipientId).gt('_creationTime', now - LOAD_SPREAD_DAYS * DAY_MS),
+    )
     .collect();
   const alerts = rows.filter((n) => ALERT_TEMPLATES.has(n.template));
   const today = dhakaDayStart(now);
@@ -215,7 +220,10 @@ async function sendWave(
     });
     await ctx.db.patch(request._id, { wave, nextWaveAt: next.at });
   } else {
-    await ctx.scheduler.runAt(next.at, internal.matching.escalate, { requestId: request._id });
+    await ctx.scheduler.runAt(next.at, internal.matching.escalate, {
+      requestId: request._id,
+      since: searchStart(request),
+    });
     await ctx.db.patch(request._id, { wave, nextWaveAt: undefined });
   }
   await logEvent(ctx, {
@@ -243,6 +251,7 @@ export const startRequest = internalMutation({
     if (request.bloodGroup === 'not_sure')
       await ctx.scheduler.runAt(escalateAtWithoutWaves(now, request.urgency, settings), internal.matching.escalate, {
         requestId,
+        since: searchStart(request),
       });
     await ctx.scheduler.runAfter(settings.volunteerHotlineDelaySec * 1000, internal.matching.volunteerHotline, {
       requestId,
@@ -295,13 +304,15 @@ export const runWave = internalMutation({
 /**
  * One S-09 interval after the final wave (specs §6.6, F-704): still live, no donor confirmed and no volunteer claim →
  * NTF-07 to the admins (on-duty volunteers in the district join in P3) and `escalatedAt`. Runs once.
- * Until the volunteer request screen exists (SCR-V03, P3) the alert opens Home (Q-030).
+ * Until the volunteer request screen exists (SCR-V03, P3) the alert opens Home (Q-030). `since`: the search it was
+ * planned for — one planned before a close and reopen does nothing (Q-037).
  */
 export const escalate = internalMutation({
-  args: { requestId: v.id('requests') },
-  handler: async (ctx, { requestId }) => {
+  args: { requestId: v.id('requests'), since: v.optional(v.number()) },
+  handler: async (ctx, { requestId, since }) => {
     const request = await ctx.db.get(requestId);
     if (!request || request.status !== 'live' || request.escalatedAt !== undefined) return null;
+    if (since !== undefined && since !== searchStart(request)) return null;
     if (request.claimedByVolunteerId !== undefined) return null;
     // Only after the final wave (or with no waves at all, "Not sure"): one left from before a close and reopen waits.
     if (request.bloodGroup !== 'not_sure' && request.wave < (await getSettings(ctx)).waveCount) return null;
@@ -311,7 +322,7 @@ export const escalate = internalMutation({
       .first();
     if (confirmed) return null;
     const now = Date.now();
-    const minutes = Math.max(1, Math.round((now - request._creationTime) / MINUTE_MS));
+    const minutes = Math.max(1, Math.round((now - searchStart(request)) / MINUTE_MS));
     const { place } = await requestPlaceNames(ctx, request);
     // Practice escalations reach practice admins only.
     for (const admin of await activeAdmins(ctx, request.isDemo)) {

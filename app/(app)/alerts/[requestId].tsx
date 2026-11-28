@@ -185,7 +185,8 @@ export default function RequestForYou() {
   }
 
   const { request, myResponse } = view;
-  const answering = !request.closed && (myResponse.state === 'notified' || myResponse.state === 'opened');
+  const answering =
+    !request.closed && !view.blocked && (myResponse.state === 'notified' || myResponse.state === 'opened');
   const holding = !request.closed && myResponse.state === 'confirmed';
   const footer = answering ? (
     <View className="gap-s2">
@@ -203,7 +204,10 @@ export default function RequestForYou() {
         ) : null}
         {myResponse.state === 'confirmed' ? <Confirmed view={view} /> : null}
         {myResponse.state === 'standby' && !request.closed ? <Banner kind="info" text={t('alert.standby')} /> : null}
-        {myResponse.state === 'declined' || myResponse.state === 'withdrew' ? <Answered view={view} /> : null}
+        {view.blocked && !request.closed ? <Banner kind="info" text={t('errors.ERR_BLOCKED')} /> : null}
+        {!view.blocked && (myResponse.state === 'declined' || myResponse.state === 'withdrew') ? (
+          <Answered view={view} />
+        ) : null}
         <RequestDetails view={view} now={now} />
         <Text variant="small" tone="muted">
           {t('common.notMedicalAdvice')}

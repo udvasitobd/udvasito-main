@@ -699,3 +699,30 @@ never slowed".
 
 **Recommendation: A for all three.**
 **Decision 2026-11-28 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied
+
+### Q-037 · 2026-11-28 · P2 · Code review of PR #12: gaps the review found
+1. **A block and a held place.** A block (report sheet or `blocks.create`) left a confirmed donor in place — the request
+   stayed "covered" by someone whose number nobody could see — and a blocked standby donor could still move up.
+   **A.** A block frees a confirmed or standby place either person holds on the other's **open** requests (state
+   `withdrew`, event `donor_withdrew{from, blocked: true}`); a confirmed place is filled like any drop-out (standby
+   first, else the next wave or the escalation). Nobody is told about the block. The blocked donor's SCR-D04 shows the
+   specs state `ERR_BLOCKED` ("You can't respond to this request.") instead of answers. A standby donor blocked either
+   way never moves up. Unblocking does not give a freed place back. Closed requests keep their history (numbers stay
+   hidden while blocked). **B.** keep the place and only hide numbers (a dead slot).
+2. **Reopen = a new search.** **A.** The helpline check (S-13) runs again from the reopen (`fallbackShown` reset). New
+   optional field `requests.liveSince` (when the current search began; unset = the post) so an escalation planned
+   before a close and reopen does nothing (`escalate{since}`), and NTF-07's "Waiting {{min}} min" counts from the
+   current search, not from the first post.
+3. **Home's "Did the donation happen?"** read only the caller's 50 newest notifications, so a busy donor or admin could
+   lose the card. **A.** New index `notifications.by_recipient_template`; the card reads the caller's NTF-10 prompts.
+4. **"Last 7 days" in the ranking** (CLAUDE.md rule 9). The 7 days are part of PRD §5.3's tie-breaker wording, not a
+   §5.2 setting. **A.** A named, documented constant in the pure rules module (`LOAD_SPREAD_DAYS`, like
+   `NEEDED_BY_MAX_DAYS`). **B.** A new admin-editable §5.2 row — that is a new rule number, so the team decides.
+5. **Not changed (already decided):** changing "Yes, donated" afterwards keeps the rest period (Q-033 point 4: a
+   mistaken "No" must never make a real donor eligible too early; the donor can correct the date in their donor
+   profile, which overwrites it). The silent-donor no-show stays "counted once per request" from the first
+   `donation_confirmed_by_donor` event (Q-033 point 5): the first "donated" tap already counts it, and reading
+   responses instead would count it twice after a changed answer.
+
+**Recommendation: A for 1–4; 5 as decided.**
+**Decision 2026-11-28 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied

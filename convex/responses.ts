@@ -252,6 +252,8 @@ export const getForDonor = donorQuery({
       requester: confirmed && requester ? { firstName: requester.firstName, phone: phone ?? null } : null,
       /** Who "Report a problem" is about (SCR-C01). */
       requesterId: request.requesterId,
+      /** A block either way (Q-035): SCR-D04's ERR_BLOCKED state, no answers. */
+      blocked: await blockedEitherWay(ctx, ctx.caller.profile._id, request.requesterId),
       patientName: confirmed ? (request.patientName ?? null) : null,
       ward: confirmed ? (request.ward ?? null) : null,
       trackRecord: requester ? await trackRecord(ctx, requester) : null,
@@ -543,7 +545,7 @@ export const outcomeView = memberQuery({
 });
 
 /** Home looks at the caller's latest notifications for NTF-10s (the prompt is always recent). */
-const RECENT_NOTIFICATIONS = 50;
+const RECENT_PROMPTS = 50;
 /** At most this many "Did the donation happen?" rows on Home. */
 const PENDING_SHOWN = 3;
 
@@ -557,14 +559,14 @@ export const pendingOutcomes = memberQuery({
     const { caller } = ctx;
     const recent = await ctx.db
       .query('notifications')
-      .withIndex('by_recipient', (q) => q.eq('recipientId', caller.profile._id))
+      .withIndex('by_recipient_template', (q) => q.eq('recipientId', caller.profile._id).eq('template', 'NTF-10'))
       .order('desc')
-      .take(RECENT_NOTIFICATIONS);
+      .take(RECENT_PROMPTS);
     const seen = new Set<Id<'requests'>>();
     const pending = [];
     for (const notification of recent) {
       const requestId = notification.requestId;
-      if (notification.template !== 'NTF-10' || requestId === undefined || seen.has(requestId)) continue;
+      if (requestId === undefined || seen.has(requestId)) continue;
       seen.add(requestId);
       const request = await ctx.db.get(requestId);
       if (!request || request.isDemo !== caller.isDemo) continue;

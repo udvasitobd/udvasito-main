@@ -23,6 +23,12 @@ import { DAY_MS, dhakaDate, inQuietHours } from './time';
 
 type Point = { lat: number; lng: number };
 
+/**
+ * PRD §5.3 tie-breaker "fewer alerts received in the last 7 days": the window is part of the ranking rule's definition,
+ * not a §5.2 setting (Q-037); the server counts the alerts in it and passes `alertsLast7Days` in.
+ */
+export const LOAD_SPREAD_DAYS = 7;
+
 /** A donor profile joined with the profile fields matching needs (ids are strings so this stays Convex-free). */
 export type Candidate = DonationHistory & {
   donorProfileId: string;

@@ -19,9 +19,11 @@ import {
 } from '../rules/responses';
 import type { Settings } from '../rules/settings';
 import { donorConfirmedText, nowConfirmedText } from './alertText';
+import { blockedEitherWay } from './blocks';
 import { logEvent } from './events';
 import { sendAlert } from './push';
 import { requestPlaceNames } from './requestPlace';
+import { getSettings } from './settings';
 import { donorNumbersShownToday, grantReveal } from './visibility';
 
 /**
@@ -117,7 +119,7 @@ export async function afterConfirmed(
 
 type InLine = { response: Doc<'responses'>; donor: Doc<'profiles'> };
 
-/** Standby donors who can still move up (an account frozen or closed since the "yes" is skipped). */
+/** Standby donors who can still move up (an account frozen or closed since the "yes", or a block, is skipped). */
 async function standbyInLine(ctx: MutationCtx, request: Doc<'requests'>): Promise<InLine | undefined> {
   const standby = await ctx.db
     .query('responses')
@@ -126,7 +128,9 @@ async function standbyInLine(ctx: MutationCtx, request: Doc<'requests'>): Promis
   const ready: InLine[] = [];
   for (const response of standby) {
     const donor = await ctx.db.get(response.donorId);
-    if (donor && donor.status === 'active' && donor.isDemo === request.isDemo) ready.push({ response, donor });
+    if (!donor || donor.status !== 'active' || donor.isDemo !== request.isDemo) continue;
+    if (await blockedEitherWay(ctx, donor._id, request.requesterId)) continue;
+    ready.push({ response, donor });
   }
   const first = firstInLine(ready.map((r) => r.response));
   return first ? ready.find((r) => r.response._id === first._id) : undefined;
@@ -193,6 +197,44 @@ export async function replaceDonor(
   if (plan.kind === 'promote' && next) await promote(ctx, current, next, settings, now);
   else await searchOn(ctx, current, plan, backup);
   return plan.kind;
+}
+
+/**
+ * A block between two people (Q-035, Q-037): a confirmed or standby place either holds on the other's open requests is
+ * released (`withdrew`, event `donor_withdrew{from, blocked}`); a confirmed place is filled like any drop-out. Nobody
+ * is notified of the block itself.
+ */
+export async function releasePlacesBetween(
+  ctx: MutationCtx,
+  a: Doc<'profiles'>['_id'],
+  b: Doc<'profiles'>['_id'],
+  actorRole: string,
+): Promise<void> {
+  const pairs = [
+    [a, b],
+    [b, a],
+  ] as const;
+  for (const [donorId, requesterId] of pairs) {
+    for (const state of ['confirmed', 'standby'] as const) {
+      const held = await ctx.db
+        .query('responses')
+        .withIndex('by_donor_state', (q) => q.eq('donorId', donorId).eq('state', state))
+        .collect();
+      for (const response of held) {
+        const request = await ctx.db.get(response.requestId);
+        if (!request || request.requesterId !== requesterId || request.status === 'closed') continue;
+        await ctx.db.patch(response._id, { state: 'withdrew' });
+        await logEvent(ctx, {
+          name: 'donor_withdrew',
+          isDemo: request.isDemo,
+          requestId: request._id,
+          actorRole,
+          props: { from: state, blocked: true },
+        });
+        if (state === 'confirmed') await replaceDonor(ctx, request, await getSettings(ctx), Date.now(), false);
+      }
+    }
+  }
 }
 
 /**
