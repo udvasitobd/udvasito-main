@@ -6,48 +6,22 @@
 import { api } from '@convex/_generated/api';
 import type { Id } from '@convex/_generated/dataModel';
 import { MOTIVATION_MAX, SHORT_TEXT_MAX_LENGTH } from '@convex/rules/validation';
-import { useMutation, useQuery } from 'convex/react';
+import { useMutation } from 'convex/react';
 import { router, type Href } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
-import {
-  Banner,
-  Button,
-  Checkbox,
-  Chip,
-  FieldError,
-  Input,
-  Screen,
-  Select,
-  Text,
-  useLanguage,
-  type SelectOption,
-} from '@/components';
+import { Banner, Button, Checkbox, FieldError, Input, Screen, Text } from '@/components';
 import { useAppConfig } from '@/lib/appConfig';
 import { errorMessage } from '@/lib/errors';
-import { intlLocale } from '@/lib/language';
 import { canVerify } from '@/lib/verification';
 
-import {
-  applyErrors,
-  choosePlace,
-  shownAreas,
-  tickUpazila,
-  tickWholeDistrict,
-  toApplyArgs,
-  type ApplyErrors,
-  type ApplyField,
-  type ApplyForm,
-} from './applyForm';
+import { applyErrors, toApplyArgs, type ApplyErrors, type ApplyField, type ApplyForm } from './applyForm';
+import { AreaPicker, type AreaNames } from './AreaPicker';
 
 const SELF_HREF = '/volunteer/apply';
 const FIELDS: readonly ApplyField[] = ['areas', 'institution', 'motivation', 'consent'];
-
-type Place = { _id: string; nameEn: string; nameBn: string };
-/** Names of the ticked places (and each thana's district), kept while other districts are shown. */
-export type AreaNames = Record<string, { nameEn: string; nameBn: string; parentId: string | null }>;
 
 export function ApplyScreen({
   phoneVerified,
@@ -61,50 +35,19 @@ export function ApplyScreen({
   initialNames: AreaNames;
 }) {
   const { t } = useTranslation();
-  const language = useLanguage();
   const config = useAppConfig();
   const apply = useMutation(api.volunteers.apply);
 
   const [form, setForm] = useState<ApplyForm>(initial);
-  const [names, setNames] = useState<AreaNames>(initialNames);
   const [errors, setErrors] = useState<ApplyErrors>({});
   const [banner, setBanner] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const divisions = useQuery(api.places.list, { level: 'division' });
-  const districts = useQuery(
-    api.places.list,
-    form.divisionId ? { level: 'district', parentId: form.divisionId as Id<'places'> } : 'skip',
-  );
-  const upazilas = useQuery(
-    api.places.list,
-    form.districtId ? { level: 'upazila', parentId: form.districtId as Id<'places'> } : 'skip',
-  );
-  const divisionOptions = usePlaceOptions(divisions, language);
-  const districtOptions = usePlaceOptions(districts, language);
-  const upazilaOptions = usePlaceOptions(upazilas, language);
-
-  const nameOf = (id: string) => {
-    const place = names[id];
-    return place ? (language === 'bn' ? place.nameBn : place.nameEn) : null;
-  };
-  const remember = (places: readonly Place[] | undefined, id: string, parentId: string | null) => {
-    const place = places?.find((p) => p._id === id);
-    if (place) setNames((n) => ({ ...n, [id]: { nameEn: place.nameEn, nameBn: place.nameBn, parentId } }));
-  };
   const change = (next: (f: ApplyForm) => ApplyForm, clear: ApplyField[] = []) => {
     setForm(next);
     if (clear.length > 0)
       setErrors((e) => Object.fromEntries(Object.entries(e).filter(([k]) => !clear.includes(k as ApplyField))));
   };
-
-  const district = form.districtId;
-  const wholeDistrict = district !== null && form.districtIds.includes(district);
-  const chosen = shownAreas(form, (id) => names[id]?.parentId ?? null).flatMap((area) => {
-    const label = nameOf(area.id);
-    if (label === null) return [];
-    return [{ id: area.id, label: area.whole ? `${label} · ${t('volunteer.apply.wholeDistrict')}` : label }];
-  });
 
   const send = async () => {
     const found = applyErrors(form);
@@ -170,56 +113,12 @@ export function ApplyScreen({
       ) : null}
       {banner ? <Banner kind="error" text={banner} /> : null}
 
-      <View className="gap-s3">
-        <Text variant="title" accessibilityRole="header">
-          {t('volunteer.apply.areas')}
-        </Text>
-        {chosen.length > 0 ? (
-          <View className="flex-row flex-wrap gap-s2">
-            {chosen.map((area) => (
-              <Chip key={area.id} label={area.label} tone="brand" />
-            ))}
-          </View>
-        ) : null}
-        <Select
-          label={t('donor.setup.division')}
-          value={form.divisionId}
-          options={divisionOptions}
-          onChange={(id) => change((f) => choosePlace(f, 'division', id))}
-        />
-        <Select
-          label={t('donor.setup.district')}
-          value={form.districtId}
-          options={districtOptions}
-          disabled={!form.divisionId}
-          onChange={(id) => {
-            remember(districts, id, form.divisionId);
-            change((f) => choosePlace(f, 'district', id));
-          }}
-        />
-        {district !== null ? (
-          <View className="gap-s1">
-            <Checkbox
-              label={t('volunteer.apply.wholeDistrict')}
-              checked={wholeDistrict}
-              onChange={(on) => change((f) => tickWholeDistrict(f, district, on), ['areas'])}
-            />
-            {upazilaOptions.map((option) => (
-              <Checkbox
-                key={option.value}
-                label={option.label}
-                checked={wholeDistrict || form.upazilaIds.includes(option.value)}
-                disabled={wholeDistrict}
-                onChange={(on) => {
-                  remember(upazilas, option.value, district);
-                  change((f) => tickUpazila(f, option.value, on), ['areas']);
-                }}
-              />
-            ))}
-          </View>
-        ) : null}
-        {errors.areas ? <FieldError text={t(errors.areas)} /> : null}
-      </View>
+      <AreaPicker
+        value={form}
+        onChange={(next, ticked) => change(next, ticked ? ['areas'] : [])}
+        initialNames={initialNames}
+        error={errors.areas ? t(errors.areas) : undefined}
+      />
 
       <Input
         label={t('donor.setup.institution')}
@@ -249,13 +148,4 @@ export function ApplyScreen({
       </View>
     </Screen>
   );
-}
-
-function usePlaceOptions(places: readonly Place[] | undefined, language: 'en' | 'bn'): SelectOption<string>[] {
-  return useMemo(() => {
-    const locale = intlLocale(language);
-    return (places ?? [])
-      .map((p) => ({ value: p._id, label: language === 'bn' ? p.nameBn : p.nameEn, names: [p.nameEn, p.nameBn] }))
-      .sort((a, b) => a.label.localeCompare(b.label, locale));
-  }, [places, language]);
 }

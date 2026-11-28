@@ -59,6 +59,7 @@ import type * as responses from "../responses.js";
 import type * as rules_availability from "../rules/availability.js";
 import type * as rules_compatibility from "../rules/compatibility.js";
 import type * as rules_donor from "../rules/donor.js";
+import type * as rules_duty from "../rules/duty.js";
 import type * as rules_eligibility from "../rules/eligibility.js";
 import type * as rules_environment from "../rules/environment.js";
 import type * as rules_hospitals from "../rules/hospitals.js";
@@ -139,6 +140,7 @@ declare const fullApi: ApiFromModules<{
   "rules/availability": typeof rules_availability;
   "rules/compatibility": typeof rules_compatibility;
   "rules/donor": typeof rules_donor;
+  "rules/duty": typeof rules_duty;
   "rules/eligibility": typeof rules_eligibility;
   "rules/environment": typeof rules_environment;
   "rules/hospitals": typeof rules_hospitals;

@@ -119,6 +119,28 @@ export function noDonorYetText(
   };
 }
 
+/**
+ * NTF-03 — to on-duty volunteers whose areas cover a new (or reopened) request: the thana, the group ("Not sure" in
+ * words), the component, the hospital or place and the needed-by time.
+ */
+export function newRequestText(
+  alert: { bloodGroup: RequestGroup; component: Component; area: string; place: string; neededBy: number },
+  language: Language,
+  now: number,
+): { title: string; body: string } {
+  return {
+    title: fill(copyText('notifications.NTF-03.title', language), {
+      area: alert.area,
+      group: anyGroupText(alert.bloodGroup, language),
+      component: componentText(alert.component, language),
+    }),
+    body: fill(copyText('notifications.NTF-03.body', language), {
+      hospital: alert.place,
+      time: formatDhakaDeadline(alert.neededBy, now, language),
+    }),
+  };
+}
+
 /** The group as alerts write it; "Not sure" in words. */
 function anyGroupText(bloodGroup: RequestGroup, language: Language): string {
   return bloodGroup === 'not_sure' ? copyText('blood.notSure', language) : groupText(bloodGroup, language);

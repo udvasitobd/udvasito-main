@@ -15,6 +15,14 @@ export type ApplyForm = {
   consent: boolean;
 };
 
+/** The area part of the form, shared with SCR-V02 "Edit areas": which division and district are open, and the ticks. */
+export type AreaValue = {
+  divisionId: string | null;
+  districtId: string | null;
+  upazilaIds: string[];
+  districtIds: string[];
+};
+
 export type ApplyField = 'areas' | 'institution' | 'motivation' | 'consent';
 export type ApplyErrors = Partial<Record<ApplyField, string>>;
 
@@ -48,19 +56,19 @@ export function applyFormFrom(previous: {
 const toggled = (ids: readonly string[], id: string, on: boolean) =>
   on ? (ids.includes(id) ? [...ids] : [...ids, id]) : ids.filter((x) => x !== id);
 
-export const tickUpazila = (form: ApplyForm, upazilaId: string, on: boolean): ApplyForm => ({
+export const tickUpazila = <T extends AreaValue>(form: T, upazilaId: string, on: boolean): T => ({
   ...form,
   upazilaIds: toggled(form.upazilaIds, upazilaId, on),
 });
 
 /** "Whole district" covers every thana in it; thanas ticked before stay remembered for when it is unticked. */
-export const tickWholeDistrict = (form: ApplyForm, districtId: string, on: boolean): ApplyForm => ({
+export const tickWholeDistrict = <T extends AreaValue>(form: T, districtId: string, on: boolean): T => ({
   ...form,
   districtIds: toggled(form.districtIds, districtId, on),
 });
 
 /** Choosing another division or district keeps every area already ticked (they may span several districts). */
-export function choosePlace(form: ApplyForm, level: 'division' | 'district', id: string): ApplyForm {
+export function choosePlace<T extends AreaValue>(form: T, level: 'division' | 'district', id: string): T {
   if (level === 'division') return form.divisionId === id ? form : { ...form, divisionId: id, districtId: null };
   return { ...form, districtId: id };
 }

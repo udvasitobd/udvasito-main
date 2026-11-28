@@ -1,6 +1,13 @@
 /** Volunteer profiles (specs §6.4, PRD §3.2): one row per person, `pending` → `approved` / `rejected` / `revoked`. */
 import type { Doc, Id } from '../_generated/dataModel';
 import type { QueryCtx } from '../_generated/server';
+import { coversArea } from '../rules/duty';
+import { checkVolunteerAreas } from '../rules/validation';
+import { hasRole } from './auth';
+import { blockedEitherWay } from './blocks';
+import { validationError } from './errors';
+
+const AREAS_ERROR = { field: 'areas', messageKey: 'validation.VAL-16.areas' } as const;
 
 export async function volunteerProfileOf(
   ctx: QueryCtx,
@@ -39,4 +46,54 @@ export async function areaPlaces(
         ]
       : [],
   );
+}
+
+/**
+ * The areas sent by SCR-V01 / SCR-V02 (VAL-16): every id must be a district (the whole-district shortcut) or a
+ * thana/upazila; a thana inside a chosen whole district adds nothing, so it is dropped.
+ */
+export async function checkAreaIds(
+  ctx: QueryCtx,
+  upazilaIds: readonly Id<'places'>[],
+  districtIds: readonly Id<'places'>[],
+): Promise<{ upazilaIds: Id<'places'>[]; districtIds: Id<'places'>[] }> {
+  const checked = checkVolunteerAreas([...upazilaIds], [...districtIds]);
+  if (!checked.ok) throw validationError(checked.error);
+  const districts = await Promise.all(checked.value.districtIds.map((id) => ctx.db.get(id)));
+  if (districts.some((place) => place?.level !== 'district')) throw validationError(AREAS_ERROR);
+  const upazilas = await Promise.all(checked.value.upazilaIds.map((id) => ctx.db.get(id)));
+  const wholeDistricts = new Set<Id<'places'>>(checked.value.districtIds);
+  const kept: Id<'places'>[] = [];
+  for (const place of upazilas) {
+    if (place?.level !== 'upazila') throw validationError(AREAS_ERROR);
+    if (place.parentId === undefined || !wholeDistricts.has(place.parentId)) kept.push(place._id);
+  }
+  return { upazilaIds: kept, districtIds: checked.value.districtIds };
+}
+
+export type OnDuty = { volunteer: Doc<'volunteerProfiles'>; profile: Doc<'profiles'> };
+
+/**
+ * On-duty volunteers whose areas cover a request (NTF-03 at publish, the hotline): approved, on duty, in the same
+ * world (practice or real), still a volunteer or admin, active, with a verified number; never the requester, never
+ * someone the requester blocked or who blocked them (Q-044).
+ */
+export async function onDutyFor(
+  ctx: QueryCtx,
+  request: Pick<Doc<'requests'>, 'isDemo' | 'upazilaId' | 'districtId' | 'requesterId'>,
+): Promise<OnDuty[]> {
+  const rows = await ctx.db
+    .query('volunteerProfiles')
+    .withIndex('by_duty', (q) => q.eq('isDemo', request.isDemo).eq('status', 'approved').eq('onDuty', true))
+    .collect();
+  const found: OnDuty[] = [];
+  for (const volunteer of rows) {
+    if (volunteer.profileId === request.requesterId || !coversArea(volunteer, request)) continue;
+    const profile = await ctx.db.get(volunteer.profileId);
+    if (!profile || profile.status !== 'active' || !profile.phoneVerified || !hasRole(profile.role, 'volunteer'))
+      continue;
+    if (await blockedEitherWay(ctx, profile._id, request.requesterId)) continue;
+    found.push({ volunteer, profile });
+  }
+  return found;
 }

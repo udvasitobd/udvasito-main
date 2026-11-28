@@ -3,7 +3,29 @@
 > Read this FIRST in every new context window, after CLAUDE.md. Keep it short and current.
 > Update it at the end of every slice. The human guide is `for_me.md`.
 
-Last updated: 2026-11-28 (Sat) — branch `p3/volunteers` (P3 plan written, waiting for the developer's OK)
+Last updated: 2026-11-28 (Sat) — branch `p3/volunteers`, P3 plan approved ("ok"); slices 1–3 committed, slice 4 next
+
+## P3 progress (branch `p3/volunteers`, PR into staging later; never merge before review + "merge")
+- PLAN (approved): 1 apply ✅ 4f1e70b · 2 admin People SCR-A04/A05 + Admin tab ✅ d2aee6d · 3 duty card + areas
+  (SCR-V02), NTF-03 at publish ✅ (commit after d2aee6d) · 4 hotline rotation, NTF-05/06 · 5 board, claim, SCR-V03, openCase · 6 escalation to
+  district volunteers · 7 donor search, ask, opt-in reveal · 8 my data SCR-M07, export + deletion, retention cron
+  (Q-039) · 9 automatic flags · then code review (high), fixes, PR comment, wait for "merge"; then EAS update
+  (hold-folder recipe) + QA phone run.
+- Slice 2 facts: contactReveals.requestId optional + subjectRole 'member' (Q-043, additive). `convex/rules/people.ts`
+  (mayManage, grantableRoles, SUSPEND_DAYS, suspensionEndValid). `_lib/admins.ts` exports ADMIN_ROLES, isAdminRole,
+  otherActiveAdmins. Admin tab = PeopleScreen root (Q-040), hidden with `href: null` for non-admins; TabBar skips
+  routes whose tabBarItemStyle is display:none. Routes /admin/people and /admin/people/[id]. P5 deferrals: undo
+  verification, practice toggle, two-column admin layout. zz-preview cases: person, person-suspended, applications.
+- Slice 3 facts: `convex/rules/duty.ts` coversArea; `_lib/volunteers.ts` checkAreaIds (VAL-16, shared by apply +
+  setAreas) and onDutyFor(request) (approved, on duty, same world, active, verified, role ≥ volunteer, not requester,
+  no block) — reuse it for the hotline (slice 4). NTF-03 sent in startRequest (also on reopen), url
+  /volunteer/request/{id} → SCR-V03 MUST exist before merge (slice 5). Alert words are NOT stored in `notifications`;
+  tests read them via pushNotifications.recordToken + getNotificationsForUser (convex/duty.test.ts withPhone/pushedTo).
+  UI: Volunteer tab (role ≥ volunteer, href null otherwise), VolunteerScreen + exported DutyCard, DutySwitch (also on
+  Home with home.onDuty + "Open board"), AreaPicker (shared with ApplyScreen; applyForm tick/choose fns generic over
+  AreaValue), /volunteer/areas. Q-044 logged. zz-preview cases: duty, duty-off, areas.
+- Still open from P2: NTF-07 (matching.escalate) url → change when the board exists (slice 5/6); NTF-17 for reports
+  still opens /home until the P5 moderation queue (Q-035).
 
 ## 1. Where things are
 - Repo root: `E:\ROUGH CODING\Udvasito new` → GitHub `udvasitobd/udvasito-main` (PUBLIC). Push works via the developer's

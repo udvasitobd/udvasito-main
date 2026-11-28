@@ -4,8 +4,9 @@
  * Each wave schedules the next one S-09 minutes later (`runWave`, waves 2…S-10; compatible groups only in the final
  * wave), and the final wave schedules `escalate`. All jobs re-check state first, so a retry does nothing twice.
  *
- * `volunteerHotline` runs S-13 seconds after publish: if no donor has said yes, the requester's screen shows the
- * helpline (`fallbackShown`). On-duty volunteers in that step and in escalation, NTF-03/05/06 (P3).
+ * At publish, on-duty volunteers whose areas cover the request hear of it (NTF-03). `volunteerHotline` runs S-13
+ * seconds after publish: if no donor has said yes, the requester's screen shows the helpline (`fallbackShown`).
+ * On-duty volunteers in that step and in escalation, NTF-05/06 (P3).
  */
 import { v } from 'convex/values';
 
@@ -13,13 +14,14 @@ import { internal } from './_generated/api';
 import type { Doc, Id } from './_generated/dataModel';
 import { internalMutation, type MutationCtx } from './_generated/server';
 import { activeAdmins } from './_lib/admins';
-import { donorAlertText, noDonorYetText } from './_lib/alertText';
+import { donorAlertText, newRequestText, noDonorYetText } from './_lib/alertText';
 import { blockedEitherWay } from './_lib/blocks';
 import { isLiveNow } from './_lib/donors';
 import { logEvent } from './_lib/events';
 import { sendAlert } from './_lib/push';
 import { requestPlaceNames } from './_lib/requestPlace';
 import { getSettings } from './_lib/settings';
+import { onDutyFor } from './_lib/volunteers';
 import { groupsFor } from './rules/compatibility';
 import { LOAD_SPREAD_DAYS, rankCandidates, type Candidate } from './rules/ranking';
 import type { Settings } from './rules/settings';
@@ -235,7 +237,10 @@ async function sendWave(
   return { eligible: ranked.length, sent: chosen.length };
 }
 
-/** After publish: wave 1 now, and `zeroEligibleAtPublish` when no donor at all matches (SCR-M03 "no donors yet"). */
+/**
+ * After publish (and after a reopen): wave 1 now, `zeroEligibleAtPublish` when no donor at all matches (SCR-M03 "no
+ * donors yet"), and NTF-03 to the on-duty volunteers whose areas cover the request.
+ */
 export const startRequest = internalMutation({
   args: { requestId: v.id('requests') },
   handler: async (ctx, { requestId }) => {
@@ -246,6 +251,7 @@ export const startRequest = internalMutation({
     const { eligible } = await sendWave(ctx, request, 1, settings, now);
     if (eligible === 0 && !request.zeroEligibleAtPublish)
       await ctx.db.patch(requestId, { zeroEligibleAtPublish: true });
+    await alertOnDutyVolunteers(ctx, request, now);
     // "Not sure" requests alert no donor (PRD §5.2): the helpline path and, when the final wave would have ended,
     // the escalation handle them.
     if (request.bloodGroup === 'not_sure')
@@ -259,6 +265,34 @@ export const startRequest = internalMutation({
     return null;
   },
 });
+
+/** NTF-03 (specs §6.6 `startRequest`): one alert per on-duty volunteer covering the request, in their language. */
+async function alertOnDutyVolunteers(ctx: MutationCtx, request: Doc<'requests'>, now: number): Promise<void> {
+  const volunteers = await onDutyFor(ctx, request);
+  if (volunteers.length === 0) return;
+  const { place, area } = await requestPlaceNames(ctx, request);
+  for (const { profile } of volunteers) {
+    await sendAlert(ctx, {
+      recipientId: profile._id,
+      template: 'NTF-03',
+      requestId: request._id,
+      ...newRequestText(
+        {
+          bloodGroup: request.bloodGroup,
+          component: request.component,
+          area: area[profile.language],
+          place: place[profile.language],
+          neededBy: request.neededBy,
+        },
+        profile.language,
+        now,
+      ),
+      url: `/volunteer/request/${request._id}`,
+      androidChannel: 'blood-requests',
+      isDemo: request.isDemo,
+    });
+  }
+}
 
 /**
  * S-13 after publish (specs §6.6): no donor has said yes and the request is still live → the requester sees a way to

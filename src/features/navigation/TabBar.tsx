@@ -8,7 +8,7 @@ import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'rea
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Text, useLanguage } from '@/components';
-import { ClipboardList, Droplet, House, Menu, Shield, type LucideIcon } from '@/components/icons';
+import { ClipboardList, Droplet, HandHeart, House, Menu, Shield, type LucideIcon } from '@/components/icons';
 import { cn } from '@/lib/cn';
 import { toBanglaDigits } from '@/lib/dates';
 import { colors } from '@/theme/tokens';
@@ -18,6 +18,7 @@ const ICONS: Record<string, LucideIcon> = {
   home: House,
   requests: ClipboardList,
   donor: Droplet,
+  volunteer: HandHeart,
   admin: Shield,
   more: Menu,
 };

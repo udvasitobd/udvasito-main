@@ -788,3 +788,22 @@ B. no Admin tab in P3, People reached from More.
    `internal.admin.ops.setDemo` covers it until then) and the two-column desktop admin layout (specs §1.4.1).
 **Recommendation: A for 1–5; 6 as listed.**
 **Decision 2026-11-28 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied
+
+### Q-044 · 2026-11-28 · P3 · Gaps in the duty switch and NTF-03 (SCR-V02 top, SCR-M01, `volunteers.setOnDuty` / `setAreas`)
+1. **Copy.** SCR-V02 names "since hh:mm" and "Edit areas", SCR-M01 names "Open board", but there are no keys. **A.**
+   `volunteer.dutySince` "On duty since {{time}}" / "{{time}} থেকে ডিউটিতে আছেন" (time = today's clock time, or the
+   date when duty began on another day); `volunteer.editAreas` "Edit areas" / "এলাকা বদলান"; `home.openBoard`
+   "Open board" / "বোর্ড খুলুন" (standard translation, developer rule).
+2. **Where "Edit areas" goes.** **A.** A sub-screen `/volunteer/areas` with the application's area picker; Save →
+   `volunteers.setAreas` (VAL-16) and back to the duty card.
+3. **Verified number for duty.** **A.** Going on duty needs a verified number (`ERR_PHONE_NOT_VERIFIED`) because that
+   number is what families see; going off duty always works.
+4. **Who hears of a new request (NTF-03, and later the hotline).** **A.** Approved and on duty, in the same world
+   (practice or real), account active, number verified, role volunteer or above; never the requester, never a pair
+   where one blocked the other. NTF-03 is sent again when a request is reopened (`startRequest` runs on reopen).
+5. **Admins on the Volunteer tab.** **A.** Admins see the tab (specs §1.4.1); one without an approved application sees
+   "Apply to volunteer" there instead of the switch; approval keeps the admin role (Q-043).
+6. **Approved and back on SCR-V01.** **A.** `/volunteer/apply` sends an approved volunteer to `/volunteer`.
+7. **NTF-03's link.** It opens `/volunteer/request/{id}` (SCR-V03), which this phase builds before the branch is merged.
+**Recommendation: A for 1–6.**
+**Decision 2026-11-28 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied

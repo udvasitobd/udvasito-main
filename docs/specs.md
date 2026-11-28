@@ -475,6 +475,7 @@ Template per screen: **Purpose · Layout (top → bottom) · Copy · States · B
 | `home.requestsForMeCount_one` / `_other` | {{count}} request waiting for your answer / {{count}} requests waiting for your answer | {{count}}টি অনুরোধ আপনার উত্তরের অপেক্ষায় |
 | `home.becomeDonor` | Become a donor — it takes 2 minutes | রক্তদাতা হোন — মাত্র ২ মিনিট লাগে |
 | `home.onDuty` | On duty | ডিউটিতে আছি |
+| `home.openBoard` | Open board | বোর্ড খুলুন |
 **States:** loading — skeleton for hero + 2 cards (hero renders instantly without data); empty — hero + Become a donor only; error — hero still works (static), other sections show inline `CMP-ErrorState` small variant; offline — banner; hero still opens the form (outbox).
 **Events:** none (navigation only).
 
@@ -834,7 +835,7 @@ Rows: Settings · Can I donate? (if-time) · Learn about donating · Dengue & pl
 1. **Duty card:** big switch `volunteer.onDuty` + "since hh:mm" + areas summary + Edit areas; reminder text `volunteer.dutyNote`.
 2. **Board** (F-703): filters (group, component, status: Unclaimed / Mine / All, hospital search); list sorted by (urgency now first) then minutes without a confirmed donor desc. Item: group, component, units `x/y`, hospital, area, minutes waiting, wave `n/3`, claim chip ("Unclaimed" / "Nusrat is on it"), "Not sure" badge, verified/unverified chip, slip pending chip.
 3. Links: **Verify someone in person** (→ SCR-V06) · Slip checks (if-time, count) · Post for a family (if-time).
-**Copy:** `volunteer.title` "Volunteer" / "স্বেচ্ছাসেবক"; `volunteer.onDuty` "I'm on duty" / "আমি ডিউটিতে আছি"; `volunteer.dutyNote` "While on duty, families in your areas may see your number after 30 seconds without a donor." / "ডিউটিতে থাকাকালীন, ৩০ সেকেন্ডে কোনো রক্তদাতা না পেলে আপনার এলাকার পরিবারগুলো আপনার নম্বর দেখতে পারে।"; `volunteer.board` "Open requests" / "খোলা অনুরোধ"; `volunteer.waiting` "Waiting {{min}} min" / "{{min}} মিনিট ধরে অপেক্ষায়"; `volunteer.unclaimed` "Unclaimed" / "কেউ দায়িত্ব নেননি"; `volunteer.claimedBy` "{{name}} is on it" / "{{name}} দেখছেন"; `volunteer.boardEmpty` "No open requests in your areas. Thank you for being on duty." / "আপনার এলাকায় কোনো খোলা অনুরোধ নেই। ডিউটিতে থাকার জন্য ধন্যবাদ।"
+**Copy:** `volunteer.title` "Volunteer" / "স্বেচ্ছাসেবক"; `volunteer.onDuty` "I'm on duty" / "আমি ডিউটিতে আছি"; `volunteer.dutyNote` "While on duty, families in your areas may see your number after 30 seconds without a donor." / "ডিউটিতে থাকাকালীন, ৩০ সেকেন্ডে কোনো রক্তদাতা না পেলে আপনার এলাকার পরিবারগুলো আপনার নম্বর দেখতে পারে।"; `volunteer.board` "Open requests" / "খোলা অনুরোধ"; `volunteer.waiting` "Waiting {{min}} min" / "{{min}} মিনিট ধরে অপেক্ষায়"; `volunteer.unclaimed` "Unclaimed" / "কেউ দায়িত্ব নেননি"; `volunteer.claimedBy` "{{name}} is on it" / "{{name}} দেখছেন"; `volunteer.boardEmpty` "No open requests in your areas. Thank you for being on duty." / "আপনার এলাকায় কোনো খোলা অনুরোধ নেই। ডিউটিতে থাকার জন্য ধন্যবাদ।"; `volunteer.dutySince` "On duty since {{time}}" / "{{time}} থেকে ডিউটিতে আছেন"; `volunteer.editAreas` "Edit areas" / "এলাকা বদলান" (Q-044)
 **States:** pending application → status card only; board loading skeleton; empty; error; real-time updates.
 **Events:** `volunteer_duty_changed{onDuty}`.
 
