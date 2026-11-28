@@ -3,7 +3,7 @@
 > Read this FIRST in every new context window, after CLAUDE.md. Keep it short and current.
 > Update it at the end of every slice. The human guide is `for_me.md`.
 
-Last updated: 2026-11-28 (Sat) — branch `p2/matching-engine` (PR #12 → staging)
+Last updated: 2026-11-28 (Sat) — branch `p3/volunteers` (P3 plan written, waiting for the developer's OK)
 
 ## 1. Where things are
 - Repo root: `E:\ROUGH CODING\Udvasito new` → GitHub `udvasitobd/udvasito-main` (PUBLIC). Push works via the developer's
@@ -233,8 +233,13 @@ across regions and Free plan has no metered billing → kept ADR T-2 (EU-Dublin)
   free places + blocked standby never promoted; reopen resets fallbackShown + new optional requests.liveSince for
   stale escalations / NTF-07 minutes; notifications.by_recipient_template for pendingOutcomes; LOAD_SPREAD_DAYS),
   2 kept as decided in Q-033 (rest period after a changed answer; no-show counted from the first event). Q-037
-  logged; summary comment posted on PR #12. WAITING: the developer's "merge". After merge: EAS update (recipe above) so
-  the phone gets P2, then ask for the three-phone DoD run (needs Q-010 phones).
+  logged; summary comment posted on PR #12. **MERGED 2026-11-28** (developer "merge", squash 9ad268b on staging);
+  staging Convex deployed (3 new indexes, nothing deleted); EAS update group 87e1fd21-bd38-4a0b-974d-f1cd8ea6c4d6
+  (preview channel, runtime d48c5a7b…, bundle checked: staging URL only, no sample number). Test phones (Q-010 ✅):
+  iQOO Z10 Turbo Pro (team Gmail, family), POCO M2 + Redmi Note 12 (donors); no 2 GB phone (Q-038, developer).
+  Three-phone script = for_me 👉 8 (90c9dfb). WAITING: the run. Donors need verified phones → in person by the team
+  account, which must be super-admin on staging: my `npx convex run --prod admin/bootstrap:bootstrapSuperAdmin` was
+  DENIED by the auto-mode classifier → the developer runs it from the dashboard (for_me 👉 8 A1). Don't retry it.
   P2 facts to remember: blocks work both ways (`_lib/blocks.ts`); frozen viewers get no numbers (`mayShowNumber` in
   visibility.ts); NTF-07 (matching.escalate) and NTF-17 (reports.create) open /home until admin/volunteer screens exist
   → P3/admin phase MUST change those urls. S-23 held-back donors show as donor_calls in getForOwner (computed from the
