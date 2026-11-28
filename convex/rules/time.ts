@@ -13,6 +13,21 @@ function parts(date: string): [number, number, number] {
   return date.split('-').map(Number) as [number, number, number];
 }
 
+const ymd = (y: number, m: number, d: number) => new Date(Date.UTC(y, m - 1, d)).toISOString().slice(0, 10);
+
+/** The calendar date `days` days after `date` ("YYYY-MM-DD"; negative goes back). */
+export function addDays(date: string, days: number): string {
+  const [y, m, d] = parts(date);
+  return ymd(y, m, d + days);
+}
+
+/** The same day `months` calendar months later — the last day of the month when it has no such day (31 Jan → 28 Feb). */
+export function addMonths(date: string, months: number): string {
+  const [y, m, d] = parts(date);
+  const lastDay = new Date(Date.UTC(y, m - 1 + months + 1, 0)).getUTCDate();
+  return ymd(y, m + months, Math.min(d, lastDay));
+}
+
 /** The Dhaka calendar date ("YYYY-MM-DD") of a timestamp. */
 export function dhakaDate(timestamp: number): string {
   return new Date(timestamp + DHAKA_OFFSET_MS).toISOString().slice(0, 10);

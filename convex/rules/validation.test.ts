@@ -8,6 +8,7 @@ import {
   checkDonorChecklist,
   checkLastDonation,
   checkName,
+  checkPauseUntil,
   checkPhone,
   checkReason,
   checkShortText,
@@ -162,5 +163,21 @@ describe('VAL-22 / VAL-23 short text', () => {
     expect(checkShortText('a'.repeat(81), 'areaText')).toMatchObject({
       error: { field: 'areaText', messageKey: 'validation.VAL-23.invalid' },
     });
+  });
+});
+
+describe('VAL-20 pause until', () => {
+  const today = '2026-11-28';
+  it('accepts tomorrow to 180 days from today', () => {
+    expect(checkPauseUntil('2026-11-29', today)).toEqual({ ok: true, value: '2026-11-29' });
+    expect(checkPauseUntil(' 2027-05-27 ', today)).toEqual({ ok: true, value: '2027-05-27' });
+  });
+
+  it('refuses today, the past, more than 180 days and non-dates', () => {
+    for (const input of ['2026-11-28', '2026-11-01', '2027-05-28', '2026-02-30', 'next week', ''])
+      expect(checkPauseUntil(input, today), input).toEqual({
+        ok: false,
+        error: { field: 'pausedUntil', messageKey: 'validation.VAL-20.invalid' },
+      });
   });
 });

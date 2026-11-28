@@ -71,7 +71,8 @@ export default defineSchema({
     isDemo: v.boolean(),
   }).index("by_profile", ["profileId"])
     .index("by_match", ["isDemo", "live", "bloodGroup", "districtId"])
-    .index("by_upazila", ["isDemo", "live", "upazilaId"]),
+    .index("by_upazila", ["isDemo", "live", "upazilaId"])
+    .index("by_pause", ["availability", "pausedUntil"]),     // hourly cron: pauses that have ended (Q-034)
 
   volunteerProfiles: defineTable({
     profileId: v.id("profiles"),

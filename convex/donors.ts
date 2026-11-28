@@ -1,5 +1,6 @@
 /**
- * Donors — specs §6.3 `donors.getMine`, `donors.upsert`, `donors.setAvailability` (SCR-D01, SCR-D02, story D01).
+ * Donors — specs §6.3 `donors.getMine`, `donors.upsert`, `donors.setAvailability` (SCR-D01, SCR-D02, stories D01, D05)
+ * and the hourly job that ends pauses (§6.6, NTF-13).
  *
  * A donor profile is saved even when it cannot be live yet ("I don't know my group", phone not verified); `live`
  * follows `convex/rules/donor.ts` and only live donors are ever matched. Setting up again (to add the group, move,
@@ -7,16 +8,27 @@
  */
 import { v } from 'convex/values';
 
+import { internal } from './_generated/api';
 import type { Doc } from './_generated/dataModel';
+import { internalMutation } from './_generated/server';
+import { pauseEndedText } from './_lib/alertText';
 import { donorMutation, memberMutation, memberQuery } from './_lib/auth';
 import { donorLive, donorProfileOf, refreshDonorLive } from './_lib/donors';
 import { appError, validationError } from './_lib/errors';
 import { logEvent } from './_lib/events';
 import { checkPlaceChain } from './_lib/places';
+import { sendAlert } from './_lib/push';
 import { getSettings } from './_lib/settings';
+import { pauseEndsAt } from './rules/availability';
 import { computeEligibility, type DonationHistory } from './rules/eligibility';
 import { dhakaDate } from './rules/time';
-import { checkDonorChecklist, checkLastDonation, checkShortText, type Checked } from './rules/validation';
+import {
+  checkDonorChecklist,
+  checkLastDonation,
+  checkPauseUntil,
+  checkShortText,
+  type Checked,
+} from './rules/validation';
 import { bloodGroup, callMode, component } from './schema';
 
 function valueOf<T>(checked: Checked<T>): T {
@@ -171,28 +183,70 @@ export const upsert = memberMutation({
 });
 
 /**
- * SCR-D01 status card. P1 offers Available / Not available; "Paused until" (VAL-20) arrives with availability pause
- * (roadmap P1 out of scope).
+ * SCR-D01 status card: Available, Paused until a date (VAL-20: tomorrow to 180 days ahead, a "YYYY-MM-DD" Dhaka date)
+ * or Not available — at once, no approval (story D05). A pause ends on the morning of that date (`pauseEndsAt`,
+ * Q-034); choosing another date changes it. The same choice again changes nothing.
  */
 export const setAvailability = donorMutation({
   args: {
-    availability: v.union(v.literal('available'), v.literal('unavailable')),
+    availability: v.union(v.literal('available'), v.literal('paused'), v.literal('unavailable')),
+    pausedUntil: v.optional(v.string()),
   },
-  handler: async (ctx, { availability }) => {
+  handler: async (ctx, args) => {
     const { donor, caller } = ctx;
-    if (donor.availability !== availability) {
-      await ctx.db.patch(donor._id, {
-        availability,
-        pausedUntil: undefined,
-        availabilityConfirmedAt: Date.now(),
-      });
+    const now = Date.now();
+    let pausedUntil: number | undefined;
+    if (args.availability === 'paused') {
+      const until = valueOf(checkPauseUntil(args.pausedUntil ?? '', dhakaDate(now)));
+      pausedUntil = pauseEndsAt(until, await getSettings(ctx));
+    }
+    if (donor.availability === args.availability && donor.pausedUntil === pausedUntil) return null;
+    await ctx.db.patch(donor._id, { availability: args.availability, pausedUntil, availabilityConfirmedAt: now });
+    await logEvent(ctx, {
+      name: 'availability_changed',
+      isDemo: donor.isDemo,
+      actorRole: caller.role,
+      props: { state: args.availability },
+    });
+    return null;
+  },
+});
+
+/** Pauses ended per run of the hourly job; more go to a follow-up run at once. */
+const PAUSES_PER_RUN = 100;
+
+/**
+ * Hourly cron (specs §6.6): pauses whose end has come → available again, with NTF-13 "Your pause has ended". Real and
+ * practice donors alike, each alert in the donor's own area.
+ */
+export const endPauses = internalMutation({
+  args: {},
+  handler: async (ctx) => {
+    const now = Date.now();
+    const due = await ctx.db
+      .query('donorProfiles')
+      .withIndex('by_pause', (q) => q.eq('availability', 'paused').lte('pausedUntil', now))
+      .take(PAUSES_PER_RUN);
+    for (const donor of due) {
+      await ctx.db.patch(donor._id, { availability: 'available', pausedUntil: undefined });
       await logEvent(ctx, {
         name: 'availability_changed',
         isDemo: donor.isDemo,
-        actorRole: caller.role,
-        props: { state: availability },
+        actorRole: 'system',
+        props: { state: 'available' },
+      });
+      const profile = await ctx.db.get(donor.profileId);
+      if (!profile) continue;
+      await sendAlert(ctx, {
+        recipientId: profile._id,
+        template: 'NTF-13',
+        ...pauseEndedText(profile.language),
+        url: '/donor',
+        androidChannel: 'updates',
+        isDemo: donor.isDemo,
       });
     }
+    if (due.length === PAUSES_PER_RUN) await ctx.scheduler.runAfter(0, internal.donors.endPauses, {});
     return null;
   },
 });

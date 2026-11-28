@@ -12,6 +12,7 @@ import {
   noDonorYetText,
   noLongerNeededText,
   nowConfirmedText,
+  pauseEndedText,
   stillComingText,
 } from './alertText';
 
@@ -147,5 +148,12 @@ describe('NTF-08 and NTF-16 — after a "yes" (specs §6.8)', () => {
     });
     expect(nowConfirmedText('B+', 'ম্যাক্স হাসপাতাল', 'bn').title).toBe('আপনি এখন নিশ্চিত: ম্যাক্স হাসপাতাল-এ B+');
     expect(nowConfirmedText('not_sure', 'Kotwali', 'en').title).toBe("You're now confirmed: Not sure at Kotwali");
+  });
+});
+
+describe('NTF-13 — "Your pause has ended" (specs §6.8)', () => {
+  it("in the donor's language", () => {
+    expect(pauseEndedText('en')).toEqual({ title: 'Your pause has ended', body: "You'll receive requests again." });
+    expect(pauseEndedText('bn')).toEqual({ title: 'আপনার বিরতি শেষ', body: 'আবার অনুরোধ পাবেন।' });
   });
 });

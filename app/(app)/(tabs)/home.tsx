@@ -15,7 +15,7 @@ import { Banner, Button, ListGroup, ListRow, Screen, Text, useLanguage } from '@
 import { Bell, ChevronRight, Droplet, HeartHandshake } from '@/components/icons';
 import { InboxCard } from '@/features/alerts/InboxCard';
 import { requestLine } from '@/features/alerts/words';
-import { EligibilityLine } from '@/features/donor/DonorStatus';
+import { availabilityText, EligibilityLine } from '@/features/donor/DonorStatus';
 import { RequestCard } from '@/features/requests/RequestCard';
 import { useAppConfig } from '@/lib/appConfig';
 import { toBanglaDigits } from '@/lib/dates';
@@ -131,9 +131,7 @@ export default function Home() {
         >
           <Droplet size={24} color={colors.brand.primary} aria-hidden />
           <View className="flex-1 gap-s1">
-            <Text variant="bodyStrong">
-              {mine.donor.availability === 'available' ? t('donor.available') : t('donor.unavailable')}
-            </Text>
+            <Text variant="bodyStrong">{availabilityText(mine.donor, t, language)}</Text>
             <EligibilityLine eligibleFrom={mine.eligibleFrom} />
           </View>
           <ChevronRight size={22} color={colors.text.muted} aria-hidden />

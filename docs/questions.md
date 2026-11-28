@@ -618,3 +618,30 @@ specs SCR-M09, §6.3 `recordOutcome`, §6.6 `confirmationPrompt` / `autoClose` a
 
 **Recommendation: A for all six.**
 **Decision 2026-11-28 (developer's standing instruction "do the recommendations"): A for all six.** Status: ✅ decided
+
+### Q-034 · 2026-11-28 · P2 · Gaps in pausing requests (SCR-D01 "Paused", VAL-20, F-602)
+SCR-D01 names the sheet's choices in English only ("1 week, 1 month, until date") and gives no key for them, for the
+"Paused" choice or for the sheet; specs does not say what "until" a date means for the time a pause ends.
+1. **Words.** Following Q-014 / Q-018, specs SCR-D01 now has 7 keys: `donor.pausedChoice` "Paused" / "বিরতি",
+   `donor.pauseSheet.title` "Pause requests" / "অনুরোধে বিরতি দিন", `donor.pauseSheet.week` "1 week" / "১ সপ্তাহ",
+   `donor.pauseSheet.month` "1 month" / "১ মাস", `donor.pauseSheet.untilDate` "Until a date" / "একটি তারিখ পর্যন্ত",
+   `donor.pauseSheet.date` "Pause until" (VAL-20's name) / "যে তারিখ পর্যন্ত বিরতি", `donor.pauseSheet.confirm`
+   "Pause" / "বিরতি নিন". The sheet shows the result with the existing `donor.paused` ("Paused until 5 Dec 2026"),
+   which also shows on the Donate tab and on the Home donor card while paused. Member 3 reviews the Bangla.
+2. **When a pause ends.** **A.** "Paused until 5 Dec" = requests come again on 5 Dec: the pause ends that morning when
+   the quiet hours (S-21) end — 07:00 — so NTF-13 never arrives at night; the hourly cron finds it within the hour.
+   `donors.setAvailability` takes the last day as `pausedUntil: "YYYY-MM-DD"` (Dhaka date, VAL-20: tomorrow to 180
+   days ahead) and stores the end time. **B.** the pause covers the whole of 5 Dec and ends at the next morning.
+3. **"1 week" / "1 month".** **A.** 7 days; the same day next month (31 Jan → 28 Feb). Tapping "Paused" again while
+   paused opens the sheet on the current date to change it.
+4. **The hourly job.** `internal.donors.endPauses`: up to 100 pauses a run (more in a follow-up run at once) → available,
+   NTF-13 on the `updates` channel opening `/donor`, event `availability_changed {state: "available"}` with
+   `actorRole: "system"`. The automatic end does not count as the donor confirming their availability
+   (`availabilityConfirmedAt` stays, for the S-28 freshness nudge). Ending suspensions and expiring phone verifications
+   (the same §6.6 row) join the hourly list with their features.
+5. **A new index** (additive; no production data yet): `donorProfiles.by_pause ["availability", "pausedUntil"]`, in
+   specs §5 as well (CLAUDE.md rule 12).
+
+**Recommendation: A for 2 and 3; 1, 4 and 5 as built.**
+**Decision 2026-11-28 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied,
+the 7 Bangla lines wait for member 3's review

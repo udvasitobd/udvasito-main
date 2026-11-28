@@ -7,6 +7,7 @@
  * Rules are added here phase by phase, as their forms are built.
  */
 import { normalisePhone } from '../../src/lib/phone';
+import { addDays } from './time';
 
 export { normalisePhone, phoneLast4, toLatinDigits } from '../../src/lib/phone';
 
@@ -114,7 +115,8 @@ export function checkChoice<T extends string>(
   options: readonly T[],
   field: string,
 ): Checked<T> {
-  if (value === null || value === undefined || !options.includes(value)) return fail(field, 'validation.VAL-14d.invalid');
+  if (value === null || value === undefined || !options.includes(value))
+    return fail(field, 'validation.VAL-14d.invalid');
   return ok(value);
 }
 
@@ -132,7 +134,11 @@ export function checkLastDonation(
 }
 
 /** VAL-14c The three self-checks must all be ticked. */
-export function checkDonorChecklist(checklist: { weight: boolean; health: boolean; screening: boolean }): Checked<true> {
+export function checkDonorChecklist(checklist: {
+  weight: boolean;
+  health: boolean;
+  screening: boolean;
+}): Checked<true> {
   if (!checklist.weight || !checklist.health || !checklist.screening) {
     return fail('checklist', 'validation.VAL-14c.invalid');
   }
@@ -148,11 +154,25 @@ export function checkTicked(ticked: boolean, field = 'consent'): Checked<true> {
 export const SHORT_TEXT_MAX_LENGTH = 80;
 
 /** VAL-22 Institution / VAL-23 Area text: optional, trimmed, at most 80 characters; empty → undefined. */
-export function checkShortText(input: string | undefined, field: 'institution' | 'areaText'): Checked<string | undefined> {
+export function checkShortText(
+  input: string | undefined,
+  field: 'institution' | 'areaText',
+): Checked<string | undefined> {
   const value = (input ?? '').trim().replace(/\s+/g, ' ');
   if (value === '') return ok(undefined);
   if ([...value].length > SHORT_TEXT_MAX_LENGTH) {
     return fail(field, field === 'institution' ? 'validation.VAL-22.invalid' : 'validation.VAL-23.invalid');
+  }
+  return ok(value);
+}
+
+/** VAL-20 "Pause until": the last day of a pause lies 1 to 180 days from today. */
+export const PAUSE_MAX_DAYS = 180;
+
+export function checkPauseUntil(input: string, today: string): Checked<string> {
+  const value = input.trim();
+  if (!isRealDate(value) || value <= today || value > addDays(today, PAUSE_MAX_DAYS)) {
+    return fail('pausedUntil', 'validation.VAL-20.invalid');
   }
   return ok(value);
 }

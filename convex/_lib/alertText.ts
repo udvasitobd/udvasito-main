@@ -139,6 +139,14 @@ export function donationPromptText(language: Language): { title: string; body: s
   };
 }
 
+/** NTF-13 — a donor's pause has ended (hourly cron). */
+export function pauseEndedText(language: Language): { title: string; body: string } {
+  return {
+    title: copyText('notifications.NTF-13.title', language),
+    body: copyText('notifications.NTF-13.body', language),
+  };
+}
+
 /** NTF-16 — a standby donor moved up to a confirmed slot. */
 export function nowConfirmedText(
   bloodGroup: RequestGroup,

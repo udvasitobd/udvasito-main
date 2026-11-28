@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  addDays,
+  addMonths,
   afterQuietHours,
   DAY_MS,
   dhakaDate,
@@ -70,5 +72,22 @@ describe('afterQuietHours (S-21, Dhaka time)', () => {
     expect(afterQuietHours(at(27, 6, 59), '00:00', '07:00')).toBe(at(27, 7));
     expect(afterQuietHours(at(27, 3), '22:00', '07:00')).toBe(at(27, 7));
     expect(afterQuietHours(at(27, 23), '22:00', '07:00')).toBe(at(28, 7));
+  });
+});
+
+describe('calendar date arithmetic', () => {
+  it('adds days across months, years and leap days', () => {
+    expect(addDays('2026-11-28', 7)).toBe('2026-12-05');
+    expect(addDays('2026-12-30', 3)).toBe('2027-01-02');
+    expect(addDays('2028-02-28', 1)).toBe('2028-02-29');
+    expect(addDays('2026-03-01', -1)).toBe('2026-02-28');
+  });
+
+  it('adds months, keeping the day or taking the last day of a shorter month', () => {
+    expect(addMonths('2026-11-28', 1)).toBe('2026-12-28');
+    expect(addMonths('2026-12-15', 1)).toBe('2027-01-15');
+    expect(addMonths('2027-01-31', 1)).toBe('2027-02-28');
+    expect(addMonths('2028-01-31', 1)).toBe('2028-02-29');
+    expect(addMonths('2026-08-31', 1)).toBe('2026-09-30');
   });
 });
