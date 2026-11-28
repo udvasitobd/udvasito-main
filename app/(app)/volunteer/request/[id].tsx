@@ -14,7 +14,7 @@ import { useTranslation } from 'react-i18next';
 import { Button, ErrorState, Screen, SkeletonCard } from '@/components';
 import { CloseDialog, type CloseReason } from '@/features/requests/CloseDialog';
 import { ReportSheet } from '@/features/safety/ReportSheet';
-import { VolunteerRequestView } from '@/features/volunteer/VolunteerRequestView';
+import { VolunteerRequestView } from '@/features/navigation/lazyScreens';
 import { useLiveQuery } from '@/lib/useLiveQuery';
 import { useNow } from '@/lib/useNow';
 

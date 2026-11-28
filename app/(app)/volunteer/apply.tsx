@@ -11,7 +11,7 @@ import { useTranslation } from 'react-i18next';
 
 import { Banner, Screen } from '@/components';
 import { LoadingScreen } from '@/features/account/Gate';
-import { ApplyScreen } from '@/features/volunteer/ApplyScreen';
+import { ApplyScreen } from '@/features/navigation/lazyScreens';
 import { applyFormFrom, emptyApplyForm } from '@/features/volunteer/applyForm';
 import { namesOf } from '@/features/volunteer/AreaPicker';
 

@@ -3,7 +3,7 @@ import type { ErrorBoundaryProps } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 
 import { ErrorState, Screen } from '@/components';
-import { VolunteerScreen } from '@/features/volunteer/VolunteerScreen';
+import { VolunteerScreen } from '@/features/navigation/lazyScreens';
 
 export default function VolunteerTab() {
   return <VolunteerScreen />;

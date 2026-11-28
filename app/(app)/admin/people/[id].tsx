@@ -2,7 +2,7 @@
 import type { Id } from '@convex/_generated/dataModel';
 import { useLocalSearchParams } from 'expo-router';
 
-import { PersonScreen } from '@/features/admin/PersonScreen';
+import { PersonScreen } from '@/features/navigation/lazyScreens';
 
 export default function Person() {
   const { id } = useLocalSearchParams<{ id: string }>();

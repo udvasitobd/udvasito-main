@@ -7,7 +7,7 @@ import { useQuery } from 'convex/react';
 import { Redirect } from 'expo-router';
 
 import { LoadingScreen } from '@/features/account/Gate';
-import { AreasScreen } from '@/features/volunteer/AreasScreen';
+import { AreasScreen } from '@/features/navigation/lazyScreens';
 import { namesOf } from '@/features/volunteer/AreaPicker';
 
 export default function VolunteerAreas() {

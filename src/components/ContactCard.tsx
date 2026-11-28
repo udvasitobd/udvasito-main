@@ -6,7 +6,6 @@
  * Copy number uses `expo-clipboard` on Android and web (Q-022). The number is also selectable text, so it can still be
  * copied by hand if the browser refuses clipboard access.
  */
-import * as Clipboard from 'expo-clipboard';
 import type { ReactNode } from 'react';
 import { Linking, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
@@ -42,6 +41,8 @@ export function ContactCard({ name, role, where, phone, note, action }: Props) {
   const copy = async () => {
     if (!phone) return;
     try {
+      // Loaded on the first copy, not with the app (its own web chunk — specs §7.1 first-load budget).
+      const Clipboard = await import('expo-clipboard');
       if (await Clipboard.setStringAsync(displayPhone(phone))) toast.show(t('common.copied'));
     } catch {
       // The browser refused (no permission); the number stays visible to copy by hand.

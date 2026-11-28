@@ -4,7 +4,7 @@ import { useAction, useMutation, useQuery } from 'convex/react';
 import { useTranslation } from 'react-i18next';
 
 import { Screen } from '@/components';
-import { MyDataPanel } from '@/features/account/MyData';
+import { MyDataPanel } from '@/features/navigation/lazyScreens';
 
 export default function MyDataScreen() {
   const { t } = useTranslation();
