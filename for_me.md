@@ -110,12 +110,40 @@ Each phone needs its **own SIM** (own number) and its **own Google account**.
 8. Write in the chat: **"three-phone test done"**, with the times and anything that didn't work. A screenshot is fine:
    cover any phone number on it.
 
-### ✅ 9. P3 reviewed and fixed (29 Nov) — you said "merge after code review done"
-P3 (volunteers, "a human within 30 seconds", and "Privacy & my data") passed the careful review: it found 9 problems
-(for example, a suspended volunteer kept the requests they had taken), and Claude fixed all 9, with 12 new automatic
-tests (1146 in all). Claude merges **pull request #13** as soon as GitHub's checks are green, puts it on the test
-server and sends the update to the phones (the bar at the top). The short **30-second volunteer** phone test comes
-with the next step.
+### 👉 10. The 30-second volunteer test (about 15 minutes, after step 8 — same phones)
+**Why:** P3's promise: when no donor says yes within 30 seconds, the family sees a real volunteer's number.
+**Phones:** **iQOO** = the family and the admin (team Gmail) · **POCO M2** = the volunteer (its number must already be
+checked — step 8 B3).
+1. **POCO:** **More** → **"Apply to volunteer"** → Areas: **Chattogram** → **Whole district** → write one line in
+   *"Why do you want to volunteer?"* → tick the box → **"Send application"**.
+   ✔ The POCO says *"Application received. An admin will review it soon."*; the iQOO gets an alert about it.
+2. **iQOO:** **Admin** tab → **"Volunteer applications"** → the POCO helper → **"Approve"**.
+3. **POCO:** close and reopen the app → a **Volunteer** tab appears → turn on **"I'm on duty"**.
+4. **iQOO:** **Home** → request blood → group **AB-** (no donor in the test has it), **1** bag, **Chattogram →
+   Panchlaish**, today → **"Post request"**. Start a stopwatch.
+   ✔ At once the POCO gets **"New request in …: AB- …"** (volunteers on duty hear of every request in their areas).
+   ✔ About **30 seconds** later the iQOO shows **"A volunteer can help you now"** with the POCO helper's first name and
+   a **Call** button. ✔ The POCO gets **"Your number was shared with a family"**.
+5. **POCO:** **Volunteer** tab → the AB- request is on the board → open it → **"I'm on it"**.
+6. **iQOO:** close the request (**"No longer needed"** → **Confirm**). **POCO:** turn **"I'm on duty"** off.
+7. Write in the chat: **"volunteer test done"**, with the seconds you measured in step 4 and anything that didn't
+   work (cover any phone number on a screenshot).
+
+### ✅ 9. P3 merged (29 Nov) — on the test server and sent to the phones
+P3 (volunteers, "a human within 30 seconds", and "Privacy & my data") passed the careful review (9 problems found,
+all fixed, 1146 automatic tests). GitHub's size check then found the website 12 KB too heavy; Claude made the admin
+and volunteer screens load only when someone opens them, and it passed. Pull request #13 is merged, the test server
+and https://staging.udvasito.com have it, and the phones get it through the bar at the top (**"Update now"**). Next
+for you: step 8, then step 10.
+
+### ⏳ 11. Optional, 1 minute: add the 4 new settings rows to the test server
+Claude's safety system stopped Claude from running this one (the word `--prod` in it looks like the real server, but
+here it means the **test** server). Nothing breaks without it — the app uses the same values by default; the rows
+only matter later, when admins change settings on a screen. If you want it now, type this in the Claude chat box
+(the `!` runs it on your computer):
+```
+! npm run seed:settings -- --prod
+```
 
 ### 👉 2. Share the team to-do doc with members 2–5
 Open **https://claude.ai/artifact/PJT9GL12qaHMyQ63Tw2L6v** → **Share** → add the four members (or copy the link and send it in your team group). The most

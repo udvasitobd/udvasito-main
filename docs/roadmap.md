@@ -285,7 +285,7 @@ Status column (update as you go): ⬜ not started · 🟦 in progress · ✅ don
 
 ---
 
-### P3 — Volunteers, a human within 30 seconds, data rights · Day 8–9 · Tue 1 – Wed 2 Dec · 🟦 started 2026-11-28 · all 9 slices built 2026-11-29 (review, fixes and the phone run next)
+### P3 — Volunteers, a human within 30 seconds, data rights · Day 8–9 · Tue 1 – Wed 2 Dec · 🟦 started 2026-11-28 · built, reviewed and merged into staging 2026-11-29 (PR #13); waiting: QA step 4 on phones
 **Goal:** when no donor answers within 30 seconds, a real volunteer's number appears; volunteers can work the board and ask donors without seeing their numbers; every person can see and control their data.
 
 **In scope**

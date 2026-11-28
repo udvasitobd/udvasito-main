@@ -3,7 +3,7 @@
 > Read this FIRST in every new context window, after CLAUDE.md. Keep it short and current.
 > Update it at the end of every slice. The human guide is `for_me.md`.
 
-Last updated: 2026-11-29 (Sun) — branch `p3/volunteers`, P3 plan approved ("ok"); slices 1–9 committed (8 = 1ac37d4 + 205bed4, 9 = 1308e86); PR #13 open; high review done (9 findings, all fixed, Q-051); developer said "merge after code review done, and continue next task" → merge when CI is green, then staging deploy + seed:settings + EAS update, then P4
+Last updated: 2026-11-29 (Sun) — **P3 MERGED** (PR #13, squash 93ebc18 on staging). Branch now `p4/ai-intake` (from staging): P4 plan written, WAITING for the developer's OK before building
 
 ## P3 progress (branch `p3/volunteers`, PR into staging later; never merge before review + "merge")
 - PLAN (approved): 1 apply ✅ 4f1e70b · 2 admin People SCR-A04/A05 + Admin tab ✅ d2aee6d · 3 duty card + areas
@@ -77,6 +77,16 @@ Last updated: 2026-11-29 (Sun) — branch `p3/volunteers`, P3 plan approved ("ok
   convex/rules/flags.test.ts. SCR-V06 access test in convex/admin/people.test.ts + gates.test.ts. escalation.test.ts
   "released before its time" now checks 5 s early (convex-test clock drifts 1 ms per call).
   Reveal volume (S-24) was already built in P2 (`_lib/visibility.ts` flagRevealVolume).
+- MERGED 2026-11-29 (developer: "merge after code review done, and continue next task"): review fixes 3c03ced, PR
+  comment posted; CI bundle check had failed (612 KB) → 6410b78 `src/features/navigation/lazyScreens.tsx`
+  (`lazyScreen()`: React.lazy + Suspense with LoadingScreen, a failed chunk re-arms) for PeopleScreen, PersonScreen,
+  VolunteerScreen, VolunteerRequestView, ApplyScreen, AreasScreen, MyDataPanel; expo-location + expo-clipboard via
+  `await import()` → 593 KB. All 11 lazy chunks served 200 text/javascript by staging (curl). Staging Convex deployed
+  (`npx convex deploy -y`: +3 indexes, none deleted). `npm run seed:settings -- --prod` (4 new rows) was DENIED by the
+  auto-mode classifier → for_me ⏳ 11 (optional; missing rows read their defaults). whats-new id 3 live on staging.
+  EAS Update group f63522f2-63e6-4193-ba36-03ffd3428846 (preview, runtime d48c5a7b… unchanged; bundle: staging URL
+  only, no dev/prod URL, no sample number). P3 DoD still needs QA step 4 on phones = for_me 👉 10 (after 👉 8).
+  Headroom is only 7 KB: P4 must split the languages (load only the active one) before adding intake code.
 - Review fixes (Q-051, commit after 1308e86): `_lib/claims.ts` (releaseClaims via new index requests.by_claimed,
   standDown = off duty + release, claimHolds for reopen) used by deletion, admin.people.setStatus/setRole, admin.ops
   .setStatus and the "money" auto-freeze; `internal.admin.people.endSuspensions` hourly (index profiles.by_status_until,
