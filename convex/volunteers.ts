@@ -14,21 +14,39 @@ import { scrubText } from '../src/lib/scrub';
 import type { Doc, Id } from './_generated/dataModel';
 import type { QueryCtx } from './_generated/server';
 import { activeAdmins } from './_lib/admins';
-import { applicationReviewText } from './_lib/alertText';
+import { applicationReviewText, volunteerAskText } from './_lib/alertText';
+import { writeAudit } from './_lib/audit';
 import { hasRole, memberMutation, memberQuery, volunteerMutation, volunteerQuery, type Caller } from './_lib/auth';
+import { blockedEitherWay } from './_lib/blocks';
+import { isLiveNow } from './_lib/donors';
 import { appError, validationError } from './_lib/errors';
 import { logEvent } from './_lib/events';
 import { sendAlert } from './_lib/push';
+import { rateLimitedError, rateLimiter } from './_lib/rateLimits';
 import { progressOf, requestBasics, searchStart } from './_lib/requestFacts';
 import { requestPlaceNames, type Named } from './_lib/requestPlace';
 import { getSettings } from './_lib/settings';
-import { caseContactFor, revealCaseContact } from './_lib/visibility';
+import { caseContactFor, revealCaseContact, revealPhone } from './_lib/visibility';
 import { areaPlaces, boardDistricts, checkAreaIds, countClaim, volunteerProfileOf } from './_lib/volunteers';
-import { escalateAfterRelease } from './matching';
+import { escalateAfterRelease, recentAlerts } from './matching';
 import { compareBoard, onBoard, type BoardRow } from './rules/board';
+import type { BloodGroup } from './rules/compatibility';
+import {
+  askRefusal,
+  compareResults,
+  eligibleNow,
+  inResults,
+  lastActiveHour,
+  SEARCH_RESULTS_MAX,
+  searchableGroup,
+  searchableGroups,
+  type SearchDonor,
+  type SearchRequest,
+} from './rules/donorSearch';
+import { distanceKm } from './rules/places';
 import { contactExpiry } from './rules/responses';
 import { checkMotivation, checkShortText, type Checked } from './rules/validation';
-import { component, requestGroup } from './schema';
+import { bloodGroup, component, requestGroup } from './schema';
 
 function valueOf<T>(checked: Checked<T>): T {
   if (!checked.ok) throw validationError(checked.error);
@@ -318,6 +336,13 @@ export const getRequest = volunteerQuery({
       const donor = await ctx.db.get(response.donorId);
       if (donor) confirmedDonors.push({ firstName: donor.firstName });
     }
+    // "Candidates already asked" (specs §6.4): donors a volunteer asked (wave 0), first names only, oldest first.
+    const asked = [];
+    for (const response of responses.filter((r) => r.wave === 0).sort((a, b) => a.notifiedAt - b.notifiedAt)) {
+      const donor = await ctx.db.get(response.donorId);
+      if (donor) asked.push({ donorProfileId: response.donorProfileId, firstName: donor.firstName });
+    }
+    const district = await ctx.db.get(request.districtId);
     const claim = await claimOf(ctx, request, volunteer?._id ?? null);
     const open = request.status !== 'closed';
     const phone = requester ? await caseContactFor(ctx, caller.profile, request, now) : undefined;
@@ -336,6 +361,14 @@ export const getRequest = volunteerQuery({
       waveCount: settings.waveCount,
       nextWaveAt: request.nextWaveAt ?? null,
       confirmedDonors,
+      asked,
+      /** Find donors' area choices: the request's thana (the default) or its whole district. */
+      searchArea: {
+        upazilaId: request.upazilaId,
+        districtId: request.districtId,
+        thana: names.area,
+        district: { en: district?.nameEn ?? '', bn: district?.nameBn ?? '' },
+      },
       requester: requester
         ? {
             profileId: requester._id,
@@ -402,5 +435,334 @@ export const unclaim = volunteerMutation({
     await countClaim(ctx, volunteer._id, -1);
     await escalateAfterRelease(ctx, request);
     return null;
+  },
+});
+
+// ── Find donors (F-705, story V10, SCR-V03 item 4, Q-048) ────────────────
+
+/** The donor facts `rules/donorSearch.ts` reads; `live` is the whole live rule run again now. */
+function searchDonorOf(
+  profile: Doc<'profiles'>,
+  donor: Doc<'donorProfiles'>,
+  live: boolean,
+  alertsToday: number,
+): SearchDonor {
+  return {
+    gender: donor.gender,
+    neverDonated: donor.neverDonated,
+    ...(donor.lastDonationDate !== undefined ? { lastDonationDate: donor.lastDonationDate } : {}),
+    ...(donor.lastDonationType !== undefined ? { lastDonationType: donor.lastDonationType } : {}),
+    bloodGroup: donor.bloodGroup,
+    live,
+    availability: donor.availability,
+    plateletOptIn: donor.plateletOptIn,
+    dateOfBirth: profile.dateOfBirth,
+    districtId: donor.districtId,
+    upazilaId: donor.upazilaId,
+    travelRange: donor.travelRange,
+    verifiedRequestsOnly: donor.verifiedRequestsOnly,
+    alertsToday,
+    alertCapPerDay: donor.alertCapPerDay,
+    quietStart: donor.quietStart,
+    quietEnd: donor.quietEnd,
+    urgentOverride: donor.urgentOverride,
+  };
+}
+
+function searchRequestOf(request: Doc<'requests'>): SearchRequest {
+  return {
+    component: request.component,
+    urgency: request.urgency,
+    verified: request.verifiedBadge,
+    districtId: request.districtId,
+    upazilaId: request.upazilaId,
+  };
+}
+
+/** Whether this donor may never be put in front of this request by this volunteer (themselves, the family, a block). */
+async function keptApart(
+  ctx: QueryCtx,
+  donor: Doc<'donorProfiles'>,
+  request: Doc<'requests'>,
+  caller: Caller,
+): Promise<boolean> {
+  if (donor.profileId === request.requesterId || donor.profileId === caller.profile._id) return true;
+  return (
+    (await blockedEitherWay(ctx, donor.profileId, request.requesterId)) ||
+    (await blockedEitherWay(ctx, donor.profileId, caller.profile._id))
+  );
+}
+
+type SearchArea = { kind: 'thana'; upazilaId: Id<'places'> } | { kind: 'district'; districtId: Id<'places'> };
+
+/** The area searched: a thana, else a district, else the request's thana (SCR-V03 default). */
+async function searchArea(
+  ctx: QueryCtx,
+  args: { upazilaId?: Id<'places'>; districtId?: Id<'places'> },
+  request: Doc<'requests'>,
+): Promise<SearchArea> {
+  if (args.upazilaId !== undefined) {
+    const thana = await ctx.db.get(args.upazilaId);
+    if (thana?.level !== 'upazila') throw appError('ERR_NOT_FOUND');
+    return { kind: 'thana', upazilaId: thana._id };
+  }
+  if (args.districtId !== undefined) {
+    const district = await ctx.db.get(args.districtId);
+    if (district?.level !== 'district') throw appError('ERR_NOT_FOUND');
+    return { kind: 'district', districtId: district._id };
+  }
+  return { kind: 'thana', upazilaId: request.upazilaId };
+}
+
+/** Donor rows of these groups in the area, live by the stored flag (by_upazila / by_match). */
+async function donorsIn(
+  ctx: QueryCtx,
+  isDemo: boolean,
+  groups: readonly BloodGroup[],
+  area: SearchArea,
+): Promise<Doc<'donorProfiles'>[]> {
+  if (area.kind === 'thana') {
+    const rows = await ctx.db
+      .query('donorProfiles')
+      .withIndex('by_upazila', (q) => q.eq('isDemo', isDemo).eq('live', true).eq('upazilaId', area.upazilaId))
+      .collect();
+    return rows.filter((row) => row.bloodGroup !== 'unknown' && groups.includes(row.bloodGroup));
+  }
+  const rows: Doc<'donorProfiles'>[] = [];
+  for (const group of groups)
+    rows.push(
+      ...(await ctx.db
+        .query('donorProfiles')
+        .withIndex('by_match', (q) =>
+          q.eq('isDemo', isDemo).eq('live', true).eq('bloodGroup', group).eq('districtId', area.districtId),
+        )
+        .collect()),
+    );
+  return rows;
+}
+
+/**
+ * `volunteers.searchDonors` (SCR-V03 "Find donors"): donors for an open request — first name, group, thana, last active
+ * (to the hour), eligibility, already asked, "can be called" and whether they may be asked now. **Never a number.**
+ * Groups: compatible ones only (`searchableGroups`); the family, the volunteer and blocked donors never show. At most
+ * `SEARCH_RESULTS_MAX`, best first. 30 searches an hour; each one audit-logged.
+ */
+export const searchDonors = volunteerMutation({
+  args: {
+    requestId: v.id('requests'),
+    group: v.optional(bloodGroup),
+    upazilaId: v.optional(v.id('places')),
+    districtId: v.optional(v.id('places')),
+    availableNow: v.boolean(),
+    eligibleNow: v.boolean(),
+    platelets: v.boolean(),
+  },
+  handler: async (ctx, args) => {
+    const { caller } = ctx;
+    const { request } = await caseRequest(ctx, args.requestId, caller);
+    if (request.status === 'closed') throw appError('ERR_REQUEST_CLOSED');
+    const area = await searchArea(ctx, args, request);
+    const limit = await rateLimiter.limit(ctx, 'donorSearchPerHour', { key: caller.profile._id });
+    if (!limit.ok) throw rateLimitedError(limit.retryAfter);
+
+    const now = Date.now();
+    const settings = await getSettings(ctx);
+    const wanted = searchRequestOf(request);
+    const allowed = searchableGroups(request.bloodGroup, request.component);
+    const groups = args.group === undefined ? allowed : allowed.filter((group) => group === args.group);
+    const asked = new Set<string>(
+      (
+        await ctx.db
+          .query('responses')
+          .withIndex('by_request_donor', (q) => q.eq('requestId', request._id))
+          .collect()
+      ).map((response) => response.donorProfileId),
+    );
+    const thanas = new Map<string, Named>();
+    const thanaName = async (upazilaId: Id<'places'>): Promise<Named> => {
+      const known = thanas.get(upazilaId);
+      if (known) return known;
+      const thana = await ctx.db.get(upazilaId);
+      const named = { en: thana?.nameEn ?? '', bn: thana?.nameBn ?? '' };
+      thanas.set(upazilaId, named);
+      return named;
+    };
+
+    const found = [];
+    for (const donor of await donorsIn(ctx, request.isDemo, groups, area)) {
+      const profile = donor.bloodGroup === 'unknown' ? null : await ctx.db.get(donor.profileId);
+      if (!profile || donor.bloodGroup === 'unknown') continue;
+      const facts = searchDonorOf(profile, donor, isLiveNow(profile, donor, now, settings), 0);
+      if (!inResults(facts, wanted, args, now, settings)) continue;
+      if (await keptApart(ctx, donor, request, caller)) continue;
+      const alreadyNotified = asked.has(donor._id);
+      const alertsToday = alreadyNotified ? 0 : (await recentAlerts(ctx, donor.profileId, now)).alertsToday;
+      found.push({
+        donorProfileId: donor._id,
+        firstName: profile.firstName,
+        group: donor.bloodGroup,
+        areaName: await thanaName(donor.upazilaId),
+        lastActive: lastActiveHour(profile.lastActiveAt),
+        eligible: eligibleNow(facts, request.component, now, settings),
+        alreadyNotified,
+        canBeCalled: donor.volunteersMayCall,
+        canAsk: !alreadyNotified && askRefusal({ ...facts, alertsToday }, wanted, now, settings) === null,
+        // "Any group" and "Not sure" have no exact group: every donor counts as one.
+        exact:
+          request.bloodGroup === donor.bloodGroup || request.bloodGroup === 'any' || request.bloodGroup === 'not_sure',
+      });
+    }
+    found.sort(compareResults);
+
+    await writeAudit(ctx, {
+      actor: { profileId: caller.profile._id, role: caller.role },
+      action: 'volunteer_donor_search',
+      targetType: 'request',
+      targetId: request._id,
+      meta: {
+        group: args.group ?? null,
+        area: area.kind,
+        availableNow: args.availableNow,
+        eligibleNow: args.eligibleNow,
+        platelets: args.platelets,
+        results: found.length,
+      },
+    });
+    await logEvent(ctx, {
+      name: 'volunteer_donor_search',
+      isDemo: caller.isDemo,
+      requestId: request._id,
+      actorRole: caller.role,
+      props: { results: found.length },
+    });
+    return found.slice(0, SEARCH_RESULTS_MAX).map(({ exact: _exact, ...shown }) => shown);
+  },
+});
+
+/**
+ * `volunteers.askDonor` (SCR-V03 "Ask"): a direct alert (NTF-02) to a donor the volunteer chose; the donor answers on the
+ * usual screen and the normal flow follows (wave 0, `viaVolunteerId`). Asked already → nothing again. The donor's own
+ * choices decide as for a wave (`askRefusal` → ERR_NOT_ELIGIBLE, the reason never naming a block). 10 asks per request.
+ */
+export const askDonor = volunteerMutation({
+  args: { requestId: v.id('requests'), donorProfileId: v.id('donorProfiles') },
+  handler: async (ctx, { requestId, donorProfileId }) => {
+    const { caller } = ctx;
+    const { request } = await caseRequest(ctx, requestId, caller);
+    if (request.status === 'closed') throw appError('ERR_REQUEST_CLOSED');
+    const donor = await ctx.db.get(donorProfileId);
+    const profile = donor && donor.isDemo === request.isDemo ? await ctx.db.get(donor.profileId) : null;
+    if (!donor || !profile) throw appError('ERR_NOT_FOUND');
+    const already = await ctx.db
+      .query('responses')
+      .withIndex('by_request_donor', (q) => q.eq('requestId', request._id).eq('donorProfileId', donor._id))
+      .first();
+    if (already) return null;
+
+    const now = Date.now();
+    const settings = await getSettings(ctx);
+    const apart =
+      !searchableGroup(donor.bloodGroup, request.bloodGroup, request.component) ||
+      (await keptApart(ctx, donor, request, caller));
+    const refusal = apart
+      ? 'not_available'
+      : askRefusal(
+          searchDonorOf(
+            profile,
+            donor,
+            isLiveNow(profile, donor, now, settings),
+            (await recentAlerts(ctx, donor.profileId, now)).alertsToday,
+          ),
+          searchRequestOf(request),
+          now,
+          settings,
+        );
+    if (refusal !== null) throw appError('ERR_NOT_ELIGIBLE', { reason: refusal });
+    const limit = await rateLimiter.limit(ctx, 'askDonorPerRequest', { key: request._id });
+    if (!limit.ok) throw rateLimitedError(limit.retryAfter);
+
+    await ctx.db.insert('responses', {
+      requestId: request._id,
+      donorProfileId: donor._id,
+      donorId: profile._id,
+      wave: 0,
+      viaVolunteerId: caller.profile._id,
+      state: 'notified',
+      notifiedAt: now,
+      callMode: donor.callMode,
+      isDemo: request.isDemo,
+    });
+    const [{ place }, thana] = await Promise.all([requestPlaceNames(ctx, request), ctx.db.get(donor.upazilaId)]);
+    const language = profile.language;
+    await sendAlert(ctx, {
+      recipientId: profile._id,
+      template: 'NTF-02',
+      requestId: request._id,
+      ...volunteerAskText(
+        {
+          // Asked donors are live, and live donors know their group (`unknown` never gets here).
+          bloodGroup:
+            request.bloodGroup !== 'not_sure'
+              ? request.bloodGroup
+              : donor.bloodGroup === 'unknown'
+                ? 'any'
+                : donor.bloodGroup,
+          component: request.component,
+          place: place[language],
+          units: request.unitsNeeded,
+          neededBy: request.neededBy,
+          km: thana ? distanceKm(thana, { lat: request.approxLat, lng: request.approxLng }) : 0,
+        },
+        language,
+        now,
+      ),
+      url: `/alerts/${request._id}`,
+      androidChannel: 'blood-requests',
+      isDemo: request.isDemo,
+    });
+    await logEvent(ctx, {
+      name: 'volunteer_asked_donor',
+      isDemo: caller.isDemo,
+      requestId: request._id,
+      actorRole: caller.role,
+    });
+    return null;
+  },
+});
+
+/**
+ * `volunteers.revealOptInDonor` 📞 (SCR-V03 "Reveal number"): the number of a donor who chose "Volunteers may call me
+ * directly in an emergency" (V10), with a typed reason (VAL-18) — a `volunteer_optin_call` reveal, audit entry and the
+ * S-24 check (`_lib/visibility.ts`). Not opted in → ERR_FORBIDDEN; not on a closed request; not across a block.
+ */
+export const revealOptInDonor = volunteerMutation({
+  args: { requestId: v.id('requests'), donorProfileId: v.id('donorProfiles'), reason: v.string() },
+  handler: async (ctx, { requestId, donorProfileId, reason }) => {
+    const { caller } = ctx;
+    const { request } = await caseRequest(ctx, requestId, caller);
+    if (request.status === 'closed') throw appError('ERR_REQUEST_CLOSED');
+    const now = Date.now();
+    const settings = await getSettings(ctx);
+    const donor = await ctx.db.get(donorProfileId);
+    const profile = donor && donor.isDemo === request.isDemo ? await ctx.db.get(donor.profileId) : null;
+    if (!donor || !profile || !isLiveNow(profile, donor, now, settings)) throw appError('ERR_NOT_FOUND');
+    if (!donor.volunteersMayCall) throw appError('ERR_FORBIDDEN');
+    if (await blockedEitherWay(ctx, donor.profileId, caller.profile._id)) throw appError('ERR_BLOCKED');
+    const phone = await revealPhone(ctx, {
+      viewer: caller.profile,
+      subject: profile,
+      subjectRole: 'donor',
+      requestId: request._id,
+      reason: 'volunteer_optin_call',
+      reasonText: reason,
+      expiresAt: contactExpiry(request, now, settings),
+    });
+    await logEvent(ctx, {
+      name: 'volunteer_revealed_optin_donor',
+      isDemo: caller.isDemo,
+      requestId: request._id,
+      actorRole: caller.role,
+    });
+    return { phone };
   },
 });

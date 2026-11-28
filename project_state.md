@@ -3,12 +3,12 @@
 > Read this FIRST in every new context window, after CLAUDE.md. Keep it short and current.
 > Update it at the end of every slice. The human guide is `for_me.md`.
 
-Last updated: 2026-11-28 (Sat) — branch `p3/volunteers`, P3 plan approved ("ok"); slices 1–4 committed, slice 5 next
+Last updated: 2026-11-29 (Sun) — branch `p3/volunteers`, P3 plan approved ("ok"); slices 1–7 committed (5 = 176dd75, 6 = ab45eec, 7 = see git log), slice 8 next
 
 ## P3 progress (branch `p3/volunteers`, PR into staging later; never merge before review + "merge")
 - PLAN (approved): 1 apply ✅ 4f1e70b · 2 admin People SCR-A04/A05 + Admin tab ✅ d2aee6d · 3 duty card + areas
-  (SCR-V02), NTF-03 at publish ✅ (commit after d2aee6d) · 4 hotline rotation, NTF-05/06 · 5 board, claim, SCR-V03, openCase · 6 escalation to
-  district volunteers · 7 donor search, ask, opt-in reveal · 8 my data SCR-M07, export + deletion, retention cron
+  (SCR-V02), NTF-03 at publish ✅ (commit after d2aee6d) · 4 hotline rotation, NTF-05/06 · 5 board, claim, SCR-V03, openCase ✅ 176dd75 · 6 escalation to
+  district volunteers ✅ ab45eec · 7 donor search, ask, opt-in reveal ✅ · 8 my data SCR-M07, export + deletion, retention cron
   (Q-039) · 9 automatic flags · then code review (high), fixes, PR comment, wait for "merge"; then EAS update
   (hold-folder recipe) + QA phone run.
 - Slice 2 facts: contactReveals.requestId optional + subjectRole 'member' (Q-043, additive). `convex/rules/people.ts`
@@ -33,8 +33,31 @@ Last updated: 2026-11-28 (Sat) — branch `p3/volunteers`, P3 plan approved ("ok
   STAFF_REVEAL_REASONS no longer has volunteer_hotline. reports.linkOf: hotline links both ways (ReportLink
   'volunteer'). Test helpers approvedVolunteer / withPushToken / pushesTo live in convex/test.setup.ts.
   zz-preview cases: hotline, waiting.
-- Still open from P2: NTF-07 (matching.escalate) url → change when the board exists (slice 5/6); NTF-17 for reports
-  still opens /home until the P5 moderation queue (Q-035).
+- Slice 5 facts (Q-046, 176dd75): `rules/board.ts` (onBoard, compareBoard, minutesWaiting, foldText).
+  `_lib/requestFacts.ts` = searchStart, requestBasics (request card for SCR-M03 + SCR-V03), progressOf, trackRecord
+  (moved out of requests/responses/matching). `_lib/volunteers.ts` boardDistricts (whole districts + each thana's
+  district) and countClaim (activeClaims ±1: claim/reopen +1, unclaim/close −1). `visibility.ts` revealCaseContact
+  (📞 volunteer_case reveal, ERR_REQUEST_CLOSED / ERR_REVEALS_FROZEN / ERR_BLOCKED) + caseContactFor (number only while
+  open). volunteers.ts: caseRequest access (approved volunteer in board districts, admin any; else NOT_FOUND /
+  FORBIDDEN), board (offset cursor over sorted list, live+covered, max 100), getRequest (practice, request, progress,
+  wave, confirmedDonors first names, requester {profileId, firstName, phone, paused}, claim {state, firstName},
+  canClaim, canClose, canReport), openCase, claim (no takeover), unclaim (claimer only). requests.close via
+  closableRequest (owner, claimer, admin). reports.linkOf: claimer or case opener → requester link. NTF-07 url =
+  /volunteer/request/{id}. UI: Board.tsx (BoardCard exported for preview), VolunteerRequestView.tsx, route
+  app/(app)/volunteer/request/[id].tsx, CloseDialog.tsx shared, MyRequestView exports RequestSummary/Progress/Details,
+  ContactCard `action` slot, Volunteer tab ErrorBoundary. Tests convex/board.test.ts (10). zz-preview cases: board,
+  vrequest, vrequest-mine, vrequest-other, vrequest-paused.
+- Slice 6 facts (Q-047, ab45eec): `rules/waves.ts` escalationDueAt (was escalateAtWithoutWaves). `_lib/volunteers`
+  onDutyFor(ctx, request, reach 'area' | 'district'); NTF-07 = on-duty district volunteers + active admins, each once,
+  never the requester. matching.escalateAfterRelease (unclaim → runAt max(now, due)). Tests convex/escalation.test.ts (5).
+- Slice 7 facts (Q-048): `rules/donorSearch.ts` (searchableGroups/searchableGroup, inResults, eligibleNow, askRefusal,
+  compareResults, lastActiveHour, SEARCH_RESULTS_MAX 50). volunteers.searchDonors (mutation, rate limit
+  donorSearchPerHour 30/h per profile, audit volunteer_donor_search), askDonor (wave 0 response + NTF-02 via
+  alertText.volunteerAskText; askDonorPerRequest 10/day keyed by request, counted only after the checks), revealOptInDonor
+  📞 (revealPhone, volunteer_optin_call). getRequest adds `asked` (wave-0, first names) + `searchArea`. matching.recentAlerts
+  exported. ReasonSheet got `reasonLabel`. UI src/features/volunteer/FindDonors.tsx (FindDonorsPanel = no Convex, used
+  by zz-preview `finddonors`). Tests convex/donorSearch.test.ts (10), convex/rules/donorSearch.test.ts (12).
+- Still open from P2: NTF-17 for reports still opens /home until the P5 moderation queue (Q-035).
 
 ## 1. Where things are
 - Repo root: `E:\ROUGH CODING\Udvasito new` → GitHub `udvasitobd/udvasito-main` (PUBLIC). Push works via the developer's

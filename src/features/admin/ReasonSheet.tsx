@@ -22,6 +22,8 @@ type Props = {
   danger?: boolean;
   /** False while an extra field above the reason still needs a choice. */
   ready?: boolean;
+  /** The reason field's label (default `admin.reason`). */
+  reasonLabel?: string;
   children?: ReactNode;
 };
 
@@ -34,6 +36,7 @@ export function ReasonSheet({
   note,
   danger,
   ready = true,
+  reasonLabel,
   children,
 }: Props) {
   const { t } = useTranslation();
@@ -91,7 +94,7 @@ export function ReasonSheet({
         {banner ? <Banner kind="error" text={banner} /> : null}
         {children}
         <Input
-          label={t('admin.reason')}
+          label={reasonLabel ?? t('admin.reason')}
           value={reason}
           onChangeText={(text) => {
             setReason(text);

@@ -887,3 +887,31 @@ B. no Admin tab in P3, People reached from More.
 4. **Words.** **A.** NTF-07 in each person's language; the volunteer who released it is told too if on duty there.
 **Recommendation: A for 1–4.**
 **Decision 2026-11-29 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied
+
+### Q-048 · 2026-11-29 · P3 · Gaps in Find donors / Ask / opt-in reveal (F-705, story V10, SCR-V03 item 4, specs §6.4)
+1. **Which groups.** "Group default = compatible per PRD §5.2". **A.** The exact group plus every red-cell-compatible
+   group for whole blood (as the final wave), exact only for platelets; "Any group" and "Not sure" search every group.
+   The group filter narrows within those only — a volunteer can never ask an incompatible donor.
+2. **Area.** **A.** The request's thana (default) or its whole district; one thana or district id per search.
+3. **Who never shows.** **A.** The family, the volunteer themselves, anyone blocked either way with the family or the
+   volunteer, hidden or not-live donors, donors of an unknown group, and the other world (practice ↔ real).
+4. **What a row shows.** **A.** First name, group, thana, last active **to the hour** (never a live trace), eligible
+   now (age + interval for this component), already asked (any response for this request: a wave or a volunteer),
+   "Can be called" (V10 opt-in) and whether Ask is possible now. Never a number. At most 50 rows, askable first, then
+   eligible, then the exact group, then most recently active.
+5. **When Ask is refused.** **A.** The donor's own choices decide as for a wave: available, platelet opt-in, interval,
+   travel range from their own area, verified-only, daily alert cap, quiet hours (urgent override for "now"). Refused →
+   ERR_NOT_ELIGIBLE; the volunteer only sees "This donor can't be asked for this request right now." (a block is never
+   named). Asked already → nothing again. Only accepted asks count toward the 10 per request (all volunteers together).
+6. **The ask itself.** **A.** A response row (wave 0, `viaVolunteerId`) and NTF-02 in the donor's language with the
+   same body as NTF-01 (units, time, distance); the donor answers on the usual alert screen and the normal flow follows.
+7. **Reveal.** **A.** Only a donor who opted in (`volunteersMayCall`), live, not blocking the volunteer, on an open
+   request; reason 5–200 characters (VAL-18); one `contactReveals` row (volunteer_optin_call), audit
+   `volunteer_optin_revealed`, S-24 volume check — the same path as every other 📞 function.
+8. **Limits and logs.** **A.** 30 searches an hour per volunteer; each search writes audit `volunteer_donor_search`
+   (filters + result count, no names or numbers) and the event.
+9. **Copy.** The screen needs labels specs did not list. **A.** Added to SCR-V03 "Copy (Find donors, Q-048)": group,
+   compatible groups, area, whole district, the three switches, eligible / not eligible yet, can't be asked now, can't
+   ask (error), last active (hour / hours / days / over a month) and "Candidates already asked".
+**Recommendation: A for 1–9.**
+**Decision 2026-11-29 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied

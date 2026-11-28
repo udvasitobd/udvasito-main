@@ -42,7 +42,7 @@ const MINUTE_MS = 60 * 1000;
 const ALERT_TEMPLATES = new Set(['NTF-01', 'NTF-02']);
 
 /** Alerts since 00:00 today (Dhaka) and in the last `LOAD_SPREAD_DAYS` (by_recipient + `_creationTime`). */
-async function recentAlerts(ctx: MutationCtx, recipientId: Id<'profiles'>, now: number) {
+export async function recentAlerts(ctx: MutationCtx, recipientId: Id<'profiles'>, now: number) {
   const rows = await ctx.db
     .query('notifications')
     .withIndex('by_recipient', (q) =>

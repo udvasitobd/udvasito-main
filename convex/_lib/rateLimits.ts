@@ -16,9 +16,21 @@ export const rateLimiter = new RateLimiter(components.rateLimiter, {
   phoneVerificationStart: { kind: 'fixed window', rate: 5, period: HOUR },
   /** `reports.create`: 10 per day per person — specs §6.4. */
   reportsPerDay: { kind: 'fixed window', rate: 10, period: DAY },
+  /** `volunteers.searchDonors`: 30 per hour per volunteer — specs §6.4, PRD §5.8. */
+  donorSearchPerHour: { kind: 'fixed window', rate: 30, period: HOUR },
+  /**
+   * `volunteers.askDonor`: 10 per request, all volunteers together — specs §6.4, PRD §5.8. Counted per day, so a
+   * request open for days may ask again the next day (Q-048).
+   */
+  askDonorPerRequest: { kind: 'fixed window', rate: 10, period: DAY },
 });
 
-export type RateLimitName = 'publicHelpline' | 'phoneVerificationStart' | 'reportsPerDay';
+export type RateLimitName =
+  | 'publicHelpline'
+  | 'phoneVerificationStart'
+  | 'reportsPerDay'
+  | 'donorSearchPerHour'
+  | 'askDonorPerRequest';
 
 /** Minutes to wait, rounded up, at least 1 — the `{{minutes}}` of ERR_RATE_LIMITED. */
 export function retryAfterMinutes(retryAfterMs: number | undefined): number {

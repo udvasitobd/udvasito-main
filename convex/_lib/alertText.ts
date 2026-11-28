@@ -64,6 +64,29 @@ export function donorAlertText(alert: DonorAlert, language: Language, now: numbe
   };
 }
 
+/**
+ * NTF-02 — a volunteer asked this donor ("Ask this donor", F-705); the body as NTF-01. A "Not sure" request names the
+ * donor's own group, the one the volunteer searched (Q-048).
+ */
+export function volunteerAskText(
+  alert: Omit<DonorAlert, 'urgency'>,
+  language: Language,
+  now: number,
+): { title: string; body: string } {
+  return {
+    title: fill(copyText('notifications.NTF-02.title', language), {
+      group: groupText(alert.bloodGroup, language),
+      component: componentText(alert.component, language),
+      hospital: alert.place,
+    }),
+    body: fill(copyText('notifications.NTF-02.body', language), {
+      units: digits(String(alert.units), language),
+      time: formatDhakaDeadline(alert.neededBy, now, language),
+      km: kmText(alert.km, language),
+    }),
+  };
+}
+
 /** NTF-04 — to the requester when a donor is confirmed: their first name, and who calls whom. */
 export function donorConfirmedText(
   donorFirstName: string,

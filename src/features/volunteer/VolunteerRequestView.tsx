@@ -2,9 +2,8 @@
  * SCR-V03 · the volunteer's request view (F-703, PRD §3.3): the request card with the family's contact card — their
  * number after **Reveal number** (`volunteers.openCase` 📞, audit-logged) — and the safety card; the claim bar
  * ("I'm on it" / "Release", who has it); the search progress with confirmed donors' first names only; the details;
- * **Report a problem** about the family once the volunteer is on the case. A closed request is read-only.
- *
- * Find donors, Ask and slip checks come in later slices (F-705; slips are if-time).
+ * **Find donors** with Ask and the opt-in reveal (F-705, `FindDonors.tsx`) while the request is open; **Report a problem**
+ * about the family once the volunteer is on the case. A closed request is read-only. Slip checks are if-time.
  */
 import { api } from '@convex/_generated/api';
 import type { FunctionReturnType } from 'convex/server';
@@ -17,6 +16,8 @@ import { Button, Chip, ContactCard, SafetyCard, Text, useLanguage, useToast } fr
 import { Flag, HandHeart, Phone } from '@/components/icons';
 import { Details, Progress, RequestSummary } from '@/features/requests/MyRequestView';
 import { errorMessage, errorText } from '@/lib/errors';
+
+import { FindDonors } from './FindDonors';
 
 export type VolunteerView = FunctionReturnType<typeof api.volunteers.getRequest>;
 
@@ -146,6 +147,7 @@ export function VolunteerRequestView({
         <Progress view={view} />
         <ConfirmedDonors view={view} />
       </View>
+      {view.request.status !== 'closed' ? <FindDonors view={view} now={now} /> : null}
       <Details request={view.request} />
       {onReport && view.canReport ? (
         <Button label={t('report.title')} icon={Flag} variant="ghost" onPress={onReport} block />
