@@ -109,9 +109,39 @@ export function noDonorYetText(
   minutes: number,
   language: Language,
 ): { title: string; body: string } {
-  const group = bloodGroup === 'not_sure' ? copyText('blood.notSure', language) : groupText(bloodGroup, language);
   return {
-    title: fill(copyText('notifications.NTF-07.title', language), { group, hospital: place }),
+    title: fill(copyText('notifications.NTF-07.title', language), {
+      group: anyGroupText(bloodGroup, language),
+      hospital: place,
+    }),
     body: fill(copyText('notifications.NTF-07.body', language), { min: digits(String(minutes), language) }),
+  };
+}
+
+/** The group as alerts write it; "Not sure" in words. */
+function anyGroupText(bloodGroup: RequestGroup, language: Language): string {
+  return bloodGroup === 'not_sure' ? copyText('blood.notSure', language) : groupText(bloodGroup, language);
+}
+
+/** NTF-08 — "Still coming?" to a confirmed donor (S-15 after confirming, S-15c before needed-by). */
+export function stillComingText(place: string, language: Language): { title: string; body: string } {
+  return {
+    title: fill(copyText('notifications.NTF-08.title', language), { hospital: place }),
+    body: copyText('notifications.NTF-08.body', language),
+  };
+}
+
+/** NTF-16 — a standby donor moved up to a confirmed slot. */
+export function nowConfirmedText(
+  bloodGroup: RequestGroup,
+  place: string,
+  language: Language,
+): { title: string; body: string } {
+  return {
+    title: fill(copyText('notifications.NTF-16.title', language), {
+      group: anyGroupText(bloodGroup, language),
+      hospital: place,
+    }),
+    body: copyText('notifications.NTF-16.body', language),
   };
 }

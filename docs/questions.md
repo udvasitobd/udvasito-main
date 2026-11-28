@@ -525,3 +525,34 @@ Options for the tap:
 
 **Decision 2026-11-28 (developer's standing instruction "do the recommendations"): A**, plus the "Not sure" timing.
 P3 must change the NTF-07 address in `convex/matching.ts` `escalate`. Status: ✅ decided
+
+### Q-031 · 2026-11-28 · P2 · Gaps in "Still coming?", withdrawing and "Donor not responding"
+specs §6.3 / §6.6 and PRD §5.5–§5.6 leave four points open:
+1. **"NTF to requester" when a donor withdraws** (`responses.withdraw`): §6.8 has no template for it, and copy may not
+   be invented. Options: **A.** no separate push — SCR-M03 updates live (the donor's card goes away), a promoted
+   standby donor reaches the family with NTF-04 ("{{name}} can donate!"), and otherwise the search runs again;
+   **B.** write a new NTF template (needs EN + BN copy from the team).
+2. **Two "Still coming?" checks** (S-15 after confirmation, S-15c before needed-by): does a "Yes" to the first stop the
+   second? Options: **A.** each check is its own question — the second asks again close to the time, but a check is
+   skipped when it is not after the confirmation or when it falls inside the answer window (S-16) of the check
+   before it (so a "Now" request confirmed 35 min before needed-by is asked once, not twice in 5 minutes);
+   **B.** a "Yes" stops all later checks (then the second check would only reach donors who never answered — who
+   already triggered a replacement).
+3. **Silence on a covered request without a standby donor:** the job table says "run next wave now", PRD §5.6 says
+   waves stop when covered. Options: **A.** send the next wave as a backup even while covered (the status stays
+   covered; whoever says yes fills the extra slot or waits on standby); **B.** do nothing — the family can tap
+   "Donor not responding".
+4. **No next wave left** (all S-10 waves sent) when a donor withdraws or is marked not responding and no standby
+   exists: **A.** run the escalation now (NTF-07 to admins, once per request, only when no donor is confirmed);
+   **B.** nothing more.
+Also recorded: a promoted standby donor gets NTF-16, the family gets NTF-04 for them (the same as a new "yes"), and the
+"Still coming?" checks start for them. The no-show count for silence ("stays silent and the donation is later
+confirmed by someone else", PRD §5.5) is added when the outcome is recorded (slice 6), not at the timeout.
+
+5. **A donor marked "not responding"**: PRD §3.3 has no row for them. SCR-M03 keeps them on the family's list with
+   their number ("in case they call"). On the donor's own screen: **A.** no change to who sees what — the family's
+   number shows only to a *confirmed* donor, so they see the request without it; **B.** keep showing them the family's
+   number (a visibility change: needs the team).
+
+**Recommendation: A for all five** (5A changes no visibility rule; the team can choose 5B later).
+**Decision 2026-11-28 (developer's standing instruction "do the recommendations"): A for all five.** Status: ✅ decided

@@ -143,9 +143,11 @@ async function sendWave(
   wave: number,
   settings: Settings,
   now: number,
+  backup = false,
 ): Promise<{ eligible: number; sent: number }> {
   const bloodGroup = request.bloodGroup;
-  if (request.status !== 'live' || request.wave >= wave || wave > settings.waveCount || bloodGroup === 'not_sure')
+  const searching = request.status === 'live' || (backup && request.status === 'covered');
+  if (!searching || request.wave >= wave || wave > settings.waveCount || bloodGroup === 'not_sure')
     return { eligible: 0, sent: 0 };
   const finalWave = isFinalWave(wave, settings);
   const earlier = await ctx.db
@@ -278,13 +280,17 @@ export const volunteerHotline = internalMutation({
   },
 });
 
-/** Wave 2…S-10, one S-09 interval after the one before (scheduled by `sendWave`); re-checks everything first. */
+/**
+ * Wave 2…S-10, one S-09 interval after the one before (scheduled by `sendWave`), or at once when a confirmed donor
+ * dropped out with nobody on standby (`_lib/slots.ts`). `backup`: a confirmed donor stayed silent at "Still
+ * coming?", so a covered request searches too (Q-031). Re-checks everything first.
+ */
 export const runWave = internalMutation({
-  args: { requestId: v.id('requests'), wave: v.number() },
-  handler: async (ctx, { requestId, wave }) => {
+  args: { requestId: v.id('requests'), wave: v.number(), backup: v.optional(v.boolean()) },
+  handler: async (ctx, { requestId, wave, backup }) => {
     const request = await ctx.db.get(requestId);
     if (!request) return null;
-    await sendWave(ctx, request, wave, await getSettings(ctx), Date.now());
+    await sendWave(ctx, request, wave, await getSettings(ctx), Date.now(), backup === true);
     return null;
   },
 });

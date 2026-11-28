@@ -1,5 +1,6 @@
 /**
- * Blood requests — specs §6.2: `create` (SCR-M02), `getForOwner` and `close` (SCR-M03), `listMine` (SCR-M04).
+ * Blood requests — specs §6.2: `create` (SCR-M02), `getForOwner`, `close` and `markDonorNotResponding` (SCR-M03),
+ * `listMine` (SCR-M04).
  *
  * The contact number is checked (VAL-03) and stored; it is never put in events, logs or errors (CLAUDE.md rule 3)
  * and is read back only through `_lib/visibility.ts`.
@@ -20,6 +21,7 @@ import { sendAlert } from './_lib/push';
 import { randomBytes } from './_lib/random';
 import { requestPlaceNames } from './_lib/requestPlace';
 import { getSetting, getSettings } from './_lib/settings';
+import { replaceDonor } from './_lib/slots';
 import { confirmedDonorPhoneFor, isOwnVerifiedPhone } from './_lib/visibility';
 import { canCreateRequest } from './rules/limits';
 import { distanceKm, insideBangladesh } from './rules/places';
@@ -38,7 +40,7 @@ import {
   slugFromBytes,
   urgencyOf,
 } from './rules/request';
-import { contactExpiry } from './rules/responses';
+import { contactExpiry, withNoShow } from './rules/responses';
 import { dhakaMonthStart } from './rules/time';
 import { checkPhone, type Checked } from './rules/validation';
 import { component, lang, requestGroup } from './schema';
@@ -273,9 +275,15 @@ export const getForOwner = memberQuery({
         .withIndex('by_request_state', (q) => q.eq('requestId', request._id))
         .collect(),
     ]);
+    // Confirmed donors in the order they said yes; a donor marked "not responding" stays listed after them, in case
+    // they call (SCR-M03).
     const confirmed = responses
-      .filter((r) => r.state === 'confirmed')
-      .sort((a, b) => (a.confirmedAt ?? 0) - (b.confirmedAt ?? 0));
+      .filter((r) => r.state === 'confirmed' || r.state === 'not_responding')
+      .sort(
+        (a, b) =>
+          Number(a.state === 'not_responding') - Number(b.state === 'not_responding') ||
+          (a.confirmedAt ?? 0) - (b.confirmedAt ?? 0),
+      );
     const confirmedDonors = [];
     for (const response of confirmed) {
       const [donorProfile, profile] = await Promise.all([
@@ -293,6 +301,7 @@ export const getForOwner = memberQuery({
         km: home ? roundKm(distanceKm(home, point)) : null,
         phone: phone ?? null,
         callMode: response.callMode,
+        notResponding: response.state === 'not_responding',
       });
     }
     const live = request.status === 'live';
@@ -442,6 +451,38 @@ export const close = memberMutation({
       actorRole: caller.role,
       props: { reason },
     });
+    return null;
+  },
+});
+
+/**
+ * `requests.markDonorNotResponding` (SCR-M03) — the family can't reach a confirmed donor: the response becomes
+ * `not_responding` (the donor stays on the family's list with their number, in case they call), the donor's no-show
+ * count grows (S-37, ranking only — PRD §5.5), and the place goes to the first standby donor or the search runs again
+ * (`_lib/slots.ts`, Q-031). A repeated tap, or one on a closed request, changes nothing.
+ */
+export const markDonorNotResponding = memberMutation({
+  args: { requestId: v.id('requests'), responseId: v.id('responses') },
+  handler: async (ctx, { requestId, responseId }) => {
+    const { caller } = ctx;
+    const request = await ownRequest(ctx, requestId, caller);
+    const response = await ctx.db.get(responseId);
+    if (!response || response.requestId !== request._id) throw appError('ERR_NOT_FOUND');
+    if (response.state !== 'confirmed' || request.status === 'closed') return null;
+    const settings = await getSettings(ctx);
+    const now = Date.now();
+    await ctx.db.patch(responseId, { state: 'not_responding' });
+    const donorProfile = await ctx.db.get(response.donorProfileId);
+    if (donorProfile) {
+      await ctx.db.patch(donorProfile._id, { noShowAt: withNoShow(donorProfile.noShowAt, now, settings) });
+    }
+    await logEvent(ctx, {
+      name: 'donor_not_responding_marked',
+      isDemo: request.isDemo,
+      requestId: request._id,
+      actorRole: caller.profile.role,
+    });
+    await replaceDonor(ctx, request, settings, now, false);
     return null;
   },
 });

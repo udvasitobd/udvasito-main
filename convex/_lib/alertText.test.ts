@@ -10,6 +10,8 @@ import {
   kmText,
   noDonorYetText,
   noLongerNeededText,
+  nowConfirmedText,
+  stillComingText,
 } from './alertText';
 
 /** 27 Nov 2026, 10:00 in Dhaka. */
@@ -109,5 +111,27 @@ describe('NTF-07 — no donor yet (specs §6.8)', () => {
     expect(noDonorYetText('any', 'Kotwali', 15, 'en').title).toBe(
       'No donor yet: Any group (replacement donor) at Kotwali',
     );
+  });
+});
+
+describe('NTF-08 and NTF-16 — after a "yes" (specs §6.8)', () => {
+  it('"Still coming?" names the place, in the donor’s language', () => {
+    expect(stillComingText('Max Hospital', 'en')).toEqual({
+      title: 'Still coming to Max Hospital?',
+      body: 'Tap to answer — the family is waiting.',
+    });
+    expect(stillComingText('ম্যাক্স হাসপাতাল', 'bn')).toEqual({
+      title: 'আপনি কি ম্যাক্স হাসপাতাল-এ আসছেন?',
+      body: 'উত্তর দিতে ট্যাপ করুন — পরিবারটি অপেক্ষা করছে।',
+    });
+  });
+
+  it('a standby donor moved up: the group and the place', () => {
+    expect(nowConfirmedText('O-', 'Max Hospital', 'en')).toEqual({
+      title: "You're now confirmed: O− at Max Hospital",
+      body: 'Please contact the family now.',
+    });
+    expect(nowConfirmedText('B+', 'ম্যাক্স হাসপাতাল', 'bn').title).toBe('আপনি এখন নিশ্চিত: ম্যাক্স হাসপাতাল-এ B+');
+    expect(nowConfirmedText('not_sure', 'Kotwali', 'en').title).toBe("You're now confirmed: Not sure at Kotwali");
   });
 });

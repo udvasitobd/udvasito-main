@@ -1,10 +1,10 @@
 /**
  * SCR-M03 · My request (`/request/[id]`) — specs §4, F-407, F-501. Live (`requests.getForOwner`, with the S-33
  * HTTPS fallback through `useLiveQuery`): status chips, the units bar, **Help is on the way** with a contact card
- * per confirmed donor (CMP-SafetyCard first), the search timeline with counts, the close actions and the details.
+ * per confirmed donor (CMP-SafetyCard first) and "Donor not responding" (asks first), the search timeline with counts
+ * and the next-search countdown, the helpline, the "no donors yet" panel, the close actions and the details.
  *
- * Not in P1 (roadmap P1 scope): waves 2–3 and the next-search countdown, volunteers, "Donor not responding", Need
- * more bags, reopen, Request again, share, hospital slip. The helpline and "no donors yet" panel come in slice 14.
+ * Not yet: volunteers (P3); Need more bags and reopen (P2 slice 5); Request again, share, hospital slip (if-time).
  */
 import { api } from '@convex/_generated/api';
 import type { Id } from '@convex/_generated/dataModel';
@@ -15,7 +15,7 @@ import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { Banner, Button, Dialog, ErrorState, Screen, SkeletonCard, Text, useLanguage } from '@/components';
-import { MyRequestView } from '@/features/requests/MyRequestView';
+import { MyRequestView, type OwnerDonor } from '@/features/requests/MyRequestView';
 import { errorMessage, errorText } from '@/lib/errors';
 import { useLiveQuery } from '@/lib/useLiveQuery';
 import { useNow } from '@/lib/useNow';
@@ -72,6 +72,56 @@ function CloseDialog({
   );
 }
 
+/** "Donor not responding" (`request.donorNotRespondingConfirm`): the next donor is confirmed or the search goes on. */
+function NotRespondingDialog({
+  donor,
+  requestId,
+  onClose,
+}: {
+  donor: OwnerDonor | null;
+  requestId: Id<'requests'>;
+  onClose: () => void;
+}) {
+  const { t } = useTranslation();
+  const language = useLanguage();
+  const mark = useMutation(api.requests.markDonorNotResponding);
+  const [busy, setBusy] = useState(false);
+  const [failure, setFailure] = useState<string | null>(null);
+
+  const confirm = async () => {
+    if (!donor) return;
+    setBusy(true);
+    setFailure(null);
+    try {
+      await mark({ requestId, responseId: donor.responseId });
+      onClose();
+    } catch (error) {
+      setFailure(errorText(errorMessage(error), t, language));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Dialog
+      open={donor !== null}
+      onClose={onClose}
+      title={t('request.donorNotResponding')}
+      footer={
+        <View className="gap-s2">
+          <Button label={t('alert.confirm')} onPress={() => void confirm()} loading={busy} block />
+          <Button label={t('common.cancel')} variant="ghost" onPress={onClose} block />
+        </View>
+      }
+    >
+      <View className="gap-s4">
+        <Text>{t('request.donorNotRespondingConfirm', { name: donor?.firstName ?? '' })}</Text>
+        {failure ? <Banner kind="error" text={failure} /> : null}
+      </View>
+    </Dialog>
+  );
+}
+
 export default function MyRequest() {
   const { t } = useTranslation();
   const params = useLocalSearchParams<{ id: string }>();
@@ -79,6 +129,7 @@ export default function MyRequest() {
   const view = useLiveQuery(api.requests.getForOwner, { requestId });
   const now = useNow(MINUTE);
   const [closing, setClosing] = useState<CloseReason | null>(null);
+  const [notResponding, setNotResponding] = useState<OwnerDonor | null>(null);
 
   if (view === undefined) {
     return (
@@ -105,8 +156,11 @@ export default function MyRequest() {
 
   return (
     <Screen title={t('home.myRequest')} practice={view.practice} footer={footer}>
-      <MyRequestView view={view} now={now} />
+      <MyRequestView view={view} now={now} onNotResponding={setNotResponding} />
       {closed ? null : <CloseDialog reason={closing} requestId={requestId} onClose={() => setClosing(null)} />}
+      {closed ? null : (
+        <NotRespondingDialog donor={notResponding} requestId={requestId} onClose={() => setNotResponding(null)} />
+      )}
     </Screen>
   );
 }

@@ -1,8 +1,9 @@
 /**
  * The body of SCR-M03 (specs §4): status chips, the units bar, **Help is on the way** with a contact card per
  * confirmed donor (CMP-SafetyCard first), the helpline after S-13 without a "yes", the search timeline with counts,
- * the **No donors yet** panel (F-504) and the collapsible details. Pure: the route (`app/(app)/request/[id].tsx`)
- * loads the data and owns the close actions.
+ * the **No donors yet** panel (F-504) and the collapsible details. Each confirmed donor has a "Donor not responding"
+ * link; a donor marked so stays listed, with their number, in case they call. Pure: the route
+ * (`app/(app)/request/[id].tsx`) loads the data and owns the actions.
  */
 import type { api } from '@convex/_generated/api';
 import type { FunctionReturnType } from 'convex/server';
@@ -33,8 +34,9 @@ import { colors } from '@/theme/tokens';
 import { statusChip, timelineStates } from './status';
 
 export type OwnerView = FunctionReturnType<typeof api.requests.getForOwner>;
+export type OwnerDonor = OwnerView['confirmedDonors'][number];
 
-function HelpComing({ view }: { view: OwnerView }) {
+function HelpComing({ view, onNotResponding }: { view: OwnerView; onNotResponding?: (donor: OwnerDonor) => void }) {
   const { t } = useTranslation();
   const language = useLanguage();
   if (view.confirmedDonors.length === 0) return null;
@@ -58,14 +60,28 @@ function HelpComing({ view }: { view: OwnerView }) {
               .join(' · ');
             const willCall = !donor.phone && donor.callMode === 'donor_calls';
             return (
-              <ContactCard
-                key={donor.responseId}
-                name={donor.firstName}
-                role={t('contact.role.donor')}
-                where={where}
-                phone={donor.phone}
-                {...(willCall ? { note: t('contact.donorWillCall', { name: donor.firstName }) } : {})}
-              />
+              <View key={donor.responseId} className="gap-s1">
+                <ContactCard
+                  name={donor.firstName}
+                  role={t('contact.role.donor')}
+                  where={where}
+                  phone={donor.phone}
+                  {...(willCall ? { note: t('contact.donorWillCall', { name: donor.firstName }) } : {})}
+                />
+                {donor.notResponding ? (
+                  <Text variant="small" tone="muted" className="px-s1">
+                    {t('request.donorNotResponding')}
+                  </Text>
+                ) : onNotResponding && view.request.status !== 'closed' ? (
+                  <Button
+                    label={t('request.donorNotResponding')}
+                    accessibilityLabel={`${donor.firstName}, ${t('request.donorNotResponding')}`}
+                    variant="ghost"
+                    size="sm"
+                    onPress={() => onNotResponding(donor)}
+                  />
+                ) : null}
+              </View>
             );
           })}
         </>
@@ -242,7 +258,16 @@ function Details({ view }: { view: OwnerView }) {
   );
 }
 
-export function MyRequestView({ view, now }: { view: OwnerView; now: number }) {
+export function MyRequestView({
+  view,
+  now,
+  onNotResponding,
+}: {
+  view: OwnerView;
+  now: number;
+  /** Opens the route's "Donor not responding" confirmation. */
+  onNotResponding?: (donor: OwnerDonor) => void;
+}) {
   const { t } = useTranslation();
   const language = useLanguage();
   const { request } = view;
@@ -279,7 +304,7 @@ export function MyRequestView({ view, now }: { view: OwnerView; now: number }) {
       ) : null}
       {covered ? <Banner kind="success" text={t('requestStatus.covered')} /> : null}
 
-      <HelpComing view={view} />
+      <HelpComing view={view} {...(onNotResponding ? { onNotResponding } : {})} />
       <HelplineNow view={view} />
       <Progress view={view} />
       <NoDonors view={view} />

@@ -5,31 +5,31 @@
  * patient's name. A confirmed donor also gets the requester's first name and contact number (through
  * `_lib/visibility.ts`), the patient's name and ward.
  *
- * Not in P1 (build prompt): still-coming checks, withdrawing, report & block, the offline outbox.
+ * After a confirmation: "Still coming?" answers and "I can't make it anymore" (P2, PRD §5.5) — the place goes to the
+ * first standby donor or the search runs again (`_lib/slots.ts`). Report & block and the offline outbox come later.
  */
 import { v } from 'convex/values';
 
 import type { Doc, Id } from './_generated/dataModel';
 import type { QueryCtx } from './_generated/server';
-import { donorConfirmedText, roundKm } from './_lib/alertText';
+import { roundKm } from './_lib/alertText';
 import { donorMutation, donorQuery, memberQuery } from './_lib/auth';
 import { donorProfileOf, isLiveNow } from './_lib/donors';
 import { appError, validationError } from './_lib/errors';
 import { logEvent } from './_lib/events';
-import { sendAlert } from './_lib/push';
 import { requestPlaceNames, type Named } from './_lib/requestPlace';
 import { getSettings } from './_lib/settings';
-import { grantReveal, requestContactFor } from './_lib/visibility';
+import { afterConfirmed, replaceDonor, syncCoverage } from './_lib/slots';
+import { requestContactFor } from './_lib/visibility';
 import { scrubText } from '../src/lib/scrub';
 import { computeEligibility, type DonationHistory } from './rules/eligibility';
 import { distanceKm } from './rules/places';
 import { checkClientId } from './rules/request';
 import {
   canAnswer,
-  contactExpiry,
   laterDonation,
   slotFor,
-  unitsCovered,
+  stillComingOpen,
   whyNotEligible,
   type NotEligible,
 } from './rules/responses';
@@ -230,7 +230,14 @@ export const getForDonor = donorQuery({
         /** Directions open at a listed hospital's own point; a typed place is searched by its name. */
         directionsTo: request.hospitalId ? point : null,
       },
-      myResponse: { state: response.state, callMode: response.callMode, declineReason: response.declineReason ?? null },
+      myResponse: {
+        responseId: response._id,
+        state: response.state,
+        callMode: response.callMode,
+        declineReason: response.declineReason ?? null,
+        /** NTF-08 asked "Still coming?" and it is not answered yet (SCR-D04's prompt card). */
+        stillComingAsked: confirmed && request.status !== 'closed' && stillComingOpen(response),
+      },
       /** Shows CMP-PracticeBadge (specs §1.9). */
       practice: request.isDemo,
       /** The donor's saved choice, to pre-set "Share numbers" / "I'll call them". */
@@ -314,33 +321,17 @@ export const accept = donorMutation({
       return { state, contactsPaused: request.revealsFrozen };
     }
 
-    const covered = unitsCovered(confirmedSoFar.length + 1, request.unitsNeeded);
-    await ctx.db.patch(request._id, {
-      unitsConfirmed: covered,
-      // Covered: no further waves (P2); the request stays open until the family closes it.
-      ...(covered >= request.unitsNeeded && request.status === 'live' ? { status: 'covered' as const } : {}),
-    });
+    // Covered: no further waves; the request stays open until the family closes it.
+    const covered = await syncCoverage(ctx, request);
     await logEvent(ctx, { ...base, name: 'donor_confirmed' });
-
-    const requester = await ctx.db.get(request.requesterId);
-    if (!requester) return { state, contactsPaused: request.revealsFrozen };
-    if (!request.revealsFrozen) {
-      const reveal = { requestId: request._id, reason: 'confirmed_slot' as const };
-      const expiresAt = contactExpiry(request, now, settings);
-      await grantReveal(ctx, { ...reveal, viewer: profile, subject: requester, subjectRole: 'requester', expiresAt });
-      if (args.callMode === 'mutual') {
-        await grantReveal(ctx, { ...reveal, viewer: requester, subject: profile, subjectRole: 'donor', expiresAt });
-      }
-      await logEvent(ctx, { ...base, name: 'contact_shared', props: { mode: args.callMode } });
-    }
-    await sendAlert(ctx, {
-      recipientId: requester._id,
-      template: 'NTF-04',
-      requestId: request._id,
-      ...donorConfirmedText(profile.firstName, args.callMode, requester.language),
-      url: `/request/${request._id}`,
-      androidChannel: 'updates',
-      isDemo: request.isDemo,
+    await afterConfirmed(ctx, {
+      request: covered,
+      response,
+      donor: profile,
+      callMode: args.callMode,
+      now,
+      settings,
+      promoted: false,
     });
     return { state, contactsPaused: request.revealsFrozen };
   },
@@ -400,6 +391,72 @@ export const decline = donorMutation({
       actorRole: ctx.caller.profile.role,
       props: { reason: args.reason ?? null },
     });
+    return null;
+  },
+});
+
+/** The caller's own response and its request (same area, not removed), or ERR_NOT_FOUND. */
+async function ownResponse(ctx: QueryCtx, responseId: Id<'responses'>, donor: Doc<'donorProfiles'>, isDemo: boolean) {
+  const response = await ctx.db.get(responseId);
+  if (!response || response.donorProfileId !== donor._id) throw appError('ERR_NOT_FOUND');
+  const request = await visibleRequest(ctx, response.requestId, isDemo);
+  return { response, request };
+}
+
+/**
+ * Takes a confirmed or standby donor off the request (`withdrew`). A confirmed place goes to the first standby
+ * donor, else the search runs again (`_lib/slots.ts`, Q-031). Nothing happens on a closed request or a response
+ * that holds no place any more (a repeated tap).
+ */
+async function withdrawResponse(
+  ctx: Parameters<typeof replaceDonor>[0],
+  response: Doc<'responses'>,
+  request: Doc<'requests'>,
+  actorRole: string,
+): Promise<void> {
+  if (request.status === 'closed') return;
+  if (response.state !== 'confirmed' && response.state !== 'standby') return;
+  await ctx.db.patch(response._id, { state: 'withdrew' });
+  await logEvent(ctx, {
+    name: 'donor_withdrew',
+    isDemo: request.isDemo,
+    requestId: request._id,
+    actorRole,
+    props: { from: response.state },
+  });
+  if (response.state === 'confirmed') await replaceDonor(ctx, request, await getSettings(ctx), Date.now(), false);
+}
+
+/**
+ * `responses.answerStillComing` — SCR-D04's prompt card after NTF-08. "Yes, on my way" is recorded on a confirmed
+ * place (it ends that question's S-16 wait); "I can't make it anymore" is the withdraw flow.
+ */
+export const answerStillComing = donorMutation({
+  args: { responseId: v.id('responses'), answer: v.union(v.literal('yes'), v.literal('cant')) },
+  handler: async (ctx, { responseId, answer }) => {
+    const profile = ctx.caller.profile;
+    const { response, request } = await ownResponse(ctx, responseId, ctx.donor, profile.isDemo);
+    if (response.state !== 'confirmed' || request.status === 'closed') return null;
+    await ctx.db.patch(responseId, { stillComingAnswer: answer, stillComingAnsweredAt: Date.now() });
+    await logEvent(ctx, {
+      name: 'still_coming_answered',
+      isDemo: request.isDemo,
+      requestId: request._id,
+      actorRole: profile.role,
+      props: { answer },
+    });
+    if (answer === 'cant') await withdrawResponse(ctx, response, request, profile.role);
+    return null;
+  },
+});
+
+/** `responses.withdraw` — "I can't make it anymore" (SCR-D04), from a confirmed or standby place. */
+export const withdraw = donorMutation({
+  args: { responseId: v.id('responses') },
+  handler: async (ctx, { responseId }) => {
+    const profile = ctx.caller.profile;
+    const { response, request } = await ownResponse(ctx, responseId, ctx.donor, profile.isDemo);
+    await withdrawResponse(ctx, response, request, profile.role);
     return null;
   },
 });
