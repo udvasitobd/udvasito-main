@@ -10,7 +10,7 @@
 import { v } from 'convex/values';
 
 import { internal } from './_generated/api';
-import type { Doc } from './_generated/dataModel';
+import type { Doc, Id } from './_generated/dataModel';
 import { internalMutation, type MutationCtx } from './_generated/server';
 import { donorAlertText } from './_lib/alertText';
 import { isLiveNow } from './_lib/donors';
@@ -21,16 +21,51 @@ import { getSettings } from './_lib/settings';
 import { groupsFor } from './rules/compatibility';
 import { rankCandidates, type Candidate } from './rules/ranking';
 import type { Settings } from './rules/settings';
+import { DAY_MS, dhakaDayStart } from './rules/time';
 import { nextWaveSize } from './rules/waves';
 
 type Point = { lat: number; lng: number };
 
-/** Every live donor of the alert groups in the request's district, joined with their profile (by_match index). */
+/** Request alerts a donor received (NTF-01 wave alerts, NTF-02 volunteer asks) — what S-20 and the load spread count. */
+const ALERT_TEMPLATES = new Set(['NTF-01', 'NTF-02']);
+
+/** Alerts since 00:00 today (Dhaka) and in the last 7 days (by_recipient + `_creationTime`). */
+async function recentAlerts(ctx: MutationCtx, recipientId: Id<'profiles'>, now: number) {
+  const rows = await ctx.db
+    .query('notifications')
+    .withIndex('by_recipient', (q) => q.eq('recipientId', recipientId).gt('_creationTime', now - 7 * DAY_MS))
+    .collect();
+  const alerts = rows.filter((n) => ALERT_TEMPLATES.has(n.template));
+  const today = dhakaDayStart(now);
+  return { alertsToday: alerts.filter((n) => n._creationTime >= today).length, alertsLast7Days: alerts.length };
+}
+
+/** Either of the two blocked the other (blocks by_pair, both ways). */
+async function blockedEitherWay(ctx: MutationCtx, a: Id<'profiles'>, b: Id<'profiles'>): Promise<boolean> {
+  for (const [blockerId, blockedId] of [
+    [a, b],
+    [b, a],
+  ] as const) {
+    const row = await ctx.db
+      .query('blocks')
+      .withIndex('by_pair', (q) => q.eq('blockerId', blockerId).eq('blockedId', blockedId))
+      .first();
+    if (row) return true;
+  }
+  return false;
+}
+
+/**
+ * Every donor of the alert groups in the request's district, joined with their profile (by_match index). Alert counts
+ * and blocks are read only for donors who pass the cheap checks — the others are left out by the ranking anyway —
+ * so a wave stays well inside a mutation's read limits.
+ */
 async function loadCandidates(
   ctx: MutationCtx,
   request: Doc<'requests'>,
   settings: Settings,
   finalWave: boolean,
+  alreadyNotified: ReadonlySet<string>,
   now: number,
 ) {
   const { exact, compatible } = groupsFor(request.bloodGroup, request.component, finalWave, settings);
@@ -52,6 +87,17 @@ async function loadCandidates(
         const thana = await ctx.db.get(donor.upazilaId);
         if (thana) places.set(donor.upazilaId, { lat: thana.lat, lng: thana.lng });
       }
+      // The stored flag can lag behind the rule (a new consent version changes no donor row), so the whole live
+      // rule runs again for every candidate.
+      const live = isLiveNow(profile, donor, now, settings);
+      const worthChecking =
+        live &&
+        donor.availability === 'available' &&
+        donor.profileId !== request.requesterId &&
+        !alreadyNotified.has(donor._id);
+      const alerts = worthChecking
+        ? await recentAlerts(ctx, donor.profileId, now)
+        : { alertsToday: 0, alertsLast7Days: 0 };
       candidates.push({
         donorProfileId: donor._id,
         profileId: donor.profileId,
@@ -65,12 +111,18 @@ async function loadCandidates(
         travelRange: donor.travelRange,
         availability: donor.availability,
         plateletOptIn: donor.plateletOptIn,
-        // The stored flag can lag behind the rule (a new consent version changes no donor row), so the whole live
-        // rule runs again for every candidate.
-        live: isLiveNow(profile, donor, now, settings),
+        live,
         isDemo: donor.isDemo,
         dateOfBirth: profile.dateOfBirth,
         lastActiveAt: profile.lastActiveAt,
+        blocked: worthChecking && (await blockedEitherWay(ctx, donor.profileId, request.requesterId)),
+        ...alerts,
+        alertCapPerDay: donor.alertCapPerDay,
+        quietStart: donor.quietStart,
+        quietEnd: donor.quietEnd,
+        urgentOverride: donor.urgentOverride,
+        verifiedRequestsOnly: donor.verifiedRequestsOnly,
+        noShowAt: donor.noShowAt,
       });
     }
   }
@@ -95,22 +147,27 @@ async function runWave(
     .withIndex('by_request_donor', (q) => q.eq('requestId', request._id))
     .collect();
   const openedUnanswered = earlier.filter((r) => r.state === 'opened').length;
-  const { candidates, rows, places } = await loadCandidates(ctx, request, settings, false, now);
+  const alreadyNotified = new Set<string>(earlier.map((r) => r.donorProfileId));
+  const { candidates, rows, places } = await loadCandidates(ctx, request, settings, false, alreadyNotified, now);
+  const thana = await ctx.db.get(request.upazilaId);
   const ranked = rankCandidates(
     candidates,
     {
       requesterId: request.requesterId,
       bloodGroup: request.bloodGroup,
       component: request.component,
+      urgency: request.urgency,
+      verified: request.verifiedBadge,
       districtId: request.districtId,
       upazilaId: request.upazilaId,
+      neighbours: new Set<string>(thana?.neighbourIds ?? []),
       point: { lat: request.approxLat, lng: request.approxLng },
       isDemo: request.isDemo,
     },
     places,
     settings,
     now,
-    { finalWave: false, alreadyNotified: new Set(earlier.map((r) => r.donorProfileId)) },
+    { finalWave: false, alreadyNotified },
   );
   const chosen = ranked.slice(0, nextWaveSize(wave, openedUnanswered, settings));
   const { place } = chosen.length > 0 ? await requestPlaceNames(ctx, request) : { place: { en: '', bn: '' } };

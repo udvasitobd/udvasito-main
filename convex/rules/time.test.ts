@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
-import { DAY_MS, dhakaDate, dhakaDayStart, dhakaMidnight, dhakaMidnightAfter, dhakaMonthStart } from './time';
+import {
+  DAY_MS,
+  dhakaDate,
+  dhakaDayStart,
+  dhakaMidnight,
+  dhakaMidnightAfter,
+  dhakaMonthStart,
+  inQuietHours,
+} from './time';
 
 describe('Dhaka calendar time (UTC+6, no daylight saving)', () => {
   it('dhakaDate uses Dhaka, not UTC', () => {
@@ -23,5 +31,26 @@ describe('Dhaka calendar time (UTC+6, no daylight saving)', () => {
   it('dhakaMonthStart finds 00:00 on the 1st in Dhaka', () => {
     expect(dhakaMonthStart(Date.UTC(2026, 10, 30, 18, 30))).toBe(dhakaMidnight('2026-12-01'));
     expect(dhakaMonthStart(Date.UTC(2026, 10, 15))).toBe(dhakaMidnight('2026-11-01'));
+  });
+});
+
+describe('inQuietHours (S-21, Dhaka time)', () => {
+  const at = (hh: number, mm = 0) => Date.UTC(2026, 10, 27, hh - 6, mm); // hh:mm in Dhaka on 27 Nov 2026
+
+  it('a window inside one day: start inside, end outside', () => {
+    expect(inQuietHours(at(0), '00:00', '07:00')).toBe(true);
+    expect(inQuietHours(at(6, 59), '00:00', '07:00')).toBe(true);
+    expect(inQuietHours(at(7), '00:00', '07:00')).toBe(false);
+    expect(inQuietHours(at(23, 59), '00:00', '07:00')).toBe(false);
+  });
+
+  it('a window across midnight', () => {
+    expect(inQuietHours(at(22, 30), '22:00', '07:00')).toBe(true);
+    expect(inQuietHours(at(3), '22:00', '07:00')).toBe(true);
+    expect(inQuietHours(at(12), '22:00', '07:00')).toBe(false);
+  });
+
+  it('start = end means no quiet hours', () => {
+    expect(inQuietHours(at(3), '00:00', '00:00')).toBe(false);
   });
 });

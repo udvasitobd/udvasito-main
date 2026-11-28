@@ -258,7 +258,7 @@ Status column (update as you go): ⬜ not started · 🟦 in progress · ✅ don
 
 ---
 
-### P2 — Matching engine and request lifecycle · Day 6–7 · Sun 29 – Mon 30 Nov · ⬜
+### P2 — Matching engine and request lifecycle · Day 6–7 · Sun 29 – Mon 30 Nov · 🟦 started 2026-11-28
 **Goal:** the rules are complete — the right donors, in the right order, in waves — and every "what if nobody comes" path is automatic.
 
 **In scope**

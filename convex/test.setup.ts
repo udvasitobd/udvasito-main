@@ -180,12 +180,7 @@ export async function setupMatching() {
 }
 
 let people = 0;
-export type DonorOptions = Partial<
-  Pick<
-    Doc<'donorProfiles'>,
-    'bloodGroup' | 'upazilaId' | 'districtId' | 'live' | 'availability' | 'plateletOptIn' | 'isDemo'
-  >
-> & {
+export type DonorOptions = Partial<Omit<Doc<'donorProfiles'>, '_id' | '_creationTime' | 'profileId'>> & {
   profile?: ProfileOverrides;
   authUserId?: string;
 };

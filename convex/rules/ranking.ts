@@ -1,14 +1,25 @@
 /**
  * Who is alerted about a blood request, and in what order — PRD §5.3, specs §6.10. Pure TypeScript, no Convex imports.
  *
- * Matching v1 (P1, build prompt item 9): live donors in the request's district, available, eligible today for the
- * component, the right group, platelet opt-in for platelets, inside the donor's own travel range — nearest first.
- * P2 adds neighbouring-thana tiers, quiet hours (S-21), the daily cap (S-20), blocks and "verified requests only".
+ * Filter: live, available, eligible today for the component, the right group (compatible groups only in the final
+ * wave), platelet opt-in for platelets, not the requester, not blocked either way, not already alerted, inside the
+ * donor's own travel range, under the donor's daily alert cap (S-20), outside the donor's quiet hours (S-21) unless the
+ * request is "Now" and the donor allows urgent alerts, and only slip-verified requests for "verified requests only".
+ *
+ * Rank by place: same thana as the request → neighbouring thanas (centres within S-32 km, pre-computed by the places
+ * seed) → the rest of the district. Both travel ranges end at the donor's own district ("Hospitals in my
+ * thana/upazila" / "Hospitals anywhere in my district"), so PRD §5.3's "same division → wider" tiers can never hold a
+ * donor and are not modelled.
+ *
+ * Inside a tier (PRD §5.3 tie-breakers, Q-029): donors past the no-show penalty (S-37) last; exact group before
+ * compatible; most recently active by calendar day; fewer alerts in the last 7 days (spreads the load, protects
+ * rare-group donors); fewer no-shows; then nearest and a stable id order so the result is deterministic.
  */
 import { groupsFor, type BloodGroup, type RequestGroup } from './compatibility';
 import { canDonate, type Component, type DonationHistory, type EligibilityRules } from './eligibility';
 import { distanceKm } from './places';
 import type { Settings } from './settings';
+import { DAY_MS, dhakaDate, inQuietHours } from './time';
 
 type Point = { lat: number; lng: number };
 
@@ -27,33 +38,90 @@ export type Candidate = DonationHistory & {
   /** "YYYY-MM-DD" from the profile (age is checked on the day of the alert). */
   dateOfBirth: string;
   lastActiveAt: number;
+  /** The donor blocked the requester, or the requester blocked the donor. */
+  blocked: boolean;
+  /** Request alerts (NTF-01 / NTF-02) the donor received since 00:00 today (Dhaka) and in the last 7 days. */
+  alertsToday: number;
+  alertsLast7Days: number;
+  /** The donor's own limits (default S-20 / S-21; editable in SCR-D05 when that ships). */
+  alertCapPerDay: number;
+  quietStart: string;
+  quietEnd: string;
+  urgentOverride: boolean;
+  verifiedRequestsOnly: boolean;
+  /** When the donor was marked "not responding" or stayed silent (PRD §5.5). */
+  noShowAt: readonly number[];
 };
 
 export type MatchRequest = {
   requesterId: string;
   bloodGroup: RequestGroup;
   component: Component;
+  urgency: 'now' | 'today' | 'later';
+  /** Hospital slip verified (`verifiedBadge`) — what "verified requests only" donors wait for. */
+  verified: boolean;
   districtId: string;
   upazilaId: string;
+  /** Thanas whose centre is within S-32 km of the request's thana (its `neighbourIds`). */
+  neighbours: ReadonlySet<string>;
   point: Point;
   isDemo: boolean;
 };
 
-export type Ranked = Candidate & { km: number; exact: boolean };
+/** 0 = same thana, 1 = neighbouring thana, 2 = elsewhere in the district. */
+export type PlaceTier = 0 | 1 | 2;
 
-export type RankingRules = EligibilityRules & Pick<Settings, 'compatibleInFinalWave'>;
+export type Ranked = Candidate & { km: number; exact: boolean; tier: PlaceTier };
+
+export type RankingRules = EligibilityRules & Pick<Settings, 'compatibleInFinalWave' | 'noShowPenalty'>;
 
 export type RankOptions = {
-  /** Compatible groups join only in the final wave (S-11). Matching v1 sends wave 1 only, so it passes `false`. */
+  /** Compatible groups join only in the final wave (S-10 / S-11). */
   finalWave: boolean;
   /** Donor profiles already alerted for this request. */
   alreadyNotified: ReadonlySet<string>;
 };
 
-/**
- * The donors to alert, best first: nearest (donor's thana centre to the hospital), then exact group before
- * compatible, then most recently active, then a stable id order. `places` maps a thana id to its centre.
- */
+function placeTier(candidate: Candidate, request: MatchRequest): PlaceTier {
+  if (candidate.upazilaId === request.upazilaId) return 0;
+  return request.neighbours.has(candidate.upazilaId) ? 1 : 2;
+}
+
+/** No-shows inside the S-37 window. */
+export function recentNoShows(
+  noShowAt: readonly number[],
+  now: number,
+  rules: Pick<Settings, 'noShowPenalty'>,
+): number {
+  const since = now - rules.noShowPenalty.days * DAY_MS;
+  return noShowAt.filter((at) => at > since && at <= now).length;
+}
+
+/** True when the filter above leaves this donor out. */
+function leftOut(
+  c: Candidate,
+  request: MatchRequest,
+  allowed: ReadonlySet<string>,
+  rules: RankingRules,
+  now: number,
+  options: RankOptions,
+): boolean {
+  if (c.isDemo !== request.isDemo) return true; // practice and real never meet (CLAUDE.md rule 6)
+  if (!c.live || c.availability !== 'available') return true;
+  if (c.profileId === request.requesterId || c.blocked || options.alreadyNotified.has(c.donorProfileId)) return true;
+  if (!allowed.has(c.bloodGroup)) return true;
+  if (request.component === 'platelets' && !c.plateletOptIn) return true;
+  if (c.districtId !== request.districtId) return true;
+  if (c.travelRange === 'thana' && c.upazilaId !== request.upazilaId) return true;
+  if (c.verifiedRequestsOnly && !request.verified) return true;
+  if (c.alertsToday >= c.alertCapPerDay) return true;
+  if (inQuietHours(now, c.quietStart, c.quietEnd) && !(request.urgency === 'now' && c.urgentOverride)) return true;
+  return !canDonate(c, request.component, now, rules, c.dateOfBirth).ok;
+}
+
+const byId = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+
+/** The donors to alert, best first. `places` maps a thana id to its centre (distance to the hospital point). */
 export function rankCandidates(
   candidates: readonly Candidate[],
   request: MatchRequest,
@@ -65,25 +133,32 @@ export function rankCandidates(
   const { exact, compatible } = groupsFor(request.bloodGroup, request.component, options.finalWave, rules);
   const exactSet = new Set<string>(exact);
   const allowed = new Set<string>([...exact, ...compatible]);
-  const ranked: Ranked[] = [];
+  const ranked: (Ranked & { penalised: boolean; noShows: number; activeDay: string })[] = [];
   for (const c of candidates) {
-    if (c.isDemo !== request.isDemo) continue; // practice and real never meet (CLAUDE.md rule 6)
-    if (!c.live || c.availability !== 'available') continue;
-    if (c.profileId === request.requesterId || options.alreadyNotified.has(c.donorProfileId)) continue;
-    if (!allowed.has(c.bloodGroup)) continue;
-    if (request.component === 'platelets' && !c.plateletOptIn) continue;
-    if (c.districtId !== request.districtId) continue;
-    if (c.travelRange === 'thana' && c.upazilaId !== request.upazilaId) continue;
-    if (!canDonate(c, request.component, now, rules, c.dateOfBirth).ok) continue;
+    if (leftOut(c, request, allowed, rules, now, options)) continue;
     const home = places.get(c.upazilaId);
     if (!home) continue; // every donor's thana is seeded; a missing one is a data error, never a guess
-    ranked.push({ ...c, km: distanceKm(home, request.point), exact: exactSet.has(c.bloodGroup) });
+    const noShows = recentNoShows(c.noShowAt, now, rules);
+    ranked.push({
+      ...c,
+      km: distanceKm(home, request.point),
+      exact: exactSet.has(c.bloodGroup),
+      tier: placeTier(c, request),
+      penalised: noShows >= rules.noShowPenalty.count,
+      noShows,
+      activeDay: dhakaDate(c.lastActiveAt),
+    });
   }
-  return ranked.sort(
+  ranked.sort(
     (a, b) =>
-      a.km - b.km ||
+      a.tier - b.tier ||
+      Number(a.penalised) - Number(b.penalised) ||
       Number(b.exact) - Number(a.exact) ||
-      b.lastActiveAt - a.lastActiveAt ||
-      (a.donorProfileId < b.donorProfileId ? -1 : a.donorProfileId > b.donorProfileId ? 1 : 0),
+      byId(b.activeDay, a.activeDay) ||
+      a.alertsLast7Days - b.alertsLast7Days ||
+      a.noShows - b.noShows ||
+      a.km - b.km ||
+      byId(a.donorProfileId, b.donorProfileId),
   );
+  return ranked.map(({ penalised: _p, noShows: _n, activeDay: _d, ...rest }) => rest);
 }

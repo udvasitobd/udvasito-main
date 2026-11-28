@@ -39,3 +39,26 @@ export function dhakaMonthStart(timestamp: number): number {
 export function dhakaDayStart(timestamp: number): number {
   return dhakaMidnight(dhakaDate(timestamp));
 }
+
+/** Minutes since 00:00 in Dhaka. */
+function dhakaMinuteOfDay(timestamp: number): number {
+  const d = new Date(timestamp + DHAKA_OFFSET_MS);
+  return d.getUTCHours() * 60 + d.getUTCMinutes();
+}
+
+function minutes(hhmm: string): number {
+  const [h, m] = hhmm.split(':').map(Number) as [number, number];
+  return h * 60 + m;
+}
+
+/**
+ * Whether `timestamp` falls inside the quiet hours `start`–`end` ("HH:mm", Dhaka time; S-21). The start is inside and
+ * the end is not; a window may pass midnight ("22:00"–"07:00"); start = end means no quiet hours.
+ */
+export function inQuietHours(timestamp: number, start: string, end: string): boolean {
+  const from = minutes(start);
+  const to = minutes(end);
+  if (from === to) return false;
+  const t = dhakaMinuteOfDay(timestamp);
+  return from < to ? t >= from && t < to : t >= from || t < to;
+}

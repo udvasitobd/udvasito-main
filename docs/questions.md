@@ -489,3 +489,19 @@ English and standard Bangla (`update.available.*`, `update.whatsNew.title`):
   service, library or personal data: the app reads one small file from its own website.
 
 **Decision 2026-11-28 (developer): build it.** Status: ✅ decided
+
+### Q-029 · 2026-11-28 · P2 · How exact is "most recently active" in the ranking tie-breakers?
+PRD §5.3 lists the tie-breakers inside a place tier as: exact group before compatible → most recently active → fewer
+alerts in the last 7 days → lower no-show count. `lastActiveAt` is a timestamp to the millisecond, so if it is compared
+exactly, two donors almost never tie and the last two tie-breakers (which spread the load and protect rare-group donors
+from being alerted every day) would never matter.
+- **A.** Compare to the millisecond (the later tie-breakers practically never apply).
+- **B.** Compare by calendar day in Bangladesh time: "active today" beats "active yesterday"; between two donors active
+  on the same day, the one with fewer alerts this week goes first, then the one with fewer no-shows.
+- **C.** Compare by a rolling window (for example "within the last 24 hours").
+
+**Recommendation: B** — it keeps the PRD's order and lets every tie-breaker do its job; it needs no new rule number
+(a calendar day is not a product setting). After all tie-breakers: nearest thana centre, then a stable id order, so the
+result never changes between two runs.
+
+**Decision 2026-11-28 (developer's standing instruction "do the recommendations"): B.** Status: ✅ decided

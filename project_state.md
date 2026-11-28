@@ -211,7 +211,10 @@ across regions and Free plan has no metered billing → kept ADR T-2 (EU-Dublin)
   WORKS (spike S3 sign-in ✅ on Android). It then hit ERR_CONSENT_REQUIRED on the root error screen (no legal files →
   no /welcome) → fixed by PR #10 (merged b208995, legal draft + ErrorBoundary fonts, self-review fixed 3 wrong claims)
   + EAS Update group 099926ee-a438-42ab-bd9f-383523efc89f on branch/channel `preview` (android, runtime d48c5a7…,
-  checked: bundle has outstanding-grasshopper-711, no dev/prod URL, no sample number). EAS UPDATE RECIPE: (0) add the
+  checked: bundle has outstanding-grasshopper-711, no dev/prod URL, no sample number). Then PR #11 (update bar,
+  merged 5cc506a) + EAS Update group b10ed724-6eb0-4023-85a4-bbe5cf1af1ee (same runtime; the only localhost:8081 in
+  the bundle is Expo's font asset path, harmless) — the phone needs ONE more close/open-twice, after that the bar
+  shows. After an `eas update`, dist/ holds the Android export: run build:web before test:e2e. EAS UPDATE RECIPE: (0) add the
   release's entry to public/whats-new.json and merge to staging FIRST (Cloudflare serves the notes), then move
   app/zz-preview.tsx AND .env.local (dev Convex URL) to the scratchpad hold, then
   `EXPO_PUBLIC_APP_ENV=staging npx eas-cli@latest update --channel preview --environment preview --platform android

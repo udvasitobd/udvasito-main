@@ -211,6 +211,86 @@ describe('wave 1', () => {
     expect(await responsesOf(t, unsure.requestId)).toEqual([]);
   });
 
+  it('neighbouring thanas (S-32) come before the rest of the district, even when the rest is nearer', async () => {
+    const { t, where } = await setup();
+    await t.run(async (ctx) => {
+      await ctx.db.patch(where.upazilaId, { neighbourIds: [where.farThana] });
+      const sizes = await ctx.db
+        .query('settings')
+        .withIndex('by_key', (q) => q.eq('key', 'waveSizes'))
+        .unique();
+      await ctx.db.patch(sizes!._id, { value: [1, 5, 8] });
+    });
+    await donor(t, where, { upazilaId: where.panchlaish });
+    const neighbour = await donor(t, where, { upazilaId: where.farThana });
+    const { requestId } = await postRequest(t, where);
+    await start(t, requestId);
+    expect(await notified(t, requestId)).toEqual([neighbour.donorProfileId]);
+  });
+
+  it('skips donors at their daily alert cap (S-20) and donors blocked either way', async () => {
+    const { t, where } = await setup();
+    const tired = await donor(t, where);
+    const ownCap = await donor(t, where, { alertCapPerDay: 1 });
+    const rested = await donor(t, where);
+    const blocker = await donor(t, where);
+    const blockedByRequester = await donor(t, where);
+    await t.run(async (ctx) => {
+      const alert = { template: 'NTF-01', channel: 'inapp' as const, status: 'sent' as const, isDemo: false };
+      for (let i = 0; i < 3; i++) await ctx.db.insert('notifications', { ...alert, recipientId: tired.profileId });
+      await ctx.db.insert('notifications', { ...alert, recipientId: ownCap.profileId });
+      // Other messages do not count towards the cap.
+      for (const template of ['NTF-09', 'NTF-18', 'NTF-13'])
+        await ctx.db.insert('notifications', { ...alert, template, recipientId: rested.profileId });
+    });
+    // Alerts from earlier days do not count either.
+    vi.setSystemTime(Date.now() + 26 * HOUR);
+    await t.run(async (ctx) => {
+      const alert = { template: 'NTF-01', channel: 'inapp' as const, status: 'sent' as const, isDemo: false };
+      for (let i = 0; i < 3; i++) await ctx.db.insert('notifications', { ...alert, recipientId: tired.profileId });
+    });
+    const { requestId } = await postRequest(t, where);
+    const request = await t.run((ctx) => ctx.db.get(requestId));
+    await t.run(async (ctx) => {
+      await ctx.db.insert('blocks', { blockerId: blocker.profileId, blockedId: request!.requesterId });
+      await ctx.db.insert('blocks', { blockerId: request!.requesterId, blockedId: blockedByRequester.profileId });
+    });
+    await start(t, requestId);
+    expect(await notified(t, requestId)).toEqual([ownCap.donorProfileId, rested.donorProfileId].sort());
+  });
+
+  it('quiet hours (S-21): at night only "Now" requests reach donors who allow urgent alerts', async () => {
+    // Before any row exists: convex-test's clock never runs backwards.
+    vi.setSystemTime(Date.UTC(2026, 10, 26, 20, 0)); // 02:00 in Dhaka
+    const { t, where } = await setup();
+    const urgentOk = await donor(t, where);
+    await donor(t, where, { urgentOverride: false });
+    const nightOwl = await donor(t, where, { urgentOverride: false, quietStart: '09:00', quietEnd: '17:00' });
+    const now = await postRequest(t, where);
+    await start(t, now.requestId);
+    expect(await notified(t, now.requestId)).toEqual([urgentOk.donorProfileId, nightOwl.donorProfileId].sort());
+    const later = await postRequest(t, where, { neededBy: Date.now() + 30 * HOUR });
+    await start(t, later.requestId);
+    expect(await notified(t, later.requestId)).toEqual([nightOwl.donorProfileId]);
+  });
+
+  it('"verified requests only" donors wait for the slip check; S-37 no-shows go to the back', async () => {
+    const { t, where } = await setup();
+    await t.run(async (ctx) => {
+      const sizes = await ctx.db
+        .query('settings')
+        .withIndex('by_key', (q) => q.eq('key', 'waveSizes'))
+        .unique();
+      await ctx.db.patch(sizes!._id, { value: [1, 5, 8] });
+    });
+    await donor(t, where, { verifiedRequestsOnly: true });
+    await donor(t, where, { noShowAt: [Date.now() - 10 * 24 * HOUR, Date.now() - 20 * 24 * HOUR] });
+    const reliable = await donor(t, where, { profile: { lastActiveAt: Date.now() - 30 * 24 * HOUR } });
+    const { requestId } = await postRequest(t, where);
+    await start(t, requestId);
+    expect(await notified(t, requestId)).toEqual([reliable.donorProfileId]);
+  });
+
   it('runs once: a retry or a closed request alerts nobody new', async () => {
     const { t, where } = await setup();
     await donor(t, where);

@@ -28,23 +28,11 @@ You said yes and typed GitHub's email code. **https://staging.udvasito.com** now
 `staging` code changes. You can open it and sign in with Google to look around (it is the test copy: nothing there is
 real, and real people should not use it yet).
 
-### 👉 6. Get the new screens on your phone (about 3 minutes) — after Claude writes "update sent"
-The app on your phone stopped at **"Please review and accept the updated terms"** because the privacy notice and terms
-did not exist yet. Claude has now written them, so the app gets a small update (no new install needed). This update
-also adds the **"New version available" bar**, so this is the **last time** you have to do the close-and-open trick.
-1. When Claude writes **"update sent"**: on the phone, close UDVASITO completely — open the recent-apps view (swipe up
-   from the bottom and hold) and swipe UDVASITO away.
-2. Open UDVASITO again, wait 10 seconds, then close it and open it **once more** (the first opening downloads the
-   update, the second one uses it).
-3. You should now see **Welcome to UDVASITO**: tick the box "I'm 18 or older…" → **Continue** → fill in your name, date
-   of birth and phone number.
-4. Write in the chat what you saw — **"profile done"**, or a screenshot of anything that looks wrong (cover the phone
-   number).
-
-**From the next update on** you don't need any trick: a dark-blue bar appears at the top of the screen saying
-**"New version available"**. Tap **What's new** to read what changed, then **Update now** — the app restarts by itself
-in a few seconds with the new version. Tap **✕** if you are busy; the bar comes back the next time you open the app.
-The website (staging.udvasito.com) shows the same bar; there **Update now** simply reloads the page.
+### ✅ 6. New screens on your phone (28 Nov) — consent and profile work
+You reopened the app, accepted the terms and filled in your profile. **From now on you never need the close-and-open
+trick:** when a new version is ready, a dark-blue bar at the top says **"New version available"**. Tap **What's new**
+to read what changed, then **Update now** — the app restarts by itself in a few seconds. Tap **✕** if you are busy;
+the bar comes back the next time you open the app. The website (staging.udvasito.com) shows the same bar.
 
 ### ✅ 5. Test app installed on your iQOO phone (28 Nov) — Google sign-in worked
 The first phone version of UDVASITO is ready (a test copy: it talks to the test server, not the real one).
@@ -140,6 +128,9 @@ someone taps the button. You type it yourself because it is your personal number
 | ✅ | Said **"yes build"** → the first phone app was built (the first try stopped on a setting; Claude fixed it and used the spare build) | 28 Nov |
 | ✅ | **Step 5** — installed the test app on the iQOO phone; Google sign-in worked; sent the screenshot of the "accept the terms" screen | 28 Nov |
 | ✅ | Decided: **Claude writes the privacy notice and terms** (English + Bangla); a law teacher reads them before the real website goes live | 28 Nov |
+| ✅ | **Step 6** — got the update on the phone, accepted the terms, filled in your profile ("profile done") | 28 Nov |
+| ✅ | Asked for the **"New version available" bar** with what's new — built and sent to the phone | 28 Nov |
+| ✅ | Said **continue with the next phases** → P2 (complete matching rules) has started | 28 Nov |
 
 > 💡 Namecheap **auto-renew is off** — the domain is paid until **26 Nov 2027**. Turning it on is your choice (it uses
 > the card saved at Namecheap — the project's one yearly payment). Claude will remind you in October 2027.
