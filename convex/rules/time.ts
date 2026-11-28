@@ -62,3 +62,10 @@ export function inQuietHours(timestamp: number, start: string, end: string): boo
   const t = dhakaMinuteOfDay(timestamp);
   return from < to ? t >= from && t < to : t >= from || t < to;
 }
+
+/** `timestamp`, or — inside the quiet hours (S-21) — the end of them (the next `end` in Dhaka time). */
+export function afterQuietHours(timestamp: number, start: string, end: string): number {
+  if (!inQuietHours(timestamp, start, end)) return timestamp;
+  const endToday = dhakaDayStart(timestamp) + minutes(end) * 60 * 1000;
+  return endToday > timestamp ? endToday : endToday + DAY_MS;
+}

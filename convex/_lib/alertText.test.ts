@@ -4,6 +4,7 @@ import { formatDhakaDeadline } from '../../src/lib/dates';
 
 import {
   componentText,
+  donationPromptText,
   donorAlertText,
   fill,
   groupText,
@@ -111,6 +112,19 @@ describe('NTF-07 — no donor yet (specs §6.8)', () => {
     expect(noDonorYetText('any', 'Kotwali', 15, 'en').title).toBe(
       'No donor yet: Any group (replacement donor) at Kotwali',
     );
+  });
+});
+
+describe('NTF-10 — "Did the donation happen?" (specs §6.8)', () => {
+  it('the same words for the family and the donor, in their language', () => {
+    expect(donationPromptText('en')).toEqual({
+      title: 'Did the donation happen?',
+      body: 'One tap helps us count real donations.',
+    });
+    expect(donationPromptText('bn')).toEqual({
+      title: 'রক্তদান কি হয়েছে?',
+      body: 'এক ট্যাপে আমরা আসল রক্তদান গুনতে পারি।',
+    });
   });
 });
 

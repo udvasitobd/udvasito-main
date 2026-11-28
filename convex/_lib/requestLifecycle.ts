@@ -1,6 +1,7 @@
 /**
- * Closing a request and moving its needed-by (specs §6.2 `close` / `update`, §6.6 `autoClose`; Q-023, Q-032). Matching
- * jobs re-check the status before they act, so a closed request sends no further wave.
+ * Closing a request and moving its needed-by (specs §6.2 `close` / `update`, §6.6 `autoClose`; Q-023, Q-032, Q-033).
+ * Matching jobs re-check the status before they act, so a closed request sends no further wave. Every close plans
+ * "Did the donation happen?" (`_lib/outcomes.ts`).
  */
 import { internal } from '../_generated/api';
 import type { Doc } from '../_generated/dataModel';
@@ -10,6 +11,7 @@ import { contactExpiry, stillComingBeforeNeeded, stillComingTimes } from '../rul
 import type { Settings } from '../rules/settings';
 import { noLongerNeededText } from './alertText';
 import { logEvent } from './events';
+import { scheduleOutcomePrompt } from './outcomes';
 import { sendAlert } from './push';
 import { requestPlaceNames } from './requestPlace';
 import { moveSlotRevealExpiry } from './visibility';
@@ -27,7 +29,10 @@ const TOLD_ON_CLOSE = {
   not_needed: [...STILL_WAITING, 'confirmed'],
 } as const;
 
-/** Closes an open request; contact details stay visible S-18 days from now (never longer than they already were). */
+/**
+ * Closes an open request; contact details stay visible S-18 days from now (never longer than they already were), and
+ * the outcome prompt is planned (S-19, Q-033).
+ */
 export async function closeRequest(
   ctx: MutationCtx,
   input: { request: Doc<'requests'>; reason: CloseReason; actorRole: string; settings: Settings; now: number },
@@ -66,6 +71,7 @@ export async function closeRequest(
     }
   }
 
+  await scheduleOutcomePrompt(ctx, { ...request, closeReason: reason }, now, settings);
   await logEvent(ctx, {
     name: 'request_closed',
     isDemo: request.isDemo,

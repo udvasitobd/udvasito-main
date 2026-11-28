@@ -584,3 +584,37 @@ specs §6.2 / §6.6 and PRD §5.6 leave these points open:
 
 **Recommendation: A for all six.**
 **Decision 2026-11-28 (developer's standing instruction "do the recommendations"): A for all six.** Status: ✅ decided
+
+### Q-033 · 2026-11-28 · P2 · Gaps in "Did the donation happen?" (SCR-M09, F-502)
+specs SCR-M09, §6.3 `recordOutcome`, §6.6 `confirmationPrompt` / `autoClose` and PRD §5.5 leave these points open:
+1. **When NTF-10 goes.** §6.6 says "first contact shared + S-19". For a request needed in three days that asks the
+   day after a donor said yes, before the donation. **A.** S-19 after the *later* of the first contact shared and the
+   end of the request (its close, or needed-by if that came first); the one reminder S-19b after the prompt; neither
+   inside the quiet hours S-21 (moved to their end). Auto-close asks the family at once (§6.6) — that counts as their
+   prompt. Asked: the family, while any donor who held a confirmed place has no final answer from them, and each such
+   donor without their own final answer. "Not yet" is not final, so the reminder asks again. At most one prompt and one
+   reminder per person per request (a close–reopen–close asks nobody twice). Nobody for a request an admin removed or
+   that was merged. **B.** literally first contact + S-19.
+2. **Who may answer.** **A.** the family about each donor who held a confirmed place (also one marked "not
+   responding" — they may have come after all); that donor about themselves; at any time after the confirmation.
+3. **"Change (within 7 days)"** has no row in §5.2 (CLAUDE.md rule 9). **A.** the window is S-18 (also 7 days) from
+   the answer, no new setting; "Not yet" can always be changed; later → `ERR_ALREADY_RESPONDED`; the same answer again
+   changes nothing. **B.** a new §5.2 row (S-19c) — needs the team.
+4. **The donation date.** SCR-M09 has no date field. **A.** "Yes, donated" from the donor = today (Dhaka date) — the
+   latest possible date, so the rest period never ends too early; an optional `donationDate` must lie between the day
+   they were confirmed and today. Type = the request's component; the later of the known and the new date counts.
+   Changing the answer afterwards does not shorten the rest period (the donor can correct the date in their donor
+   profile) — safety first. Only the donor's own answer sets it (G-19).
+5. **The no-show for silence** (PRD §5.5, Q-031 point 4). **A.** when a donor confirms "Yes, donated" — the first such
+   confirmation on that request — each other donor still confirmed who left their last "Still coming?" unanswered and
+   has not said they donated gets one no-show (ranking only, S-37). Counted once per request (no new field: the first
+   `donation_confirmed_by_donor` event decides). The family's report alone never adds a no-show (G-19). Known limit: a
+   silent donor who says "Yes, donated" *after* the other donor keeps the no-show (it needs a new field to undo).
+6. **Where the prompt shows** (G-19 point 3: "push and a card on next app open"). **A.** NTF-10 opens
+   `/confirm/{id}`; Home shows a "Did the donation happen?" section (`confirm.title`) with a row per request still
+   waiting for the caller's answer → SCR-M09. Two phone-free queries that §6 does not list: `responses.outcomeView`
+   (SCR-M09) and `responses.pendingOutcomes` (Home) — SCR-M09 shows no phone number, so it does not reuse the 📞
+   queries. Events `donation_confirmed_by_donor` / `donation_reported_by_requester` carry `{outcome, changed}`.
+
+**Recommendation: A for all six.**
+**Decision 2026-11-28 (developer's standing instruction "do the recommendations"): A for all six.** Status: ✅ decided

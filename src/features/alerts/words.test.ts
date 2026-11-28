@@ -10,6 +10,7 @@ import {
   deadlineWords,
   distanceWords,
   groupWords,
+  requestLine,
   requestTitle,
   timeLeft,
   trackRecordWords,
@@ -37,6 +38,12 @@ describe('request words', () => {
     expect(componentWords('platelets', tFor(en))).toBe('Platelets');
     expect(requestTitle({ bloodGroup: 'B+', component: 'whole_blood' }, tFor(en))).toBe('B+ Whole blood needed');
     expect(requestTitle({ bloodGroup: 'AB-', component: 'platelets' }, tFor(bnCopy))).toBe('AB− প্লাটিলেট প্রয়োজন');
+  });
+
+  it('a request in one line: the title and the place (just the title without one)', () => {
+    const request = { bloodGroup: 'B+' as const, component: 'whole_blood' as const };
+    expect(requestLine(request, 'Max Hospital', tFor(en))).toBe('B+ Whole blood needed · Max Hospital');
+    expect(requestLine(request, '', tFor(en))).toBe('B+ Whole blood needed');
   });
 
   it('distance with Bangla digits in Bangla', () => {

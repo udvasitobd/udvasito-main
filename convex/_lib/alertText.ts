@@ -131,6 +131,14 @@ export function stillComingText(place: string, language: Language): { title: str
   };
 }
 
+/** NTF-10 — "Did the donation happen?" to the family and to each donor who held a confirmed place (S-19, S-19b). */
+export function donationPromptText(language: Language): { title: string; body: string } {
+  return {
+    title: copyText('notifications.NTF-10.title', language),
+    body: copyText('notifications.NTF-10.body', language),
+  };
+}
+
 /** NTF-16 — a standby donor moved up to a confirmed slot. */
 export function nowConfirmedText(
   bloodGroup: RequestGroup,

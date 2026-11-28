@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  afterQuietHours,
   DAY_MS,
   dhakaDate,
   dhakaDayStart,
@@ -52,5 +53,22 @@ describe('inQuietHours (S-21, Dhaka time)', () => {
 
   it('start = end means no quiet hours', () => {
     expect(inQuietHours(at(3), '00:00', '00:00')).toBe(false);
+  });
+});
+
+describe('afterQuietHours (S-21, Dhaka time)', () => {
+  const at = (day: number, hh: number, mm = 0) => Date.UTC(2026, 10, day, hh - 6, mm); // hh:mm in Dhaka on `day` Nov
+
+  it('outside the quiet hours: unchanged', () => {
+    expect(afterQuietHours(at(27, 7), '00:00', '07:00')).toBe(at(27, 7));
+    expect(afterQuietHours(at(27, 21), '22:00', '07:00')).toBe(at(27, 21));
+    expect(afterQuietHours(at(27, 3), '00:00', '00:00')).toBe(at(27, 3));
+  });
+
+  it('inside: the end of them, the same night or the next morning', () => {
+    expect(afterQuietHours(at(27, 0), '00:00', '07:00')).toBe(at(27, 7));
+    expect(afterQuietHours(at(27, 6, 59), '00:00', '07:00')).toBe(at(27, 7));
+    expect(afterQuietHours(at(27, 3), '22:00', '07:00')).toBe(at(27, 7));
+    expect(afterQuietHours(at(27, 23), '22:00', '07:00')).toBe(at(28, 7));
   });
 });

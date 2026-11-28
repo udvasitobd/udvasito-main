@@ -2,7 +2,8 @@
  * SCR-M01 · Home. Sections appear only when their feature works (specs §1.9): the verify banner once a verification
  * method is on; "Become a donor" (non-donors) and the donor status card (donors) with donor setup; the hero
  * "Need blood?" with the request form (P1 slice 8); "Your request" (up to 2 open requests → SCR-M03) and "Requests
- * for you" (donors: how many wait for an answer, the top 3 → SCR-D04), and so on.
+ * for you" (donors: how many wait for an answer, the top 3 → SCR-D04), "Did the donation happen?" (requests the
+ * caller was asked about and still owes an answer for → SCR-M09; G-19's card on next app open, Q-033), and so on.
  */
 import { api } from '@convex/_generated/api';
 import { useQuery } from 'convex/react';
@@ -11,8 +12,9 @@ import { Pressable, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { Banner, Button, ListGroup, ListRow, Screen, Text, useLanguage } from '@/components';
-import { Bell, ChevronRight, Droplet } from '@/components/icons';
+import { Bell, ChevronRight, Droplet, HeartHandshake } from '@/components/icons';
 import { InboxCard } from '@/features/alerts/InboxCard';
+import { requestLine } from '@/features/alerts/words';
 import { EligibilityLine } from '@/features/donor/DonorStatus';
 import { RequestCard } from '@/features/requests/RequestCard';
 import { useAppConfig } from '@/lib/appConfig';
@@ -33,6 +35,7 @@ export default function Home() {
   const mine = useQuery(api.donors.getMine);
   const active = useQuery(api.requests.listMine, { status: 'active', paginationOpts: FIRST_TWO });
   const inbox = useQuery(api.responses.inbox, mine ? {} : 'skip');
+  const outcomes = useQuery(api.responses.pendingOutcomes, {});
   const now = useNow(MINUTE);
   const showVerify = me?.profile?.phoneVerified === false && canVerify(config);
   const waiting = inbox?.needsAnswer ?? [];
@@ -84,6 +87,23 @@ export default function Home() {
           {active.page.map((item) => (
             <RequestCard key={item.requestId} item={item} />
           ))}
+        </View>
+      ) : null}
+      {outcomes && outcomes.length > 0 ? (
+        <View className="gap-s3">
+          <Text variant="heading" accessibilityRole="header">
+            {t('confirm.title')}
+          </Text>
+          <ListGroup>
+            {outcomes.map((item) => (
+              <ListRow
+                key={item.requestId}
+                label={requestLine(item, item.place[language] || item.area[language], t)}
+                icon={HeartHandshake}
+                onPress={() => router.push({ pathname: '/confirm/[requestId]', params: { requestId: item.requestId } })}
+              />
+            ))}
+          </ListGroup>
         </View>
       ) : null}
       {waiting.length > 0 ? (

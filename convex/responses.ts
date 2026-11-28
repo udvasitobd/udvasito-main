@@ -6,24 +6,29 @@
  * `_lib/visibility.ts`), the patient's name and ward.
  *
  * After a confirmation: "Still coming?" answers and "I can't make it anymore" (P2, PRD §5.5) — the place goes to the
- * first standby donor or the search runs again (`_lib/slots.ts`). Report & block and the offline outbox come later.
+ * first standby donor or the search runs again (`_lib/slots.ts`). Afterwards "Did the donation happen?" (SCR-M09,
+ * F-502, Q-033): `recordOutcome` from the family or the donor, `outcomeView` for the screen, `pendingOutcomes` for
+ * Home — none of them return a phone number. Report & block and the offline outbox come later.
  */
 import { v } from 'convex/values';
 
 import type { Doc, Id } from './_generated/dataModel';
 import type { QueryCtx } from './_generated/server';
 import { roundKm } from './_lib/alertText';
-import { donorMutation, donorQuery, memberQuery } from './_lib/auth';
+import { donorMutation, donorQuery, memberMutation, memberQuery } from './_lib/auth';
 import { donorProfileOf, isLiveNow } from './_lib/donors';
 import { appError, validationError } from './_lib/errors';
 import { logEvent } from './_lib/events';
+import { outcomeTargets, requesterOwesAnswer } from './_lib/outcomes';
 import { requestPlaceNames, type Named } from './_lib/requestPlace';
 import { getSettings } from './_lib/settings';
 import { afterConfirmed, replaceDonor, syncCoverage } from './_lib/slots';
 import { requestContactFor } from './_lib/visibility';
 import { scrubText } from '../src/lib/scrub';
 import { computeEligibility, type DonationHistory } from './rules/eligibility';
+import { canChangeOutcome, donationDateFits, hasOutcomeToGive, isFinal, silentNoShow } from './rules/outcomes';
 import { distanceKm } from './rules/places';
+import type { Settings } from './rules/settings';
 import { checkClientId } from './rules/request';
 import {
   canAnswer,
@@ -31,6 +36,7 @@ import {
   slotFor,
   stillComingOpen,
   whyNotEligible,
+  withNoShow,
   type NotEligible,
 } from './rules/responses';
 import { dhakaDate } from './rules/time';
@@ -460,3 +466,235 @@ export const withdraw = donorMutation({
     return null;
   },
 });
+
+// ── "Did the donation happen?" (SCR-M09, F-502, Q-033) ─────────────────────
+
+const outcome = v.union(v.literal('donated'), v.literal('did_not_donate'), v.literal('not_yet'));
+
+/** The request as SCR-M09 names it: group, component and place — no people data. */
+async function outcomeRequestSummary(ctx: QueryCtx, request: Doc<'requests'>) {
+  const names = await requestPlaceNames(ctx, request);
+  return {
+    requestId: request._id,
+    bloodGroup: request.bloodGroup,
+    component: request.component,
+    place: names.place,
+    area: names.area,
+  };
+}
+
+/** The caller's own place on the request as a donor, if they held a confirmed one (also "not responding"). */
+async function ownOutcomeResponse(ctx: QueryCtx, request: Doc<'requests'>, profileId: Id<'profiles'>) {
+  if (request.hiddenByModerator) return null;
+  const donor = await donorProfileOf(ctx, profileId);
+  if (!donor) return null;
+  const response = await ctx.db
+    .query('responses')
+    .withIndex('by_request_donor', (q) => q.eq('requestId', request._id).eq('donorProfileId', donor._id))
+    .first();
+  return response && hasOutcomeToGive(response.state) ? { donor, response } : null;
+}
+
+/**
+ * `responses.outcomeView` (SCR-M09): for the family, each donor who held a confirmed place (first name and the
+ * family's answer); for such a donor, their own answer. Whether a final answer can still be changed (S-18 days).
+ */
+export const outcomeView = memberQuery({
+  args: { requestId: v.id('requests') },
+  handler: async (ctx, { requestId }) => {
+    const { caller } = ctx;
+    const request = await ctx.db.get(requestId);
+    if (!request || request.isDemo !== caller.isDemo) throw appError('ERR_NOT_FOUND');
+    const settings = await getSettings(ctx);
+    const now = Date.now();
+    const summary = await outcomeRequestSummary(ctx, request);
+    if (request.requesterId === caller.profile._id) {
+      const donors = [];
+      for (const response of await outcomeTargets(ctx, request._id)) {
+        const profile = await ctx.db.get(response.donorId);
+        if (!profile) continue;
+        donors.push({
+          responseId: response._id,
+          firstName: profile.firstName,
+          outcome: response.outcomeRequester ?? null,
+          canChange: canChangeOutcome(response.outcomeRequester, response.outcomeRequesterAt, now, settings),
+        });
+      }
+      return { as: 'requester' as const, request: summary, donors, practice: request.isDemo };
+    }
+    const own = await ownOutcomeResponse(ctx, request, caller.profile._id);
+    if (!own) throw appError('ERR_NOT_FOUND');
+    const { response } = own;
+    return {
+      as: 'donor' as const,
+      request: summary,
+      mine: {
+        responseId: response._id,
+        outcome: response.outcomeDonor ?? null,
+        canChange: canChangeOutcome(response.outcomeDonor, response.outcomeDonorAt, now, settings),
+      },
+      practice: request.isDemo,
+    };
+  },
+});
+
+/** Home looks at the caller's latest notifications for NTF-10s (the prompt is always recent). */
+const RECENT_NOTIFICATIONS = 50;
+/** At most this many "Did the donation happen?" rows on Home. */
+const PENDING_SHOWN = 3;
+
+/**
+ * `responses.pendingOutcomes` (SCR-M01 card, G-19 "a card on next app open"): requests the caller was asked about
+ * (NTF-10) and still owes a final answer for, newest first.
+ */
+export const pendingOutcomes = memberQuery({
+  args: {},
+  handler: async (ctx) => {
+    const { caller } = ctx;
+    const recent = await ctx.db
+      .query('notifications')
+      .withIndex('by_recipient', (q) => q.eq('recipientId', caller.profile._id))
+      .order('desc')
+      .take(RECENT_NOTIFICATIONS);
+    const seen = new Set<Id<'requests'>>();
+    const pending = [];
+    for (const notification of recent) {
+      const requestId = notification.requestId;
+      if (notification.template !== 'NTF-10' || requestId === undefined || seen.has(requestId)) continue;
+      seen.add(requestId);
+      const request = await ctx.db.get(requestId);
+      if (!request || request.isDemo !== caller.isDemo) continue;
+      const owes =
+        request.requesterId === caller.profile._id
+          ? requesterOwesAnswer(await outcomeTargets(ctx, request._id))
+          : await ownOutcomeResponse(ctx, request, caller.profile._id).then(
+              (own) => own !== null && !isFinal(own.response.outcomeDonor),
+            );
+      if (owes) pending.push(await outcomeRequestSummary(ctx, request));
+      if (pending.length === PENDING_SHOWN) break;
+    }
+    return pending;
+  },
+});
+
+/**
+ * `responses.recordOutcome` (SCR-M09): the family about a donor (`responseId`), or a donor about themselves. Only the
+ * donor's own "Yes, donated" starts their rest period (G-19): the date is today unless given — from the day they were
+ * confirmed to today — and the type is the request's component; the later of the known and the new date counts. The
+ * first donation a donor confirms on a request turns each confirmed donor who stayed silent at "Still coming?" into a
+ * no-show (PRD §5.5, S-37). A final answer can be changed for S-18 days; the same answer again changes nothing.
+ */
+export const recordOutcome = memberMutation({
+  args: {
+    requestId: v.id('requests'),
+    responseId: v.optional(v.id('responses')),
+    outcome,
+    donationDate: v.optional(v.string()),
+  },
+  handler: async (ctx, args) => {
+    const { caller } = ctx;
+    const request = await ctx.db.get(args.requestId);
+    if (!request || request.isDemo !== caller.isDemo) throw appError('ERR_NOT_FOUND');
+    const settings = await getSettings(ctx);
+    const now = Date.now();
+
+    if (request.requesterId === caller.profile._id) {
+      const response = args.responseId === undefined ? null : await ctx.db.get(args.responseId);
+      if (!response || response.requestId !== request._id || !hasOutcomeToGive(response.state))
+        throw appError('ERR_NOT_FOUND');
+      if (response.outcomeRequester === args.outcome) return null;
+      if (!canChangeOutcome(response.outcomeRequester, response.outcomeRequesterAt, now, settings))
+        throw appError('ERR_ALREADY_RESPONDED');
+      await ctx.db.patch(response._id, { outcomeRequester: args.outcome, outcomeRequesterAt: now });
+      await logEvent(ctx, {
+        name: 'donation_reported_by_requester',
+        isDemo: request.isDemo,
+        requestId: request._id,
+        actorRole: caller.role,
+        props: { outcome: args.outcome, changed: response.outcomeRequester !== undefined },
+      });
+      return null;
+    }
+
+    const own = await ownOutcomeResponse(ctx, request, caller.profile._id);
+    if (!own || (args.responseId !== undefined && args.responseId !== own.response._id))
+      throw appError('ERR_NOT_FOUND');
+    const { donor, response } = own;
+    if (response.outcomeDonor === args.outcome) return null;
+    if (!canChangeOutcome(response.outcomeDonor, response.outcomeDonorAt, now, settings))
+      throw appError('ERR_ALREADY_RESPONDED');
+
+    let donated: string | undefined;
+    if (args.outcome === 'donated') {
+      const today = dhakaDate(now);
+      donated = args.donationDate === undefined ? today : must(checkLastDonation(false, args.donationDate, today));
+      if (donated === undefined || !donationDateFits(donated, dhakaDate(response.confirmedAt ?? now), today))
+        throw appError('ERR_VALIDATION');
+    }
+    const firstDonation = donated !== undefined && !(await donationConfirmedBefore(ctx, request._id));
+    await ctx.db.patch(response._id, { outcomeDonor: args.outcome, outcomeDonorAt: now });
+    if (donated !== undefined) {
+      await startRestPeriod(ctx, donor, donated, request.component, settings);
+      if (firstDonation) await countSilentNoShows(ctx, request, response._id, now, settings);
+    }
+    await logEvent(ctx, {
+      name: 'donation_confirmed_by_donor',
+      isDemo: request.isDemo,
+      requestId: request._id,
+      actorRole: caller.role,
+      props: { outcome: args.outcome, changed: response.outcomeDonor !== undefined },
+    });
+    return null;
+  },
+});
+
+type Ctx = Parameters<typeof replaceDonor>[0];
+
+/** A donor has already confirmed a donation on this request (the no-show for silence is counted once). */
+async function donationConfirmedBefore(ctx: Ctx, requestId: Id<'requests'>): Promise<boolean> {
+  const events = await ctx.db
+    .query('events')
+    .withIndex('by_request', (q) => q.eq('requestId', requestId))
+    .collect();
+  return events.some((e) => e.name === 'donation_confirmed_by_donor' && e.props?.outcome === 'donated');
+}
+
+/** The donor's rest period from a donation on `date` of `component` (the later of the known and the new date). */
+async function startRestPeriod(
+  ctx: Ctx,
+  donor: Doc<'donorProfiles'>,
+  date: string,
+  component: Doc<'requests'>['component'],
+  settings: Settings,
+): Promise<void> {
+  const lastDonationDate = laterDonation(donor.lastDonationDate, date);
+  const keepKnown = lastDonationDate !== date;
+  const lastDonationType = keepKnown ? (donor.lastDonationType ?? 'whole_blood') : component;
+  const history: DonationHistory = { gender: donor.gender, neverDonated: false, lastDonationDate, lastDonationType };
+  await ctx.db.patch(donor._id, {
+    neverDonated: false,
+    lastDonationDate,
+    lastDonationType,
+    ...computeEligibility(history, settings),
+  });
+}
+
+/** PRD §5.5: each other confirmed donor who stayed silent at "Still coming?" gets one no-show (ranking only, S-37). */
+async function countSilentNoShows(
+  ctx: Ctx,
+  request: Doc<'requests'>,
+  donatedResponseId: Id<'responses'>,
+  now: number,
+  settings: Settings,
+): Promise<void> {
+  const confirmed = await ctx.db
+    .query('responses')
+    .withIndex('by_request_state', (q) => q.eq('requestId', request._id).eq('state', 'confirmed'))
+    .collect();
+  for (const response of confirmed) {
+    if (response._id === donatedResponseId || !silentNoShow(response)) continue;
+    const donorProfile = await ctx.db.get(response.donorProfileId);
+    if (donorProfile)
+      await ctx.db.patch(donorProfile._id, { noShowAt: withNoShow(donorProfile.noShowAt, now, settings) });
+  }
+}
