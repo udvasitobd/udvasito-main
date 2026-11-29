@@ -104,6 +104,7 @@ export const reviewVolunteer = adminMutation({
 
     await writeAudit(ctx, {
       actor: { profileId: admin._id, role: admin.role },
+      isDemo: admin.isDemo,
       action: 'volunteer_reviewed',
       targetType: 'profile',
       targetId: person._id,
@@ -277,6 +278,7 @@ export const setRole = adminMutation({
     await ctx.db.patch(person._id, { role: args.role });
     await writeAudit(ctx, {
       actor: { profileId: caller.profile._id, role: caller.role },
+      isDemo: caller.isDemo,
       action: 'role_changed',
       targetType: 'profile',
       targetId: person._id,
@@ -319,6 +321,7 @@ export const setStatus = adminMutation({
 
     await writeAudit(ctx, {
       actor: { profileId: caller.profile._id, role: caller.role },
+      isDemo: caller.isDemo,
       action: 'status_changed',
       targetType: 'profile',
       targetId: person._id,
@@ -381,6 +384,7 @@ export const endSuspensions = internalMutation({
       await refreshDonorLive(ctx, person._id);
       await writeAudit(ctx, {
         actor: 'system',
+        isDemo: person.isDemo,
         action: 'status_changed',
         targetType: 'profile',
         targetId: person._id,

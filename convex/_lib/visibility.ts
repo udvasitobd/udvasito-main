@@ -168,6 +168,7 @@ export async function grantReveal(ctx: MutationCtx, input: RevealInput): Promise
     });
     await writeAudit(ctx, {
       actor: { profileId: viewer._id, role: viewer.role },
+      isDemo: viewer.isDemo,
       action: REVEAL_AUDIT_ACTION[input.reason],
       targetType: 'profile',
       targetId: subject._id,

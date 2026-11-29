@@ -307,6 +307,7 @@ async function setSubjectStatus(
   await refreshDonorLive(ctx, subject._id);
   await writeAudit(ctx, {
     actor: { profileId: caller.profile._id, role: caller.role },
+    isDemo: caller.isDemo,
     action: 'status_changed',
     targetType: 'profile',
     targetId: subject._id,
@@ -375,6 +376,7 @@ export const decide = adminMutation({
     });
     await writeAudit(ctx, {
       actor: { profileId: caller.profile._id, role: caller.role },
+      isDemo: caller.isDemo,
       action: 'moderation_decided',
       targetType: 'moderation_item',
       targetId: item._id,

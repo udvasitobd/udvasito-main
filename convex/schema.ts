@@ -280,8 +280,11 @@ export default defineSchema({
     targetType: v.string(), targetId: v.string(),
     reason: v.optional(v.string()),
     meta: v.optional(v.any()),                    // never phone numbers or free text from users
+    isDemo: v.optional(v.boolean()),              // Q-065: written on every row; rows before it are backfilled
   }).index("by_actor", ["actorId"]).index("by_action", ["action"])
-    .index("by_target", ["targetId"]),                               // SCR-A03 audit trail, SCR-A06 by person (Q-064)
+    .index("by_target", ["targetId"])                                // SCR-A03 audit trail (Q-064)
+    .index("by_world", ["isDemo"])                                   // SCR-A06, newest first (Q-065)
+    .index("by_world_action", ["isDemo", "action"]),                 // SCR-A06 action filter (Q-065)
 
   // ── Configuration & content ──────────────────────────────
   settings: defineTable({ key: v.string(), value: v.any(), updatedBy: v.optional(v.id("profiles")) })

@@ -139,6 +139,7 @@ export const create = memberMutation({
       await refreshDonorLive(ctx, subject._id);
       await writeAudit(ctx, {
         actor: 'system',
+        isDemo,
         action: 'account_frozen_auto',
         targetType: 'profile',
         targetId: subject._id,
@@ -150,6 +151,7 @@ export const create = memberMutation({
       await ctx.db.patch(request._id, { revealsFrozen: true });
       await writeAudit(ctx, {
         actor: 'system',
+        isDemo,
         action: 'reveals_frozen_auto',
         targetType: 'request',
         targetId: request._id,

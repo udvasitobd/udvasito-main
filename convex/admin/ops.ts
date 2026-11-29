@@ -51,6 +51,7 @@ export const setRole = internalMutation({
     await ctx.db.patch(profile._id, { role: args.role });
     await writeAudit(ctx, {
       actor: 'system',
+      isDemo: profile.isDemo,
       action: 'role_changed',
       targetType: 'profile',
       targetId: profile._id,
@@ -87,6 +88,7 @@ export const setStatus = internalMutation({
     await refreshDonorLive(ctx, profile._id);
     await writeAudit(ctx, {
       actor: 'system',
+      isDemo: profile.isDemo,
       action: 'status_changed',
       targetType: 'profile',
       targetId: profile._id,
@@ -136,6 +138,7 @@ export const setDemo = internalMutation({
 
     await writeAudit(ctx, {
       actor: 'system',
+      isDemo: false, // an operator's action: it belongs to the real audit log, though it makes a practice account
       action: 'demo_account_created',
       targetType: 'profile',
       targetId: profile._id,
@@ -175,6 +178,7 @@ export const setSetting = internalMutation({
     else await ctx.db.insert('settings', { key: args.key, value: check.value });
     await writeAudit(ctx, {
       actor: 'system',
+      isDemo: false, // settings are the platform's own
       action: 'setting_changed',
       targetType: 'setting',
       targetId: args.key,

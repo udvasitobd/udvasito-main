@@ -44,6 +44,11 @@ export async function writeAudit(
   ctx: MutationCtx,
   entry: {
     actor: AuditActor;
+    /**
+     * The world the row belongs to (SCR-A06 shows each admin only their own world): the acting person's, or for the
+     * system the world of what it acted on. Operators' actions and setting changes are real.
+     */
+    isDemo: boolean;
     action: AuditAction;
     targetType: string;
     targetId: string;
@@ -55,6 +60,7 @@ export async function writeAudit(
     ...(entry.actor === 'system'
       ? { actorRole: 'system' }
       : { actorId: entry.actor.profileId, actorRole: entry.actor.role }),
+    isDemo: entry.isDemo,
     action: entry.action,
     targetType: entry.targetType,
     targetId: entry.targetId,

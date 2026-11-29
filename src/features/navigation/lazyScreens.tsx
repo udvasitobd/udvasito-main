@@ -47,6 +47,7 @@ export const ModerationQueueScreen = lazyScreen(() =>
 export const ModerationItemScreen = lazyScreen(() =>
   import('@/features/admin/ModerationItemScreen').then((m) => m.ModerationItemScreen),
 );
+export const AuditScreen = lazyScreen(() => import('@/features/admin/AuditScreen').then((m) => m.AuditScreen));
 export const VolunteerScreen = lazyScreen(() =>
   import('@/features/volunteer/VolunteerScreen').then((m) => m.VolunteerScreen),
 );

@@ -628,6 +628,7 @@ export const searchDonors = volunteerMutation({
 
     await writeAudit(ctx, {
       actor: { profileId: caller.profile._id, role: caller.role },
+      isDemo: caller.isDemo,
       action: 'volunteer_donor_search',
       targetType: 'request',
       targetId: request._id,

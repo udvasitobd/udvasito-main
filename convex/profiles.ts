@@ -198,6 +198,7 @@ export const completeOnboarding = signedInMutation({
     });
     await writeAudit(ctx, {
       actor: { profileId, role: 'member' },
+      isDemo: false, // as the profile above
       action: 'consent_accepted',
       targetType: 'profile',
       targetId: profileId,
@@ -275,6 +276,7 @@ export const exportSaved = internalMutation({
     await ctx.scheduler.runAt(expiresAt, internal.profiles.exportExpire, { exportId });
     await writeAudit(ctx, {
       actor: { profileId, role: profile.role },
+      isDemo: profile.isDemo,
       action: 'export_created',
       targetType: 'profile',
       targetId: profileId,
@@ -317,6 +319,7 @@ export const requestDeletion = memberMutation({
     await ctx.scheduler.runAt(deleteBy, internal.retention.purge, { profileId: profile._id, requestedAt: now });
     await writeAudit(ctx, {
       actor: { profileId: profile._id, role: profile.role },
+      isDemo: profile.isDemo,
       action: 'deletion_requested',
       targetType: 'profile',
       targetId: profile._id,
@@ -338,6 +341,7 @@ export const cancelDeletion = memberMutationWith({ statuses: ['deletion_pending'
     await refreshDonorLive(ctx, profile._id);
     await writeAudit(ctx, {
       actor: { profileId: profile._id, role: profile.role },
+      isDemo: profile.isDemo,
       action: 'status_changed',
       targetType: 'profile',
       targetId: profile._id,

@@ -35,6 +35,7 @@ export const accept = memberMutationWith({ allowStaleConsent: true })({
     await ctx.db.patch(profile._id, { consentVersion: current });
     await writeAudit(ctx, {
       actor: { profileId: profile._id, role: profile.role },
+      isDemo: profile.isDemo,
       action: 'consent_accepted',
       targetType: 'profile',
       targetId: profile._id,

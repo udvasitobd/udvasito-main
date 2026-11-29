@@ -27,7 +27,7 @@ import {
   useLanguage,
   useToast,
 } from '@/components';
-import { Check, Minus, ShieldAlert, ShieldCheck, TriangleAlert, Users, X } from '@/components/icons';
+import { Check, History, Minus, ShieldAlert, ShieldCheck, TriangleAlert, Users, X } from '@/components/icons';
 import { formatCalendarDate, formatDhakaDeadline, toBanglaDigits } from '@/lib/dates';
 import { errorMessage } from '@/lib/errors';
 import type { Language } from '@/lib/language';
@@ -603,6 +603,7 @@ function Tools({ moderationOpen }: { moderationOpen: number }) {
           onPress={() => router.push('/admin/moderation' as Href)}
         />
         <ListRow label={t('admin.people')} icon={Users} onPress={() => router.push('/admin/people' as Href)} />
+        <ListRow label={t('admin.auditTrail')} icon={History} onPress={() => router.push('/admin/audit')} />
       </ListGroup>
     </Card>
   );

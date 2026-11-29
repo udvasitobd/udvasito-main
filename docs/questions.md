@@ -1274,3 +1274,19 @@ changes, when a Dismiss should message someone, or what happens to a hidden requ
    audit log and by SCR-A06). New indexes `reports.by_item` and `auditLog.by_target` (additive; no production data).
    NTF-17 for a report now opens `/admin/moderation`. SCR-A03 shows no slip until slips exist (P7) — no dead control.
 **Decision 2026-11-29 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied
+
+### Q-065 · 2026-11-30 · P5 · Audit log: whose rows each admin sees
+**Question.** SCR-A06 shows the audit log to admins, and practice accounts can be admins (Q-059). Audit rows carried
+no `isDemo`, so a practice admin would have seen real names, and real admins the practice noise (§1.9 rule 6).
+**Options and recommendation.**
+1. **Every audit row records its world** (`auditLog.isDemo`, optional → backfilled → required later, rule 15): the
+   acting person's world, or for the system the world of what it acted on. An operator making or resetting practice
+   accounts, and setting changes, belong to the real log. `writeAudit` requires it, so no writer can forget.
+   Indexes `by_world` and `by_world_action`; rows before this change get their world from `migrations:auditWorld`
+   (run once per deployment after the deploy that adds it).
+2. **`admin.audit.list`** returns only the caller's world; asking for a person of the other world is `ERR_NOT_FOUND`.
+   `to` is exclusive; the screen sends Asia/Dhaka days.
+3. **The person filter** is a name you tap in the log, or SCR-A05's "Their actions in the audit log" (`?actor=`).
+   A table on wide screens, one card per entry on a phone. Export stays hidden until it exists (if-time).
+4. Copy added to specs SCR-A06.
+**Decision 2026-11-30 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied
