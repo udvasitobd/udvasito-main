@@ -6,12 +6,12 @@
  * Forms: +880 / 880 / 00880 / 01… / 1… (the 0 of 880 doubles as the national 0), up to two spaces, dashes, dots or
  * brackets between digits, Latin or Bangla digits.
  */
-import { toLatinDigits } from "./validation";
+import { toLatinDigits } from './validation';
 
-const SEP = "[\\s\\-.()]{0,2}";
+const SEP = '[\\s\\-.()]{0,2}';
 const CORE = `(?:(?:\\+|00)${SEP})?(?:88${SEP})?(?:0${SEP})?1${SEP}[3-9](?:${SEP}[0-9]){8}`;
 /** Group 1: the character before (or the start); group 2: the number. */
-const MOBILE = new RegExp(`(^|[^0-9])(${CORE})(?![0-9])`, "g");
+const MOBILE = new RegExp(`(^|[^0-9])(${CORE})(?![0-9])`, 'g');
 
 export type Span = { start: number; end: number };
 
@@ -22,37 +22,32 @@ export type Span = { start: number; end: number };
 export function mobileSpans(text: string): Span[] {
   const spans: Span[] = [];
   for (const m of toLatinDigits(text).matchAll(MOBILE)) {
-    const start = (m.index ?? 0) + (m[1] ?? "").length;
-    spans.push({ start, end: start + (m[2] ?? "").length });
+    const start = (m.index ?? 0) + (m[1] ?? '').length;
+    spans.push({ start, end: start + (m[2] ?? '').length });
   }
   return spans;
 }
 
 /** The Bangladeshi mobile numbers written in a text, in the stored form `+8801XXXXXXXXX`, each once, in order. */
 export function mobileNumbersIn(text: string): string[] {
-  const nfc = text.normalize("NFC");
+  const nfc = text.normalize('NFC');
   const latin = toLatinDigits(nfc);
   const found: string[] = [];
   for (const span of mobileSpans(nfc)) {
-    let national = latin.slice(span.start, span.end).replace(/[^0-9]/g, "");
-    if (national.startsWith("880")) national = `0${national.slice(3)}`;
-    else if (national.startsWith("88")) national = national.slice(2);
-    if (national.startsWith("1")) national = `0${national}`;
+    let national = latin.slice(span.start, span.end).replace(/[^0-9]/g, '');
+    if (national.startsWith('880')) national = `0${national.slice(3)}`;
+    else if (national.startsWith('88')) national = national.slice(2);
+    if (national.startsWith('1')) national = `0${national}`;
     const stored = `+88${national}`;
-    if (/^01[3-9][0-9]{8}$/.test(national) && !found.includes(stored))
-      found.push(stored);
+    if (/^01[3-9][0-9]{8}$/.test(national) && !found.includes(stored)) found.push(stored);
   }
   return found;
 }
 
 /** The text with every mobile number replaced (`mask`), and how many there were. */
-export function maskMobiles(
-  text: string,
-  mask: string,
-): { text: string; count: number } {
+export function maskMobiles(text: string, mask: string): { text: string; count: number } {
   const spans = mobileSpans(text);
   let out = text;
-  for (const span of [...spans].reverse())
-    out = out.slice(0, span.start) + mask + out.slice(span.end);
+  for (const span of [...spans].reverse()) out = out.slice(0, span.start) + mask + out.slice(span.end);
   return { text: out, count: spans.length };
 }

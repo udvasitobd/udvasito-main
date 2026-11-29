@@ -12,7 +12,7 @@
  * - The time words (sokal = 09:00 …) are written down in Q-052 #10.
  * - No lookbehind: the patterns run on every JavaScript engine the app ships on (Hermes on Android).
  */
-import { mobileNumbersIn, mobileSpans, type Span } from "./phoneText";
+import { mobileNumbersIn, mobileSpans, type Span } from './phoneText';
 import {
   NEEDED_BY_GRACE_MS,
   NEEDED_BY_MAX_DAYS,
@@ -24,31 +24,16 @@ import {
   dhakaDateTime,
   type Component,
   type RequestGroup,
-} from "./request";
-import { DAY_MS, addDays, dhakaDate, dhakaMidnight } from "./time";
-import { toLatinDigits } from "./validation";
-import { escapeRegExp } from "./words";
+} from './request';
+import { DAY_MS, addDays, dhakaDate, dhakaMidnight } from './time';
+import { toLatinDigits } from './validation';
+import { escapeRegExp } from './words';
 
 // ── the data the parser reads ───────────────────────────────────────────────────────────────────────────────────
 
-export type IntakeHospital = {
-  _id: string;
-  nameEn: string;
-  nameBn: string;
-  aliases: readonly string[];
-};
-export type IntakeDistrict = {
-  _id: string;
-  nameEn: string;
-  nameBn: string;
-  divisionId: string;
-};
-export type IntakeUpazila = {
-  _id: string;
-  nameEn: string;
-  nameBn: string;
-  districtId: string;
-};
+export type IntakeHospital = { _id: string; nameEn: string; nameBn: string; aliases: readonly string[] };
+export type IntakeDistrict = { _id: string; nameEn: string; nameBn: string; divisionId: string };
+export type IntakeUpazila = { _id: string; nameEn: string; nameBn: string; districtId: string };
 export type IntakeRefData = {
   hospitals: readonly IntakeHospital[];
   districts: readonly IntakeDistrict[];
@@ -56,15 +41,9 @@ export type IntakeRefData = {
 };
 
 /** On the device: no hospital or place lists (the server matches those). */
-export const NO_REF_DATA: IntakeRefData = {
-  hospitals: [],
-  districts: [],
-  upazilas: [],
-};
+export const NO_REF_DATA: IntakeRefData = { hospitals: [], districts: [], upazilas: [] };
 
-export type IntakeNeededBy =
-  | { mode: "now" | "today" | "tomorrow" }
-  | { mode: "pick"; date: string; time: string };
+export type IntakeNeededBy = { mode: 'now' | 'today' | 'tomorrow' } | { mode: 'pick'; date: string; time: string };
 
 export type IntakeFields = {
   bloodGroup?: RequestGroup;
@@ -81,9 +60,9 @@ export type IntakeFields = {
   contactPhone?: string;
 };
 
-export type IntakeConfidence = "high" | "low";
+export type IntakeConfidence = 'high' | 'low';
 /** The fields "Fill the form for me" cannot do without (units default to 1). */
-export type RequiredIntakeField = "bloodGroup" | "place" | "neededBy";
+export type RequiredIntakeField = 'bloodGroup' | 'place' | 'neededBy';
 
 export type IntakeResult = {
   fields: IntakeFields;
@@ -97,37 +76,31 @@ export type IntakeResult = {
 // ── pattern helpers ─────────────────────────────────────────────────────────────────────────────────────────────
 
 /** Letters and combining marks (Bangla vowel signs are marks): what continues a word. */
-const L = "\\p{L}\\p{M}";
+const L = '\\p{L}\\p{M}';
 /** Group 1 of every pattern: the start, or a character that ends the word before. */
 const BEFORE = `(^|[^${L}0-9])`;
 const LATIN_END = `(?![${L}0-9])`;
 const BANGLA = /[ঀ-৿]/;
 
 function nfc(text: string): string {
-  return typeof text.normalize === "function" ? text.normalize("NFC") : text;
+  return typeof text.normalize === 'function' ? text.normalize('NFC') : text;
 }
 
 /** Patterns are written in NFC like the text they read (য় and ড় are decomposed by NFC). */
 function re(source: string): RegExp {
-  return new RegExp(nfc(source), "gu");
+  return new RegExp(nfc(source), 'gu');
 }
 
 /** A Bangla word with optional endings, then the end of the word. */
 const bnWord = (stem: string, endings: readonly string[] = []) =>
-  `${stem}${endings.length > 0 ? `(?:${endings.join("|")})?` : ""}(?![${L}])`;
+  `${stem}${endings.length > 0 ? `(?:${endings.join('|')})?` : ''}(?![${L}])`;
 /** A Bangla word with any ending (ডেঙ্গুতে, প্লাটিলেটের). */
 const bnStem = (stem: string) => `${stem}[${L}]*`;
 
 /** Latin words (whole words) or Bangla words (written with `bnWord` / `bnStem`). */
-function wordsPattern(
-  latin: readonly string[],
-  bangla: readonly string[],
-): RegExp {
-  const alternatives = [
-    ...(latin.length > 0 ? [`(?:${latin.join("|")})${LATIN_END}`] : []),
-    ...bangla,
-  ];
-  return re(`${BEFORE}(?:${alternatives.join("|")})`);
+function wordsPattern(latin: readonly string[], bangla: readonly string[]): RegExp {
+  const alternatives = [...(latin.length > 0 ? [`(?:${latin.join('|')})${LATIN_END}`] : []), ...bangla];
+  return re(`${BEFORE}(?:${alternatives.join('|')})`);
 }
 
 type Hit = Span & { match: RegExpExecArray };
@@ -137,11 +110,7 @@ function hitsOf(text: string, pattern: RegExp): Hit[] {
   const hits: Hit[] = [];
   pattern.lastIndex = 0;
   for (let match = pattern.exec(text); match; match = pattern.exec(text)) {
-    hits.push({
-      start: match.index + (match[1] ?? "").length,
-      end: match.index + match[0].length,
-      match,
-    });
+    hits.push({ start: match.index + (match[1] ?? '').length, end: match.index + match[0].length, match });
     if (match[0].length === 0) pattern.lastIndex += 1;
   }
   return hits;
@@ -150,28 +119,19 @@ function hitsOf(text: string, pattern: RegExp): Hit[] {
 /** The text with the spans replaced by spaces (same length, so later positions stay right). */
 function blank(text: string, spans: readonly Span[]): string {
   let out = text;
-  for (const span of spans)
-    out =
-      out.slice(0, span.start) +
-      " ".repeat(span.end - span.start) +
-      out.slice(span.end);
+  for (const span of spans) out = out.slice(0, span.start) + ' '.repeat(span.end - span.start) + out.slice(span.end);
   return out;
 }
 
 type Found<T> = { value: T; start: number };
 
 /** The first value in the text; "low" when the text also says a different one. */
-function firstOf<T>(
-  found: readonly Found<T>[],
-): { value: T; confidence: IntakeConfidence } | null {
+function firstOf<T>(found: readonly Found<T>[]): { value: T; confidence: IntakeConfidence } | null {
   if (found.length === 0) return null;
   const sorted = [...found].sort((a, b) => a.start - b.start);
   const value = sorted[0]!.value;
   const same = (other: T) => JSON.stringify(other) === JSON.stringify(value);
-  return {
-    value,
-    confidence: sorted.every((f) => same(f.value)) ? "high" : "low",
-  };
+  return { value, confidence: sorted.every((f) => same(f.value)) ? 'high' : 'low' };
 }
 
 /** NFC, lower case, Latin digits — what every rule reads. */
@@ -181,28 +141,21 @@ function prepare(text: string): string {
 
 // ── blood group ─────────────────────────────────────────────────────────────────────────────────────────────────
 
-const GROUP_LETTERS: Record<string, "A" | "B" | "AB" | "O"> = {
-  ab: "AB",
-  a: "A",
-  b: "B",
-  o: "O",
-  "0": "O",
-  [nfc("এবি")]: "AB",
-  [nfc("এ")]: "A",
-  [nfc("বি")]: "B",
-  [nfc("ও")]: "O",
+const GROUP_LETTERS: Record<string, 'A' | 'B' | 'AB' | 'O'> = {
+  ab: 'AB',
+  a: 'A',
+  b: 'B',
+  o: 'O',
+  '0': 'O',
+  [nfc('এবি')]: 'AB',
+  [nfc('এ')]: 'A',
+  [nfc('বি')]: 'B',
+  [nfc('ও')]: 'O',
 };
-const LATIN_POSITIVE = [
-  "positive",
-  "possitive",
-  "pozitive",
-  "posetive",
-  "positiv",
-  "pos",
-];
-const LATIN_NEGATIVE = ["negative", "negetive", "nagative", "negativ", "neg"];
-const BN_POSITIVE = ["পজিটিভ", "পজেটিভ", "পজিটিব", "পজেটিব"];
-const BN_NEGATIVE = ["নেগেটিভ", "নেগেটিব", "নেগিটিভ", "নেগাটিভ"];
+const LATIN_POSITIVE = ['positive', 'possitive', 'pozitive', 'posetive', 'positiv', 'pos'];
+const LATIN_NEGATIVE = ['negative', 'negetive', 'nagative', 'negativ', 'neg'];
+const BN_POSITIVE = ['পজিটিভ', 'পজেটিভ', 'পজিটিব', 'পজেটিব'];
+const BN_NEGATIVE = ['নেগেটিভ', 'নেগেটিব', 'নেগিটিভ', 'নেগাটিভ'];
 
 /**
  * A group letter, then (after at most two spaces and an opening bracket) its sign. A "-" before a letter or a digit
@@ -213,38 +166,30 @@ const GROUP = re(
     [
       `\\+\\s?ve(?![${L}])`,
       `-\\s?ve(?![${L}])`,
-      `(?:${LATIN_POSITIVE.join("|")})(?![${L}])`,
-      `(?:${LATIN_NEGATIVE.join("|")})(?![${L}])`,
-      `(?:${BN_POSITIVE.join("|")})[${L}]*`,
-      `(?:${BN_NEGATIVE.join("|")})[${L}]*`,
+      `(?:${LATIN_POSITIVE.join('|')})(?![${L}])`,
+      `(?:${LATIN_NEGATIVE.join('|')})(?![${L}])`,
+      `(?:${BN_POSITIVE.join('|')})[${L}]*`,
+      `(?:${BN_NEGATIVE.join('|')})[${L}]*`,
       `পজ(?![${L}])`,
       `নেগ(?![${L}])`,
       `\\+(?![0-9])`,
       `-(?![${L}0-9])`,
-    ].join("|") +
-    ")",
+    ].join('|') +
+    ')',
 );
 const ANY_GROUP = wordsPattern(
-  [
-    "any\\s+(?:blood\\s+)?(?:group|grp)",
-    "je\\s?kono\\s+(?:blood\\s+)?(?:group|grp)",
-  ],
-  [bnStem("যে\\s?কোন[ো]?\\s+(?:রক্তের\\s+)?গ্রুপ")],
+  ['any\\s+(?:blood\\s+)?(?:group|grp)', 'je\\s?kono\\s+(?:blood\\s+)?(?:group|grp)'],
+  [bnStem('যে\\s?কোন[ো]?\\s+(?:রক্তের\\s+)?গ্রুপ')],
 );
 
 function bloodGroupsIn(text: string): Found<RequestGroup>[] {
   const found: Found<RequestGroup>[] = [];
   for (const hit of hitsOf(text, GROUP)) {
-    const letter = GROUP_LETTERS[hit.match[2] ?? ""];
-    const sign = hit.match[3] ?? "";
-    if (letter)
-      found.push({
-        value: `${letter}${/^[+pপ]/u.test(sign) ? "+" : "-"}` as RequestGroup,
-        start: hit.start,
-      });
+    const letter = GROUP_LETTERS[hit.match[2] ?? ''];
+    const sign = hit.match[3] ?? '';
+    if (letter) found.push({ value: `${letter}${/^[+pপ]/u.test(sign) ? '+' : '-'}` as RequestGroup, start: hit.start });
   }
-  for (const hit of hitsOf(text, ANY_GROUP))
-    found.push({ value: "any", start: hit.start });
+  for (const hit of hitsOf(text, ANY_GROUP)) found.push({ value: 'any', start: hit.start });
   return found;
 }
 
@@ -291,7 +236,7 @@ const NUMBER_WORDS: Record<string, number> = Object.fromEntries(
 const NUMBER_ALTERNATIVES = Object.keys(NUMBER_WORDS)
   .sort((a, b) => b.length - a.length)
   .map(escapeRegExp)
-  .join("|");
+  .join('|');
 
 /** A number (digits or a word), an optional "ta/টা", then a bag word. */
 const UNITS = re(
@@ -303,12 +248,9 @@ function unitsIn(text: string): { found: Found<number>[]; spans: Span[] } {
   const hits = hitsOf(text, UNITS);
   const found: Found<number>[] = [];
   for (const hit of hits) {
-    const word = hit.match[2] ?? "";
-    const value = /^[0-9]+$/.test(word)
-      ? Number(word)
-      : (NUMBER_WORDS[word] ?? 0);
-    if (value >= UNITS_MIN && value <= UNITS_MAX)
-      found.push({ value, start: hit.start });
+    const word = hit.match[2] ?? '';
+    const value = /^[0-9]+$/.test(word) ? Number(word) : (NUMBER_WORDS[word] ?? 0);
+    if (value >= UNITS_MIN && value <= UNITS_MAX) found.push({ value, start: hit.start });
   }
   return { found, spans: hits };
 }
@@ -316,111 +258,53 @@ function unitsIn(text: string): { found: Found<number>[]; spans: Span[] } {
 // ── platelets and dengue ────────────────────────────────────────────────────────────────────────────────────────
 
 const PLATELETS = wordsPattern(
-  ["platelets?", "platlets?", "platilets?", "plateletes", "sdp", "apheresis"],
-  [
-    bnStem("প্লাটিলেট"),
-    bnStem("প্লেটলেট"),
-    bnStem("প্লেটিলেট"),
-    bnStem("প্লাটলেট"),
-  ],
+  ['platelets?', 'platlets?', 'platilets?', 'plateletes', 'sdp', 'apheresis'],
+  [bnStem('প্লাটিলেট'), bnStem('প্লেটলেট'), bnStem('প্লেটিলেট'), bnStem('প্লাটলেট')],
 );
-const WHOLE_BLOOD = wordsPattern(
-  ["whole\\s+blood"],
-  [bnStem("হোল\\s*ব্লাড"), bnStem("পূর্ণ\\s*রক্ত")],
-);
-const DENGUE = wordsPattern(
-  ["dengue", "dengu", "dengi"],
-  [bnStem("ডেঙ্গ"), bnStem("ডেংগ")],
-);
+const WHOLE_BLOOD = wordsPattern(['whole\\s+blood'], [bnStem('হোল\\s*ব্লাড'), bnStem('পূর্ণ\\s*রক্ত')]);
+const DENGUE = wordsPattern(['dengue', 'dengu', 'dengi'], [bnStem('ডেঙ্গ'), bnStem('ডেংগ')]);
 
 // ── needed by (Asia/Dhaka) ──────────────────────────────────────────────────────────────────────────────────────
 
 const AFTER_TOMORROW = wordsPattern(
-  ["porshu(?:\\s*din)?", "porsu", "day\\s+after\\s+tomorrow"],
-  [bnWord("পরশু", ["দিন"])],
+  ['porshu(?:\\s*din)?', 'porsu', 'day\\s+after\\s+tomorrow'],
+  [bnWord('পরশু', ['দিন'])],
 );
 const TOMORROW = wordsPattern(
-  [
-    "tomorrow",
-    "tomorow",
-    "tommorow",
-    "tommorrow",
-    "tmrw",
-    "agami\\s*kal(?:ke)?",
-    "kal(?:ke|ker|k)?",
-  ],
-  [bnWord("আগামী\\s*কাল", ["কের", "কে"]), bnWord("কাল", ["কেই", "কের", "কে"])],
+  ['tomorrow', 'tomorow', 'tommorow', 'tommorrow', 'tmrw', 'agami\\s*kal(?:ke)?', 'kal(?:ke|ker|k)?'],
+  [bnWord('আগামী\\s*কাল', ['কের', 'কে']), bnWord('কাল', ['কেই', 'কের', 'কে'])],
 );
-const TONIGHT = wordsPattern(["tonight", "tonite"], []);
-const TODAY = wordsPattern(
-  ["today", "aaj(?:ke|ker)?", "aj(?:ke|ker|k)?"],
-  [bnWord("আজ", ["কেই", "কের", "কে", "ই"])],
-);
+const TONIGHT = wordsPattern(['tonight', 'tonite'], []);
+const TODAY = wordsPattern(['today', 'aaj(?:ke|ker)?', 'aj(?:ke|ker|k)?'], [bnWord('আজ', ['কেই', 'কের', 'কে', 'ই'])]);
 /** "Right now" — beats a day word ("aj ekhoni" → Now). */
 const NOW = wordsPattern(
-  [
-    "right\\s+now",
-    "ekhon\\s?i",
-    "ekhuni",
-    "akhoni",
-    "akhuni",
-    "ekkhuni",
-    "immediately",
-    "asap",
-  ],
-  [
-    bnWord("এখনই"),
-    bnWord("এখনি"),
-    bnWord("এখুনি"),
-    bnWord("এক্ষুনি"),
-    bnWord("এক্ষুণি"),
-  ],
+  ['right\\s+now', 'ekhon\\s?i', 'ekhuni', 'akhoni', 'akhuni', 'ekkhuni', 'immediately', 'asap'],
+  [bnWord('এখনই'), bnWord('এখনি'), bnWord('এখুনি'), bnWord('এক্ষুনি'), bnWord('এক্ষুণি')],
 );
 /** "Urgent" — Now only when the message names no day or time ("URGENT … today" → Today). */
 const URGENT = wordsPattern(
-  ["urgent(?:ly)?", "emergency", "emergancy", "joruri", "now"],
-  [bnStem("জরুর"), bnStem("ইমার্জেন্সি"), bnStem("ইমারজেন্সি")],
+  ['urgent(?:ly)?', 'emergency', 'emergancy', 'joruri', 'now'],
+  [bnStem('জরুর'), bnStem('ইমার্জেন্সি'), bnStem('ইমারজেন্সি')],
 );
 
-type PartOfDay = "morning" | "midday" | "afternoon" | "evening" | "night";
+type PartOfDay = 'morning' | 'midday' | 'afternoon' | 'evening' | 'night';
 /** Q-052 #10: the hour a part of the day means when no hour is written. */
-const PART_HOUR: Record<PartOfDay, number> = {
-  morning: 9,
-  midday: 13,
-  afternoon: 16,
-  evening: 18,
-  night: 21,
-};
+const PART_HOUR: Record<PartOfDay, number> = { morning: 9, midday: 13, afternoon: 16, evening: 18, night: 21 };
 const PARTS: [PartOfDay, RegExp][] = [
+  ['morning', wordsPattern(['sokale?', 'sakale?', 'shokale?', 'morning'], [bnWord('সকাল', ['বেলা', 'ে'])])],
+  ['midday', wordsPattern(['dupure?', 'duphure?'], [bnWord('দুপুর', ['বেলা', 'ে'])])],
   [
-    "morning",
+    'afternoon',
+    wordsPattern(['bikale?', 'bikele?', 'afternoon'], [bnWord('বিকাল', ['বেলা', 'ে']), bnWord('বিকেল', ['বেলা', 'ে'])]),
+  ],
+  [
+    'evening',
     wordsPattern(
-      ["sokale?", "sakale?", "shokale?", "morning"],
-      [bnWord("সকাল", ["বেলা", "ে"])],
+      ['sondhy?a(?:y|r)?', 'shondhy?a(?:y|r)?', 'sandhy?a(?:y|r)?', 'evening'],
+      [bnWord('সন্ধ্যা', ['য়', 'র']), bnWord('সন্ধা', ['য়', 'র'])],
     ),
   ],
-  [
-    "midday",
-    wordsPattern(["dupure?", "duphure?"], [bnWord("দুপুর", ["বেলা", "ে"])]),
-  ],
-  [
-    "afternoon",
-    wordsPattern(
-      ["bikale?", "bikele?", "afternoon"],
-      [bnWord("বিকাল", ["বেলা", "ে"]), bnWord("বিকেল", ["বেলা", "ে"])],
-    ),
-  ],
-  [
-    "evening",
-    wordsPattern(
-      ["sondhy?a(?:y|r)?", "shondhy?a(?:y|r)?", "sandhy?a(?:y|r)?", "evening"],
-      [bnWord("সন্ধ্যা", ["য়", "র"]), bnWord("সন্ধা", ["য়", "র"])],
-    ),
-  ],
-  [
-    "night",
-    wordsPattern(["raate?", "rate?", "night"], [bnWord("রাত", ["ের", "ে"])]),
-  ],
+  ['night', wordsPattern(['raate?', 'rate?', 'night'], [bnWord('রাত', ['ের', 'ে'])])],
 ];
 
 /**
@@ -478,7 +362,7 @@ const MONTH_NAMES: Record<string, number> = Object.fromEntries(
 const MONTH_ALTERNATIVES = Object.keys(MONTH_NAMES)
   .sort((a, b) => b.length - a.length)
   .map(escapeRegExp)
-  .join("|");
+  .join('|');
 /** "5/12", "05-12-2026", "5.12.26" — day first, as in Bangladesh. */
 const NUMERIC_DATE = re(
   `(^|[^0-9:./${L}-])([0-9]{1,2})[/.-]([0-9]{1,2})(?:[/.-]([0-9]{4}|[0-9]{2}))?(?![0-9]|[/.-][0-9])`,
@@ -489,11 +373,9 @@ const DAY_MONTH = re(
     `(${MONTH_ALTERNATIVES})(?:ে|র|এর)?(?![${L}])`,
 );
 /** "December 5", "dec 5th". */
-const MONTH_DAY = re(
-  `${BEFORE}(${MONTH_ALTERNATIVES})\\s{0,2}([0-9]{1,2})(?:st|nd|rd|th)?(?![${L}0-9])`,
-);
+const MONTH_DAY = re(`${BEFORE}(${MONTH_ALTERNATIVES})\\s{0,2}([0-9]{1,2})(?:st|nd|rd|th)?(?![${L}0-9])`);
 
-const pad = (n: number) => String(n).padStart(2, "0");
+const pad = (n: number) => String(n).padStart(2, '0');
 
 function calendarDate(year: number, month: number, day: number): string | null {
   if (month < 1 || month > 12 || day < 1) return null;
@@ -502,14 +384,8 @@ function calendarDate(year: number, month: number, day: number): string | null {
 }
 
 /** A date written without a year is the next one on or after today. */
-function dateFrom(
-  day: number,
-  month: number,
-  year: number | null,
-  today: string,
-): string | null {
-  if (year !== null)
-    return calendarDate(year < 100 ? 2000 + year : year, month, day);
+function dateFrom(day: number, month: number, year: number | null, today: string): string | null {
+  if (year !== null) return calendarDate(year < 100 ? 2000 + year : year, month, day);
   const thisYear = Number(today.slice(0, 4));
   const date = calendarDate(thisYear, month, day);
   if (date === null || date >= today) return date;
@@ -523,32 +399,13 @@ function datesIn(text: string, today: string): Found<string>[] {
   };
   for (const hit of hitsOf(text, NUMERIC_DATE)) {
     const year = hit.match[4] ? Number(hit.match[4]) : null;
-    add(
-      dateFrom(Number(hit.match[2]), Number(hit.match[3]), year, today),
-      hit.start,
-    );
+    add(dateFrom(Number(hit.match[2]), Number(hit.match[3]), year, today), hit.start);
   }
   for (const hit of hitsOf(text, DAY_MONTH)) {
-    add(
-      dateFrom(
-        Number(hit.match[2]),
-        MONTH_NAMES[hit.match[3] ?? ""] ?? 0,
-        null,
-        today,
-      ),
-      hit.start,
-    );
+    add(dateFrom(Number(hit.match[2]), MONTH_NAMES[hit.match[3] ?? ''] ?? 0, null, today), hit.start);
   }
   for (const hit of hitsOf(text, MONTH_DAY)) {
-    add(
-      dateFrom(
-        Number(hit.match[3]),
-        MONTH_NAMES[hit.match[2] ?? ""] ?? 0,
-        null,
-        today,
-      ),
-      hit.start,
-    );
+    add(dateFrom(Number(hit.match[3]), MONTH_NAMES[hit.match[2] ?? ''] ?? 0, null, today), hit.start);
   }
   return found;
 }
@@ -563,63 +420,39 @@ function clockOf(
   part: PartOfDay | null,
 ): { clock: Clock; certain: boolean } | null {
   if (minute > 59) return null;
-  const at = (h: number, nextDay = false): Clock => ({
-    minutes: h * 60 + minute,
-    nextDay,
-  });
-  const meridiem = /^a\.?m/.test(suffix)
-    ? "am"
-    : /^p\.?m/.test(suffix)
-      ? "pm"
-      : null;
+  const at = (h: number, nextDay = false): Clock => ({ minutes: h * 60 + minute, nextDay });
+  const meridiem = /^a\.?m/.test(suffix) ? 'am' : /^p\.?m/.test(suffix) ? 'pm' : null;
   if (meridiem) {
     if (hour < 1 || hour > 12) return null;
-    return {
-      clock: at((hour % 12) + (meridiem === "pm" ? 12 : 0)),
-      certain: true,
-    };
+    return { clock: at((hour % 12) + (meridiem === 'pm' ? 12 : 0)), certain: true };
   }
   if (hour > 23) return null;
   if (hour === 0 || hour >= 13) return { clock: at(hour), certain: true };
-  if (part === "morning") return { clock: at(hour), certain: true };
-  if (part === "midday")
-    return {
-      clock: at(hour === 12 || hour > 6 ? hour : hour + 12),
-      certain: true,
-    };
-  if (part === "afternoon" || part === "evening")
-    return { clock: at(hour === 12 ? 12 : hour + 12), certain: true };
-  if (part === "night") {
+  if (part === 'morning') return { clock: at(hour), certain: true };
+  if (part === 'midday') return { clock: at(hour === 12 || hour > 6 ? hour : hour + 12), certain: true };
+  if (part === 'afternoon' || part === 'evening') return { clock: at(hour === 12 ? 12 : hour + 12), certain: true };
+  if (part === 'night') {
     if (hour === 12) return { clock: at(0, true), certain: true };
     return { clock: hour <= 5 ? at(hour, true) : at(hour + 12), certain: true };
   }
   if (hour === 12) return { clock: at(12), certain: true };
   // No part of the day: 1–6 is afternoon or evening, 7–11 morning — and the other half of the day is kept.
   const first = hour <= 6 ? hour + 12 : hour;
-  return {
-    clock: { ...at(first), other: at(first >= 12 ? first - 12 : first + 12) },
-    certain: false,
-  };
+  return { clock: { ...at(first), other: at(first >= 12 ? first - 12 : first + 12) }, certain: false };
 }
 
 function timeOf(clock: Clock): string {
   return `${pad(Math.floor(clock.minutes / 60))}:${pad(clock.minutes % 60)}`;
 }
 
-function pickOf(timestamp: number): IntakeNeededBy {
+/** A timestamp as the form's "Pick date & time" (Dhaka date and time). */
+export function pickOf(timestamp: number): IntakeNeededBy {
   const date = dhakaDate(timestamp);
   const minutes = Math.round((timestamp - dhakaMidnight(date)) / 60000);
-  return {
-    mode: "pick",
-    date,
-    time: `${pad(Math.floor(minutes / 60))}:${pad(minutes % 60)}`,
-  };
+  return { mode: 'pick', date, time: `${pad(Math.floor(minutes / 60))}:${pad(minutes % 60)}` };
 }
 
-function neededByIn(
-  source: string,
-  now: number,
-): { value: IntakeNeededBy; confidence: IntakeConfidence } | null {
+function neededByIn(source: string, now: number): { value: IntakeNeededBy; confidence: IntakeConfidence } | null {
   let text = source;
   const take = (pattern: RegExp): Hit[] => {
     const hits = hitsOf(text, pattern);
@@ -639,27 +472,18 @@ function neededByIn(
   );
   const rightNow = take(NOW).length > 0;
   const urgent = take(URGENT).length > 0;
-  const parts: Found<PartOfDay>[] = tonight.map((h) => ({
-    value: "night" as PartOfDay,
-    start: h.start,
-  }));
-  for (const [part, pattern] of PARTS)
-    parts.push(...take(pattern).map((h) => ({ value: part, start: h.start })));
+  const parts: Found<PartOfDay>[] = tonight.map((h) => ({ value: 'night' as PartOfDay, start: h.start }));
+  for (const [part, pattern] of PARTS) parts.push(...take(pattern).map((h) => ({ value: part, start: h.start })));
   const part = firstOf(parts)?.value ?? null;
 
   const hours: Found<{ clock: Clock; certain: boolean }>[] = [];
   const hourSpans: Span[] = [];
   for (const hit of hitsOf(text, HOUR)) {
-    const suffix = hit.match[4] ?? "";
+    const suffix = hit.match[4] ?? '';
     const hasMinutes = hit.match[3] !== undefined;
-    if (suffix === "" && !hasMinutes) continue;
-    if ((suffix === "ta" || suffix === nfc("টা")) && part === null) continue;
-    const clock = clockOf(
-      Number(hit.match[2]),
-      hasMinutes ? Number(hit.match[3]) : 0,
-      suffix,
-      part,
-    );
+    if (suffix === '' && !hasMinutes) continue;
+    if ((suffix === 'ta' || suffix === nfc('টা')) && part === null) continue;
+    const clock = clockOf(Number(hit.match[2]), hasMinutes ? Number(hit.match[3]) : 0, suffix, part);
     if (clock) hours.push({ value: clock, start: hit.start });
     hourSpans.push(hit);
   }
@@ -670,57 +494,45 @@ function neededByIn(
   const day = firstOf(dayWords);
   const date = firstOf(dates);
   const hour = firstOf(hours);
-  const clock =
-    hour?.value.clock ??
-    (part === null ? null : { minutes: PART_HOUR[part] * 60, nextDay: false });
+  const clock = hour?.value.clock ?? (part === null ? null : { minutes: PART_HOUR[part] * 60, nextDay: false });
   const base = date?.value ?? (day ? addDays(today, day.value) : null);
   const certain =
-    (day?.confidence ?? "high") === "high" &&
-    (date?.confidence ?? "high") === "high" &&
-    (hour ? hour.confidence === "high" && hour.value.certain : true);
-  const result = (value: IntakeNeededBy) => ({
-    value,
-    confidence: (certain ? "high" : "low") as IntakeConfidence,
-  });
+    (day?.confidence ?? 'high') === 'high' &&
+    (date?.confidence ?? 'high') === 'high' &&
+    (hour ? hour.confidence === 'high' && hour.value.certain : true);
+  const result = (value: IntakeNeededBy) => ({ value, confidence: (certain ? 'high' : 'low') as IntakeConfidence });
   const latest = now + NEEDED_BY_MAX_DAYS * DAY_MS;
   const earliest = now - NEEDED_BY_GRACE_MS;
 
   if (clock) {
-    const at = (onDate: string, c: Clock) =>
-      dhakaDateTime(c.nextDay ? addDays(onDate, 1) : onDate, timeOf(c)) ?? NaN;
+    const at = (onDate: string, c: Clock) => dhakaDateTime(c.nextDay ? addDays(onDate, 1) : onDate, timeOf(c)) ?? NaN;
     const onDate = base ?? today;
     let timestamp = at(onDate, clock);
-    if (
-      timestamp < earliest &&
-      clock.other &&
-      at(onDate, clock.other) >= earliest
-    ) {
+    if (timestamp < earliest && clock.other && at(onDate, clock.other) >= earliest) {
       timestamp = at(onDate, clock.other);
     } else if (timestamp < earliest) {
       // No day written: the next time it comes round. Today, but already past: needed now. A past date: nothing.
       if (base === null) timestamp = at(addDays(today, 1), clock);
-      else return base === today ? result({ mode: "now" }) : null;
+      else return base === today ? result({ mode: 'now' }) : null;
     }
     if (!Number.isFinite(timestamp) || timestamp > latest) return null;
     return result(pickOf(timestamp));
   }
   if (base !== null) {
     if (base < today) return null;
-    if (base === today) return result({ mode: rightNow ? "now" : "today" });
-    if (base === addDays(today, 1)) return result({ mode: "tomorrow" });
+    if (base === today) return result({ mode: rightNow ? 'now' : 'today' });
+    if (base === addDays(today, 1)) return result({ mode: 'tomorrow' });
     const timestamp = dhakaDateTime(base, `${pad(TOMORROW_HOUR)}:00`);
-    return timestamp === null || timestamp > latest
-      ? null
-      : result(pickOf(timestamp));
+    return timestamp === null || timestamp > latest ? null : result(pickOf(timestamp));
   }
-  return rightNow || urgent ? result({ mode: "now" }) : null;
+  return rightNow || urgent ? result({ mode: 'now' }) : null;
 }
 
 // ── hospitals and places (reference data) ───────────────────────────────────────────────────────────────────────
 
 /** Names are compared in lower case, without dots ("C.M.C.H" = "CMCH"), single-spaced. */
 function forNames(text: string): string {
-  return prepare(text).replace(/\./g, "").replace(/\s+/g, " ");
+  return prepare(text).replace(/\./g, '').replace(/\s+/g, ' ');
 }
 
 type Term = { id: string; pattern: RegExp; bangla: boolean };
@@ -731,22 +543,15 @@ function termOf(id: string, name: string): Term | null {
   const core = forNames(name).trim();
   if ([...core].length < 2) return null;
   const bangla = BANGLA.test(core);
-  const body = core.split(" ").map(escapeRegExp).join("\\s+");
-  return {
-    id,
-    bangla,
-    pattern: re(
-      bangla ? `(^|[^${L}])(${body})` : `${BEFORE}(${body})${LATIN_END}`,
-    ),
-  };
+  const body = core.split(' ').map(escapeRegExp).join('\\s+');
+  return { id, bangla, pattern: re(bangla ? `(^|[^${L}])(${body})` : `${BEFORE}(${body})${LATIN_END}`) };
 }
 
 /** The names found in the text: longest first, never two on the same letters; one name may fit several ids. */
 function matchTerms(text: string, terms: readonly Term[]): TermMatch[] {
   const all: (Span & { id: string; bangla: boolean })[] = [];
   for (const term of terms) {
-    for (const hit of hitsOf(text, term.pattern))
-      all.push({ ...hit, id: term.id, bangla: term.bangla });
+    for (const hit of hitsOf(text, term.pattern)) all.push({ ...hit, id: term.id, bangla: term.bangla });
   }
   all.sort((a, b) => b.end - b.start - (a.end - a.start) || a.start - b.start);
   const kept: TermMatch[] = [];
@@ -755,12 +560,7 @@ function matchTerms(text: string, terms: readonly Term[]): TermMatch[] {
     if (same) {
       if (!same.ids.includes(hit.id)) same.ids.push(hit.id);
     } else if (!kept.some((k) => hit.start < k.end && k.start < hit.end)) {
-      kept.push({
-        start: hit.start,
-        end: hit.end,
-        ids: [hit.id],
-        bangla: hit.bangla,
-      });
+      kept.push({ start: hit.start, end: hit.end, ids: [hit.id], bangla: hit.bangla });
     }
   }
   return kept.sort((a, b) => a.start - b.start);
@@ -775,15 +575,9 @@ function compile(refData: IntakeRefData): Compiled {
   const terms = (id: string, names: readonly string[]) =>
     names.map((name) => termOf(id, name)).filter((t): t is Term => t !== null);
   const result: Compiled = {
-    hospitals: refData.hospitals.flatMap((h) =>
-      terms(h._id, [h.nameEn, h.nameBn, ...h.aliases]),
-    ),
-    districts: refData.districts.flatMap((d) =>
-      terms(d._id, [d.nameEn, d.nameBn]),
-    ),
-    upazilas: refData.upazilas.flatMap((u) =>
-      terms(u._id, [u.nameEn, u.nameBn]),
-    ),
+    hospitals: refData.hospitals.flatMap((h) => terms(h._id, [h.nameEn, h.nameBn, ...h.aliases])),
+    districts: refData.districts.flatMap((d) => terms(d._id, [d.nameEn, d.nameBn])),
+    upazilas: refData.upazilas.flatMap((u) => terms(u._id, [u.nameEn, u.nameBn])),
   };
   compiled.set(refData, result);
   return result;
@@ -791,18 +585,11 @@ function compile(refData: IntakeRefData): Compiled {
 
 /** Every hospital a text names, in list order (also used for the AI's `hospitalName`). */
 export function findHospitals(text: string, refData: IntakeRefData): string[] {
-  const ids = new Set(
-    matchTerms(forNames(text), compile(refData).hospitals).flatMap(
-      (m) => m.ids,
-    ),
-  );
+  const ids = new Set(matchTerms(forNames(text), compile(refData).hospitals).flatMap((m) => m.ids));
   return refData.hospitals.map((h) => h._id).filter((id) => ids.has(id));
 }
 
-export type FoundArea = Pick<
-  IntakeFields,
-  "divisionId" | "districtId" | "upazilaId" | "placeText"
->;
+export type FoundArea = Pick<IntakeFields, 'divisionId' | 'districtId' | 'upazilaId' | 'placeText'>;
 
 /**
  * The thana a text names, when only one fits (a thana name used in two districts needs the district too), with its
@@ -812,23 +599,15 @@ export type FoundArea = Pick<
 export function findArea(text: string, refData: IntakeRefData): FoundArea {
   const names = forNames(text);
   const { districts: districtTerms, upazilas: upazilaTerms } = compile(refData);
-  const districtIds = [
-    ...new Set(matchTerms(names, districtTerms).flatMap((m) => m.ids)),
-  ];
-  const district =
-    districtIds.length === 1
-      ? refData.districts.find((d) => d._id === districtIds[0])
-      : undefined;
+  const districtIds = [...new Set(matchTerms(names, districtTerms).flatMap((m) => m.ids))];
+  const district = districtIds.length === 1 ? refData.districts.find((d) => d._id === districtIds[0]) : undefined;
   const upazilaMatches = matchTerms(names, upazilaTerms);
   const candidates = refData.upazilas.filter(
-    (u) =>
-      upazilaMatches.some((m) => m.ids.includes(u._id)) &&
-      (!district || u.districtId === district._id),
+    (u) => upazilaMatches.some((m) => m.ids.includes(u._id)) && (!district || u.districtId === district._id),
   );
   if (candidates.length === 1) {
     const upazila = candidates[0]!;
-    const bangla =
-      upazilaMatches.find((m) => m.ids.includes(upazila._id))?.bangla ?? false;
+    const bangla = upazilaMatches.find((m) => m.ids.includes(upazila._id))?.bangla ?? false;
     const own = refData.districts.find((d) => d._id === upazila.districtId);
     const placeText = bangla ? upazila.nameBn : upazila.nameEn;
     const length = [...placeText].length;
@@ -836,31 +615,21 @@ export function findArea(text: string, refData: IntakeRefData): FoundArea {
       ...(own ? { divisionId: own.divisionId } : {}),
       districtId: upazila.districtId,
       upazilaId: upazila._id,
-      ...(length >= PLACE_TEXT_MIN && length <= PLACE_TEXT_MAX
-        ? { placeText }
-        : {}),
+      ...(length >= PLACE_TEXT_MIN && length <= PLACE_TEXT_MAX ? { placeText } : {}),
     };
   }
-  return district
-    ? { divisionId: district.divisionId, districtId: district._id }
-    : {};
+  return district ? { divisionId: district.divisionId, districtId: district._id } : {};
 }
 
 // ── the parser ──────────────────────────────────────────────────────────────────────────────────────────────────
 
 /** Fields with no value left out, so `fields` only says what the message says. */
 function compact(fields: IntakeFields): IntakeFields {
-  return Object.fromEntries(
-    Object.entries(fields).filter(([, value]) => value !== undefined),
-  ) as IntakeFields;
+  return Object.fromEntries(Object.entries(fields).filter(([, value]) => value !== undefined)) as IntakeFields;
 }
 
-export function parseIntake(
-  text: string,
-  refData: IntakeRefData,
-  now: number,
-): IntakeResult {
-  const confidence: IntakeResult["confidence"] = {};
+export function parseIntake(text: string, refData: IntakeRefData, now: number): IntakeResult {
+  const confidence: IntakeResult['confidence'] = {};
   const fields: IntakeFields = {};
   const set = <K extends keyof IntakeFields>(
     key: K,
@@ -872,65 +641,45 @@ export function parseIntake(
   };
 
   const phones = mobileNumbersIn(text);
-  if (phones.length > 0)
-    set("contactPhone", {
-      value: phones[0],
-      confidence: phones.length === 1 ? "high" : "low",
-    });
+  if (phones.length > 0) set('contactPhone', { value: phones[0], confidence: phones.length === 1 ? 'high' : 'low' });
 
   let prepared = prepare(text);
   prepared = blank(prepared, mobileSpans(prepared));
   const units = unitsIn(prepared);
-  set("units", firstOf(units.found));
+  set('units', firstOf(units.found));
   prepared = blank(prepared, units.spans);
 
-  set("bloodGroup", firstOf(bloodGroupsIn(prepared)));
+  set('bloodGroup', firstOf(bloodGroupsIn(prepared)));
 
   const isDengue = hitsOf(prepared, DENGUE).length > 0;
-  if (isDengue) set("isDengue", { value: true, confidence: "high" });
+  if (isDengue) set('isDengue', { value: true, confidence: 'high' });
   const components = firstOf<Component>([
-    ...hitsOf(prepared, PLATELETS).map((h) => ({
-      value: "platelets" as Component,
-      start: h.start,
-    })),
-    ...hitsOf(prepared, WHOLE_BLOOD).map((h) => ({
-      value: "whole_blood" as Component,
-      start: h.start,
-    })),
+    ...hitsOf(prepared, PLATELETS).map((h) => ({ value: 'platelets' as Component, start: h.start })),
+    ...hitsOf(prepared, WHOLE_BLOOD).map((h) => ({ value: 'whole_blood' as Component, start: h.start })),
   ]);
   // Dengue patients need platelets unless the message says whole blood.
-  set(
-    "component",
-    components ??
-      (isDengue ? { value: "platelets", confidence: "high" } : null),
-  );
+  set('component', components ?? (isDengue ? { value: 'platelets', confidence: 'high' } : null));
 
-  set("neededBy", neededByIn(prepared, now));
+  set('neededBy', neededByIn(prepared, now));
 
   const hospitalCandidates = findHospitals(text, refData);
-  if (hospitalCandidates.length === 1)
-    set("hospitalId", { value: hospitalCandidates[0], confidence: "high" });
+  if (hospitalCandidates.length === 1) set('hospitalId', { value: hospitalCandidates[0], confidence: 'high' });
   else {
     const area = findArea(text, refData);
-    for (const key of [
-      "divisionId",
-      "districtId",
-      "upazilaId",
-      "placeText",
-    ] as const) {
-      if (area[key] !== undefined)
-        set(key, { value: area[key], confidence: "high" });
+    for (const key of ['divisionId', 'districtId', 'upazilaId', 'placeText'] as const) {
+      if (area[key] !== undefined) set(key, { value: area[key], confidence: 'high' });
     }
   }
 
   const result = compact(fields);
+  return { fields: result, confidence, missing: missingOf(result), hospitalCandidates };
+}
+
+/** The required fields still empty: a group, a place (a hospital, or district + thana + place name), a time. */
+export function missingOf(fields: IntakeFields): RequiredIntakeField[] {
   const missing: RequiredIntakeField[] = [];
-  if (!result.bloodGroup) missing.push("bloodGroup");
-  if (
-    !result.hospitalId &&
-    !(result.districtId && result.upazilaId && result.placeText)
-  )
-    missing.push("place");
-  if (!result.neededBy) missing.push("neededBy");
-  return { fields: result, confidence, missing, hospitalCandidates };
+  if (!fields.bloodGroup) missing.push('bloodGroup');
+  if (!fields.hospitalId && !(fields.districtId && fields.upazilaId && fields.placeText)) missing.push('place');
+  if (!fields.neededBy) missing.push('neededBy');
+  return missing;
 }
