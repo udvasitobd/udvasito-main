@@ -9,6 +9,7 @@
     "@convex-dev/rate-limiter": "^0.4.3",
     "@expo-google-fonts/noto-sans": "^0.4.2",
     "@expo-google-fonts/noto-sans-bengali": "^0.4.4",
+    "@google/genai": "^3.6.1",
     "@react-native-async-storage/async-storage": "2.2.0",
     "@react-native-community/datetimepicker": "9.1.0",
     "@sentry/react-native": "~7.11.0",
@@ -57,6 +58,7 @@
     "react-native-worklets": "0.10.1",
     "tailwind-merge": "^3.7.1",
     "tailwindcss": "^3.4.19",
+    "web-push": "^3.6.7",
     "zod": "^4.6.7",
     "zustand": "^5.1.0"
   },
@@ -66,6 +68,7 @@
     "@playwright/test": "^1.65.1",
     "@types/node": "^22.20.7",
     "@types/react": "~19.2.2",
+    "@types/web-push": "^3.6.4",
     "convex-test": "^0.0.75",
     "eslint": "^9.39.5",
     "eslint-config-expo": "~57.0.2",
@@ -91,7 +94,8 @@
     "places:build": "tsx scripts/build-places.ts",
     "build:web": "expo export --platform web",
     "content:build": "tsx scripts/build-content.ts",
-    "bundle:check": "tsx scripts/check-bundle.ts"
+    "bundle:check": "tsx scripts/check-bundle.ts",
+    "intake:eval": "tsx scripts/intake-eval.ts"
   },
   "private": true,
   "overrides": {

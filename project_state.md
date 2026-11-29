@@ -3,7 +3,35 @@
 > Read this FIRST in every new context window, after CLAUDE.md. Keep it short and current.
 > Update it at the end of every slice. The human guide is `for_me.md`.
 
-Last updated: 2026-11-29 (Sun) — branch `p3/volunteers`, P3 plan approved ("ok"); slices 1–9 committed (8 = 1ac37d4 + 205bed4, 9 = 1308e86); PR #13 open; high review done (9 findings, all fixed, Q-051); developer said "merge after code review done, and continue next task" → merge when CI is green, then staging deploy + seed:settings + EAS update, then P4
+Last updated: 2026-11-29 (Sun) — **P4 built and reviewed**: PR #14 (`p4/ai-intake` → staging), review fixes e0b5192, results posted on the PR, CI must be green. Next: WAIT for the developer's "merge", then staging deploy + EAS update (hold recipe) + for_me ⏳ 13 phone tests
+
+## P4 progress (branch `p4/ai-intake`, PR into staging; never merge before review + "merge")
+- PLAN approved 2026-11-29 ("ok, approved.") + Q-052 decisions. Slices: 0 split languages ✅ 0bd0f22 · 1 redaction ✅
+  43b32c1 · 2 intakeParser ✅ eb69fa6 (+8e699ca format) · 3 intake.parse ✅ 55137a3 · 4 SCR-M02 Part A ✅ b5fbdea ·
+  5 voice ✅ c51dcc3 · 6 web push ✅ efbed6e · 7 alert guide ✅ 5038bf4 · 8 outbox ✅ c36392f · 9 Bangla polish ✅
+  b75259a + team doc · 10 intake:eval ✅ 06a4cfd · PR #14 · review (high) 7 findings, all fixed e0b5192 (Q-058: repeated
+  decline → null; web-push/abuse limits stay constants). Then "merge", staging deploy + EAS update (hold recipe).
+- Write-tool gotcha: a `\uXXXX` in Write content becomes the real character; in edit scripts write `\\u2010`.
+- Web shell 594 KB gzip (budget 600; 6 KB headroom). The REQUEST SCREEN IS NOT LAZY (emergency path); lazy ones are
+  in src/features/navigation/lazyScreens.tsx (+ alert guide). Languages: only the active one loads first (slice 0).
+- AI: `convex/ai/gemini.ts` (only Gemini caller, never throws), `prompts.ts`, `usage.ts` (intakeContext now also
+  returns liteRpm; reserveIntake = S-29 per profile+clientId, per-minute, daily quota in `aiQuota` by Pacific day;
+  recordIntakeCall → aiCalls redacted + ai_call event). `intake.ts` exports AI_TIMEOUT_MS 8000. AI off → rules-only
+  "Fill the form" stays (Q-052 #5). GEMINI_API_KEY NOT SET anywhere yet (for_me 👉 12, dev + staging).
+- Outbox (Q-056): src/lib/outboxCore.ts (pure, 13 tests) + outbox.ts (AsyncStorage key `udvasito.outbox`, Convex
+  client transport), connection.ts (useConnected, useLastUpdated), WaitingForNetwork, OfflineBanner (count + Last
+  updated), features/outbox/useOutboxRunner (in (app)/_layout), sign-out forgetAll. Covers requests.create,
+  responses.accept/decline. Server data never cached on the device.
+- Web push: VAPID keys on dev + staging only (piped, never printed); **production needs its own keys before the P4
+  prod deploy**. public/service-worker.js; browser reads the public key from public.appConfig (Q-054).
+- Alert guide (Q-055): /donor/alert-guide, src/lib/brand.ts (iQOO = Vivo, POCO/Redmi = Xiaomi), push.status,
+  push.sendTest (3/hour). Steps are DEP-08 drafts; member 3 checks them on phones (team doc To-do rev 14).
+- intake:eval (Q-057): scripts/intake-eval.ts + scripts/lib/intake-eval.ts (pure scoring, invented samples in tests
+  only), convex/rules/intakeEval.ts (evalFound), internal action convex/ai/evalIntake.run (dev only, writes nothing,
+  refuses --prod). Waiting for DEP-09 `tests/fixtures/intake.jsonl` (member 3) → then run rules + `-- --ai`.
+- Team doc: To-do tab rev 14 (DEP-08 item reworded to "check the drafted steps"); Bangla tab rev 3 (33 P4 rows added).
+- DoD still needs phones: airplane-mode posting test, web push in Chrome Android + desktop, test alert (for_me ⏳ 13).
+- Stray file E:\GIT\Git\check.log (made by mistake; rm was blocked) → developer may delete it (for_me).
 
 ## P3 progress (branch `p3/volunteers`, PR into staging later; never merge before review + "merge")
 - PLAN (approved): 1 apply ✅ 4f1e70b · 2 admin People SCR-A04/A05 + Admin tab ✅ d2aee6d · 3 duty card + areas
@@ -77,6 +105,16 @@ Last updated: 2026-11-29 (Sun) — branch `p3/volunteers`, P3 plan approved ("ok
   convex/rules/flags.test.ts. SCR-V06 access test in convex/admin/people.test.ts + gates.test.ts. escalation.test.ts
   "released before its time" now checks 5 s early (convex-test clock drifts 1 ms per call).
   Reveal volume (S-24) was already built in P2 (`_lib/visibility.ts` flagRevealVolume).
+- MERGED 2026-11-29 (developer: "merge after code review done, and continue next task"): review fixes 3c03ced, PR
+  comment posted; CI bundle check had failed (612 KB) → 6410b78 `src/features/navigation/lazyScreens.tsx`
+  (`lazyScreen()`: React.lazy + Suspense with LoadingScreen, a failed chunk re-arms) for PeopleScreen, PersonScreen,
+  VolunteerScreen, VolunteerRequestView, ApplyScreen, AreasScreen, MyDataPanel; expo-location + expo-clipboard via
+  `await import()` → 593 KB. All 11 lazy chunks served 200 text/javascript by staging (curl). Staging Convex deployed
+  (`npx convex deploy -y`: +3 indexes, none deleted). `npm run seed:settings -- --prod` (4 new rows) was DENIED by the
+  auto-mode classifier → for_me ⏳ 11 (optional; missing rows read their defaults). whats-new id 3 live on staging.
+  EAS Update group f63522f2-63e6-4193-ba36-03ffd3428846 (preview, runtime d48c5a7b… unchanged; bundle: staging URL
+  only, no dev/prod URL, no sample number). P3 DoD still needs QA step 4 on phones = for_me 👉 10 (after 👉 8).
+  Headroom is only 7 KB: P4 must split the languages (load only the active one) before adding intake code.
 - Review fixes (Q-051, commit after 1308e86): `_lib/claims.ts` (releaseClaims via new index requests.by_claimed,
   standDown = off duty + release, claimHolds for reopen) used by deletion, admin.people.setStatus/setRole, admin.ops
   .setStatus and the "money" auto-freeze; `internal.admin.people.endSuspensions` hourly (index profiles.by_status_until,

@@ -211,6 +211,13 @@ Back button (when not a tab root) · screen title · `CMP-LanguageToggle` · `CM
 
 **Network states (every data screen):** loading → `CMP-Skeleton` (never a blank screen; spinner only inside buttons); offline → `CMP-OfflineBanner` + last cached data marked "Last updated hh:mm"; error → `CMP-ErrorState`; real-time disconnected > 10 s → poll every `S-33` (15 s).
 
+**Outbox (F-207, Q-056):** `requests.create`, `responses.accept` and `responses.decline` are kept on the device (`src/lib/outbox.ts`) until the server answers, and sent again with the same `clientId` after the app was closed. The screen that sent an action shows its states (*Saving… / Waiting for network* → *Sent*) and errors in place; an answer that arrives after the person left that screen is reported by a toast (a posted request also opens `/request/[id]`). "Last updated hh:mm" sits in `CMP-OfflineBanner` (the time the connection dropped); data is cached for the open session only — nothing the server sent is written to the device. Sign-out removes the outbox.
+
+| Key | English | বাংলা |
+|---|---|---|
+| `outbox.requestNotSent` | Your request could not be sent: {{reason}} Please post it again. | আপনার অনুরোধ পাঠানো যায়নি: {{reason}} আবার পোস্ট করুন। |
+| `outbox.answerNotSent` | Your answer could not be sent: {{reason}} | আপনার উত্তর পাঠানো যায়নি: {{reason}} |
+
 ### 1.6 Internationalisation rules
 1. **Every** user-facing string comes from `en.json` / `bn.json` via `t('key')`. No string literals in components (lint rule `i18next/no-literal-string`).
 2. Default language: English; Bangla if `expo-localization` reports `bn*`, if the shared link has `?lang=bn`, or after the user picks it. Stored in AsyncStorage and `profiles.language`.
@@ -544,11 +551,17 @@ Template per screen: **Purpose · Layout (top → bottom) · Copy · States · B
 | `request.neededByAt` | Needed by {{when}} | {{when}}-এর মধ্যে লাগবে |
 | `request.monthlyLimit` | You've reached this month's request limit. | এ মাসের অনুরোধের সীমা শেষ। |
 | `validation.VAL-08.empty` | Please choose when blood is needed. | কখন রক্ত লাগবে তা বেছে নিন। |
+| `request.aiFilled_one` | We filled {{count}} field. Please check it. | আমরা {{count}}টি ঘর পূরণ করেছি। অনুগ্রহ করে যাচাই করুন। |
+| `request.missing.bloodGroup` | blood group | রক্তের গ্রুপ |
+| `request.missing.place` | place | স্থান |
+| `request.missing.neededBy` | when it's needed | কখন লাগবে |
+| `request.whichHospital` | Which hospital? | কোন হাসপাতাল? |
 **States:**
 - *Loading:* form renders immediately (no network needed); places/hospitals come from the bundled list.
 - *AI working:* "Fill the form for me" shows spinner; form remains editable; timeout 8 s → `request.aiUnavailable`.
 - *AI success:* fields set + `CMP-AISuggestedField` markers + `request.aiFilled` toast; `request.aiMissing` banner for empty required fields.
-- *AI error / quota / switched off:* `request.aiUnavailable`; the AI button is hidden when `aiStatus.intake = off`.
+- *AI error / quota:* `request.aiUnavailable`.
+- *AI switched off (`aiStatus.intake = off`):* "Fill the form for me" stays and fills from the rules parser only — no AI wording (`request.aiNotice` hidden); required fields still empty → `request.aiMissing` (Q-052).
 - *Validation error:* field errors (§4) + summary banner "Please fix 2 things above" / "উপরের ২টি বিষয় ঠিক করুন" and scroll to the first error.
 - *Duplicate found (if-time):* dialog with Join / Post anyway.
 - *Offline:* Post stores the request in the outbox; state line "Waiting for network"; when sent → navigate to `/request/[id]`.
@@ -782,7 +795,39 @@ List of donor-confirmed donations (date, hospital, group, component) · total ·
 #### SCR-D07 · Make sure alerts reach you · `/donor/alert-guide`
 **Layout:** status checks with ✅/⚠: Notifications allowed · Push token registered · (Android) Battery optimisation guide for the detected brand (Xiaomi/Redmi/POCO, Samsung, Oppo/Realme, Vivo, Tecno/Infinix, Other) with 2–4 short steps each and an "Open settings" button (`Linking.openSettings()`), · "Send me a test alert" button (`push.sendTest`, rate-limited 3/hour).
 **Copy:** `alertGuide.title` "Make sure alerts reach you" / "অ্যালার্ট যেন আপনার কাছে পৌঁছায়"; `alertGuide.notifications` "Notifications allowed" / "নোটিফিকেশন অনুমোদিত"; `alertGuide.battery` "Battery saver won't block UDVASITO" / "ব্যাটারি সেভার উদ্ভাসিতকে আটকাবে না"; `alertGuide.test` "Send me a test alert" / "আমাকে একটি পরীক্ষামূলক অ্যালার্ট পাঠান"; `alertGuide.testSent` "Test alert sent. Did it arrive?" / "পরীক্ষামূলক অ্যালার্ট পাঠানো হয়েছে। পেয়েছেন কি?"; iPhone note `alertGuide.ios` "On iPhone, alerts work only after you add UDVASITO to your Home Screen (Share → Add to Home Screen)." / "আইফোনে, উদ্ভাসিত হোম স্ক্রিনে যোগ করার পরই অ্যালার্ট কাজ করবে (Share → Add to Home Screen)।"
-**Brand steps** (strings `alertGuide.brand.<brand>.stepN`) are written by member 3 with screenshots during build; placeholders allowed in staging only.
+**Checks (Q-055):** "Notifications allowed" (the OS or browser permission) and "Push token registered" (`alertGuide.registered`, from `push.status`) each show ✅, or ⚠ with `alertGuide.notYet` and a way to fix it: "Fix" (`donor.alertsFix`) asks again, or on Android opens the app's settings once the question may no longer be shown; a browser that blocked alerts shows `alertGuide.webBlocked`; a device that is not registered gets "Try again" (`common.retry`). The battery part cannot be read by the app, so it is the brand's steps under `alertGuide.battery`, without ✅/⚠. On an iPhone or iPad browser outside the Home Screen app, only `alertGuide.ios` and the test button show. Reached from the Donate tab (banner "Fix" and a row named `alertGuide.title`) and after donor setup when notifications were refused.
+| Key | English | বাংলা |
+|---|---|---|
+| `alertGuide.registered` | Alerts set up on this device | এই ডিভাইসে অ্যালার্ট চালু আছে |
+| `alertGuide.notYet` | Not yet | এখনও হয়নি |
+| `alertGuide.openSettings` | Open settings | সেটিংস খুলুন |
+| `alertGuide.webBlocked` | Your browser is blocking alerts. Tap the icon left of the web address, then allow Notifications. | আপনার ব্রাউজার অ্যালার্ট আটকে রেখেছে। ওয়েব ঠিকানার বাঁ পাশের আইকনে চাপ দিয়ে Notifications চালু করুন। |
+
+**Brand steps** (`alertGuide.brand.<brand>.stepN`, roadmap §5.5, detected from the phone's brand — Redmi/POCO → `xiaomi`, iQOO → `vivo`, OnePlus → `oppo_realme`, itel → `tecno_infinix`): drafted by Claude (Q-052 point 6), member 3 checks each one on a real phone (DEP-08) and fixes the wording before production.
+| Key | English | বাংলা |
+|---|---|---|
+| `alertGuide.brand.xiaomi.step1` | Tap “Open settings”, then “Battery saver” (or “Battery”). | “সেটিংস খুলুন” চাপুন, তারপর “Battery saver” (বা “Battery”)। |
+| `alertGuide.brand.xiaomi.step2` | Choose “No restrictions”. | “No restrictions” বেছে নিন। |
+| `alertGuide.brand.xiaomi.step3` | Go back and turn on “Autostart”. | ফিরে গিয়ে “Autostart” চালু করুন। |
+| `alertGuide.brand.xiaomi.step4` | In recent apps, hold UDVASITO and tap the lock. | সাম্প্রতিক অ্যাপে উদ্ভাসিত চেপে ধরে তালা চিহ্নে চাপ দিন। |
+| `alertGuide.brand.samsung.step1` | Tap “Open settings”, then “Battery”. | “সেটিংস খুলুন” চাপুন, তারপর “Battery”। |
+| `alertGuide.brand.samsung.step2` | Choose “Unrestricted”. | “Unrestricted” বেছে নিন। |
+| `alertGuide.brand.samsung.step3` | If UDVASITO is in “Sleeping apps” (Background usage limits), remove it. | “Background usage limits”-এর “Sleeping apps”-এ উদ্ভাসিত থাকলে সরিয়ে দিন। |
+| `alertGuide.brand.oppo_realme.step1` | Tap “Open settings”, then “Battery usage”. | “সেটিংস খুলুন” চাপুন, তারপর “Battery usage”। |
+| `alertGuide.brand.oppo_realme.step2` | Turn on “Allow background activity”. | “Allow background activity” চালু করুন। |
+| `alertGuide.brand.oppo_realme.step3` | Turn on “Allow auto launch” if you see it. | “Allow auto launch” থাকলে সেটিও চালু করুন। |
+| `alertGuide.brand.oppo_realme.step4` | In recent apps, hold UDVASITO and tap “Lock”. | সাম্প্রতিক অ্যাপে উদ্ভাসিত চেপে ধরে “Lock” চাপুন। |
+| `alertGuide.brand.vivo.step1` | Tap “Open settings”, then “Battery”. | “সেটিংস খুলুন” চাপুন, তারপর “Battery”। |
+| `alertGuide.brand.vivo.step2` | Turn on “Allow high background power consumption”. | “Allow high background power consumption” চালু করুন। |
+| `alertGuide.brand.vivo.step3` | Turn on “Autostart” if you see it. | “Autostart” থাকলে সেটিও চালু করুন। |
+| `alertGuide.brand.vivo.step4` | In recent apps, pull UDVASITO down to lock it. | সাম্প্রতিক অ্যাপে উদ্ভাসিত নিচে টেনে লক করুন। |
+| `alertGuide.brand.tecno_infinix.step1` | Tap “Open settings”, then “Battery”. | “সেটিংস খুলুন” চাপুন, তারপর “Battery”। |
+| `alertGuide.brand.tecno_infinix.step2` | Choose “No restrictions” (or turn off battery optimisation). | “No restrictions” বেছে নিন (বা ব্যাটারি অপটিমাইজেশন বন্ধ করুন)। |
+| `alertGuide.brand.tecno_infinix.step3` | In Phone Master, allow “Auto-start” for UDVASITO. | Phone Master-এ উদ্ভাসিতের জন্য “Auto-start” চালু করুন। |
+| `alertGuide.brand.tecno_infinix.step4` | In recent apps, hold UDVASITO and tap the lock. | সাম্প্রতিক অ্যাপে উদ্ভাসিত চেপে ধরে তালা চিহ্নে চাপ দিন। |
+| `alertGuide.brand.other.step1` | Tap “Open settings”, then “Battery”. | “সেটিংস খুলুন” চাপুন, তারপর “Battery”। |
+| `alertGuide.brand.other.step2` | Choose “Unrestricted” or “Don’t optimise”. | “Unrestricted” বা “Don’t optimise” বেছে নিন। |
+| `alertGuide.brand.other.step3` | Check that notifications are on for UDVASITO. | উদ্ভাসিতের নোটিফিকেশন চালু আছে কি না দেখে নিন। |
 
 ### 3.4 Shared
 
@@ -1481,7 +1526,7 @@ reports *─1 moderationItems            notifications *─1 profiles, *─0..1 
 | `phoneVerification.startInPerson` | mutation | — | `{verificationId, code, expiresAt}` | member | `ERR_METHOD_DISABLED`, `ERR_RATE_LIMITED` (5/h) | `phoneVerifications` row (method `in_person`, code VAL-26, +10 min); event `phone_verification_started` |
 | `phoneVerification.lookupInPerson` | query | `{code}` | `{verificationId, firstName, phoneLast4}` — never the full number | volunteer | `ERR_VERIFICATION_EXPIRED`, `ERR_SELF_VERIFICATION` | — |
 | `phoneVerification.confirmInPerson` | mutation | `{verificationId, matches}` | `null` | volunteer | `ERR_VERIFICATION_EXPIRED`, `ERR_SELF_VERIFICATION`, `ERR_RATE_LIMITED` (`inPersonVerificationsPerDay`) | matches → `phoneVerified`, `phoneVerifiedVia: "in_person"`, `phoneVerifiedBy`, donor `live` recomputed, audit `phone_verified_in_person`, event `phone_verified`; no match → status `mismatch`, audit `phone_verification_failed_in_person` |
-| `public.appConfig` | query | — | `{minimumAppVersion, latestAppVersion, apkUrl, apkSha256, consentVersion, emailSignInEnabled, practiceAreaEnabled, verification: {telegram, whatsapp, inPerson, telegramBot, whatsappNumber}, features, aiFeatures}` — **never a phone number** | public | — | Read by gates G1/G3, the sign-in and verify screens and every `features` check; cached on the device for 5 min |
+| `public.appConfig` | query | — | `{minimumAppVersion, latestAppVersion, apkUrl, apkSha256, consentVersion, emailSignInEnabled, practiceAreaEnabled, verification: {telegram, whatsapp, inPerson, telegramBot, whatsappNumber}, features, aiFeatures, webPushKey}` (`webPushKey`: the VAPID public key, `''` until set — Q-054) — **never a phone number** | public | — | Read by gates G1/G3, the sign-in and verify screens and every `features` check; cached on the device for 5 min |
 | `support.helpline` | query | — | `{phone}` | member (signed in) | — | **Every** helpline button (sign-in, under-18, account status, no-donor fallback, limit errors, More, `CMP-ErrorState`) goes through `useHelpline()`: signed in → this query; signed out → `GET /public/helpline`. The number is fetched on tap, never pre-rendered (D-R3) |
 
 ### 6.2 Places, hospitals, intake, requests
@@ -1491,7 +1536,7 @@ reports *─1 moderationItems            notifications *─1 profiles, *─0..1 
 | `places.list` | query | `{level, parentId?}` | `[{_id, nameEn, nameBn, lat, lng, parentId}]` | public | — | `parentId` lets the app resolve "use my location" on the device |
 | `hospitals.search` | query | `{text, districtId?}` | top 10 `[{_id, nameEn, nameBn, upazila, lat, lng}]` — matches names **and aliases** (`search_all`) | public | — | — |
 | `hospitals.bloodBanksNear` | query | `{districtId, upazilaId}` | `[{nameEn, nameBn, phone, distanceKm}]` (institutional numbers) | member | — | — |
-| `intake.parse` | action | `{text, lang, source: "voice"\|"text"\|"paste"}` | `{fields: Partial<RequestFields>, hospitalCandidates: [...], missing: string[], aiUsed: bool, aiError?: "disabled"\|"quota"\|"unavailable", extractedPhone?: string}` | member | `ERR_VALIDATION` (VAL-13), `ERR_RATE_LIMITED` (10/h) | Rules parser → redaction (PRD §6.2) → AI only if required fields missing and allowed (S-29, quota, feature switch) → JSON validated → hospital names matched; `aiCalls` row (redacted); event `ai_call` |
+| `intake.parse` | action | `{text, lang, source: "voice"\|"text"\|"paste", clientId}` (the draft's `clientId`, for S-29 — Q-052) | `{fields: Partial<RequestFields>, aiFields: string[]` (the fields the AI filled — "AI suggested"), `hospitalCandidates: [{_id, nameEn, nameBn, divisionId, districtId, upazila: {_id, nameEn, nameBn}\|null}]` (at most 10), `missing: ("bloodGroup"\|"place"\|"neededBy")[], aiUsed: bool, aiError?: "disabled"\|"quota"\|"unavailable", extractedPhone?: string}` (Q-052 #11) | member | `ERR_VALIDATION` (VAL-13), `ERR_RATE_LIMITED` (10/h) | Rules parser → redaction (PRD §6.2) → AI only if required fields missing and allowed (S-29, quota, feature switch) → JSON validated → hospital names matched; `aiCalls` row (redacted); event `ai_call` |
 | `requests.checkDuplicate` | query | `{bloodGroup, hospitalId?, upazilaId}` | `{match?: {slug, hospitalName, createdAt}}` | member | — | — (if-time) |
 | `requests.create` 🔁 | mutation | `{clientId, bloodGroup, component, isDengue, unitsNeeded, hospitalId?, divisionId, districtId, upazilaId, placeText?, approxLat?, approxLng?, neededBy, contactPhone, patientName?, ward?, note?, source, aiAssisted, lang}` | `{requestId, existing: bool}` | member (active) | `ERR_VALIDATION`, `ERR_OPEN_REQUEST_LIMIT`, `ERR_MONTHLY_REQUEST_LIMIT`, `ERR_FROZEN`, `ERR_RATE_LIMITED` | Insert (urgency, slug, `contactPhoneVerified`); schedule `internal.matching.startRequest` now; money-word check → moderation flag (non-blocking); event `request_published` |
 | `requests.getForOwner` 📞 | query | `{requestId}` | `{request, progress: {notified, opened, accepted, confirmed}, wave, nextWaveAt, confirmedDonors: [{responseId, firstName, group, areaName, distanceKm, phone?, callMode}], volunteers: [{firstName, phone}], fallbackPhone?, noDonors: {show, bloodBanks[]}, revealsFrozen}` | owner | `ERR_NOT_FOUND` | Phones only for existing unexpired `contactReveals` |
@@ -1519,7 +1564,7 @@ reports *─1 moderationItems            notifications *─1 profiles, *─0..1 
 | `responses.getForDonor` 📞 | query | `{requestId}` | `{request (no phone/patient unless confirmed), myResponse, requester?: {firstName, phone}, patientName?, ward?, hospital: {name, lat, lng}, trackRecord}` | donor with a response | `ERR_NOT_FOUND` | — |
 | `responses.markOpened` | mutation | `{requestId, notificationId?}` | `null` | donor | — | `opened` + notification.openedAt; event `notification_opened` |
 | `responses.accept` 🔁 | mutation | `{requestId, clientId, selfCheck: true, callMode}` | `{state: "confirmed"\|"standby", contactsPaused: bool}` | donor | `ERR_NOT_ELIGIBLE{reason}`, `ERR_REQUEST_CLOSED`, `ERR_ALREADY_RESPONDED`, `ERR_BLOCKED`, `ERR_FROZEN` | **Transaction:** re-check rules; confirmed if confirmed count < unitsNeeded + S-12 else standby; on confirm: `contactReveals` (requester→donor always; donor→requester unless `donor_calls`), `unitsConfirmed = min(confirmed, unitsNeeded)`, status `covered` when reached (stop waves), schedule still-coming checks + confirmation prompt; NTF-04 to requester; events `donor_accepted`, `donor_confirmed`/`donor_standby`, `contact_shared{mode}` |
-| `responses.decline` | mutation | `{requestId, reason?, donatedDate?}` | `null` | donor | `ERR_ALREADY_RESPONDED` | "donated" updates last donation; event `donor_declined` |
+| `responses.decline` | mutation | `{requestId, reason?, donatedDate?}` | `null` | donor | `ERR_ALREADY_RESPONDED` | "donated" updates last donation; event `donor_declined`; already declined → `null`, nothing changes (an outbox replay, Q-058) |
 | `responses.answerStillComing` | mutation | `{responseId, answer: "yes"\|"cant"}` | `null` | donor | — | `cant` = withdraw flow |
 | `responses.withdraw` | mutation | `{responseId}` | `null` | donor | — | `withdrew`; promote standby or next wave now; NTF to requester; event `donor_withdrew` |
 | `responses.recordOutcome` | mutation | `{requestId, responseId?, outcome: "donated"\|"did_not_donate"\|"not_yet", donationDate?}` | `null` | donor (own) or requester (about a donor) | — | Donor "donated" → last donation = date, type = request component, eligibility recomputed; events `donation_confirmed_by_donor` / `donation_reported_by_requester` |
@@ -1544,9 +1589,10 @@ reports *─1 moderationItems            notifications *─1 profiles, *─0..1 
 | `assistant.ask` | action | `{question, lang}` | `{mode: "faq"\|"doctor"\|"nomatch"\|"limit", answer?, faqId?}` | member | `ERR_VALIDATION` (VAL-21) | Redaction; AI only over approved FAQ (if-time) |
 | `assistant.faqList` | query | `{lang, search?}` | approved FAQ entries | public | — | — |
 | `push.registerExpoToken` | mutation | `{token}` | `null` | member | — | Stored by the push component |
-| `push.registerWebSubscription` | mutation | `{endpoint, p256dh, auth, userAgent}` | `null` | member | — | upsert |
-| `push.unregister` | mutation | `{token? , endpoint?}` | `null` | member | — | — |
-| `push.sendTest` | mutation | — | `null` | member | `ERR_RATE_LIMITED` (3/h) | NTF-18 |
+| `push.registerWebSubscription` | mutation | `{endpoint, p256dh, auth, userAgent}` | `null` | member | `ERR_VALIDATION` (endpoint not an https URL of a browser push service — FCM, Mozilla, WNS, Apple — or malformed keys; Q-054) | Upsert by endpoint (the browser follows the account signed in); at most 5 browsers per person, the oldest dropped (Q-054) |
+| `push.unregister` | mutation | `{token? , endpoint?}` | `null` | member | — | With `endpoint`: removes that browser if it is the caller's; without: removes the Android token |
+| `push.sendTest` | mutation | — | `null` | member | `ERR_RATE_LIMITED` (3/h) | NTF-18 (channel `updates`, opens `/donor/alert-guide`) |
+| `push.status` | query | `{endpoint?}` | `{registered}` | member | — | SCR-D01 point 3 / SCR-D07: with `endpoint`, whether that browser is the caller's; without, whether the account has an Android token (Q-055) |
 | `notifications.markOpened` | mutation | `{notificationId}` | `null` | recipient | — | `openedAt` |
 | `admin.dashboard` | query | — | admin `statsSnapshots` | admin | `ERR_FORBIDDEN` | — |
 | `admin.recomputeStats` | mutation | — | `null` | admin | — | schedules stats job |
@@ -1680,7 +1726,7 @@ AI problems are **never** thrown as errors; `intake.parse` and `assistant.ask` r
 | `ranking.ts` | `rankCandidates(candidates, request, places, settings, now) → Candidate[]` | Filter + tiers + tie-breakers (PRD §5.3); quiet hours, caps, blocks, verified-only, travel range |
 | `waves.ts` | `nextWaveSize(waveIndex, openedUnanswered, settings)`; `nextWaveAt(request, settings)` | PRD §5.4 |
 | `redaction.ts` | `redact(text) → {text, removed: {phones, names, diagnoses, emails, ids}}` | PRD §6.2; Bangla + English + Banglish; numbers in Bangla digits |
-| `intakeParser.ts` | `parseIntake(text, lang, refData) → {fields, confidence, missing}` | Blood group spellings (`B+`, `b pos`, `বি পজিটিভ`, `B positive`, `o neg`, `ও নেগেটিভ`, `AB+ve`…), units (`2 bag`, `২ ব্যাগ`, `two bags`), time words (`ajke`, `আজ`, `kal`, `আগামীকাল`, `kal sokal`, `rat 10 tay`, `এখনই`, `urgent`, `জরুরি`), dengue words (`dengue`, `ডেঙ্গু`, `platelet`, `প্লাটিলেট`), hospital alias list (e.g. CMCH, চমেক, Chittagong Medical → Chittagong Medical College Hospital) — `refData.hospitals` = `[{_id, nameEn, nameBn, aliases}]` from the `hospitals` table, never a hard-coded list |
+| `intakeParser.ts` | `parseIntake(text, refData, now) → {fields, confidence, missing, hospitalCandidates}` (no `lang`: one message mixes the languages; `now` for today/tomorrow — Q-052 #9) | Blood group spellings (`B+`, `b pos`, `বি পজিটিভ`, `B positive`, `o neg`, `ও নেগেটিভ`, `AB+ve`…), units (`2 bag`, `২ ব্যাগ`, `two bags`), time words (`ajke`, `আজ`, `kal`, `আগামীকাল`, `kal sokal`, `rat 10 tay`, `এখনই`, `urgent`, `জরুরি`), dengue words (`dengue`, `ডেঙ্গু`, `platelet`, `প্লাটিলেট`), hospital alias list (e.g. CMCH, চমেক, Chittagong Medical → Chittagong Medical College Hospital) — `refData.hospitals` = `[{_id, nameEn, nameBn, aliases}]` from the `hospitals` table, never a hard-coded list; `refData.districts` / `refData.upazilas` from the `places` table (the device passes empty lists and the server matches places) |
 | `limits.ts` | `canCreateRequest(profile, counts, settings) → {ok} \| {code, params}` | PRD §5.8 |
 | `validation.ts` | zod schemas for every form + `normalisePhone()` | §4 |
 

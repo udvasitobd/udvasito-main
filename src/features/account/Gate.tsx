@@ -41,7 +41,7 @@ export function LoadingScreen() {
 type Me = FunctionReturnType<typeof api.profiles.me>;
 
 /** `profiles.me` without throwing during render: a session that ended on the server reads as signed out. */
-function useMe(isAuthenticated: boolean) {
+export function useMe(isAuthenticated: boolean) {
   const queries = useMemo(() => {
     const request: RequestForQueries = {};
     if (isAuthenticated) request.me = { query: api.profiles.me, args: {} };

@@ -208,6 +208,14 @@ export function donationPromptText(language: Language): { title: string; body: s
   };
 }
 
+/** NTF-18 — the test alert a person sends themselves from the alert guide (SCR-D07). */
+export function testAlertText(language: Language): { title: string; body: string } {
+  return {
+    title: copyText('notifications.NTF-18.title', language),
+    body: copyText('notifications.NTF-18.body', language),
+  };
+}
+
 /** NTF-13 — a donor's pause has ended (hourly cron). */
 export function pauseEndedText(language: Language): { title: string; body: string } {
   return {

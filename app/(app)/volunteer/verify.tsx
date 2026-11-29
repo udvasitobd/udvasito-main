@@ -13,7 +13,8 @@ import { useRef, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
-import { Banner, Button, Input, Screen, Text, useToast } from '@/components';
+import { Banner, Button, Input, Screen, Text, useLanguage, useToast } from '@/components';
+import { toBanglaDigits } from '@/lib/dates';
 import { errorMessage } from '@/lib/errors';
 import { colors } from '@/theme/tokens';
 
@@ -26,6 +27,8 @@ const CODE_LENGTH = 6;
 
 export default function VerifyInPerson() {
   const { t } = useTranslation();
+  const language = useLanguage();
+  const localDigits = (text: string) => (language === 'bn' ? toBanglaDigits(text) : text);
   const convex = useConvex();
   const toast = useToast();
   const confirm = useMutation(api.phoneVerification.confirmInPerson);
@@ -146,7 +149,7 @@ export default function VerifyInPerson() {
 
       {today ? (
         <Text variant="small" tone="muted">
-          {t('verifyInPerson.count', { n: today.count, max: today.max })}
+          {localDigits(t('verifyInPerson.count', { n: today.count, max: today.max }))}
         </Text>
       ) : null}
     </Screen>

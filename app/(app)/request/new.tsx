@@ -1,21 +1,31 @@
 /**
- * SCR-M02 · Request blood · `/request/new` — P1 form path (specs §3.2, stories R01–R03). One scrolling screen:
- * request details (group, whole blood/platelets + dengue, bags, place, needed by, contact, more details) and a
- * "Check and post" summary. The voice / text helper (Part A) comes with the AI intake phase.
+ * SCR-M02 · Request blood · `/request/new` (specs §3.2, stories R01–R03, F-201–F-207). One scrolling screen:
+ * Part A "Tell us quickly" (write or paste → "Fill the form for me"), Part B the request details (group, whole
+ * blood/platelets + dengue, bags, place, needed by, contact, more details) and Part C the "Check and post" summary.
  *
- * The same `clientId` is sent if Post is tapped again after a dropped connection, so a request is never posted twice.
- * `?dengue=1` pre-selects Platelets + the dengue chip.
+ * "Fill the form for me": the rules parser runs on this device first; only if a required field is still empty does
+ * the app call `intake.parse` (server lists, redaction, AI). The form stays editable meanwhile, and a field the person
+ * changed by hand is never overwritten. Fields the AI filled carry "AI suggested" until edited.
+ *
+ * Post goes through the outbox (F-207, Q-056): the request is kept on this device until the server answers. With no
+ * connection the button reads "Saving…" with "Waiting for network" under it, and the request is sent when the
+ * connection returns — also after the app was closed meanwhile (the outbox runner then opens the request). The same
+ * `clientId` is sent every time, so a request is never posted twice; it also counts the AI calls of this draft
+ * (S-29). `?dengue=1` pre-selects Platelets + the dengue chip.
  */
 import { api } from '@convex/_generated/api';
 import type { Id } from '@convex/_generated/dataModel';
+import type { RequiredIntakeField } from '@convex/rules/intakeParser';
 import { UNITS_MAX, UNITS_MIN } from '@convex/rules/request';
-import { useMutation, useQuery } from 'convex/react';
+import { useAction, useQuery } from 'convex/react';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import {
+  AiSuggested,
+  AiSuggestedTag,
   Banner,
   BloodGroupPicker,
   Button,
@@ -33,9 +43,20 @@ import {
   groupLabel,
   useLanguage,
   useToast,
+  WaitingForNetwork,
 } from '@/components';
 import { LoadingScreen } from '@/features/account/Gate';
+import {
+  applyIntake,
+  fillFromRules,
+  fillFromServer,
+  fillKeyOf,
+  missingIn,
+  type FillKey,
+  type IntakeFill,
+} from '@/features/request/intakeFill';
 import { PlacePicker } from '@/features/request/PlacePicker';
+import { QuickIntake, type IntakeSource } from '@/features/request/QuickIntake';
 import {
   NEEDED_BY_MODES,
   defaultPick,
@@ -46,17 +67,21 @@ import {
   toCreateArgs,
   type FormErrors,
   type FormField,
+  type ChosenHospital,
   type NeededByMode,
   type RequestForm,
 } from '@/features/request/requestForm';
 import { useAppConfig } from '@/lib/appConfig';
 import { newClientId } from '@/lib/clientId';
+import { useConnected } from '@/lib/connection';
 import { formatDhakaDateTime, toBanglaDigits, todayInDhaka } from '@/lib/dates';
 import { errorMessage, type ErrorMessage } from '@/lib/errors';
 import { intlLocale } from '@/lib/language';
+import { useOutboxSend } from '@/lib/outbox';
 import { displayPhone, normalisePhone } from '@/lib/phone';
 import { useNow } from '@/lib/useNow';
 import { canVerify } from '@/lib/verification';
+import { within } from '@/lib/within';
 
 /** VAL-09 / VAL-10 / VAL-11 field limits (the counters under the fields). */
 const PATIENT_NAME_MAX = 60;
@@ -67,6 +92,25 @@ const PICK_DAYS = 30;
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** The "needed by" line refreshes this often while the form is open. */
 const CLOCK_MS = 30_000;
+/** "Fill the form for me" waits this long for `intake.parse`: its 8 s AI timeout plus the round trip. */
+const INTAKE_WAIT_MS = 10_000;
+
+/** What the last "Fill the form for me" could not do. */
+type IntakeNotice = { unavailable: boolean; missing: RequiredIntakeField[]; error: ErrorMessage | null };
+
+let rulesParser: Promise<typeof import('@convex/rules/intakeParser')> | null = null;
+/**
+ * The device's rules parser is only needed for "Fill the form for me", so on the web it is its own chunk (specs §7.1
+ * budget). The screen starts loading it when it opens — ready by the time someone taps, and still there if the
+ * network drops afterwards. A failed load is tried again next time.
+ */
+function loadRulesParser() {
+  rulesParser ??= import('@convex/rules/intakeParser').catch((error: unknown) => {
+    rulesParser = null;
+    throw error;
+  });
+  return rulesParser;
+}
 
 const URGENCY_KEY: Record<NeededByMode, string> = {
   now: 'urgency.now',
@@ -87,13 +131,14 @@ export default function NewRequest() {
   );
 }
 
-function SummaryRow({ label, value }: { label: string; value: string }) {
+function SummaryRow({ label, value, ai = false }: { label: string; value: string; ai?: boolean }) {
   return (
     <View className="gap-s1 border-b border-line py-s2">
       <Text variant="small" tone="muted">
         {label}
       </Text>
       <Text variant="bodyStrong">{value}</Text>
+      {ai ? <AiSuggestedTag /> : null}
     </View>
   );
 }
@@ -107,10 +152,32 @@ function RequestFormScreen({ initial, phoneVerified }: { initial: RequestForm; p
   const language = useLanguage();
   const toast = useToast();
   const config = useAppConfig();
-  const create = useMutation(api.requests.create);
+  const { send } = useOutboxSend();
+  const connected = useConnected();
+  // The answer can arrive after the person left this screen: the outbox runner reports it then, not this screen.
+  const open = useRef(true);
+  useEffect(() => {
+    open.current = true;
+    return () => {
+      open.current = false;
+    };
+  }, []);
+  const parseText = useAction(api.intake.parse);
+  useEffect(() => void loadRulesParser().catch(() => undefined), []);
   const now = useNow(CLOCK_MS);
   const [clientId] = useState(newClientId);
   const [form, setForm] = useState<RequestForm>(initial);
+  // The latest form, for "Fill the form for me" after its server answer (the person may edit meanwhile). Every
+  // change goes through `update` or the fill, which keep it current.
+  const formRef = useRef(initial);
+  /** The parts the person changed by hand — the intake never overwrites them. */
+  const touched = useRef(new Set<FillKey>());
+  const [aiKeys, setAiKeys] = useState<ReadonlySet<FillKey>>(new Set());
+  const [choices, setChoices] = useState<ChosenHospital[]>([]);
+  const [filling, setFilling] = useState(false);
+  const [notice, setNotice] = useState<IntakeNotice | null>(null);
+  const [intake, setIntake] = useState<{ source: IntakeSource; aiAssisted: boolean } | null>(null);
+  const aiOn = config?.aiFeatures.intake ?? false;
   const [errors, setErrors] = useState<FormErrors>({});
   const [checked, setChecked] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
@@ -124,9 +191,80 @@ function RequestFormScreen({ initial, phoneVerified }: { initial: RequestForm; p
 
   /** Every change re-checks the form once Post has been tapped (errors disappear as they are fixed). */
   const update = (change: (f: RequestForm) => RequestForm) => {
-    setForm((f) => change(f));
+    formRef.current = change(formRef.current);
+    setForm(formRef.current);
     setServerError(null);
   };
+  /** A change by hand to one part: kept from then on, and no longer "AI suggested". */
+  const edit = (key: FillKey) => (change: (f: RequestForm) => RequestForm) => {
+    touched.current.add(key);
+    setAiKeys((keys) => {
+      if (!keys.has(key)) return keys;
+      const next = new Set(keys);
+      next.delete(key);
+      return next;
+    });
+    if (key === 'place') setChoices([]);
+    update(change);
+  };
+
+  const fillForm = async (text: string, source: IntakeSource) => {
+    setFilling(true);
+    // Whatever happens below, the button never stays busy.
+    try {
+      setNotice(null);
+      const filled = new Set<FillKey>();
+      const fromAi = new Set<FillKey>();
+      const apply = (fill: IntakeFill) => {
+        const result = applyIntake(formRef.current, fill, touched.current);
+        formRef.current = result.form;
+        setForm(result.form);
+        setServerError(null);
+        for (const key of result.filled) filled.add(key);
+        return result.filled;
+      };
+      // 1. The rules parser on this device (no lists: the place comes from the server). Not loaded (offline since the
+      //    screen opened) or failing: the server's parse below covers it.
+      const rules = await loadRulesParser().catch(() => null);
+      try {
+        if (rules) apply(fillFromRules(rules.parseIntake(text, rules.NO_REF_DATA, Date.now()).fields));
+      } catch {
+        // step 2 reads the text
+      }
+      let unavailable = false;
+      let error: ErrorMessage | null = null;
+      // 2. The server (hospital and place lists, then the AI) only for what is still empty.
+      if (missingIn(formRef.current).length > 0) {
+        try {
+          const reply = await within(parseText({ text, lang: language, source, clientId }), INTAKE_WAIT_MS);
+          if (reply === null) unavailable = aiOn;
+          else {
+            const ai = new Set(reply.aiFields.map(fillKeyOf));
+            for (const key of apply(fillFromServer(reply.fields, reply.hospitalCandidates, reply.extractedPhone))) {
+              if (ai.has(key)) fromAi.add(key);
+            }
+            const open = !formRef.current.hospital && !touched.current.has('place');
+            setChoices(open && reply.hospitalCandidates.length > 1 ? reply.hospitalCandidates : []);
+            unavailable = reply.aiError === 'quota' || reply.aiError === 'unavailable';
+          }
+        } catch (caught) {
+          const message = errorMessage(caught);
+          if (message.code === 'ERR_RATE_LIMITED' || message.code === 'ERR_VALIDATION') error = message;
+          else unavailable = aiOn;
+        }
+      }
+      setAiKeys((keys) => new Set([...[...keys].filter((key) => !filled.has(key)), ...fromAi]));
+      setIntake((last) => ({ source, aiAssisted: (last?.aiAssisted ?? false) || fromAi.size > 0 }));
+      if (filled.size > 0) {
+        const done = t('request.aiFilled', { count: filled.size });
+        toast.show(language === 'bn' ? toBanglaDigits(done) : done);
+      }
+      setNotice({ unavailable, missing: missingIn(formRef.current), error });
+    } finally {
+      setFilling(false);
+    }
+  };
+
   const shownErrors = checked ? formErrors(form, now) : errors;
   const errorText = (field: FormField) => (shownErrors[field] ? t(shownErrors[field]) : undefined);
   const count = errorCount(shownErrors);
@@ -145,17 +283,25 @@ function RequestFormScreen({ initial, phoneVerified }: { initial: RequestForm; p
     if (errorCount(found) > 0) return;
     setPosting(true);
     try {
-      const { hospitalId, divisionId, districtId, upazilaId, ...rest } = toCreateArgs(form, at, clientId, language);
-      const result = await create({
+      const { hospitalId, divisionId, districtId, upazilaId, ...rest } = toCreateArgs(
+        form,
+        at,
+        clientId,
+        language,
+        intake ?? undefined,
+      );
+      const result = await send('requests.create', clientId, {
         ...rest,
         ...(hospitalId ? { hospitalId: hospitalId as Id<'hospitals'> } : {}),
         divisionId: divisionId as Id<'places'>,
         districtId: districtId as Id<'places'>,
         upazilaId: upazilaId as Id<'places'>,
       });
+      if (!open.current) return;
       toast.show(t('common.sent'));
       router.replace({ pathname: '/request/[id]', params: { id: result.requestId } });
     } catch (error) {
+      if (!open.current) return;
       const message = errorMessage(error);
       const field = (error as { data?: { field?: string } }).data?.field as FormField | undefined;
       if (message.code === 'ERR_VALIDATION' && field) {
@@ -220,113 +366,136 @@ function RequestFormScreen({ initial, phoneVerified }: { initial: RequestForm; p
         />
       ) : null}
       <Button
-        label={posting ? t('request.posting') : t('request.post')}
+        label={posting ? t(connected ? 'request.posting' : 'common.saving') : t('request.post')}
         block
         loading={posting}
         disabled={posting}
         onPress={() => void post()}
       />
+      <WaitingForNetwork active={posting} />
     </View>
   );
 
   return (
     <Screen title={t('request.new.title')} footer={footer}>
       <View className="gap-s8 py-s4">
-        <Section>
-          <BloodGroupPicker
-            label={t('request.bloodGroup')}
-            labelVariant="title"
-            value={form.bloodGroup}
-            extras={[
-              { value: 'any', label: t('blood.any') },
-              { value: 'not_sure', label: t('blood.notSure') },
-            ]}
-            onChange={(bloodGroup) => update((f) => ({ ...f, bloodGroup }))}
-            error={errorText('bloodGroup')}
-          />
-          {form.bloodGroup === 'not_sure' ? <Banner kind="info" text={t('request.notSureNote')} /> : null}
-        </Section>
-
-        <Section>
-          <ChoiceGroup
-            label={t('request.whatNeeded')}
-            value={form.component}
-            options={[
-              { value: 'whole_blood', label: t('blood.wholeBlood') },
-              { value: 'platelets', label: t('blood.platelets') },
-            ]}
-            onChange={(component) => update((f) => ({ ...f, component }))}
-            error={errorText('component')}
-          />
-          <Checkbox
-            label={t('request.dengue')}
-            checked={form.isDengue}
-            onChange={(isDengue) => update((f) => ({ ...f, isDengue }))}
-          />
-        </Section>
-
-        <Stepper
-          label={t('request.units')}
-          value={form.units}
-          min={UNITS_MIN}
-          max={UNITS_MAX}
-          onStep={(delta) =>
-            update((f) => ({ ...f, units: Math.min(UNITS_MAX, Math.max(UNITS_MIN, f.units + delta)) }))
-          }
-          valueText={unitsText}
-          increaseLabel={t('request.unitsIncrease')}
-          decreaseLabel={t('request.unitsDecrease')}
-          error={errorText('unitsNeeded')}
+        <QuickIntake
+          aiOn={aiOn}
+          busy={filling}
+          notice={notice ? <IntakeNoticeView notice={notice} /> : null}
+          onFill={(text, source) => void fillForm(text, source)}
         />
 
-        <PlacePicker
-          form={form}
-          update={update}
-          placeError={shownErrors.place}
-          placeTextError={shownErrors.placeText}
-        />
+        <Text variant="title" accessibilityRole="header">
+          {t('request.details')}
+        </Text>
 
-        <Section>
-          <ChoiceGroup
-            label={t('request.when')}
-            value={form.neededBy}
-            options={NEEDED_BY_MODES.map((mode) => ({ value: mode, label: t(URGENCY_KEY[mode]) }))}
-            onChange={(mode) =>
-              update((f) => ({
-                ...f,
-                neededBy: mode,
-                ...(mode === 'pick' && !f.pickDate ? defaultPick(Date.now()) : {}),
-              }))
+        <AiSuggested suggested={aiKeys.has('bloodGroup')}>
+          <Section>
+            <BloodGroupPicker
+              label={t('request.bloodGroup')}
+              labelVariant="title"
+              value={form.bloodGroup}
+              extras={[
+                { value: 'any', label: t('blood.any') },
+                { value: 'not_sure', label: t('blood.notSure') },
+              ]}
+              onChange={(bloodGroup) => edit('bloodGroup')((f) => ({ ...f, bloodGroup }))}
+              error={errorText('bloodGroup')}
+            />
+            {form.bloodGroup === 'not_sure' ? <Banner kind="info" text={t('request.notSureNote')} /> : null}
+          </Section>
+        </AiSuggested>
+
+        <AiSuggested suggested={aiKeys.has('component')}>
+          <Section>
+            <ChoiceGroup
+              label={t('request.whatNeeded')}
+              value={form.component}
+              options={[
+                { value: 'whole_blood', label: t('blood.wholeBlood') },
+                { value: 'platelets', label: t('blood.platelets') },
+              ]}
+              onChange={(component) => edit('component')((f) => ({ ...f, component }))}
+              error={errorText('component')}
+            />
+            <Checkbox
+              label={t('request.dengue')}
+              checked={form.isDengue}
+              onChange={(isDengue) => edit('component')((f) => ({ ...f, isDengue }))}
+            />
+          </Section>
+        </AiSuggested>
+
+        <AiSuggested suggested={aiKeys.has('units')}>
+          <Stepper
+            label={t('request.units')}
+            value={form.units}
+            min={UNITS_MIN}
+            max={UNITS_MAX}
+            onStep={(delta) =>
+              edit('units')((f) => ({ ...f, units: Math.min(UNITS_MAX, Math.max(UNITS_MIN, f.units + delta)) }))
             }
-            error={errorText('neededBy')}
+            valueText={unitsText}
+            increaseLabel={t('request.unitsIncrease')}
+            decreaseLabel={t('request.unitsDecrease')}
+            error={errorText('unitsNeeded')}
           />
-          {form.neededBy === 'pick' ? (
-            <View className="gap-s4">
-              <DateField
-                label={t('request.pickDate')}
-                value={form.pickDate}
-                onChange={(pickDate) => update((f) => ({ ...f, pickDate }))}
-                min={todayInDhaka(now)}
-                max={todayInDhaka(now + PICK_DAYS * DAY_MS)}
-              />
-              <TimeField
-                label={t('request.pickTime')}
-                value={form.pickTime}
-                onChange={(pickTime) => update((f) => ({ ...f, pickTime }))}
-              />
-            </View>
-          ) : null}
-          {neededBy !== null ? (
-            <Text tone="muted" accessibilityLiveRegion="polite">
-              {t('request.neededByAt', { when: formatDhakaDateTime(neededBy, language) })}
-            </Text>
-          ) : null}
-        </Section>
+        </AiSuggested>
+
+        <AiSuggested suggested={aiKeys.has('place')}>
+          <PlacePicker
+            form={form}
+            update={edit('place')}
+            placeError={shownErrors.place}
+            placeTextError={shownErrors.placeText}
+            choices={choices}
+          />
+        </AiSuggested>
+
+        <AiSuggested suggested={aiKeys.has('neededBy')}>
+          <Section>
+            <ChoiceGroup
+              label={t('request.when')}
+              value={form.neededBy}
+              options={NEEDED_BY_MODES.map((mode) => ({ value: mode, label: t(URGENCY_KEY[mode]) }))}
+              onChange={(mode) =>
+                edit('neededBy')((f) => ({
+                  ...f,
+                  neededBy: mode,
+                  ...(mode === 'pick' && !f.pickDate ? defaultPick(Date.now()) : {}),
+                }))
+              }
+              error={errorText('neededBy')}
+            />
+            {form.neededBy === 'pick' ? (
+              <View className="gap-s4">
+                <DateField
+                  label={t('request.pickDate')}
+                  value={form.pickDate}
+                  onChange={(pickDate) => edit('neededBy')((f) => ({ ...f, pickDate }))}
+                  min={todayInDhaka(now)}
+                  max={todayInDhaka(now + PICK_DAYS * DAY_MS)}
+                />
+                <TimeField
+                  label={t('request.pickTime')}
+                  value={form.pickTime}
+                  onChange={(pickTime) => edit('neededBy')((f) => ({ ...f, pickTime }))}
+                />
+              </View>
+            ) : null}
+            {neededBy !== null ? (
+              <Text tone="muted" accessibilityLiveRegion="polite">
+                {t('request.neededByAt', { when: formatDhakaDateTime(neededBy, language) })}
+              </Text>
+            ) : null}
+          </Section>
+        </AiSuggested>
 
         <Input
           label={t('request.contact')}
           value={form.contactPhone}
-          onChangeText={(contactPhone) => update((f) => ({ ...f, contactPhone }))}
+          onChangeText={(contactPhone) => edit('contactPhone')((f) => ({ ...f, contactPhone }))}
           keyboardType="phone-pad"
           autoComplete="tel"
           helper={t('request.contactHelp')}
@@ -380,12 +549,20 @@ function RequestFormScreen({ initial, phoneVerified }: { initial: RequestForm; p
             {t('request.review')}
           </Text>
           <View>
-            {groupText ? <SummaryRow label={t('request.bloodGroup')} value={groupText} /> : null}
-            <SummaryRow label={t('request.whatNeeded')} value={componentText} />
-            <SummaryRow label={t('request.units')} value={unitsText} />
-            {placeSummary ? <SummaryRow label={t('request.where')} value={placeSummary} /> : null}
+            {groupText ? (
+              <SummaryRow label={t('request.bloodGroup')} value={groupText} ai={aiKeys.has('bloodGroup')} />
+            ) : null}
+            <SummaryRow label={t('request.whatNeeded')} value={componentText} ai={aiKeys.has('component')} />
+            <SummaryRow label={t('request.units')} value={unitsText} ai={aiKeys.has('units')} />
+            {placeSummary ? (
+              <SummaryRow label={t('request.where')} value={placeSummary} ai={aiKeys.has('place')} />
+            ) : null}
             {neededBy !== null ? (
-              <SummaryRow label={t('request.when')} value={formatDhakaDateTime(neededBy, language)} />
+              <SummaryRow
+                label={t('request.when')}
+                value={formatDhakaDateTime(neededBy, language)}
+                ai={aiKeys.has('neededBy')}
+              />
             ) : null}
             {phone.ok ? <SummaryRow label={t('request.contact')} value={displayPhone(phone.phone)} /> : null}
           </View>
@@ -395,5 +572,18 @@ function RequestFormScreen({ initial, phoneVerified }: { initial: RequestForm; p
         </View>
       </View>
     </Screen>
+  );
+}
+
+/** Below "Fill the form for me": what it could not do (an error, the AI helper down, the fields still empty). */
+function IntakeNoticeView({ notice }: { notice: IntakeNotice }) {
+  const { t } = useTranslation();
+  const fields = notice.missing.map((field) => t(`request.missing.${field}`)).join(', ');
+  return (
+    <View className="gap-s2" accessibilityLiveRegion="polite">
+      {notice.error ? <Banner kind="error" text={t(notice.error.key, notice.error.params ?? {})} /> : null}
+      {notice.unavailable ? <Banner kind="warning" text={t('request.aiUnavailable')} /> : null}
+      {notice.missing.length > 0 ? <Banner kind="info" text={t('request.aiMissing', { fields })} /> : null}
+    </View>
   );
 }

@@ -285,7 +285,7 @@ Status column (update as you go): ⬜ not started · 🟦 in progress · ✅ don
 
 ---
 
-### P3 — Volunteers, a human within 30 seconds, data rights · Day 8–9 · Tue 1 – Wed 2 Dec · 🟦 started 2026-11-28 · all 9 slices built 2026-11-29 (review, fixes and the phone run next)
+### P3 — Volunteers, a human within 30 seconds, data rights · Day 8–9 · Tue 1 – Wed 2 Dec · 🟦 started 2026-11-28 · built, reviewed and merged into staging 2026-11-29 (PR #13); waiting: QA step 4 on phones
 **Goal:** when no donor answers within 30 seconds, a real volunteer's number appears; volunteers can work the board and ask donors without seeing their numbers; every person can see and control their data.
 
 **In scope**
@@ -309,7 +309,7 @@ Status column (update as you go): ⬜ not started · 🟦 in progress · ✅ don
 
 ---
 
-### P4 — AI intake, voice, web push, offline · Day 10–11 · Thu 3 – Fri 4 Dec · ⬜
+### P4 — AI intake, voice, web push, offline · Day 10–11 · Thu 3 – Fri 4 Dec · 🟦 (built 2026-11-29, in review)
 **Goal:** people can speak, type freely or paste a Facebook/WhatsApp post and get a filled form to confirm; alerts reach web users; the app survives bad networks.
 
 **In scope**
@@ -494,6 +494,7 @@ Keys `alertGuide.brand.<brand>.step1…step4` in both languages, brands `xiaomi`
 {"id":"bn-01","lang":"bn","text":"<message with names and numbers replaced by fake ones>","expected":{"bloodGroup":"B+","component":"whole_blood","units":2,"hospital":"Chittagong Medical College Hospital","neededBy":"tomorrow_morning","isDengue":false}}
 ```
 Collected from public Facebook groups and WhatsApp forwards **with every real name and number replaced** before the file is saved.
+Values (Q-057): `lang` `bn` · `banglish` · `en`; optional `source` `text` (default) · `paste` · `voice`; all six `expected` fields as the form should show them — `bloodGroup` (or null when not given), `component`, `units`, `hospital` (English name from the hospital list, or null), `neededBy` (null, `now`, `today`, `tomorrow`, `day_after` or `date`, optionally `_morning` · `_afternoon` · `_evening` · `_night`; read as if sent at 08:00 Dhaka time on 2 Dec 2026), `isDengue`. Scored by `npm run intake:eval` (rules only) and `npm run intake:eval -- --ai` (dev deployment) → `docs/intake-eval.md`.
 
 ### 5.7 App assets (DEP-11)
 `assets/icon.png` 1024×1024 · `assets/adaptive-icon.png` 1024×1024 foreground on transparent (logo inside the central 66 %) + background colour `#FFFFFF` · `assets/splash.png` 1284×2778, logo centred on white · `public/favicon.png` 48×48 and `public/icon-192.png`, `icon-512.png` (PWA) · `public/og-image.png` 1200×630 · `assets/logo.svg` (blood drop + cross in `brand.logoRed` `#E63946`). No photos of real people.
@@ -512,7 +513,7 @@ Never enter a card. Use the team Google account as the owner everywhere. Every s
 | RB-5 | Telegram | BotFather → two bots (production + staging), privacy mode on, description in EN/BN → `TELEGRAM_BOT_TOKEN` per environment → random `TELEGRAM_WEBHOOK_SECRET` → `setWebhook` to `<convex-site>/telegram/webhook` with `secret_token` and `allowed_updates=["message"]` → check with `getWebhookInfo` |
 | RB-6 | Android push | Firebase project (Spark) on the same Google Cloud project → Android app `org.udvasito.app` → `google-services.json` stored as an EAS file secret → FCM V1 service-account key uploaded with `eas credentials` |
 | RB-7 | Expo / EAS | Expo account → `eas init` → profiles from `specs.md` §1.2.1 → check the build-quota reset date (§2.4) → EAS Update channels `preview` and `production` |
-| RB-8 | Web push | Generate VAPID keys once (`npx web-push generate-vapid-keys`) → `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` in Convex env; public key also in the web build |
+| RB-8 | Web push | Generate VAPID keys once per Convex deployment (`npx web-push generate-vapid-keys`) → `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` in Convex env; the browser reads the public key from `public.appConfig` (Q-054), so the web build needs nothing |
 | RB-9 | Other services | Google AI Studio key (free tier) → `GEMINI_API_KEY`; Cloudinary (free) → `CLOUDINARY_*`; Sentry (free) → two DSNs |
 | RB-10 | First super-admin | Sign in once on each environment with the team Google account, finish onboarding, then run `bootstrapSuperAdmin` (`specs.md` §6.6) |
 | RB-11 | APK release | Build (`production` profile) → GitHub Release `vX.Y.Z` with the APK and its SHA-256 → update `apkUrl`, `apkSha256`, `latestAppVersion`; raise `minimumAppVersion` only for breaking changes |

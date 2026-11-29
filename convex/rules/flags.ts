@@ -12,6 +12,7 @@
  */
 import type { Settings } from './settings';
 import { DAY_MS } from './time';
+import { wordPatternSource } from './words';
 
 /**
  * Q-050 default for `moneyWords`: payment services, money, paying — English, Banglish and Bangla. Admins change the
@@ -47,25 +48,14 @@ export const DEFAULT_MONEY_WORDS = [
   'বখশিশ*',
 ];
 
-/** A letter or a combining mark (Bangla vowel signs are marks): what continues a word. */
-const WORD_PART = '[\\p{L}\\p{M}]';
-
 function normalise(text: string): string {
   return text.normalize('NFC').toLowerCase();
 }
 
-function escapeRegExp(text: string): string {
-  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
-
-/** The pattern for one `moneyWords` entry, or null for an entry with no word in it. */
+/** The pattern for one `moneyWords` entry, or null for an entry with no word in it (rules in `words.ts`). */
 export function moneyWordPattern(entry: string): RegExp | null {
-  const trimmed = normalise(entry).trim();
-  const prefix = trimmed.endsWith('*');
-  const core = (prefix ? trimmed.slice(0, -1) : trimmed).trim();
-  if (core === '' || core.includes('*')) return null;
-  const body = core.split(/\s+/).map(escapeRegExp).join('\\s+');
-  return new RegExp(`(?<!${WORD_PART})${body}${prefix ? '' : `(?!${WORD_PART})`}`, 'u');
+  const source = wordPatternSource(entry);
+  return source === null ? null : new RegExp(source, 'u');
 }
 
 /** The entries of `words` found in any of `texts` (each once, in list order). */

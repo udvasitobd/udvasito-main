@@ -340,6 +340,7 @@ const declineReason = v.union(
 /**
  * `responses.decline` — "Can't this time" with an optional reason. "Donated recently" with a date updates the
  * donor's last donation (a date without a type counts as whole blood, the longer interval) and their eligibility.
+ * Sent again after it went through (the outbox, when the first reply was lost), it returns `null` and changes nothing.
  */
 export const decline = donorMutation({
   args: { requestId: v.id('requests'), reason: v.optional(declineReason), donatedDate: v.optional(v.string()) },
@@ -347,6 +348,8 @@ export const decline = donorMutation({
     const { donor } = ctx;
     const response = await myResponse(ctx, args.requestId, donor._id);
     const request = await visibleRequest(ctx, args.requestId, ctx.caller.profile.isDemo);
+    // Sent again by the outbox after the first reply was lost (Q-058): that answer is already in, nothing changes.
+    if (response.state === 'declined') return null;
     if (!canAnswer(response.state)) throw appError('ERR_ALREADY_RESPONDED');
     const now = Date.now();
     const donated =

@@ -37,7 +37,7 @@ const files: BundleFile[] = walk(dist)
 const report = checkBundle(files);
 const kb = (n: number) => `${(n / 1024).toFixed(0)} KB`;
 
-console.log(`Initial web shell: ${kb(report.initialGzipBytes)} gzip (budget ${kb(SHELL_BUDGET_BYTES)}).`);
+console.log(`Initial web shell: ${kb(report.initialGzipBytes)} gzip with the start-up language file (budget ${kb(SHELL_BUDGET_BYTES)}).`);
 for (const f of files.filter((x) => x.path.endsWith('.js'))) {
   console.log(`  ${f.initial ? 'initial' : 'lazy   '}  ${kb(f.gzipBytes).padStart(7)}  ${f.path}`);
 }

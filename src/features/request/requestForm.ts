@@ -180,11 +180,21 @@ export function firstErrorField(errors: FormErrors): FormField | null {
 
 const optional = (text: string) => (text.trim() === '' ? undefined : text.trim());
 
+/** How the request was written: the form alone, or "Tell us quickly" (spoken, written or pasted) — `requests.source`. */
+export type RequestSource = 'form' | 'voice' | 'text' | 'paste';
+
 /**
  * `requests.create` arguments (ids are strings here; the screen casts them). Call only when `formErrors` is empty.
- * With a hospital, its own place ids are sent (the server uses the hospital's place anyway).
+ * With a hospital, its own place ids are sent (the server uses the hospital's place anyway). `aiAssisted`: the AI
+ * filled at least one field of this draft (event `request_published`).
  */
-export function toCreateArgs(form: RequestForm, now: number, clientId: string, lang: 'en' | 'bn') {
+export function toCreateArgs(
+  form: RequestForm,
+  now: number,
+  clientId: string,
+  lang: 'en' | 'bn',
+  intake: { source: RequestSource; aiAssisted: boolean } = { source: 'form', aiAssisted: false },
+) {
   const neededBy = neededByOf(form, now);
   if (!form.bloodGroup || neededBy === null) throw new Error('toCreateArgs: form is not complete');
   const where = form.hospital
@@ -215,8 +225,8 @@ export function toCreateArgs(form: RequestForm, now: number, clientId: string, l
     ...(patientName ? { patientName } : {}),
     ...(ward ? { ward } : {}),
     ...(note ? { note } : {}),
-    source: 'form' as const,
-    aiAssisted: false,
+    source: intake.source,
+    aiAssisted: intake.aiAssisted,
     lang,
   };
 }

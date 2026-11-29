@@ -21,8 +21,9 @@ export function LanguageToggle({ large = false, onChange }: { large?: boolean; o
   const { t } = useTranslation();
   const current = useLanguage();
   const choose = (value: Language) => {
-    void chooseLanguage(value);
-    onChange?.(value);
+    void chooseLanguage(value).then((switched) => {
+      if (switched) onChange?.(value);
+    });
   };
 
   return (

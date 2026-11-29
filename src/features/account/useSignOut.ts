@@ -1,6 +1,7 @@
 /**
- * Sign out (SCR-M06, SCR-O03 under-18 view, P0 Home): on Android this phone first stops receiving the account's
- * alerts, then the Better Auth session ends and the app goes to sign-in.
+ * Sign out (SCR-M06, SCR-O03 under-18 view, P0 Home): this phone or browser first stops receiving the account's
+ * alerts, then the Better Auth session ends, drafts and anything still waiting in the outbox leave the device, and the
+ * app goes to sign-in.
  */
 import { api } from '@convex/_generated/api';
 import { useMutation } from 'convex/react';
@@ -8,8 +9,9 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 
 import { forgetAllDrafts } from '@/features/donor/draft';
-import { pushAvailable } from '@/features/push/device';
+import { signOutArgs } from '@/features/push/device';
 import { authClient } from '@/lib/convex';
+import { outbox } from '@/lib/outbox';
 
 export function useSignOut() {
   const [busy, setBusy] = useState(false);
@@ -21,10 +23,12 @@ export function useSignOut() {
     setFailed(false);
     try {
       // Best effort: signing out must work offline too. An account with no profile yet has no device registered.
-      if (pushAvailable) await unregisterPush({}).catch(() => undefined);
+      const device = await signOutArgs().catch(() => null);
+      if (device) await unregisterPush(device).catch(() => undefined);
       const result = await authClient.signOut();
       if (result.error) throw new Error(result.error.message);
       await forgetAllDrafts();
+      await outbox.forgetAll();
       router.replace('/sign-in');
     } catch {
       setFailed(true);

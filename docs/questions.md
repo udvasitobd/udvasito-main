@@ -1002,3 +1002,188 @@ The review of P3 found gaps where specs say what must hold but not how. Each is 
 7. **The hotline job belongs to one search**, like the escalation (Q-037): a job planned before a close and reopen
    does nothing; the new search waits its own S-13.
 **Decision 2026-11-29 (developer's standing instruction "do the recommendations"): as above.** Status: 🟦 applied
+
+### Q-052 · 2026-11-29 · P4 · AI intake, redaction, alert guide and outbox: the open details
+P4's sources leave these open. Proposed in the P4 plan; the developer approved the plan ("ok, approved").
+1. **Illness list (PRD §6.2 rule 3)** is a constant in the code (`DIAGNOSIS_WORDS` in `convex/rules/redaction.ts`),
+   not a setting — emptying a setting must never weaken privacy. It covers the PRD examples plus common conditions in
+   English, Banglish and Bangla (cancer, kidney, operation, সিজার, ডেলিভারি, দুর্ঘটনা…). Dengue and platelets are
+   never on it: the request needs them.
+2. **Name labels (rule 2)** are the PRD labels plus the honorifics Bangladeshi names start with (Ms., Md., Mst., মোঃ,
+   মোছাঃ, মিসেস, মিস্টার) and the Banglish spellings (rogi, rogir nam, nam, naam). The text after a label goes up to
+   the next comma, line break, `।`, `;` or `|` — even when that removes more than the name (the rules parser has
+   already read the full text). "Hospital name" / "হাসপাতালের নাম" is a place and stays. A contact name in brackets
+   or after a dash right behind a phone number goes too. A name with no label cannot be found by code; the box asks
+   people not to write names (`request.aiNotice`). The removed values are never returned, only counted.
+3. **S-29 "AI calls per request"** (`aiIntakeCallsPerRequest`, 2) is counted per person and draft: `intake.parse` gets
+   the draft's `clientId` (the one `requests.create` later uses) as an extra argument. The 10-per-hour limit stays.
+4. **Rules first, AI fills the gaps.** The AI only fills fields the rules parser left empty; it never overwrites one.
+5. **AI switched off** (`ai.features.intake` off): "Fill the form for me" stays and fills from the rules only, with no
+   AI wording (`request.aiNotice` hidden); missing required fields → `request.aiMissing`. Specs §3.2 said to hide
+   the button; the admin copy `admin.aiOff` says "the app uses the non-AI version", and voice needs the button to
+   become a form. Specs updated. AI error / quota / timeout → `request.aiUnavailable`, as written.
+6. **Brand steps (DEP-08)**: Claude drafts the EN/BN battery and notification steps; member 3 checks them on the test
+   phones. The iQOO is a Vivo phone, so the test phones cover Xiaomi (POCO, Redmi) and Vivo — the two brands the
+   Definition of Done asks for.
+7. **Intake samples (DEP-09)**: until member 3's 40 anonymised messages are in `tests/fixtures/intake.jsonl`, the
+   tests use invented samples (test files only); the Definition of Done score waits for the real set.
+8. **Outbox** covers what the emergency path writes: posting a request (`requests.create`) and answering an alert
+   (`responses.accept` / `decline`), each deduplicated by its `clientId`.
+9. **Parser signature.** `parseIntake(text, refData, now)`: no `lang` — one message often mixes English, Bangla and
+   Banglish, so every rule runs on every message; `now` because "today" and "kal" depend on it and rules never read
+   the clock. It also returns `hospitalCandidates` (specs §6.10 `intake.parse` returns them). The device has no
+   hospital or place lists (`NO_REF_DATA`); the server matches hospitals and thanas. Specs updated.
+10. **Time words** (Asia/Dhaka). Day: aj/ajke/আজ = today; kal/আগামীকাল = tomorrow; porshu/পরশু = the day after;
+    `5/12` (day first), `5 December`, `৫ই ডিসেম্বর` (no year → the next one). Part of the day, when no hour is
+    written: sokal/সকাল 09:00, dupur/দুপুর 13:00, bikal/বিকাল 16:00, sondha/সন্ধ্যা 18:00, rat/রাত/tonight 21:00.
+    Hours: "10 tay", "১০টায়", "3pm", "10:30"; with a part of the day the hour follows it (bikal 4 = 16:00,
+    rat 2 = 02:00 the next day); alone, 1–6 is afternoon/evening and 7–11 morning, the other half of the day used
+    when that one has passed ("8 tay" at 10:00 → 20:00), marked low. "10 ta" / "১০টা" counts as an hour only next to
+    a part of the day ("2 ta lagbe" counts bags). A date with no time → 12:00, like the Tomorrow chip; today with no
+    time → Today; a time today that has passed → Now. "Ekhoni / এখনই / right now" → Now even with a day word;
+    "urgent / জরুরি" → Now only when no day or time is written ("URGENT … today" → Today). More than 30 days ahead or
+    in the past → nothing (VAL-08). Dengue with no component word → platelets.
+11. **What `intake.parse` returns, in detail** (settled while building, under the standing instruction "do the
+    recommendations"). `aiFields`: the fields the AI filled, so the form can mark exactly those "AI suggested"
+    (CMP-AISuggestedField). `hospitalCandidates`: at most 10, in the `hospitals.search` shape (names, place ids, the
+    thana's names), so the form can show the choice without a second call. `missing`: `bloodGroup` / `place` / `neededBy`. The AI's `hospitalName` may
+    only narrow the hospitals the message named, never replace them; a hospital not in the list becomes the place
+    name, with the AI's `area` as district and thana (not when the message names another district). The AI's
+    `datetime` is Dhaka time unless it has an offset; earlier today → Now; another past day or beyond 30 days →
+    nothing. An AI reply that finds nothing is not an error (no `aiError`). Thanas are matched on the server against
+    the bundled places file (the one `seed-places` loads) and turned into ids by code, so a call never reads the
+    whole places table. The AI quota day is the calendar day in Los Angeles (the free tier's reset). Specs §6.4
+    updated.
+**Decision 2026-11-29: as above (developer approved the P4 plan; #11 by the standing instruction).** Status: 🟦 applied
+
+### Q-053 · 2026-11-29 · P4 · "Fill the form for me": the words specs does not give
+**Question.** SCR-M02 names `request.aiFilled` ("We filled {{count}} fields") and `request.aiMissing` ("We couldn't
+find: {{fields}}") but not the words for `{{fields}}`, nor a heading for choosing between hospitals when a message
+names one that several fit ("Metro"), nor the one-field form of `request.aiFilled`.
+**Options.** (a) Reuse the form's labels ("We couldn't find: Where is blood needed?, When is it needed?") — reads
+badly. (b) Add short words for the three required fields, a "Which hospital?" heading and the singular toast.
+**Recommendation.** (b): `request.missing.bloodGroup` "blood group" / "রক্তের গ্রুপ", `request.missing.place` "place" /
+"স্থান", `request.missing.neededBy` "when it's needed" / "কখন লাগবে", `request.whichHospital` "Which hospital?" /
+"কোন হাসপাতাল?", `request.aiFilled_one` "We filled {{count}} field. Please check it." (the Bangla is the same as the
+plural). Member 3 reviews the Bangla with the rest of P4 (slice 9).
+**Decision 2026-11-29 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied
+
+### Q-054 · 2026-11-29 · P4 · Web push (F-303): the details specs leaves open
+**Question.** specs gives `push.registerWebSubscription` (upsert), the `webPushSubscriptions` table and "removed after
+5 consecutive failures", and RB-8 puts the VAPID public key "also in the web build". Open: which endpoints to accept,
+how many browsers per person, how long a push service keeps an alert, where the browser gets the public key, and
+what "Fix" does on the web when the browser has blocked notifications.
+**Options and recommendation.**
+1. **Endpoints.** The server POSTs to whatever endpoint is registered, so accept only https URLs on the browsers' push
+   services (`fcm.googleapis.com`, `*.push.services.mozilla.com`, `*.notify.windows.com`, `*.push.apple.com`), no
+   port or credentials, ≤ 1,024 characters → `ERR_VALIDATION` otherwise. A member cannot make UDVASITO call other sites.
+2. **Browsers per person: 5** (phone, laptop, office PC …); registering a 6th drops the oldest. An endpoint already
+   known moves to the account now signed in.
+3. **TTL:** a blood request 6 h (`urgency: high`), any other alert 24 h (`normal`). After that the push service drops
+   it; the alert is still in the app.
+4. **Public key:** served by `public.appConfig.webPushKey` from the Convex env (one place per environment, no rebuild
+   when keys change) instead of `EXPO_PUBLIC_VAPID_PUBLIC_KEY` in the web build (removed from `.env.example`). VAPID
+   contact `https://udvasito.com` (no personal email). One key pair per Convex deployment.
+5. **Sign-out** in the browser unsubscribes there and removes that endpoint only — the person's Android app keeps
+   its token (before this, `push.unregister` always removed the Android token).
+6. **"Fix" on the web:** a browser that has *blocked* notifications can only be changed in its own site settings, so
+   the SCR-D01 banner shows no button there until the alert guide (SCR-D07, next slice) gives the steps.
+7. **Library:** `web-push` 3.6.7 (stable since Jan 2024, with types) rather than 4.0.0 (Nov 2026, ESM-only, no types).
+8. **Delivery record:** the `notifications` row's channel is `expo` when the Android app got it, else `webpush`; a web
+   push that no browser took sets `failed` (`failure: "webpush"`), so the admin numbers do not count it as delivered.
+**Decision 2026-11-29 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied
+
+### Q-055 · 2026-11-29 · P4 · Alert guide (SCR-D07): the checks and words specs leaves open
+**Question.** SCR-D07 lists two checks with ✅/⚠ ("Notifications allowed", "Push token registered") and a battery
+guide, but gives no words for "Push token registered", for a check that is not done, for the "Open settings" button,
+or for a browser that has blocked alerts; no function says whether a device is registered; and the battery state
+cannot be read by the app at all (that needs a native module UDVASITO does not have).
+**Options and recommendation.**
+1. **Registered check:** a new member query `push.status({endpoint?})` → `{registered}` — a browser names its
+   subscription (registered when it is the caller's), the Android app asks about the account's token. It never
+   returns a token, an endpoint or anyone else's data.
+2. **Words** (Bangla: standard translation, member 3 reviews): `alertGuide.registered` "Alerts set up on this
+   device", `alertGuide.notYet` "Not yet" (shown beside ⚠, so the state is never colour or icon alone),
+   `alertGuide.openSettings` "Open settings", `alertGuide.webBlocked` "Your browser is blocking alerts. Tap the icon
+   left of the web address, then allow Notifications." "Fix" (`donor.alertsFix`) and "Try again" (`common.retry`)
+   are reused.
+3. **Battery:** shown as the brand's steps with "Open settings" (the app's own settings page), not as a ✅/⚠ check.
+   The brand comes from the phone (`Platform.constants` Brand / Manufacturer — no new library): Redmi and POCO →
+   Xiaomi, iQOO → Vivo, OnePlus → Oppo/Realme, itel → Tecno/Infinix, anything else → Other.
+4. **Where it opens:** the SCR-D01 banner's "Fix" now opens the guide (Q-020's direct permission prompt moves into
+   the guide), the banner also shows when the device is not registered (specs SCR-D01 point 3 "or token missing"),
+   and the Donate tab gets a row "Make sure alerts reach you" so the guide can be opened again. After donor setup,
+   a refused permission opens the guide (SCR-D02 states).
+5. **"Home banner" in build-prompts P4 step 7** is read as the SCR-D01 banner: specs SCR-M01 has no alerts banner,
+   and Home's first job is "Need blood" — a second warning there would push it down.
+6. **Test alert:** NTF-18 on the `updates` channel (specs §6.8: only blood-request alerts use `blood-requests`),
+   opening `/donor/alert-guide`; it is a normal `notifications` row, practice data for a practice account.
+7. **iPhone:** on an iPhone or iPad browser outside the Home Screen app, the guide shows `alertGuide.ios` and the test
+   button only; the Donate tab row is shown there too, and hidden in a browser with no push at all.
+**Decision 2026-11-29 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied
+
+### Q-056 · 2026-11-29 · P4 · Offline outbox (F-207): what it keeps, and who reports a late answer
+**Question.** Specs and roadmap P4 ask for a persisted outbox with "Waiting for network", dedupe by `clientId` and
+"cached last data with 'Last updated'", but leave open: which actions go in it, what happens to an answer that arrives
+after the person left the screen (or after the app was restarted), where "Last updated" is shown, and whether data the
+server sent is cached on the device.
+**Options and recommendation.**
+1. **Which actions:** `requests.create`, `responses.accept`, `responses.decline` (the plan approved for P4). Donor
+   availability keeps its optimistic switch (SCR-D01), outside the outbox.
+2. **How:** the item is written to device storage first, then sent through the Convex client (which holds a mutation
+   while the connection is down and sends it when it returns); it leaves the outbox when the server answers, success
+   or error. After a restart the runner in `(app)/_layout` sends what is left with the same `clientId`, so the server
+   returns the first result (one record). Items carry the profile id; only the signed-in person's are sent or counted.
+3. **Late answers:** the screen that sent the action handles the answer while it is open (errors in place, as before).
+   After the person left it, the runner shows a toast: "Sent" (a posted request also opens its page — SCR-M02 offline
+   "when sent → navigate"), or `outbox.requestNotSent` / `outbox.answerNotSent` with the reason. The toast is the only
+   place for that late error because the screen is gone; the request text says to post again.
+4. **States on screen:** Post reads "Saving…" with "Waiting for network" under it while the connection is down (F-207
+   *Saving… / Sent ✓ / Waiting for network*), "Posting… donors will be alerted in seconds" while it is up. The alert
+   sheets show "Waiting for network" above their button.
+5. **"Last updated hh:mm"** goes in `CMP-OfflineBanner` (every screen has it), as the time the connection dropped:
+   the screens keep the last data the server sent while the app is open. Nothing the server sent is written to the
+   device (it can hold revealed phone numbers and health data — PDPO 2025); an app opened with no connection shows
+   its skeletons and the banner. The waiting count in the banner uses Bangla digits in Bangla.
+6. **Privacy:** the outbox holds the person's own request (with the contact number they typed) on their own device
+   until the server answers; sign-out removes it. It is never logged or sent anywhere else.
+**Decision 2026-11-29 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied
+
+### Q-057 · 2026-11-29 · P4 · Intake evaluation (DEP-09): how a field counts as right, and where the AI run happens
+**Question.** Roadmap §3 P4 asks for "≥ 85 % of fields correct with AI, ≥ 60 % with rules only" on the 40 messages in
+`tests/fixtures/intake.jsonl` (§5.6), written to `docs/intake-eval.md`. The §5.6 example shows the fields but leaves
+open: the allowed values (`neededBy` is shown only as `tomorrow_morning`), what "correct" means for a field the
+message does not give, which clock relative times are read against, and how the AI run gets its key.
+**Options and recommendation.**
+1. **Fields:** the six of the §5.6 example, all required in every line: `bloodGroup` (a group, `any`, `not_sure`, or
+   null when the message gives none), `component`, `units`, `hospital` (the English name from the hospital list, or
+   null), `neededBy`, `isDengue`. `lang` is `bn`, `banglish` or `en`; an optional `source` is `text` (default),
+   `paste` or `voice`, so the report can show pasted posts apart.
+2. **Right = what the form shows after filling:** an empty group, hospital or time is right only when the message gives
+   none; an empty component, bag count or dengue chip shows the form's default (whole blood, 1 bag, no dengue), as people
+   see it.
+3. **"When" labels:** `now`, `today`, `tomorrow`, `day_after`, `date` (a later day), optionally with
+   `_morning` (05–12), `_afternoon` (12–17), `_evening` (17–21) or `_night` (21–05). A day alone accepts any time on
+   that day. Every message is read as if sent at 08:00 Dhaka time on 2 Dec 2026, so runs compare.
+4. **Where:** rules only runs on the developer's computer with `data/hospitals.csv`. With AI it runs as an internal
+   action (`ai/evalIntake.run`) on the dev deployment, so `GEMINI_API_KEY` stays in Convex (CLAUDE.md rule 18). It does
+   what `intake.parse` does (rules first, AI only when a required field is empty, redacted text only), writes no AI
+   log, event or quota row (the set is not people's requests), and refuses production.
+5. **The report** lists ids, fields and values only, never a message.
+**Decision 2026-11-29 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied
+
+### Q-058 · 2026-11-29 · P4 · Code review of P4: a repeated "Can't help", and limits that stay in code
+**Question.** The P4 code review (PR #14) raised two points that are not plain bugs:
+(a) `responses.decline` takes no `clientId`. When the first reply is lost and the outbox sends the decline again
+(Q-056), the server answers `ERR_ALREADY_RESPONDED` and the person is told their answer was not sent, although it was.
+(b) Some limits are numbers in code, not `settings` rows (CLAUDE.md rule 9): browsers kept per person
+(`WEB_PUSH_PER_PROFILE` = 5, Q-054), failed sends before a subscription is removed (`WEB_PUSH_MAX_FAILURES` = 5,
+specs §7), `intake.parse` 10 an hour and `push.sendTest` 3 an hour (specs §6.4).
+**Options and recommendation.**
+1. **(a)** A decline sent when the person's answer is already "declined" returns `null` and changes nothing (no second
+   event, no new reason). Any other answered state still gets `ERR_ALREADY_RESPONDED`, so a decline after an accept
+   is still refused. No new argument: the API in specs §6 stays the same; its row says so.
+2. **(b)** Keep them as named constants. They are the abuse limits written in specs' API tables and NFRs, not product
+   rules of specs §5.2 / PRD §5.8 — the same line P1–P3 drew in `convex/_lib/rateLimits.ts`. If the team ever wants to
+   tune one without a deploy, it gets a §5.2 row first.
+**Decision 2026-11-29 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied
