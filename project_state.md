@@ -9,6 +9,32 @@ for "merge", then deploy Convex staging + re-publish the EAS update (hold recipe
 send the P4 phone steps (for_me ⏳ 13). Developer step 👉 14 (set `ai.models` on staging + dev in the dashboard) →
 on "model done" run the live AI check below. **P5 started: plan written, waiting for the developer's OK.**
 
+## P5 plan (sent 2026-11-29; WAIT for the developer's OK before building)
+Branch `p5/admin-practice` from staging AFTER #16 merges. Read: build-prompts §6, roadmap P5, specs §1.9, SCR-O02,
+§3.6 A01–A10, §6.4 admin.*, §6.5 /public/stats + /api/auth rule, §6.6 5-min cron, VAL-27; PRD §2.2, §2.3, F-901–912.
+Slices (tests first; `npm run check`; commit `P5: …`):
+1. `convex/rules/stats.ts` (pure) + `internal.stats.computeSnapshots` (cron 5 min → statsSnapshots admin + public) +
+   `admin.dashboard` / `admin.recomputeStats` + SCR-A01 `/admin` (plain-View charts + table toggle, practice funnel
+   apart) + `GET /public/stats`. Bandwidth: each run reads today's events + live tables; closed days stored once in
+   `dailyRollups`. Coverage: sample on-duty count each run (Q-062).
+2. `admin.moderation.list/get/decide` + SCR-A02/A03 (reason VAL-18, NTF-14, audit `moderation_decided`).
+3. `admin.audit.list` + SCR-A06 (50/page; actor/action/date via by_actor/by_action/_creationTime).
+4. `admin.ai.status/setFeature/log` + SCR-A07.  5. `admin.usage.get` + SCR-A08 (+ EAS MAU manual entry).
+6. `admin.demo.*` + SCR-A09: new table `practiceAccounts` (Q-059), PIN shown once (hashed by Better Auth), reset in
+   batches (new index `events.by_demo`), practice hospital (Q-061), walkthrough list, practice funnel.
+7. Practice sign-in: SCR-O02 link + sheet (VAL-27, Bangla digits); Better Auth email+password on in production with
+   `hooks.before` /sign-in/email (only p-NN@practice.udvasito.invalid with a practiceAccounts row, area on, 5 wrong
+   PINs/15 min lock via rate limiter); sign-up disabled in prod; switch-off deletes practice sessions AND the auth
+   wrapper refuses practice profiles while the area is off.
+8. `admin.settings.list` + SCR-A10 read-only; admin navigation. Then review + fixes → PR → wait for "merge".
+Settled by recommendation (log as Q-059–Q-062 in docs/questions.md on the P5 branch): Q-059 practiceAccounts row +
+profile created at first onboarding (server sets isDemo + practiceId); Q-060 roles member|volunteer, practice
+volunteer applies normally and is auto-approved (system audit), donorGroup pre-selects the donor form; Q-061 practice
+hospital created on first switch-on in Chattogram city, super-admin moves it to the venue (lat/lng); Q-062 coverage
+sampled every 5 min from deploy day (no event records duty hour by hour) — the prompt's STOP-AND-ASK case, asked.
+No new dependency; no native build expected (check fingerprint before eas update). Web bundle 594/600 KB → admin
+screens lazy-loaded. Human: 👉 8 A1 super-admin on staging is needed before practice accounts can be created.
+
 ## P4 progress (branch `p4/ai-intake`, PR into staging; never merge before review + "merge")
 - PLAN approved 2026-11-29 ("ok, approved.") + Q-052 decisions. Slices: 0 split languages ✅ 0bd0f22 · 1 redaction ✅
   43b32c1 · 2 intakeParser ✅ eb69fa6 (+8e699ca format) · 3 intake.parse ✅ 55137a3 · 4 SCR-M02 Part A ✅ b5fbdea ·
