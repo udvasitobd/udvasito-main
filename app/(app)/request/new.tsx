@@ -75,6 +75,7 @@ import { intlLocale } from '@/lib/language';
 import { displayPhone, normalisePhone } from '@/lib/phone';
 import { useNow } from '@/lib/useNow';
 import { canVerify } from '@/lib/verification';
+import { within } from '@/lib/within';
 
 /** VAL-09 / VAL-10 / VAL-11 field limits (the counters under the fields). */
 const PATIENT_NAME_MAX = 60;
@@ -90,15 +91,6 @@ const INTAKE_WAIT_MS = 10_000;
 
 /** What the last "Fill the form for me" could not do. */
 type IntakeNotice = { unavailable: boolean; missing: RequiredIntakeField[]; error: ErrorMessage | null };
-
-/** The promise's value, or null if it takes longer than `ms`. */
-function within<T>(promise: Promise<T>, ms: number): Promise<T | null> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const late = new Promise<null>((resolve) => {
-    timer = setTimeout(() => resolve(null), ms);
-  });
-  return Promise.race([promise, late]).finally(() => clearTimeout(timer));
-}
 
 const URGENCY_KEY: Record<NeededByMode, string> = {
   now: 'urgency.now',
