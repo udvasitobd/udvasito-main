@@ -1187,3 +1187,67 @@ specs §7), `intake.parse` 10 an hour and `push.sendTest` 3 an hour (specs §6.4
    rules of specs §5.2 / PRD §5.8 — the same line P1–P3 drew in `convex/_lib/rateLimits.ts`. If the team ever wants to
    tune one without a deploy, it gets a §5.2 row first.
 **Decision 2026-11-29 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied
+
+### Q-059 · 2026-11-29 · P5 · Practice accounts before their phone signs in; PIN; removal; switching off
+**Question.** Specs §6.4 says `admin.demo.createAccount {name, role, donorGroup?}` creates "the Better Auth user +
+profile with `isDemo: true`". But a profile needs a date of birth and a real phone number (§1.9 rule 4: no fake
+numbers), which exist only once the phone that will use the account onboards. Where does the account live until then,
+and what do Remove and "switching off signs out all practice sessions" do exactly?
+**Options and recommendation.**
+1. **A small table `practiceAccounts`** `{practiceId, authUserId, name, role, donorGroup?, createdBy}` (additive;
+   indexes `by_practiceId`, `by_authUserId`). `createAccount` (super-admin) creates the Better Auth user
+   `p-NN@practice.udvasito.invalid` with its PIN and this row; the **profile is created at that phone's first
+   onboarding**, where the server (never the client) sets `isDemo: true` and `practiceId` from the row. The sign-in hook
+   accepts a practice address that has a row; any profile it has is a practice profile by construction.
+2. **IDs** `P-01`…`P-10`, the lowest free one. **PIN:** 6 random digits from the crypto generator, hashed by Better
+   Auth's own password hasher, returned once by the action, never stored in plain text or logged. **New PIN** replaces
+   the hash and signs the account out everywhere.
+3. **Remove** deletes the sign-in and its sessions at once, and the practice profile (if any) with the same code as an
+   account deletion, without the 30-day wait (it is practice data, but it holds a real number).
+4. **Switching the area off** deletes every practice session, and the auth wrapper refuses a practice profile while the
+   area is off, so a sign-in token that has not expired yet stops working at once too.
+5. The **wrong-PIN lock** (5 per ID in 15 minutes) is an abuse limit in `convex/_lib/rateLimits.ts`, like the other
+   limits of specs' API tables (Q-058 b), not a §5.2 row.
+**Decision 2026-11-29 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied
+
+### Q-060 · 2026-11-29 · P5 · Practice account roles and the optional donor group
+**Question.** `createAccount` takes a role and an optional donor group. Which roles, and what do they do, when roles
+normally come from the volunteer application (Q-043) and the donor group from donor registration?
+**Options and recommendation.** Roles **member** or **volunteer**, never admin (the same rule as
+`internal.admin.ops.setDemo`). A practice **volunteer** applies on the normal "Apply to volunteer" screen and the
+application is **approved at once** (audit `volunteer_reviewed` by the system, reason "practice account"), so the phone
+goes through the real volunteer steps (areas, number-display consent). The **donor group** pre-selects the blood group
+in the donor form, which the person can change; the table shows the group from the donor profile once it exists.
+**Decision 2026-11-29 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied
+
+### Q-061 · 2026-11-29 · P5 · Practice hospital and what "Reset practice data" removes
+**Question.** SCR-A09 needs a practice hospital "placed at the venue's coordinates when known" but no function creates
+or moves it. Reset lists requests, responses, notifications, contact reveals and events; practice reports, moderation
+items and slip photos would then point at deleted requests.
+**Options and recommendation.**
+1. Switching the area on creates **"UDVASITO Practice Hospital" / "উদ্ভাসিত অনুশীলন হাসপাতাল"** (`isDemo: true`,
+   type hospital) if it does not exist, in the pilot district's first city thana (by code), at that thana's
+   point. A super-admin can move it to
+   the venue (`admin.demo.placeHospital {lat, lng, upazilaId}`, audit `demo_hospital_placed`).
+2. **Reset** also deletes the practice requests' reports, moderation items and slip photos, so nothing points at a
+   deleted request. It runs in batches, keeps the accounts and the hospital, and writes audit `demo_reset`.
+**Decision 2026-11-29 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied
+
+### Q-062 · 2026-11-29 · P5 · Volunteer coverage by hour: no event records it
+**Question.** SCR-A01 card 6 shows "hours with no volunteer on duty in the last 7 days". The phase prompt says to stop
+and ask if a metric needs data no event records: `volunteer_duty_changed` is written when a person switches duty, but
+not when duty ends by itself (suspension, role removed, account deleted), so replaying events gives wrong hours.
+**Options and recommendation.** Each 5-minute stats run counts the volunteers on duty now (index `by_duty`) and keeps
+the highest count per hour in `dailyRollups` (`volunteers_on_duty`, dims `{hour}`). The strip shows an hour as covered
+when any sample in it found someone on duty. Hours before the first sample show "no data yet", never "no volunteer".
+Asked in the P5 plan; the developer answered "start p5".
+**Decision 2026-11-29 (developer's "start p5" on the plan that asked it): as recommended.** Status: 🟦 applied
+
+### Q-063 · 2026-11-29 · P5 · Admin screen copy that specs does not list
+**Question.** Specs §3.6 gives only some labels for SCR-A01–A10 (for example `admin.bloodPool`, `admin.funnel`). The
+screens also need labels such as the funnel steps, "Updated {{time}}", "Show as table", the moderation decisions, the
+audit filters and the practice-area actions.
+**Options and recommendation.** As in Q-043: Claude writes the missing labels in plain English with the standard Bangla
+translation (memory rule "use the default Bangla translation everywhere"), uses the words specs already uses, adds them
+to specs §3.6 under each screen, and the team reviews the Bangla with the rest of the copy.
+**Decision 2026-11-29 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied
