@@ -1002,3 +1002,32 @@ The review of P3 found gaps where specs say what must hold but not how. Each is 
 7. **The hotline job belongs to one search**, like the escalation (Q-037): a job planned before a close and reopen
    does nothing; the new search waits its own S-13.
 **Decision 2026-11-29 (developer's standing instruction "do the recommendations"): as above.** Status: 🟦 applied
+
+### Q-052 · 2026-11-29 · P4 · AI intake, redaction, alert guide and outbox: the open details
+P4's sources leave these open. Proposed in the P4 plan; the developer approved the plan ("ok, approved").
+1. **Illness list (PRD §6.2 rule 3)** is a constant in the code (`DIAGNOSIS_WORDS` in `convex/rules/redaction.ts`),
+   not a setting — emptying a setting must never weaken privacy. It covers the PRD examples plus common conditions in
+   English, Banglish and Bangla (cancer, kidney, operation, সিজার, ডেলিভারি, দুর্ঘটনা…). Dengue and platelets are
+   never on it: the request needs them.
+2. **Name labels (rule 2)** are the PRD labels plus the honorifics Bangladeshi names start with (Ms., Md., Mst., মোঃ,
+   মোছাঃ, মিসেস, মিস্টার) and the Banglish spellings (rogi, rogir nam, nam, naam). The text after a label goes up to
+   the next comma, line break, `।`, `;` or `|` — even when that removes more than the name (the rules parser has
+   already read the full text). "Hospital name" / "হাসপাতালের নাম" is a place and stays. A contact name in brackets
+   or after a dash right behind a phone number goes too. A name with no label cannot be found by code; the box asks
+   people not to write names (`request.aiNotice`). The removed values are never returned, only counted.
+3. **S-29 "AI calls per request"** (`aiIntakeCallsPerRequest`, 2) is counted per person and draft: `intake.parse` gets
+   the draft's `clientId` (the one `requests.create` later uses) as an extra argument. The 10-per-hour limit stays.
+4. **Rules first, AI fills the gaps.** The AI only fills fields the rules parser left empty; it never overwrites one.
+5. **AI switched off** (`ai.features.intake` off): "Fill the form for me" stays and fills from the rules only, with no
+   AI wording (`request.aiNotice` hidden); missing required fields → `request.aiMissing`. Specs §3.2 said to hide
+   the button; the admin copy `admin.aiOff` says "the app uses the non-AI version", and voice needs the button to
+   become a form. Specs updated. AI error / quota / timeout → `request.aiUnavailable`, as written.
+6. **Brand steps (DEP-08)**: Claude drafts the EN/BN battery and notification steps; member 3 checks them on the test
+   phones. The iQOO is a Vivo phone, so the test phones cover Xiaomi (POCO, Redmi) and Vivo — the two brands the
+   Definition of Done asks for.
+7. **Intake samples (DEP-09)**: until member 3's 40 anonymised messages are in `tests/fixtures/intake.jsonl`, the
+   tests use invented samples (test files only); the Definition of Done score waits for the real set.
+8. **Outbox** covers what the emergency path writes: posting a request (`requests.create`) and answering an alert
+   (`responses.accept` / `decline`), each deduplicated by its `clientId`.
+**Decision 2026-11-29: as above (developer approved the P4 plan).** Status: 🟦 applied
+
