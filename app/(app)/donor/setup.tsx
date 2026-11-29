@@ -250,9 +250,10 @@ function SetupSteps({
       await forgetDraft(profileId);
       toast.show(t('donor.setup.done'));
       router.replace('/donor');
-      // The first contextual moment to ask for notifications (SCR-D02 states). If refused, the Donate tab shows
-      // "Alerts may not reach you" with Fix (the alert guide, SCR-D07, arrives in P4).
-      void enablePush();
+      // The first contextual moment to ask for notifications (SCR-D02 states); refused → the alert guide (SCR-D07).
+      void enablePush().then((state) => {
+        if (state === 'ask' || state === 'blocked') router.push('/donor/alert-guide');
+      });
     } catch (error) {
       const message = errorMessage(error);
       const field = (error as { data?: { field?: string } }).data?.field as StepField | undefined;

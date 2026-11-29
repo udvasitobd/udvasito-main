@@ -1,14 +1,17 @@
 /**
  * Device registration for push alerts — specs §6.4. The Android app: an Expo push token, stored by the push component
  * under the caller's profile id. A browser (F-303, P4): a Web Push subscription in `webPushSubscriptions`, sent to by
- * `webPush.send`. Never with a phone number.
+ * `webPush.send`. Never with a phone number. The alert guide (SCR-D07, F-304) asks whether this device is registered
+ * (`status`) and sends a test alert (`sendTest`).
  */
 import { v } from 'convex/values';
 
 import { internalMutation, internalQuery } from './_generated/server';
-import { memberMutation, memberMutationWith } from './_lib/auth';
+import { testAlertText } from './_lib/alertText';
+import { memberMutation, memberMutationWith, memberQuery } from './_lib/auth';
 import { appError } from './_lib/errors';
-import { pushNotifications } from './_lib/push';
+import { pushNotifications, sendAlert } from './_lib/push';
+import { rateLimitedError, rateLimiter } from './_lib/rateLimits';
 
 /** What `getExpoPushTokenAsync` returns: `ExponentPushToken[…]` (older SDKs: `ExpoPushToken[…]`). */
 const EXPO_TOKEN = /^Expo(nent)?PushToken\[[A-Za-z0-9_-]{10,200}\]$/;
@@ -98,6 +101,47 @@ export const unregister = memberMutationWith({
       .withIndex('by_endpoint', (q) => q.eq('endpoint', endpoint))
       .first();
     if (subscription && subscription.profileId === ctx.caller.profile._id) await ctx.db.delete(subscription._id);
+    return null;
+  },
+});
+
+/**
+ * Whether alerts can reach this device (SCR-D01 point 3, SCR-D07 "Push token registered", Q-055): a browser names its
+ * subscription (`endpoint`) and is registered when it belongs to the caller; without one, the Android app's token
+ * (one per account) is asked about.
+ */
+export const status = memberQuery({
+  args: { endpoint: v.optional(v.string()) },
+  handler: async (ctx, { endpoint }) => {
+    const profileId = ctx.caller.profile._id;
+    if (endpoint === undefined) {
+      const device = await pushNotifications.getStatusForUser(ctx, { userId: profileId });
+      return { registered: device.hasToken && !device.paused };
+    }
+    if (endpoint.length > ENDPOINT_MAX) return { registered: false };
+    const subscription = await ctx.db
+      .query('webPushSubscriptions')
+      .withIndex('by_endpoint', (q) => q.eq('endpoint', endpoint))
+      .first();
+    return { registered: subscription?.profileId === profileId };
+  },
+});
+
+/** NTF-18 to the caller, through every device they registered — 3 per hour (specs §6.4). */
+export const sendTest = memberMutation({
+  args: {},
+  handler: async (ctx) => {
+    const { profile, isDemo } = ctx.caller;
+    const limit = await rateLimiter.limit(ctx, 'pushTestPerHour', { key: profile._id });
+    if (!limit.ok) throw rateLimitedError(limit.retryAfter);
+    await sendAlert(ctx, {
+      recipientId: profile._id,
+      template: 'NTF-18',
+      ...testAlertText(profile.language),
+      url: '/donor/alert-guide',
+      androidChannel: 'updates',
+      isDemo,
+    });
     return null;
   },
 });

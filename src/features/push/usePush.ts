@@ -10,7 +10,7 @@
  */
 import { api } from '@convex/_generated/api';
 import type { Id } from '@convex/_generated/dataModel';
-import { useMutation } from 'convex/react';
+import { useMutation, useQuery } from 'convex/react';
 import { router, type Href } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
@@ -26,6 +26,7 @@ import {
   permissionState,
   prepareChannels,
   pushAvailable,
+  statusArgs,
   useTappedAlertData,
 } from './device';
 import type { DeviceRegistration, PermissionState } from './types';
@@ -33,6 +34,10 @@ import type { DeviceRegistration, PermissionState } from './types';
 const quietly = (work: Promise<unknown>) => void work.catch(() => undefined);
 
 const registrationKey = (device: DeviceRegistration) => (device.kind === 'expo' ? device.token : device.endpoint);
+
+/** Screens that show whether this device is registered (`useDeviceRegistered`) look again after each registration. */
+const registeredListeners = new Set<() => void>();
+const announceRegistered = () => registeredListeners.forEach((listener) => listener());
 
 /** Sends this device's registration to the server: the Expo token, or the browser's subscription. */
 function useRegisterDevice() {
@@ -43,6 +48,7 @@ function useRegisterDevice() {
       if (device.kind === 'expo') await expo({ token: device.token });
       else
         await web({ endpoint: device.endpoint, p256dh: device.p256dh, auth: device.auth, userAgent: device.userAgent });
+      announceRegistered();
     },
     [expo, web],
   );
@@ -130,4 +136,31 @@ export function usePushPermission(): [PermissionState | null, (state: Permission
     return onForeground(check);
   }, []);
   return [state, setState];
+}
+
+/**
+ * Whether the server can reach this device (SCR-D01 point 3 "token missing", SCR-D07 "Push token registered"): null
+ * while notifications are not allowed or the answer is loading. Asked again after every registration and when the
+ * app comes back to the front.
+ */
+export function useDeviceRegistered(permission: PermissionState | null): boolean | null {
+  const granted = permission === 'granted';
+  const [args, setArgs] = useState<{ endpoint?: string } | null | undefined>(undefined);
+  useEffect(() => {
+    if (!granted) return;
+    let live = true;
+    const look = () => quietly(statusArgs().then((next) => live && setArgs(next)));
+    look();
+    registeredListeners.add(look);
+    const stopForeground = onForeground(look);
+    return () => {
+      live = false;
+      registeredListeners.delete(look);
+      stopForeground();
+    };
+  }, [granted]);
+  const status = useQuery(api.push.status, granted && args ? args : 'skip');
+  if (!granted || args === undefined) return null;
+  if (args === null) return false;
+  return status?.registered ?? null;
 }

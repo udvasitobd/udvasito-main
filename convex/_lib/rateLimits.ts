@@ -22,6 +22,8 @@ export const rateLimiter = new RateLimiter(components.rateLimiter, {
   myDataExportPerDay: { kind: 'fixed window', rate: 2, period: DAY },
   /** `intake.parse`: 10 per hour per person — specs §6.4. (Its AI limits, S-29 and `ai.limits`, are in `ai/usage.ts`.) */
   intakePerHour: { kind: 'fixed window', rate: 10, period: HOUR },
+  /** `push.sendTest`: 3 per hour per person — specs §6.4, SCR-D07. */
+  pushTestPerHour: { kind: 'fixed window', rate: 3, period: HOUR },
 });
 
 export type RateLimitName =
@@ -29,7 +31,8 @@ export type RateLimitName =
   | 'phoneVerificationStart'
   | 'reportsPerDay'
   | 'myDataExportPerDay'
-  | 'intakePerHour';
+  | 'intakePerHour'
+  | 'pushTestPerHour';
 
 /** Minutes to wait, rounded up, at least 1 — the `{{minutes}}` of ERR_RATE_LIMITED. */
 export function retryAfterMinutes(retryAfterMs: number | undefined): number {

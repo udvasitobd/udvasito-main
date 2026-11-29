@@ -788,7 +788,39 @@ List of donor-confirmed donations (date, hospital, group, component) · total ·
 #### SCR-D07 · Make sure alerts reach you · `/donor/alert-guide`
 **Layout:** status checks with ✅/⚠: Notifications allowed · Push token registered · (Android) Battery optimisation guide for the detected brand (Xiaomi/Redmi/POCO, Samsung, Oppo/Realme, Vivo, Tecno/Infinix, Other) with 2–4 short steps each and an "Open settings" button (`Linking.openSettings()`), · "Send me a test alert" button (`push.sendTest`, rate-limited 3/hour).
 **Copy:** `alertGuide.title` "Make sure alerts reach you" / "অ্যালার্ট যেন আপনার কাছে পৌঁছায়"; `alertGuide.notifications` "Notifications allowed" / "নোটিফিকেশন অনুমোদিত"; `alertGuide.battery` "Battery saver won't block UDVASITO" / "ব্যাটারি সেভার উদ্ভাসিতকে আটকাবে না"; `alertGuide.test` "Send me a test alert" / "আমাকে একটি পরীক্ষামূলক অ্যালার্ট পাঠান"; `alertGuide.testSent` "Test alert sent. Did it arrive?" / "পরীক্ষামূলক অ্যালার্ট পাঠানো হয়েছে। পেয়েছেন কি?"; iPhone note `alertGuide.ios` "On iPhone, alerts work only after you add UDVASITO to your Home Screen (Share → Add to Home Screen)." / "আইফোনে, উদ্ভাসিত হোম স্ক্রিনে যোগ করার পরই অ্যালার্ট কাজ করবে (Share → Add to Home Screen)।"
-**Brand steps** (strings `alertGuide.brand.<brand>.stepN`) are written by member 3 with screenshots during build; placeholders allowed in staging only.
+**Checks (Q-055):** "Notifications allowed" (the OS or browser permission) and "Push token registered" (`alertGuide.registered`, from `push.status`) each show ✅, or ⚠ with `alertGuide.notYet` and a way to fix it: "Fix" (`donor.alertsFix`) asks again, or on Android opens the app's settings once the question may no longer be shown; a browser that blocked alerts shows `alertGuide.webBlocked`; a device that is not registered gets "Try again" (`common.retry`). The battery part cannot be read by the app, so it is the brand's steps under `alertGuide.battery`, without ✅/⚠. On an iPhone or iPad browser outside the Home Screen app, only `alertGuide.ios` and the test button show. Reached from the Donate tab (banner "Fix" and a row named `alertGuide.title`) and after donor setup when notifications were refused.
+| Key | English | বাংলা |
+|---|---|---|
+| `alertGuide.registered` | Alerts set up on this device | এই ডিভাইসে অ্যালার্ট চালু আছে |
+| `alertGuide.notYet` | Not yet | এখনও হয়নি |
+| `alertGuide.openSettings` | Open settings | সেটিংস খুলুন |
+| `alertGuide.webBlocked` | Your browser is blocking alerts. Tap the icon left of the web address, then allow Notifications. | আপনার ব্রাউজার অ্যালার্ট আটকে রেখেছে। ওয়েব ঠিকানার বাঁ পাশের আইকনে চাপ দিয়ে Notifications চালু করুন। |
+
+**Brand steps** (`alertGuide.brand.<brand>.stepN`, roadmap §5.5, detected from the phone's brand — Redmi/POCO → `xiaomi`, iQOO → `vivo`, OnePlus → `oppo_realme`, itel → `tecno_infinix`): drafted by Claude (Q-052 point 6), member 3 checks each one on a real phone (DEP-08) and fixes the wording before production.
+| Key | English | বাংলা |
+|---|---|---|
+| `alertGuide.brand.xiaomi.step1` | Tap “Open settings”, then “Battery saver” (or “Battery”). | “সেটিংস খুলুন” চাপুন, তারপর “Battery saver” (বা “Battery”)। |
+| `alertGuide.brand.xiaomi.step2` | Choose “No restrictions”. | “No restrictions” বেছে নিন। |
+| `alertGuide.brand.xiaomi.step3` | Go back and turn on “Autostart”. | ফিরে গিয়ে “Autostart” চালু করুন। |
+| `alertGuide.brand.xiaomi.step4` | In recent apps, hold UDVASITO and tap the lock. | সাম্প্রতিক অ্যাপে উদ্ভাসিত চেপে ধরে তালা চিহ্নে চাপ দিন। |
+| `alertGuide.brand.samsung.step1` | Tap “Open settings”, then “Battery”. | “সেটিংস খুলুন” চাপুন, তারপর “Battery”। |
+| `alertGuide.brand.samsung.step2` | Choose “Unrestricted”. | “Unrestricted” বেছে নিন। |
+| `alertGuide.brand.samsung.step3` | If UDVASITO is in “Sleeping apps” (Background usage limits), remove it. | “Background usage limits”-এর “Sleeping apps”-এ উদ্ভাসিত থাকলে সরিয়ে দিন। |
+| `alertGuide.brand.oppo_realme.step1` | Tap “Open settings”, then “Battery usage”. | “সেটিংস খুলুন” চাপুন, তারপর “Battery usage”। |
+| `alertGuide.brand.oppo_realme.step2` | Turn on “Allow background activity”. | “Allow background activity” চালু করুন। |
+| `alertGuide.brand.oppo_realme.step3` | Turn on “Allow auto launch” if you see it. | “Allow auto launch” থাকলে সেটিও চালু করুন। |
+| `alertGuide.brand.oppo_realme.step4` | In recent apps, hold UDVASITO and tap “Lock”. | সাম্প্রতিক অ্যাপে উদ্ভাসিত চেপে ধরে “Lock” চাপুন। |
+| `alertGuide.brand.vivo.step1` | Tap “Open settings”, then “Battery”. | “সেটিংস খুলুন” চাপুন, তারপর “Battery”। |
+| `alertGuide.brand.vivo.step2` | Turn on “Allow high background power consumption”. | “Allow high background power consumption” চালু করুন। |
+| `alertGuide.brand.vivo.step3` | Turn on “Autostart” if you see it. | “Autostart” থাকলে সেটিও চালু করুন। |
+| `alertGuide.brand.vivo.step4` | In recent apps, pull UDVASITO down to lock it. | সাম্প্রতিক অ্যাপে উদ্ভাসিত নিচে টেনে লক করুন। |
+| `alertGuide.brand.tecno_infinix.step1` | Tap “Open settings”, then “Battery”. | “সেটিংস খুলুন” চাপুন, তারপর “Battery”। |
+| `alertGuide.brand.tecno_infinix.step2` | Choose “No restrictions” (or turn off battery optimisation). | “No restrictions” বেছে নিন (বা ব্যাটারি অপটিমাইজেশন বন্ধ করুন)। |
+| `alertGuide.brand.tecno_infinix.step3` | In Phone Master, allow “Auto-start” for UDVASITO. | Phone Master-এ উদ্ভাসিতের জন্য “Auto-start” চালু করুন। |
+| `alertGuide.brand.tecno_infinix.step4` | In recent apps, hold UDVASITO and tap the lock. | সাম্প্রতিক অ্যাপে উদ্ভাসিত চেপে ধরে তালা চিহ্নে চাপ দিন। |
+| `alertGuide.brand.other.step1` | Tap “Open settings”, then “Battery”. | “সেটিংস খুলুন” চাপুন, তারপর “Battery”। |
+| `alertGuide.brand.other.step2` | Choose “Unrestricted” or “Don’t optimise”. | “Unrestricted” বা “Don’t optimise” বেছে নিন। |
+| `alertGuide.brand.other.step3` | Check that notifications are on for UDVASITO. | উদ্ভাসিতের নোটিফিকেশন চালু আছে কি না দেখে নিন। |
 
 ### 3.4 Shared
 
@@ -1552,7 +1584,8 @@ reports *─1 moderationItems            notifications *─1 profiles, *─0..1 
 | `push.registerExpoToken` | mutation | `{token}` | `null` | member | — | Stored by the push component |
 | `push.registerWebSubscription` | mutation | `{endpoint, p256dh, auth, userAgent}` | `null` | member | `ERR_VALIDATION` (endpoint not an https URL of a browser push service — FCM, Mozilla, WNS, Apple — or malformed keys; Q-054) | Upsert by endpoint (the browser follows the account signed in); at most 5 browsers per person, the oldest dropped (Q-054) |
 | `push.unregister` | mutation | `{token? , endpoint?}` | `null` | member | — | With `endpoint`: removes that browser if it is the caller's; without: removes the Android token |
-| `push.sendTest` | mutation | — | `null` | member | `ERR_RATE_LIMITED` (3/h) | NTF-18 |
+| `push.sendTest` | mutation | — | `null` | member | `ERR_RATE_LIMITED` (3/h) | NTF-18 (channel `updates`, opens `/donor/alert-guide`) |
+| `push.status` | query | `{endpoint?}` | `{registered}` | member | — | SCR-D01 point 3 / SCR-D07: with `endpoint`, whether that browser is the caller's; without, whether the account has an Android token (Q-055) |
 | `notifications.markOpened` | mutation | `{notificationId}` | `null` | recipient | — | `openedAt` |
 | `admin.dashboard` | query | — | admin `statsSnapshots` | admin | `ERR_FORBIDDEN` | — |
 | `admin.recomputeStats` | mutation | — | `null` | admin | — | schedules stats job |

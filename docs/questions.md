@@ -1092,3 +1092,32 @@ what "Fix" does on the web when the browser has blocked notifications.
 8. **Delivery record:** the `notifications` row's channel is `expo` when the Android app got it, else `webpush`; a web
    push that no browser took sets `failed` (`failure: "webpush"`), so the admin numbers do not count it as delivered.
 **Decision 2026-11-29 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied
+
+### Q-055 · 2026-11-29 · P4 · Alert guide (SCR-D07): the checks and words specs leaves open
+**Question.** SCR-D07 lists two checks with ✅/⚠ ("Notifications allowed", "Push token registered") and a battery
+guide, but gives no words for "Push token registered", for a check that is not done, for the "Open settings" button,
+or for a browser that has blocked alerts; no function says whether a device is registered; and the battery state
+cannot be read by the app at all (that needs a native module UDVASITO does not have).
+**Options and recommendation.**
+1. **Registered check:** a new member query `push.status({endpoint?})` → `{registered}` — a browser names its
+   subscription (registered when it is the caller's), the Android app asks about the account's token. It never
+   returns a token, an endpoint or anyone else's data.
+2. **Words** (Bangla: standard translation, member 3 reviews): `alertGuide.registered` "Alerts set up on this
+   device", `alertGuide.notYet` "Not yet" (shown beside ⚠, so the state is never colour or icon alone),
+   `alertGuide.openSettings` "Open settings", `alertGuide.webBlocked` "Your browser is blocking alerts. Tap the icon
+   left of the web address, then allow Notifications." "Fix" (`donor.alertsFix`) and "Try again" (`common.retry`)
+   are reused.
+3. **Battery:** shown as the brand's steps with "Open settings" (the app's own settings page), not as a ✅/⚠ check.
+   The brand comes from the phone (`Platform.constants` Brand / Manufacturer — no new library): Redmi and POCO →
+   Xiaomi, iQOO → Vivo, OnePlus → Oppo/Realme, itel → Tecno/Infinix, anything else → Other.
+4. **Where it opens:** the SCR-D01 banner's "Fix" now opens the guide (Q-020's direct permission prompt moves into
+   the guide), the banner also shows when the device is not registered (specs SCR-D01 point 3 "or token missing"),
+   and the Donate tab gets a row "Make sure alerts reach you" so the guide can be opened again. After donor setup,
+   a refused permission opens the guide (SCR-D02 states).
+5. **"Home banner" in build-prompts P4 step 7** is read as the SCR-D01 banner: specs SCR-M01 has no alerts banner,
+   and Home's first job is "Need blood" — a second warning there would push it down.
+6. **Test alert:** NTF-18 on the `updates` channel (specs §6.8: only blood-request alerts use `blood-requests`),
+   opening `/donor/alert-guide`; it is a normal `notifications` row, practice data for a practice account.
+7. **iPhone:** on an iPhone or iPad browser outside the Home Screen app, the guide shows `alertGuide.ios` and the test
+   button only; the Donate tab row is shown there too, and hidden in a browser with no push at all.
+**Decision 2026-11-29 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied

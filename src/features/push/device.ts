@@ -27,6 +27,16 @@ export async function signOutArgs(): Promise<{ endpoint?: string } | null> {
   return null;
 }
 
+/** What `push.status` needs to say whether this device is registered, or null when it has nothing to ask about. */
+export async function statusArgs(): Promise<{ endpoint?: string } | null> {
+  return null;
+}
+
+/** An iPhone or iPad browser outside the Home Screen app, where alerts need "Add to Home Screen" first. */
+export function needsHomeScreen(): boolean {
+  return false;
+}
+
 export function onTokenChange(_listener: () => void): () => void {
   return () => undefined;
 }

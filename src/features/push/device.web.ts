@@ -81,6 +81,30 @@ export async function signOutArgs(): Promise<{ endpoint?: string } | null> {
   return { endpoint };
 }
 
+/** This browser's subscription for `push.status`, or null when it has none (so it cannot be registered). */
+export async function statusArgs(): Promise<{ endpoint?: string } | null> {
+  if (!pushAvailable) return null;
+  const registration = await navigator.serviceWorker.getRegistration('/');
+  const subscription = await registration?.pushManager.getSubscription();
+  return subscription ? { endpoint: subscription.endpoint } : null;
+}
+
+/**
+ * iPhone and iPad give web push only to a web app added to the Home Screen (iOS 16.4+), so Safari and every other
+ * iOS browser have no push here (`pushAvailable` false) — the alert guide says how to add it (`alertGuide.ios`).
+ * iPadOS reports itself as a Mac with a touch screen.
+ */
+export function needsHomeScreen(): boolean {
+  if (typeof navigator === 'undefined' || typeof window === 'undefined') return false;
+  const ios =
+    /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+    (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+  const installed =
+    (navigator as Navigator & { standalone?: boolean }).standalone === true ||
+    window.matchMedia?.('(display-mode: standalone)').matches === true;
+  return ios && !installed;
+}
+
 /** A renewed subscription is picked up at the next launch or return to the tab (`usePushRegistration`). */
 export function onTokenChange(_listener: () => void): () => void {
   return () => undefined;

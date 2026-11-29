@@ -68,6 +68,15 @@ export async function signOutArgs(): Promise<{ endpoint?: string } | null> {
   return {};
 }
 
+/** `push.status` without an endpoint asks about the account's Android token. */
+export async function statusArgs(): Promise<{ endpoint?: string } | null> {
+  return {};
+}
+
+export function needsHomeScreen(): boolean {
+  return false;
+}
+
 export function onTokenChange(listener: () => void): () => void {
   const subscription = Notifications.addPushTokenListener(() => listener());
   return () => subscription.remove();
