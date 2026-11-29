@@ -15,7 +15,7 @@
  */
 import { components } from '../_generated/api';
 import type { Doc } from '../_generated/dataModel';
-import type { MutationCtx } from '../_generated/server';
+import type { ActionCtx, MutationCtx } from '../_generated/server';
 import { withdrawResponse } from '../responses';
 import { standDown } from './claims';
 import { donorProfileOf, refreshDonorLive } from './donors';
@@ -134,25 +134,41 @@ export async function purgeAccount(ctx: MutationCtx, profile: Doc<'profiles'>, n
   await pushNotifications.removeToken(ctx, { userId: profile._id });
   await pushNotifications.deleteNotificationsForUser(ctx, { userId: profile._id });
 
-  // The sign-in itself: sessions, linked Google / password accounts, then the user.
-  for (const model of ['session', 'account'] as const) {
-    let cursor: string | null = null;
-    for (;;) {
-      const page: { isDone: boolean; continueCursor: string } = await ctx.runMutation(
-        components.betterAuth.adapter.deleteMany,
-        {
-          input: { model, where: [{ field: 'userId', value: profile.authUserId }] },
-          paginationOpts: { numItems: 100, cursor },
-        },
-      );
-      if (page.isDone) break;
-      cursor = page.continueCursor;
-    }
-  }
-  await ctx.runMutation(components.betterAuth.adapter.deleteOne, {
-    input: { model: 'user', where: [{ field: '_id', value: profile.authUserId }] },
-  });
+  await deleteSignIn(ctx, profile.authUserId);
 
   await ctx.db.delete(profile._id);
   return 'done';
+}
+
+/** Anything that can run the Better Auth component's mutations: a mutation or an action. */
+type RunsMutations = { runMutation: ActionCtx['runMutation'] };
+
+/** Deletes a Better Auth user's rows of one model (`session` signs them out everywhere). */
+async function deleteAuthRows(ctx: RunsMutations, authUserId: string, model: 'session' | 'account'): Promise<void> {
+  let cursor: string | null = null;
+  for (;;) {
+    const page: { isDone: boolean; continueCursor: string } = await ctx.runMutation(
+      components.betterAuth.adapter.deleteMany,
+      {
+        input: { model, where: [{ field: 'userId', value: authUserId }] },
+        paginationOpts: { numItems: 100, cursor },
+      },
+    );
+    if (page.isDone) break;
+    cursor = page.continueCursor;
+  }
+}
+
+/** Signs a Better Auth user out on every device (its sessions; a Convex token already issued expires by itself). */
+export async function deleteSessions(ctx: RunsMutations, authUserId: string): Promise<void> {
+  await deleteAuthRows(ctx, authUserId, 'session');
+}
+
+/** The sign-in itself: sessions, linked Google / password accounts, then the user. */
+export async function deleteSignIn(ctx: RunsMutations, authUserId: string): Promise<void> {
+  await deleteAuthRows(ctx, authUserId, 'session');
+  await deleteAuthRows(ctx, authUserId, 'account');
+  await ctx.runMutation(components.betterAuth.adapter.deleteOne, {
+    input: { model: 'user', where: [{ field: '_id', value: authUserId }] },
+  });
 }

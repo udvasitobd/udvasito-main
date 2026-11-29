@@ -244,6 +244,7 @@ export const SETTING_DEFS = {
   // ── Switches ──
   emailSignInEnabled: def(z.boolean(), false, 'T-5'),
   demoAreaEnabled: def(z.boolean(), true, 'F-912', { perEnvironment: true }),
+  practiceAccountsMax: intDef(10, 1, 99, 'SCR-A09'),
   pilotDistrictIds: def(z.array(z.string().min(1)), [], 'OQ-12'),
   features: def(booleanRecord(FEATURE_KEYS), allValues(FEATURE_KEYS, false), 'roadmap §3 P7'),
 } as const;

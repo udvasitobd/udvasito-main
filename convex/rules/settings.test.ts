@@ -15,7 +15,7 @@ import {
 
 describe('settings definitions (specs §5.2)', () => {
   it('has every key of §5.2 (55 rows, grouped rows split → 65 keys)', () => {
-    expect(SETTING_KEYS).toHaveLength(67);
+    expect(SETTING_KEYS).toHaveLength(68);
     for (const key of [
       'minAge', 'maxDonorAge', 'minWeightKg', 'intervalWholeMaleDays', 'intervalWholeOtherDays',
       'intervalPlateletDays', 'intervalPlateletToWholeDays', 'waveSizes', 'waveIntervalMin', 'waveCount',
@@ -30,7 +30,8 @@ describe('settings definitions (specs §5.2)', () => {
       'moneyWords', 'requestFarmingFlag', 'volunteerDonorSearchesPerHour', 'askDonorPerRequest',
       'consentVersion', 'minimumAppVersion', 'latestAppVersion', 'apkUrl', 'apkSha256', 'fallbackContactPhone',
       'contactEmail', 'medicalReviewer', 'ai.features', 'ai.models', 'ai.limits', 'usage.limits', 'verification',
-      'inPersonVerificationsPerDay', 'emailSignInEnabled', 'demoAreaEnabled', 'pilotDistrictIds', 'features',
+      'inPersonVerificationsPerDay', 'emailSignInEnabled', 'demoAreaEnabled', 'practiceAccountsMax', 'pilotDistrictIds',
+      'features',
     ]) {
       expect(isSettingKey(key), key).toBe(true);
     }
@@ -135,7 +136,7 @@ describe('resolveSettings', () => {
     expect(settings.waveCount).toBe(2);
     expect(settings.maxDonorAge).toBe(65);
     expect(invalid).toEqual(['maxDonorAge']);
-    expect(missing).toHaveLength(65);
+    expect(missing).toHaveLength(66);
   });
 
   it('returns copies that callers can mutate safely', () => {

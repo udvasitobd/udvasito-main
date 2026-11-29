@@ -50,6 +50,7 @@ export const ModerationItemScreen = lazyScreen(() =>
 export const AuditScreen = lazyScreen(() => import('@/features/admin/AuditScreen').then((m) => m.AuditScreen));
 export const AiScreen = lazyScreen(() => import('@/features/admin/AiScreen').then((m) => m.AiScreen));
 export const UsageScreen = lazyScreen(() => import('@/features/admin/UsageScreen').then((m) => m.UsageScreen));
+export const DemoScreen = lazyScreen(() => import('@/features/admin/DemoScreen').then((m) => m.DemoScreen));
 export const VolunteerScreen = lazyScreen(() =>
   import('@/features/volunteer/VolunteerScreen').then((m) => m.VolunteerScreen),
 );

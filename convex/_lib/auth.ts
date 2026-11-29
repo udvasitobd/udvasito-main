@@ -210,3 +210,17 @@ export function memberAction<A extends PropertyValidators, R>(
     },
   });
 }
+
+/** `memberAction` for a super-admin (practice accounts: the PIN is made and hashed in an action, SCR-A09). */
+export function superadminAction<A extends PropertyValidators, R>(
+  def: Def<CallerActionCtx, A, R>,
+): RegisteredAction<'public', ObjectType<A>, Promise<R>> {
+  return action({
+    args: def.args,
+    handler: async (ctx, args: ObjectType<A>): Promise<R> => {
+      const caller: Caller = await ctx.runQuery(internal.callers.forAction, {});
+      if (!hasRole(caller.role, 'superadmin')) throw appError('ERR_FORBIDDEN');
+      return def.handler({ ...ctx, caller }, args);
+    },
+  });
+}

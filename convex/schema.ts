@@ -93,6 +93,18 @@ export default defineSchema({
     .index("by_status", ["status"])
     .index("by_duty", ["isDemo", "status", "onDuty"]),
 
+  // Practice sign-in accounts (SCR-A09, D-R4, Q-059): the Better Auth user `p-07@practice.udvasito.invalid` with its
+  // PIN; the profile (isDemo, practiceId) is made at that phone's first onboarding, with that phone's real number.
+  practiceAccounts: defineTable({
+    practiceId: v.string(),                       // "P-01"… (lowest free, up to `practiceAccountsMax`)
+    authUserId: v.string(),
+    name: v.string(),                             // VAL-01, as the super-admin typed it
+    role: v.union(v.literal("member"), v.literal("volunteer")),   // never admin (Q-060)
+    donorGroup: v.optional(bloodGroup),           // pre-selects the donor form (Q-060)
+    createdBy: v.id("profiles"),
+  }).index("by_practiceId", ["practiceId"])
+    .index("by_authUserId", ["authUserId"]),
+
   consents: defineTable({
     profileId: v.id("profiles"),
     kind: v.union(v.literal("terms_privacy"), v.literal("donor_health_contact"), v.literal("volunteer_number_display")),

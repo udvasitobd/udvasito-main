@@ -29,6 +29,7 @@ import {
 } from '@/components';
 import {
   Check,
+  FlaskConical,
   Gauge,
   History,
   Minus,
@@ -103,7 +104,7 @@ export function DashboardView({ dashboard }: { dashboard: Dashboard | null | und
         </Column>
         <Column twoColumns={twoColumns}>
           <Pool stats={dashboard.stats} />
-          <Funnel stats={dashboard.stats} />
+          <Funnel funnel={dashboard.stats.funnel} title={t('admin.funnel')} note={t('admin.funnelNote')} />
           <Coverage stats={dashboard.stats} />
           <Tools moderationOpen={dashboard.stats.moderationOpen} />
         </Column>
@@ -387,15 +388,16 @@ const STEPS = [
   'confirmedByDonor',
 ] as const;
 
-function Funnel({ stats }: { stats: Stats }) {
+/** The request-to-donation funnel; also the practice funnel on SCR-A09, which is kept apart from the real one. */
+export function Funnel({ funnel, title, note }: { funnel: Stats['funnel']; title: string; note: string }) {
   const { t } = useTranslation();
   const language = useLanguage();
-  const { steps, responseRatePct } = stats.funnel;
+  const { steps, responseRatePct } = funnel;
   const top = steps.published;
   return (
-    <Card title={t('admin.funnel')}>
+    <Card title={title}>
       <Text variant="small" tone="muted">
-        {t('admin.funnelNote')}
+        {note}
       </Text>
       <View className="gap-s2">
         {STEPS.map((step) => {
@@ -638,6 +640,7 @@ function Tools({ moderationOpen }: { moderationOpen: number }) {
         <ListRow label={t('admin.auditTrail')} icon={History} onPress={() => router.push('/admin/audit')} />
         <ListRow label={t('admin.ai')} icon={Sparkles} onPress={() => router.push('/admin/ai')} />
         <ListRow label={t('admin.usage')} icon={Gauge} onPress={() => router.push('/admin/usage')} />
+        <ListRow label={t('admin.demo')} icon={FlaskConical} onPress={() => router.push('/admin/demo' as Href)} />
       </ListGroup>
     </Card>
   );

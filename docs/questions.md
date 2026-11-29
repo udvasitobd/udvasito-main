@@ -1331,3 +1331,28 @@ which limit it is measured against, or what "requests" means. Cloudinary is not 
    the AI cut-off, Q-066). Numbers are the whole platform's; a practice admin only views.
 6. New index `usageCounters.by_service_metric_day`; new setting; new audit action (all additive; no production data).
 **Decision 2026-11-30 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied
+
+### Q-068 · 2026-11-30 · P5 · Practice area page (SCR-A09): copy, account limit, venue point, reset scope
+**Question.** SCR-A09 names its parts (switch, practice accounts with ID + PIN, practice hospital moved to the venue,
+"Reset practice data", walkthrough, practice funnel) but gives only `admin.demo`, `admin.demoNote` and
+`admin.practicePinOnce` as copy. It does not say how many practice accounts may exist, how the venue's point is
+entered, what "Reset practice data" deletes, or who may do what.
+**Options and recommendation.**
+1. **Copy:** the SCR-A09 "Copy (Q-068)" block (switch, accounts, PIN dialog, hospital, reset, walkthrough, funnel),
+   standard Bangla. The walkthrough summarises PRD §2.3 part 2 without its timings (those are settings, rule 9).
+2. **Limit:** a setting `practiceAccountsMax` (default 10, 1–99). IDs are P-01… (lowest free number).
+3. **Who:** admins view; real admins switch the area and reset; real super-admins create accounts, give a new PIN
+   (old PIN stops, sessions revoked), remove accounts and move the hospital. A practice account only looks
+   (`ERR_DEMO_ISOLATION` for any change).
+4. **PIN:** made in an action from the crypto generator, shown once, stored only as Better Auth's password hash.
+5. **Removal:** deletes the sign-in, and the practice profile through the normal deletion path (the real number given
+   on that phone goes at once).
+6. **Venue point:** a thana of the pilot district plus latitude/longitude typed from a map app, accepted only inside
+   Bangladesh (20.5–26.7 N, 88–92.7 E); no phone location is read. The hospital is made with the first account, or
+   when the area is switched on, once the pilot district is set.
+7. **Reset scope:** practice requests with their responses, notifications, shown numbers, slip photos and practice
+   reports/moderation items, and practice events — in batches. Accounts, profiles and the hospital stay. The
+   practice funnel is recomputed at the end.
+8. New table `practiceAccounts`, new setting, audit actions `demo_account_removed` and `demo_hospital_placed`
+   (all additive; no production data).
+**Decision 2026-11-30 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied

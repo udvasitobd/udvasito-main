@@ -26,6 +26,8 @@ export const AUDIT_ACTIONS = [
   'demo_reset',
   'demo_account_created',
   'demo_pin_reset',
+  'demo_account_removed',
+  'demo_hospital_placed',
   'phone_verified_in_person',
   'phone_verification_failed_in_person',
   'phone_verification_revoked',
