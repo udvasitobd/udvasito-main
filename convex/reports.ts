@@ -161,7 +161,7 @@ export const create = memberMutation({
       await releasePlacesBetween(ctx, reporter._id, subject._id, reporter.role);
     }
 
-    // Until the moderation screen exists (admin phase) the alert opens Home, as NTF-07 does (Q-030, Q-035).
+    // The alert opens the moderation queue (SCR-A02; Q-035, Q-064).
     for (const admin of await activeAdmins(ctx, isDemo)) {
       if (admin._id === reporter._id || admin._id === subject._id) continue;
       await sendAlert(ctx, {
@@ -169,7 +169,7 @@ export const create = memberMutation({
         template: 'NTF-17',
         ...(request ? { requestId: request._id } : {}),
         ...reviewItemText(args.reason, admin.language),
-        url: '/home',
+        url: '/admin/moderation',
         androidChannel: 'updates',
         isDemo,
       });

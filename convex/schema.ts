@@ -256,7 +256,8 @@ export default defineSchema({
     autoAction: v.optional(v.union(v.literal("account_frozen"), v.literal("reveals_frozen"))),
     moderationItemId: v.id("moderationItems"),
     isDemo: v.boolean(),
-  }).index("by_subject", ["subjectId"]),
+  }).index("by_subject", ["subjectId"])
+    .index("by_item", ["moderationItemId"]),                         // SCR-A02/A03: an item's reports (Q-064)
 
   moderationItems: defineTable({
     type: v.union(v.literal("report"), v.literal("flag")),
@@ -279,7 +280,8 @@ export default defineSchema({
     targetType: v.string(), targetId: v.string(),
     reason: v.optional(v.string()),
     meta: v.optional(v.any()),                    // never phone numbers or free text from users
-  }).index("by_actor", ["actorId"]).index("by_action", ["action"]),
+  }).index("by_actor", ["actorId"]).index("by_action", ["action"])
+    .index("by_target", ["targetId"]),                               // SCR-A03 audit trail, SCR-A06 by person (Q-064)
 
   // ── Configuration & content ──────────────────────────────
   settings: defineTable({ key: v.string(), value: v.any(), updatedBy: v.optional(v.id("profiles")) })

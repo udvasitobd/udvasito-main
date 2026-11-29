@@ -1251,3 +1251,26 @@ audit filters and the practice-area actions.
 translation (memory rule "use the default Bangla translation everywhere"), uses the words specs already uses, adds them
 to specs §3.6 under each screen, and the team reviews the Bangla with the rest of the copy.
 **Decision 2026-11-29 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied
+
+### Q-064 · 2026-11-29 · P5 · Moderation decisions: what each one does, and who is told
+**Question.** SCR-A03 lists the decisions (Dismiss · Warn user · Hide request · Suspend · Ban · Restore), says the
+person is told with NTF-14 and that a decision "lifts or keeps automatic freezes as chosen", but not what each decision
+changes, when a Dismiss should message someone, or what happens to a hidden request. Slips (F-209) come in P7.
+**Options and recommendation.**
+1. **Effects.** Warn: a message only. Hide request: the request closes as `removed` (a new close reason; donors still
+   waiting or confirmed get NTF-09 "no longer needed", no "Did it happen?" prompt, the family cannot reopen it) and is
+   hidden. Suspend (1–30 days; the panel offers 3/7/14/30 as SCR-A05) and Ban: as SCR-A05 (`status_changed` too, duty
+   ends, donor `live` recomputed, last-admin rule, only a super-admin changes an admin). Restore: active again, the
+   request un-hidden (it stays closed), contact details shown again.
+2. **"Lift the automatic pause"** (switch, default on) for Dismiss, Warn and Hide request, only when **this item's**
+   report froze the account or paused the request's contact details — a pause from another open item is never lifted
+   by this one. Suspend and Ban replace the account pause.
+3. **Who is told.** NTF-14 for every decision except a Dismiss that lifts nothing: a message about a dismissed report
+   would tell the person they were reported and could put the reporter at risk (harassment, money scams). This is the
+   one exception to the roadmap DoD wording "every moderation decision … notifies the person"; every decision still
+   writes audit.
+4. **Nobody decides an item about themselves** (as Q-043 for roles and status) — another admin must.
+5. **Copy and indexes.** Labels added to specs SCR-A02/A03 (and the audit action names under SCR-A06, used by SCR-A03's
+   audit log and by SCR-A06). New indexes `reports.by_item` and `auditLog.by_target` (additive; no production data).
+   NTF-17 for a report now opens `/admin/moderation`. SCR-A03 shows no slip until slips exist (P7) — no dead control.
+**Decision 2026-11-29 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied

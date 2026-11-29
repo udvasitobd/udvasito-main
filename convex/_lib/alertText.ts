@@ -277,6 +277,29 @@ export function statusNoticeText(
   };
 }
 
+/** NTF-14 after a moderation decision (SCR-A03, Q-064): "{{action}}: {{reason}}", the action in the person's words. */
+export function decisionNoticeText(
+  language: Language,
+  notice: 'restored' | 'reveals_restored' | 'warned' | 'request_removed' | 'suspended' | 'banned',
+  reason: string,
+): { title: string; body: string } {
+  if (notice === 'restored' || notice === 'suspended' || notice === 'banned') {
+    return statusNoticeText(language, notice === 'restored' ? 'active' : notice, reason);
+  }
+  const action = copyText(
+    notice === 'warned'
+      ? 'admin.notice.warned'
+      : notice === 'request_removed'
+        ? 'admin.notice.requestRemoved'
+        : 'admin.notice.revealsRestored',
+    language,
+  );
+  return {
+    title: copyText('notifications.NTF-14.title', language),
+    body: fill(copyText('notifications.NTF-14.body', language), { action, reason }),
+  };
+}
+
 /** NTF-17 — a new volunteer application for the admins; `{{kind}}` names the SCR-A04 tab it waits in (Q-041). */
 export function applicationReviewText(language: Language): { title: string; body: string } {
   return {

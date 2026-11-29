@@ -17,7 +17,8 @@ import { requestPlaceNames } from './requestPlace';
 import { endHotlineReveals, moveSlotRevealExpiry } from './visibility';
 import { countClaim } from './volunteers';
 
-export type CloseReason = 'fulfilled' | 'not_needed' | 'expired';
+/** `removed`: an admin hid the request (SCR-A03 "Hide request"); donors hear what "No longer needed" tells them. */
+export type CloseReason = 'fulfilled' | 'not_needed' | 'expired' | 'removed';
 
 /**
  * Who hears NTF-09 when the family closes a request: donors still deciding or on standby; with "No longer needed" also
@@ -28,6 +29,7 @@ const STILL_WAITING = ['notified', 'opened', 'standby'] as const;
 const TOLD_ON_CLOSE = {
   fulfilled: STILL_WAITING,
   not_needed: [...STILL_WAITING, 'confirmed'],
+  removed: [...STILL_WAITING, 'confirmed'],
 } as const;
 
 /**
@@ -65,7 +67,7 @@ export async function closeRequest(
           recipientId: donor._id,
           template: 'NTF-09',
           requestId: request._id,
-          ...noLongerNeededText(group, place, reason, donor.language),
+          ...noLongerNeededText(group, place, reason === 'removed' ? 'not_needed' : reason, donor.language),
           url: `/alerts/${request._id}`,
           androidChannel: 'updates',
           isDemo: request.isDemo,

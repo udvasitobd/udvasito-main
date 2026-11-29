@@ -27,7 +27,7 @@ import {
   useLanguage,
   useToast,
 } from '@/components';
-import { Check, Minus, ShieldCheck, TriangleAlert, Users, X } from '@/components/icons';
+import { Check, Minus, ShieldAlert, ShieldCheck, TriangleAlert, Users, X } from '@/components/icons';
 import { formatCalendarDate, formatDhakaDeadline, toBanglaDigits } from '@/lib/dates';
 import { errorMessage } from '@/lib/errors';
 import type { Language } from '@/lib/language';
@@ -93,7 +93,7 @@ export function DashboardView({ dashboard }: { dashboard: Dashboard | null | und
           <Pool stats={dashboard.stats} />
           <Funnel stats={dashboard.stats} />
           <Coverage stats={dashboard.stats} />
-          <Tools />
+          <Tools moderationOpen={dashboard.stats.moderationOpen} />
         </Column>
       </View>
     </>
@@ -589,12 +589,19 @@ function Alerts({ stats }: { stats: Stats }) {
   );
 }
 
-function Tools() {
+/** The other admin screens; Moderation carries the waiting count (as of the snapshot). */
+function Tools({ moderationOpen }: { moderationOpen: number }) {
   const { t } = useTranslation();
   return (
     <Card title={t('admin.tools')}>
       <ListGroup>
-        {/* The typed routes list this index route as `/admin/people/index`; the address itself is `/admin/people`. */}
+        {/* Typed routes list index routes as `/admin/…/index`; the addresses themselves have no `/index`. */}
+        <ListRow
+          label={t('admin.moderation')}
+          icon={ShieldAlert}
+          badge={moderationOpen}
+          onPress={() => router.push('/admin/moderation' as Href)}
+        />
         <ListRow label={t('admin.people')} icon={Users} onPress={() => router.push('/admin/people' as Href)} />
       </ListGroup>
     </Card>

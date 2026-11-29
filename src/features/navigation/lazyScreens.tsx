@@ -41,6 +41,12 @@ export const DashboardScreen = lazyScreen(() =>
 );
 export const PeopleScreen = lazyScreen(() => import('@/features/admin/PeopleScreen').then((m) => m.PeopleScreen));
 export const PersonScreen = lazyScreen(() => import('@/features/admin/PersonScreen').then((m) => m.PersonScreen));
+export const ModerationQueueScreen = lazyScreen(() =>
+  import('@/features/admin/ModerationQueueScreen').then((m) => m.ModerationQueueScreen),
+);
+export const ModerationItemScreen = lazyScreen(() =>
+  import('@/features/admin/ModerationItemScreen').then((m) => m.ModerationItemScreen),
+);
 export const VolunteerScreen = lazyScreen(() =>
   import('@/features/volunteer/VolunteerScreen').then((m) => m.VolunteerScreen),
 );
