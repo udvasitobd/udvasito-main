@@ -24,6 +24,8 @@ export const rateLimiter = new RateLimiter(components.rateLimiter, {
   intakePerHour: { kind: 'fixed window', rate: 10, period: HOUR },
   /** `push.sendTest`: 3 per hour per person — specs §6.4, SCR-D07. */
   pushTestPerHour: { kind: 'fixed window', rate: 3, period: HOUR },
+  /** Practice sign-in: 5 wrong PINs per Practice ID → that ID is locked for 15 minutes — specs `/api/auth/*`, D-R4. */
+  practicePin: { kind: 'fixed window', rate: 5, period: 15 * MINUTE },
 });
 
 export type RateLimitName =
@@ -32,7 +34,8 @@ export type RateLimitName =
   | 'reportsPerDay'
   | 'myDataExportPerDay'
   | 'intakePerHour'
-  | 'pushTestPerHour';
+  | 'pushTestPerHour'
+  | 'practicePin';
 
 /** Minutes to wait, rounded up, at least 1 — the `{{minutes}}` of ERR_RATE_LIMITED. */
 export function retryAfterMinutes(retryAfterMs: number | undefined): number {

@@ -1356,3 +1356,22 @@ entered, what "Reset practice data" deletes, or who may do what.
 8. New table `practiceAccounts`, new setting, audit actions `demo_account_removed` and `demo_hospital_placed`
    (all additive; no production data).
 **Decision 2026-11-30 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied
+
+### Q-069 · 2026-11-30 · P5 · Practice sign-in: what the server hook does exactly
+**Question.** Specs `/api/auth/*` and D-R4 give the rule (practice accounts only, area on, sign-up off, 5 wrong PINs →
+15-minute lock) but not: which attempts count towards the lock, what a refused sign-in answers, what happens to the
+other Better Auth password routes in production, and whether the S-25 sign-up limit applies when judges onboard
+together on the venue's network.
+**Options and recommendation.**
+1. **Only failed attempts count** (rate limit `practicePin`, 5 per ID per 15 minutes); a judge who types the right
+   PIN never uses up a try. The lock answers with code `PRACTICE_LOCKED` → `signin.practiceLocked`.
+2. **A refusal answers exactly like a wrong PIN** (unknown ID, area off, a real address outside staging tests), so it
+   tells nobody whether an ID exists → the VAL-27 message.
+3. **Outside staging tests (P-10)** sign-up and the change-password, reset-password, change-email and link/unlink
+   routes are closed: the app never uses them, and a practice account must not change its PIN or attach a Google
+   account.
+4. **S-25 does not apply to practice onboarding:** a super-admin made each account (at most `practiceAccountsMax`),
+   and judges share one network at the venue. Real onboarding keeps S-25.
+5. While the area is off a practice account counts as **signed out** everywhere (`ERR_UNAUTHENTICATED`, also before
+   onboarding). Before onboarding, `profiles.me` already flags it as practice so the practice banner shows.
+**Decision 2026-11-30 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied

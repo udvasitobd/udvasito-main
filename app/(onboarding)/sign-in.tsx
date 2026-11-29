@@ -1,6 +1,6 @@
 /**
- * SCR-O02 · Sign in (specs §2, ADR-003) — Continue with Google; the helpline is fetched on tap (D-R3).
- * Email-code sign-in (T-5, off) and practice sign-in (D-R4, P5) are not built yet, so they are not shown (§1.9).
+ * SCR-O02 · Sign in (specs §2, ADR-003) — Continue with Google; the helpline is fetched on tap (D-R3); practice
+ * sign-in only while the practice area is on (D-R4). Email-code sign-in (T-5, off) is not built, so it is not shown.
  */
 import { useConvexAuth } from 'convex/react';
 import { Redirect, useLocalSearchParams, type Href } from 'expo-router';
@@ -9,6 +9,7 @@ import { Platform, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { Banner, Button, GoogleMark, HelplineButton, LogoMark, Screen, Text } from '@/components';
+import { PracticeSignIn } from '@/features/account/PracticeSignIn';
 import { authClient } from '@/lib/convex';
 import { safeNext } from '@/lib/gates';
 
@@ -71,8 +72,9 @@ export default function SignIn() {
           </Text>
         </View>
 
-        <View className="w-full max-w-sm self-center">
+        <View className="w-full max-w-sm gap-s2 self-center">
           <HelplineButton labelKey="signin.helpline" variant="ghost" />
+          <PracticeSignIn />
         </View>
       </View>
     </Screen>

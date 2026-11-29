@@ -11,7 +11,8 @@
  *   superadminMutation                role superadmin
  *   memberAction                      as memberMutation, for an action (the caller is loaded by `callers.forAction`)
  *
- * Practice-area isolation: `ctx.caller.isDemo` scopes every read and write (`assertSameArea`).
+ * Practice-area isolation: `ctx.caller.isDemo` scopes every read and write (`assertSameArea`). A practice account
+ * (D-R4) counts as signed out while the practice area is off, even with a token that has not expired yet.
  */
 import type { RegisteredAction } from 'convex/server';
 import type { ObjectType, PropertyValidators } from 'convex/values';
@@ -21,6 +22,7 @@ import type { Doc } from '../_generated/dataModel';
 import { action, mutation, query, type ActionCtx, type MutationCtx, type QueryCtx } from '../_generated/server';
 import { authComponent } from '../auth';
 import { appError } from './errors';
+import { practiceAccountOff } from './practice';
 import { getSetting } from './settings';
 
 export type Role = Doc<'profiles'>['role'];
@@ -63,6 +65,7 @@ export async function loadSignedIn(ctx: QueryCtx): Promise<SignedIn> {
     .query('profiles')
     .withIndex('by_authUserId', (q) => q.eq('authUserId', authUserId))
     .unique();
+  if (await practiceAccountOff(ctx, authUserId, profile)) throw appError('ERR_UNAUTHENTICATED');
   return { authUserId, profile };
 }
 

@@ -5,7 +5,7 @@
 import { v } from 'convex/values';
 
 import { internal } from './_generated/api';
-import { internalMutation } from './_generated/server';
+import { internalMutation, type QueryCtx } from './_generated/server';
 import {
   memberAction,
   memberMutation,
@@ -21,6 +21,7 @@ import { refreshDonorLive } from './_lib/donors';
 import { appError, validationError } from './_lib/errors';
 import { logEvent } from './_lib/events';
 import { myDataFile, numberHolders } from './_lib/myData';
+import { practiceAccountByAuthUser } from './_lib/practice';
 import { checkSignupLimit, rateLimitedError, rateLimiter } from './_lib/rateLimits';
 import { getSettings } from './_lib/settings';
 import { ownPhone } from './_lib/visibility';
@@ -29,18 +30,25 @@ import { dhakaDate } from './rules/time';
 import { checkDateOfBirth, checkDeleteWord, checkName, checkPhone, firstNameOf } from './rules/validation';
 import { lang } from './schema';
 
+/** The donor group on the caller's practice account row (Q-060), if any. */
+async function practiceDonorGroup(ctx: QueryCtx, authUserId: string) {
+  return (await practiceAccountByAuthUser(ctx, authUserId))?.donorGroup ?? null;
+}
+
 export const me = signedInQuery({
   args: {},
   handler: async (ctx) => {
-    const { profile } = ctx.signedIn;
+    const { authUserId, profile } = ctx.signedIn;
     const { consentVersion, deletionDays } = await getSettings(ctx);
     if (!profile) {
+      // A practice account onboarding on its phone already sees the practice banner (D-R4).
+      const practice = (await practiceAccountByAuthUser(ctx, authUserId)) !== null;
       return {
         profile: null,
         donor: null,
         volunteer: null,
         needsConsent: true,
-        flags: { needsOnboarding: true, isDemo: false, phoneVerified: false, isDonor: false, isVolunteer: false },
+        flags: { needsOnboarding: true, isDemo: practice, phoneVerified: false, isDonor: false, isVolunteer: false },
       };
     }
 
@@ -72,6 +80,8 @@ export const me = signedInQuery({
         deletionDueAt: profile.deletionRequestedAt ? deletionDueAt(profile.deletionRequestedAt, deletionDays) : null,
         practiceId: profile.practiceId ?? null,
         isDemo: profile.isDemo,
+        // Q-060: the group a super-admin gave the practice account pre-selects the donor form until there is a donor.
+        practiceDonorGroup: !donor && profile.practiceId ? await practiceDonorGroup(ctx, authUserId) : null,
       },
       donor: donor
         ? {
@@ -111,6 +121,9 @@ const CAMPAIGN_CODE = /^[A-Za-z0-9_-]{1,32}$/;
  *   number of a child are not stored and no consent is recorded (a minor cannot give it) — Q-013.
  * - The campaign code is kept only when it names an active campaign.
  * - S-25: a network creates at most `signupsPerDevicePerHour` profiles an hour → `ERR_RATE_LIMITED {minutes}`.
+ * - Practice account (D-R4, Q-059): the server sets `isDemo` and `practiceId` from its `practiceAccounts` row, never
+ *   from the client. S-25 does not apply: a super-admin made the account, and judges share the venue's network
+ *   (Q-069). Its events and audit rows are practice rows.
  */
 export const completeOnboarding = signedInMutation({
   args: {
@@ -128,12 +141,16 @@ export const completeOnboarding = signedInMutation({
 
     const settings = await getSettings(ctx);
     const now = Date.now();
+    const practice = await practiceAccountByAuthUser(ctx, authUserId);
+    const isDemo = practice !== null;
+    const area = practice ? { isDemo: true, practiceId: practice.practiceId } : { isDemo: false };
+    const signupLimit = () => (isDemo ? Promise.resolve() : checkSignupLimit(ctx, settings.signupsPerDevicePerHour));
 
     const dob = checkDateOfBirth(args.dateOfBirth, dhakaDate(now), settings.minAge);
     if (!dob.ok) throw validationError(dob.error);
 
     if (dob.value.underage) {
-      await checkSignupLimit(ctx, settings.signupsPerDevicePerHour);
+      await signupLimit();
       await ctx.db.insert('profiles', {
         authUserId,
         name: '',
@@ -146,9 +163,9 @@ export const completeOnboarding = signedInMutation({
         status: 'underage_blocked',
         consentVersion: '',
         lastActiveAt: now,
-        isDemo: false,
+        ...area,
       });
-      await logEvent(ctx, { name: 'profile_completed', isDemo: false, props: { underage: true } });
+      await logEvent(ctx, { name: 'profile_completed', isDemo, props: { underage: true } });
       return { result: 'underage' };
     }
 
@@ -170,7 +187,7 @@ export const completeOnboarding = signedInMutation({
     }
 
     // S-25 last: a form error never uses up one of the network's sign-ups.
-    await checkSignupLimit(ctx, settings.signupsPerDevicePerHour);
+    await signupLimit();
 
     const profileId = await ctx.db.insert('profiles', {
       authUserId,
@@ -185,7 +202,7 @@ export const completeOnboarding = signedInMutation({
       consentVersion: settings.consentVersion,
       lastActiveAt: now,
       ...(campaignCode !== undefined ? { campaignCode } : {}),
-      isDemo: false,
+      ...area,
     });
     // The device records when the box was ticked; a clock ahead of the server never stores a future time.
     const acceptedAt = Math.min(args.consentAcceptedAt, now);
@@ -198,7 +215,7 @@ export const completeOnboarding = signedInMutation({
     });
     await writeAudit(ctx, {
       actor: { profileId, role: 'member' },
-      isDemo: false, // as the profile above
+      isDemo, // as the profile above
       action: 'consent_accepted',
       targetType: 'profile',
       targetId: profileId,
@@ -206,7 +223,7 @@ export const completeOnboarding = signedInMutation({
     });
     await logEvent(ctx, {
       name: 'profile_completed',
-      isDemo: false,
+      isDemo,
       actorRole: 'member',
       props: { underage: false, campaign: campaignCode !== undefined },
     });

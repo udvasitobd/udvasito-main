@@ -1540,7 +1540,7 @@ practiceAccounts 1─0..1 profiles (authUserId, made at onboarding)
 ### 6.1 Accounts, consent, verification
 | Function | Type | Args | Returns | Who | Errors | Side effects |
 |---|---|---|---|---|---|---|
-| `profiles.me` | query | — | `{profile (incl. own phone), donor?: summary, volunteer?: summary, needsConsent: bool, flags}` | signed in | `ERR_UNAUTHENTICATED` | — |
+| `profiles.me` | query | — | `{profile (incl. own phone; practice accounts: `practiceId`, `practiceDonorGroup` until a donor profile exists — Q-060), donor?: summary, volunteer?: summary, needsConsent: bool, flags}` | signed in | `ERR_UNAUTHENTICATED` (also a practice account while the practice area is off — Q-059) | — |
 | `profiles.completeOnboarding` | mutation | `{name, dateOfBirth, phone, language, consentVersion, consentAcceptedAt, campaignCode?}` | `{result: "ok" \| "underage"}` | signed in, no complete profile | `ERR_VALIDATION`, `ERR_RATE_LIMITED` (S-25) | Creates/updates profile; `consents` row; underage → `status: underage_blocked`; event `profile_completed`; audit `consent_accepted` |
 | `profiles.updateLanguage` | mutation | `{language}` | `null` | member | — | — |
 | `profiles.updateProfile` | mutation | `{name?, phone?}` | `null` | member | `ERR_VALIDATION` | Phone change → `phoneVerified=false`, donor `live` recomputed |
@@ -1650,7 +1650,7 @@ practiceAccounts 1─0..1 profiles (authUserId, made at onboarding)
 | `GET /public/stats` | Convex site | none | — | `{donorsByGroup, donorsLive, requestsHelped, donationsConfirmed, updatedAt}` (practice area excluded) | `Cache-Control: public, max-age=300` |
 | `GET /public/helpline` | Convex site | none; rate limit **30 per hour per network (IP)** | — | `{phone}`; over the limit `429 {retryAfterMin}` | `Cache-Control: no-store`; called only when someone taps a helpline button (D-R3) |
 | `GET /health` | Convex site | none | — | `{ok: true, time}` | For uptime checks |
-| `/api/auth/*` | Convex site | Better Auth | — | — | Managed by the Better Auth component. Email + password: **staging** — any test account (P-10); **production** — only `*@practice.udvasito.invalid` accounts whose profile has `isDemo: true`, only while `demoAreaEnabled`, sign-up disabled, 5 wrong PINs per ID → 15-minute lock (server hook, D-R4) |
+| `/api/auth/*` | Convex site | Better Auth | — | — | Managed by the Better Auth component. Email + password: **staging** — any test account (P-10); **production** — only `*@practice.udvasito.invalid` accounts whose profile has `isDemo: true`, only while `demoAreaEnabled`, sign-up disabled, 5 wrong PINs per ID → 15-minute lock (server hook, D-R4); a refusal answers like a wrong PIN, a lock with code `PRACTICE_LOCKED`; outside staging tests the password, email and linked-account routes are closed (Q-069) |
 | `GET /r/:slug` | Cloudflare Worker | none | — | HTML with Open Graph tags (title "{{group}} {{component}} needed · {{hospital}}", description, `og:image` = Cloudinary card) + `<meta http-equiv="refresh">` to the app route `/r/<slug>` | No personal data; 404 page if not found |
 **Telegram bot replies** (`POST /telegram/webhook`; each reply is the English line, then the Bangla line). The reply to
 `/start <token>` is `telegramBot.share` with the one-button keyboard. A link that is unknown or past its 10 minutes
