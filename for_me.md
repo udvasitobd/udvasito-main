@@ -129,25 +129,28 @@ checked — step 8 B3).
 7. Write in the chat: **"volunteer test done"**, with the seconds you measured in step 4 and anything that didn't
    work (cover any phone number on a screenshot).
 
-### 👉 12. Make the Gemini AI key (about 5 minutes)
-**Why:** P4 is built (the "Tell us quickly" box, voice, website alerts, the alert guide, posting without signal). The
-box fills the form by itself from a typed or pasted message; when it can't find something, it asks Google's free
-Gemini AI, which only ever sees the message with names and numbers removed. Without the key the box still works,
-just without the AI. The key is a secret: 🔒 never paste it into the chat.
-1. Open **https://aistudio.google.com/apikey**. If it asks you to sign in, sign in yourself with the team Gmail
-   **udvasitobd@gmail.com**. If it shows terms, tick the box and click **Continue**.
-2. Click **Create API key** (top right). If it asks for a Google Cloud project, choose **UDVASITO**
-   (`udvasito-516006`). That project has no billing, so the key stays free. Click **Create key**.
-   🔒 If you see **"Set up billing"** or **"Upgrade"** anywhere, don't click it.
-3. Click the copy icon next to the new key (a long line starting with `AIza…`).
-4. Open **https://dashboard.convex.dev** → project **udvasito-staging** → deployment menu at the top → **Production**
-   (`outstanding-grasshopper-711`, the **test website's** database) → **Settings** (left) → **Environment
-   Variables** → **+ Add**. **Name:** `GEMINI_API_KEY` · **Value:** paste (Ctrl + V) → **Save**.
-5. Deployment menu at the top again → choose the **Development** one (`wry-tern-774`) → **Settings** →
-   **Environment Variables** → **+ Add** → the same name `GEMINI_API_KEY` and the same key → **Save**.
-6. Write in the chat: **"gemini done"**.
+### 👉 14. Tell the test servers which Gemini model to use (about 3 minutes)
+**Why:** your key works, but Google has retired the model name our settings held, so the AI always fell back to the
+rules (the form still filled, just without AI). The working name is `gemini-3.5-flash-lite`. Claude's safety system
+stopped Claude from changing a setting on the server, so this one is yours. It is the official way: it is written in
+the audit log.
+1. In Chrome, the tab **"Functions | production | udvasito-staging"** is already open on **setSetting**. (If not:
+   **https://dashboard.convex.dev** → **udvasito-staging** → deployment menu at the top → **Production**
+   (`outstanding-grasshopper-711`) → **Functions** (left) → type `setSetting` in the search box → click
+   **ops:setSetting**.)
+2. Click **Run Function** (top right). A panel opens with a box for the arguments.
+3. Delete what is in the box, paste this line, and click **Run**:
+   ```
+   {"key":"ai.models","value":{"lite":"gemini-3.5-flash-lite","flash":"gemini-3.5-flash"},"reason":"Spike S4: working Gemini model ids"}
+   ```
+   The result should say `null` — that means it worked.
+4. Click the purple deployment menu at the top → choose **Development** (`wry-tern-774`, green) → open
+   **ops:setSetting** again → steps 2–3 again.
+5. Write in the chat: **"model done"**. Claude then tests the AI once.
 
-### ⏳ 13. P4 phone tests (after P4 is merged; Claude sends the exact steps)
+### ✅ 12. Gemini AI key made (29 Nov) — on the test server and the developer server
+
+### ⏳ 13. P4 phone tests (after pull request #16 is merged; Claude sends the exact steps)
 About 20 minutes on the test phones: post a request in **airplane mode**, then switch it off; the request must arrive
 exactly once. Website alerts in Chrome on an Android phone and on a computer. **"Send me a test alert"** on each phone
 with the screen locked.
