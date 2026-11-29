@@ -11,7 +11,7 @@ import { dhakaDate, dhakaMidnight } from '@convex/rules/time';
 import { useMutation, useQuery } from 'convex/react';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Linking, View } from 'react-native';
+import { Linking, Platform, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import {
@@ -59,14 +59,16 @@ function Intro() {
 }
 
 /**
- * SCR-D01 point 3. "Fix" shows the Android permission dialog, or opens the app's Android settings once the dialog
- * may no longer be shown (Q-020; the alert guide SCR-D07 takes over in P4). Hidden on web, where P1 has no push.
+ * SCR-D01 point 3. "Fix" shows the Android or browser permission question, or on Android opens the app's settings once
+ * the dialog may no longer be shown (Q-020; the alert guide SCR-D07 takes over in P4). A browser that blocked alerts
+ * can only be changed in its own site settings, so there the banner has no button. Hidden where push is unavailable.
  */
 function AlertsHealth() {
   const { t } = useTranslation();
   const [permission, setPermission] = usePushPermission();
   const enablePush = useEnablePush();
   if (permission !== 'ask' && permission !== 'blocked') return null;
+  const canFix = permission === 'ask' || Platform.OS !== 'web';
   const fix = async () => {
     if (permission === 'blocked') {
       await Linking.openSettings().catch(() => undefined);
@@ -78,7 +80,11 @@ function AlertsHealth() {
     <Banner
       kind="warning"
       text={t('donor.alertsOff')}
-      action={<Button label={t('donor.alertsFix')} variant="secondary" size="sm" onPress={() => void fix()} />}
+      action={
+        canFix ? (
+          <Button label={t('donor.alertsFix')} variant="secondary" size="sm" onPress={() => void fix()} />
+        ) : undefined
+      }
     />
   );
 }

@@ -33,6 +33,8 @@ export const appConfig = publicQuery({
       realtimeFallbackSec: s.realtimeFallbackSec,
       features: s.features,
       aiFeatures: s['ai.features'],
+      // F-303: the VAPID public key a browser subscribes with (public by design; '' until it is set).
+      webPushKey: process.env.VAPID_PUBLIC_KEY ?? '',
     };
   },
 });

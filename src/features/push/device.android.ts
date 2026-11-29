@@ -9,7 +9,7 @@ import * as Notifications from 'expo-notifications';
 
 import { colors } from '@/theme/tokens';
 
-import type { ChannelNames, PermissionState } from './types';
+import type { ChannelNames, DeviceRegistration, PermissionState } from './types';
 
 // An alert that arrives while the app is open still shows: the person may be on another screen.
 Notifications.setNotificationHandler({
@@ -55,12 +55,17 @@ export async function askPermission(): Promise<boolean> {
 }
 
 /** This device's Expo push token, or null while notifications are not allowed. */
-export async function deviceToken(): Promise<string | null> {
+export async function deviceRegistration(_webPushKey: string): Promise<DeviceRegistration | null> {
   if ((await permissionState()) !== 'granted') return null;
   const extra = Constants.expoConfig?.extra as { eas?: { projectId?: string } } | undefined;
   const projectId = extra?.eas?.projectId;
   if (!projectId) return null;
-  return (await Notifications.getExpoPushTokenAsync({ projectId })).data;
+  return { kind: 'expo', token: (await Notifications.getExpoPushTokenAsync({ projectId })).data };
+}
+
+/** On sign-out the server removes this account's token (one per account, held by the push component). */
+export async function signOutArgs(): Promise<{ endpoint?: string } | null> {
+  return {};
 }
 
 export function onTokenChange(listener: () => void): () => void {

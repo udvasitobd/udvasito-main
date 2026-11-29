@@ -103,6 +103,7 @@ import type * as support from "../support.js";
 import type * as supportInternal from "../supportInternal.js";
 import type * as telegram from "../telegram.js";
 import type * as volunteers from "../volunteers.js";
+import type * as webPush from "../webPush.js";
 
 import type {
   ApiFromModules,
@@ -206,6 +207,7 @@ declare const fullApi: ApiFromModules<{
   supportInternal: typeof supportInternal;
   telegram: typeof telegram;
   volunteers: typeof volunteers;
+  webPush: typeof webPush;
 }>;
 
 /**

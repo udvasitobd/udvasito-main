@@ -1487,7 +1487,7 @@ reports *─1 moderationItems            notifications *─1 profiles, *─0..1 
 | `phoneVerification.startInPerson` | mutation | — | `{verificationId, code, expiresAt}` | member | `ERR_METHOD_DISABLED`, `ERR_RATE_LIMITED` (5/h) | `phoneVerifications` row (method `in_person`, code VAL-26, +10 min); event `phone_verification_started` |
 | `phoneVerification.lookupInPerson` | query | `{code}` | `{verificationId, firstName, phoneLast4}` — never the full number | volunteer | `ERR_VERIFICATION_EXPIRED`, `ERR_SELF_VERIFICATION` | — |
 | `phoneVerification.confirmInPerson` | mutation | `{verificationId, matches}` | `null` | volunteer | `ERR_VERIFICATION_EXPIRED`, `ERR_SELF_VERIFICATION`, `ERR_RATE_LIMITED` (`inPersonVerificationsPerDay`) | matches → `phoneVerified`, `phoneVerifiedVia: "in_person"`, `phoneVerifiedBy`, donor `live` recomputed, audit `phone_verified_in_person`, event `phone_verified`; no match → status `mismatch`, audit `phone_verification_failed_in_person` |
-| `public.appConfig` | query | — | `{minimumAppVersion, latestAppVersion, apkUrl, apkSha256, consentVersion, emailSignInEnabled, practiceAreaEnabled, verification: {telegram, whatsapp, inPerson, telegramBot, whatsappNumber}, features, aiFeatures}` — **never a phone number** | public | — | Read by gates G1/G3, the sign-in and verify screens and every `features` check; cached on the device for 5 min |
+| `public.appConfig` | query | — | `{minimumAppVersion, latestAppVersion, apkUrl, apkSha256, consentVersion, emailSignInEnabled, practiceAreaEnabled, verification: {telegram, whatsapp, inPerson, telegramBot, whatsappNumber}, features, aiFeatures, webPushKey}` (`webPushKey`: the VAPID public key, `''` until set — Q-054) — **never a phone number** | public | — | Read by gates G1/G3, the sign-in and verify screens and every `features` check; cached on the device for 5 min |
 | `support.helpline` | query | — | `{phone}` | member (signed in) | — | **Every** helpline button (sign-in, under-18, account status, no-donor fallback, limit errors, More, `CMP-ErrorState`) goes through `useHelpline()`: signed in → this query; signed out → `GET /public/helpline`. The number is fetched on tap, never pre-rendered (D-R3) |
 
 ### 6.2 Places, hospitals, intake, requests
@@ -1550,8 +1550,8 @@ reports *─1 moderationItems            notifications *─1 profiles, *─0..1 
 | `assistant.ask` | action | `{question, lang}` | `{mode: "faq"\|"doctor"\|"nomatch"\|"limit", answer?, faqId?}` | member | `ERR_VALIDATION` (VAL-21) | Redaction; AI only over approved FAQ (if-time) |
 | `assistant.faqList` | query | `{lang, search?}` | approved FAQ entries | public | — | — |
 | `push.registerExpoToken` | mutation | `{token}` | `null` | member | — | Stored by the push component |
-| `push.registerWebSubscription` | mutation | `{endpoint, p256dh, auth, userAgent}` | `null` | member | — | upsert |
-| `push.unregister` | mutation | `{token? , endpoint?}` | `null` | member | — | — |
+| `push.registerWebSubscription` | mutation | `{endpoint, p256dh, auth, userAgent}` | `null` | member | `ERR_VALIDATION` (endpoint not an https URL of a browser push service — FCM, Mozilla, WNS, Apple — or malformed keys; Q-054) | Upsert by endpoint (the browser follows the account signed in); at most 5 browsers per person, the oldest dropped (Q-054) |
+| `push.unregister` | mutation | `{token? , endpoint?}` | `null` | member | — | With `endpoint`: removes that browser if it is the caller's; without: removes the Android token |
 | `push.sendTest` | mutation | — | `null` | member | `ERR_RATE_LIMITED` (3/h) | NTF-18 |
 | `notifications.markOpened` | mutation | `{notificationId}` | `null` | recipient | — | `openedAt` |
 | `admin.dashboard` | query | — | admin `statsSnapshots` | admin | `ERR_FORBIDDEN` | — |

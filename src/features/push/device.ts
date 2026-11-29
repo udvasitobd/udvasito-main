@@ -1,8 +1,9 @@
 /**
- * Push on web and iPhone: none in P1 (web push is P4; iPhone users use the web app). The Android app uses
- * `device.android.ts` instead — Metro picks the file by platform, TypeScript reads this one for the types.
+ * Push where neither the Android app nor a browser applies (an iOS build, which UDVASITO does not ship — iPhone users
+ * use the web app): none. The Android app uses `device.android.ts`, the web app `device.web.ts` — Metro picks the file
+ * by platform, TypeScript reads this one for the types.
  */
-import type { ChannelNames, PermissionState } from './types';
+import type { ChannelNames, DeviceRegistration, PermissionState } from './types';
 
 export const pushAvailable = false;
 
@@ -16,7 +17,13 @@ export async function askPermission(): Promise<boolean> {
   return false;
 }
 
-export async function deviceToken(): Promise<string | null> {
+/** What this device registers for alerts (the web app needs the server's VAPID key), or null while not allowed. */
+export async function deviceRegistration(_webPushKey: string): Promise<DeviceRegistration | null> {
+  return null;
+}
+
+/** What `push.unregister` needs on sign-out, or null when this device has nothing registered. */
+export async function signOutArgs(): Promise<{ endpoint?: string } | null> {
   return null;
 }
 

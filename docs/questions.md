@@ -1067,3 +1067,28 @@ badly. (b) Add short words for the three required fields, a "Which hospital?" he
 "কোন হাসপাতাল?", `request.aiFilled_one` "We filled {{count}} field. Please check it." (the Bangla is the same as the
 plural). Member 3 reviews the Bangla with the rest of P4 (slice 9).
 **Decision 2026-11-29 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied
+
+### Q-054 · 2026-11-29 · P4 · Web push (F-303): the details specs leaves open
+**Question.** specs gives `push.registerWebSubscription` (upsert), the `webPushSubscriptions` table and "removed after
+5 consecutive failures", and RB-8 puts the VAPID public key "also in the web build". Open: which endpoints to accept,
+how many browsers per person, how long a push service keeps an alert, where the browser gets the public key, and
+what "Fix" does on the web when the browser has blocked notifications.
+**Options and recommendation.**
+1. **Endpoints.** The server POSTs to whatever endpoint is registered, so accept only https URLs on the browsers' push
+   services (`fcm.googleapis.com`, `*.push.services.mozilla.com`, `*.notify.windows.com`, `*.push.apple.com`), no
+   port or credentials, ≤ 1,024 characters → `ERR_VALIDATION` otherwise. A member cannot make UDVASITO call other sites.
+2. **Browsers per person: 5** (phone, laptop, office PC …); registering a 6th drops the oldest. An endpoint already
+   known moves to the account now signed in.
+3. **TTL:** a blood request 6 h (`urgency: high`), any other alert 24 h (`normal`). After that the push service drops
+   it; the alert is still in the app.
+4. **Public key:** served by `public.appConfig.webPushKey` from the Convex env (one place per environment, no rebuild
+   when keys change) instead of `EXPO_PUBLIC_VAPID_PUBLIC_KEY` in the web build (removed from `.env.example`). VAPID
+   contact `https://udvasito.com` (no personal email). One key pair per Convex deployment.
+5. **Sign-out** in the browser unsubscribes there and removes that endpoint only — the person's Android app keeps
+   its token (before this, `push.unregister` always removed the Android token).
+6. **"Fix" on the web:** a browser that has *blocked* notifications can only be changed in its own site settings, so
+   the SCR-D01 banner shows no button there until the alert guide (SCR-D07, next slice) gives the steps.
+7. **Library:** `web-push` 3.6.7 (stable since Jan 2024, with types) rather than 4.0.0 (Nov 2026, ESM-only, no types).
+8. **Delivery record:** the `notifications` row's channel is `expo` when the Android app got it, else `webpush`; a web
+   push that no browser took sets `failed` (`failure: "webpush"`), so the admin numbers do not count it as delivered.
+**Decision 2026-11-29 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied

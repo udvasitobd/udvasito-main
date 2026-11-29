@@ -1,11 +1,11 @@
 /**
- * Expo push (Android, ADR-008) through `@convex-dev/expo-push-notifications`; the component stores one token per
- * profile and batches delivery to Expo. Every alert also gets a `notifications` row and a `notification_sent` event.
- * Web push is P4 (out of scope in P1): a member without an Android token still finds the alert in the app.
+ * Push alerts (ADR-008): Expo push to the Android app through `@convex-dev/expo-push-notifications` (one token per
+ * profile, batched delivery), and Web Push to the person's browsers (F-303, `webPush.send`, scheduled). Every alert
+ * also gets a `notifications` row and a `notification_sent` event; with neither, it still waits in the app.
  */
 import { PushNotifications } from '@convex-dev/expo-push-notifications';
 
-import { components } from '../_generated/api';
+import { components, internal } from '../_generated/api';
 import type { Id } from '../_generated/dataModel';
 import type { MutationCtx } from '../_generated/server';
 import { logEvent } from './events';
@@ -28,10 +28,11 @@ export type Alert = {
 };
 
 /**
- * Records the alert and hands it to Expo when the recipient has a device registered; otherwise it waits in the app
- * (channel `inapp`). Either way the row is `sent` once handed over, the same moment `notification_sent` is logged
- * (delivery receipts from Expo, which would set `failed`, are not read yet). Returns the `notifications` id, which
- * travels in the push data so the tap can mark it opened.
+ * Records the alert and hands it to Expo when the recipient has an Android device registered, and to Web Push for each
+ * browser they registered; otherwise it waits in the app (channel `inapp`). The row's channel is `expo` when the app
+ * got it, else `webpush`. It is `sent` once handed over, the same moment `notification_sent` is logged (Expo receipts
+ * are not read yet; a web push no browser took sets `failed` — `push.recordWebResults`). Returns the `notifications`
+ * id, which travels in the push data so the tap can mark it opened.
  */
 export async function sendAlert(ctx: MutationCtx, alert: Alert): Promise<Id<'notifications'>> {
   const notificationId = await ctx.db.insert('notifications', {
@@ -58,7 +59,21 @@ export async function sendAlert(ctx: MutationCtx, alert: Alert): Promise<Id<'not
           allowUnregisteredTokens: true,
         })
       : null;
-  const channel = pushed === null ? 'inapp' : 'expo';
+  const browsers = await ctx.db
+    .query('webPushSubscriptions')
+    .withIndex('by_profile', (q) => q.eq('profileId', alert.recipientId))
+    .first();
+  if (browsers) {
+    await ctx.scheduler.runAfter(0, internal.webPush.send, {
+      notificationId,
+      recipientId: alert.recipientId,
+      title: alert.title,
+      body: alert.body,
+      url: alert.url,
+      urgent: alert.androidChannel === 'blood-requests',
+    });
+  }
+  const channel = pushed !== null ? 'expo' : browsers ? 'webpush' : 'inapp';
   await ctx.db.patch(notificationId, { channel, status: 'sent' });
   await logEvent(ctx, {
     name: 'notification_sent',

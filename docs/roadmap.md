@@ -512,7 +512,7 @@ Never enter a card. Use the team Google account as the owner everywhere. Every s
 | RB-5 | Telegram | BotFather → two bots (production + staging), privacy mode on, description in EN/BN → `TELEGRAM_BOT_TOKEN` per environment → random `TELEGRAM_WEBHOOK_SECRET` → `setWebhook` to `<convex-site>/telegram/webhook` with `secret_token` and `allowed_updates=["message"]` → check with `getWebhookInfo` |
 | RB-6 | Android push | Firebase project (Spark) on the same Google Cloud project → Android app `org.udvasito.app` → `google-services.json` stored as an EAS file secret → FCM V1 service-account key uploaded with `eas credentials` |
 | RB-7 | Expo / EAS | Expo account → `eas init` → profiles from `specs.md` §1.2.1 → check the build-quota reset date (§2.4) → EAS Update channels `preview` and `production` |
-| RB-8 | Web push | Generate VAPID keys once (`npx web-push generate-vapid-keys`) → `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` in Convex env; public key also in the web build |
+| RB-8 | Web push | Generate VAPID keys once per Convex deployment (`npx web-push generate-vapid-keys`) → `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` in Convex env; the browser reads the public key from `public.appConfig` (Q-054), so the web build needs nothing |
 | RB-9 | Other services | Google AI Studio key (free tier) → `GEMINI_API_KEY`; Cloudinary (free) → `CLOUDINARY_*`; Sentry (free) → two DSNs |
 | RB-10 | First super-admin | Sign in once on each environment with the team Google account, finish onboarding, then run `bootstrapSuperAdmin` (`specs.md` §6.6) |
 | RB-11 | APK release | Build (`production` profile) → GitHub Release `vX.Y.Z` with the APK and its SHA-256 → update `apkUrl`, `apkSha256`, `latestAppVersion`; raise `minimumAppVersion` only for breaking changes |

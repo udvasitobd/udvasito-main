@@ -12,11 +12,11 @@
  */
 import { api } from '@convex/_generated/api';
 import type { Id } from '@convex/_generated/dataModel';
-import { NO_REF_DATA, parseIntake, type RequiredIntakeField } from '@convex/rules/intakeParser';
+import type { RequiredIntakeField } from '@convex/rules/intakeParser';
 import { UNITS_MAX, UNITS_MIN } from '@convex/rules/request';
 import { useAction, useMutation, useQuery } from 'convex/react';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
@@ -92,6 +92,20 @@ const INTAKE_WAIT_MS = 10_000;
 /** What the last "Fill the form for me" could not do. */
 type IntakeNotice = { unavailable: boolean; missing: RequiredIntakeField[]; error: ErrorMessage | null };
 
+let rulesParser: Promise<typeof import('@convex/rules/intakeParser')> | null = null;
+/**
+ * The device's rules parser is only needed for "Fill the form for me", so on the web it is its own chunk (specs §7.1
+ * budget). The screen starts loading it when it opens — ready by the time someone taps, and still there if the
+ * network drops afterwards. A failed load is tried again next time.
+ */
+function loadRulesParser() {
+  rulesParser ??= import('@convex/rules/intakeParser').catch((error: unknown) => {
+    rulesParser = null;
+    throw error;
+  });
+  return rulesParser;
+}
+
 const URGENCY_KEY: Record<NeededByMode, string> = {
   now: 'urgency.now',
   today: 'urgency.today',
@@ -134,6 +148,7 @@ function RequestFormScreen({ initial, phoneVerified }: { initial: RequestForm; p
   const config = useAppConfig();
   const create = useMutation(api.requests.create);
   const parseText = useAction(api.intake.parse);
+  useEffect(() => void loadRulesParser().catch(() => undefined), []);
   const now = useNow(CLOCK_MS);
   const [clientId] = useState(newClientId);
   const [form, setForm] = useState<RequestForm>(initial);
@@ -191,8 +206,10 @@ function RequestFormScreen({ initial, phoneVerified }: { initial: RequestForm; p
       for (const key of result.filled) filled.add(key);
       return result.filled;
     };
-    // 1. The rules parser on this device (no lists: the place comes from the server).
-    apply(fillFromRules(parseIntake(text, NO_REF_DATA, Date.now()).fields));
+    // 1. The rules parser on this device (no lists: the place comes from the server). Not loaded (offline since the
+    //    screen opened): the server's parse below covers it.
+    const rules = await loadRulesParser().catch(() => null);
+    if (rules) apply(fillFromRules(rules.parseIntake(text, rules.NO_REF_DATA, Date.now()).fields));
     let unavailable = false;
     let error: ErrorMessage | null = null;
     // 2. The server (hospital and place lists, then the AI) only for what is still empty.
