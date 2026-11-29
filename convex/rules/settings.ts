@@ -211,6 +211,19 @@ export const SETTING_DEFS = {
     'PRD §6.3',
   ),
 
+  // ── Free-tier usage (F-911, ADRs §3; Q-067): the free limits SCR-A08 measures against (decimal units) ──
+  'usage.limits': def(
+    z
+      .object({
+        dbStorageBytes: z.number().int().positive(),
+        fileStorageBytes: z.number().int().positive(),
+        easUpdateUsers: z.number().int().positive(),
+      })
+      .strict(),
+    { dbStorageBytes: 500_000_000, fileStorageBytes: 1_000_000_000, easUpdateUsers: 1000 },
+    'ADRs §3',
+  ),
+
   // ── Phone verification (ADR-004, D-R1) ──
   verification: def(
     z

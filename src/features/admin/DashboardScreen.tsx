@@ -27,7 +27,18 @@ import {
   useLanguage,
   useToast,
 } from '@/components';
-import { Check, History, Minus, ShieldAlert, ShieldCheck, Sparkles, TriangleAlert, Users, X } from '@/components/icons';
+import {
+  Check,
+  Gauge,
+  History,
+  Minus,
+  ShieldAlert,
+  ShieldCheck,
+  Sparkles,
+  TriangleAlert,
+  Users,
+  X,
+} from '@/components/icons';
 import { formatCalendarDate, formatDhakaDeadline, toBanglaDigits } from '@/lib/dates';
 import { errorMessage } from '@/lib/errors';
 import type { Language } from '@/lib/language';
@@ -578,8 +589,18 @@ function Alerts({ stats }: { stats: Stats }) {
   const { t } = useTranslation();
   const language = useLanguage();
   const ai = useQuery(api.admin.ai.status, {});
+  const usage = useQuery(api.admin.usage.get, {});
   const items: string[] = [];
   if (stats.moderationOpen > 0) items.push(t('admin.moderationOpen', { n: num(stats.moderationOpen, language) }));
+  // Usage warnings (SCR-A08, Q-067): from the S-30 warning share; the Gemini models are the AI alert's.
+  for (const row of usage?.rows ?? []) {
+    if (!row.meter || row.meter.status === 'ok' || row.service === 'geminiLite' || row.service === 'geminiFlash') {
+      continue;
+    }
+    items.push(
+      t('admin.usageAlert', { service: t(`admin.usageService.${row.service}`), pct: num(row.meter.pct, language) }),
+    );
+  }
   if (ai) {
     // AI status (Q-066): a feature switched off, and today's free use from the PRD §6.3 cut-off.
     const off = ai.features.filter((f) => !f.enabled).map((f) => aiFeatureWords(f.feature, t));
@@ -616,6 +637,7 @@ function Tools({ moderationOpen }: { moderationOpen: number }) {
         <ListRow label={t('admin.people')} icon={Users} onPress={() => router.push('/admin/people' as Href)} />
         <ListRow label={t('admin.auditTrail')} icon={History} onPress={() => router.push('/admin/audit')} />
         <ListRow label={t('admin.ai')} icon={Sparkles} onPress={() => router.push('/admin/ai')} />
+        <ListRow label={t('admin.usage')} icon={Gauge} onPress={() => router.push('/admin/usage')} />
       </ListGroup>
     </Card>
   );

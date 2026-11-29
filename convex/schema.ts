@@ -333,7 +333,8 @@ export default defineSchema({
     .index("by_key", ["key"]),
 
   usageCounters: defineTable({ day: v.string(), service: v.string(), metric: v.string(), value: v.number() })
-    .index("by_service_day", ["service", "day"]),
+    .index("by_service_day", ["service", "day"])
+    .index("by_service_metric_day", ["service", "metric", "day"]),   // SCR-A08: the latest count of one metric (Q-067)
 
   exports: defineTable({
     kind: v.union(v.literal("my_data"), v.literal("anon_stats"), v.literal("personal_data"), v.literal("daily_backup")),

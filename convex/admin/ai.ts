@@ -17,6 +17,7 @@ import { writeAudit } from '../_lib/audit';
 import { adminMutation, adminQuery } from '../_lib/auth';
 import { appError } from '../_lib/errors';
 import { getSettings } from '../_lib/settings';
+import { aiQuotaUsed } from '../_lib/usage';
 import { aiQuotaState, pacificDate, pacificDayBounds } from '../rules/aiQuota';
 
 /** The AI features this version has; the others join the list with their features (P7) — no switch that does nothing. */
@@ -48,14 +49,6 @@ async function featureToday(ctx: QueryCtx, name: BuiltFeature, start: number) {
   };
 }
 
-async function quotaUsed(ctx: QueryCtx, day: string, model: string): Promise<number> {
-  const row = await ctx.db
-    .query('aiQuota')
-    .withIndex('by_day_model', (q) => q.eq('day', day).eq('model', model))
-    .unique();
-  return row?.count ?? 0;
-}
-
 export const status = adminQuery({
   args: {},
   handler: async (ctx) => {
@@ -76,7 +69,7 @@ export const status = adminQuery({
       });
     }
     const usage = async (model: string, limit: number) => {
-      const used = await quotaUsed(ctx, day, model);
+      const used = await aiQuotaUsed(ctx, day, model);
       return { model, used, limit, state: aiQuotaState(used, limit, fallbackPct) };
     };
     return {

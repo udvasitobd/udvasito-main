@@ -1307,3 +1307,27 @@ be admins (Q-059). PRD §6.3 names an 80 % cut-off with no setting for it.
 5. **Dashboard Alerts** show a feature that is off and the everyday model's use from the cut-off.
 6. New indexes `aiCalls.by_world` and `aiCalls.by_feature_ok` (additive; no production data). Copy added to SCR-A07.
 **Decision 2026-11-30 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied
+
+### Q-067 · 2026-11-30 · P5 · Free-tier usage: what we measure, how, and against which limits
+**Question.** SCR-A08 lists measured values ("requests, notifications sent, AI calls per model per day, slip storage
+bytes, events table size estimate, Cloudinary usage, EAS Update MAU") without saying where each number comes from,
+which limit it is measured against, or what "requests" means. Cloudinary is not used yet (share cards are P7). The
+70 / 90 % copy has the numbers typed in, but they are the S-30 settings.
+**Options and recommendation.**
+1. **Rows = the ADRs §3 services that have a place to watch**, in that order, each with a link to the provider's own
+   dashboard (generic addresses — no account names in the public repo). Cloudinary joins with the share cards.
+2. **Live:** the two Gemini models (today's quota day, as SCR-A07). **Nightly at 03:00 Dhaka** (`usage.measure`,
+   the day that ended): pushes sent to the app / to browsers and failures; blood requests posted ("requests" — each
+   one drives matching, waves and alerts, the main use of function calls, for which Convex has no free API); stored
+   files; and the events table so far (rows, and a size estimate from their JSON, carried forward one day per run so a
+   night reads one day of events). **Monthly, by hand:** EAS Update monthly active users, typed by a real admin from
+   the Expo dashboard (`admin.usage.setEasUpdateUsers`, audited `usage_recorded`). Link only: function calls, reads
+   and compute, EAS Build, Cloudflare, Sentry.
+3. **The free limits are a setting** `usage.limits` (0.5 GB database, 1 GB files, 1,000 app-update users; decimal
+   units so warnings come a little early). Statuses use S-30; the copy shows the setting's numbers (`{{pct}}`).
+4. **Degradation:** the PRD §7 order and what is degraded now (AI switched off, AI over its cut-off). Images and
+   non-essential pages have no switch yet.
+5. **Dashboard Alerts** list rows from the warning share, except the Gemini models (the AI alert covers them from
+   the AI cut-off, Q-066). Numbers are the whole platform's; a practice admin only views.
+6. New index `usageCounters.by_service_metric_day`; new setting; new audit action (all additive; no production data).
+**Decision 2026-11-30 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied

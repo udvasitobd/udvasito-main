@@ -24,9 +24,10 @@ type Target =
   | { type: 'setting'; key: string }
   | { type: 'other' };
 
-/** `role_changed` / `status_changed` keep the before and after as short codes. */
+/** `role_changed` / `status_changed` keep the before and after as short codes; `usage_recorded` as numbers. */
+const CHANGES: ReadonlySet<string> = new Set(['role_changed', 'status_changed', 'usage_recorded']);
 function changeOf(row: Row): { from: string; to: string } | null {
-  if (row.action !== 'role_changed' && row.action !== 'status_changed') return null;
+  if (!CHANGES.has(row.action)) return null;
   const meta = row.meta as Record<string, unknown> | undefined;
   return typeof meta?.from === 'string' && typeof meta?.to === 'string' ? { from: meta.from, to: meta.to } : null;
 }

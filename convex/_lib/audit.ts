@@ -20,6 +20,7 @@ export const AUDIT_ACTIONS = [
   'moderation_decided',
   'setting_changed',
   'ai_feature_changed',
+  'usage_recorded',
   'export_created',
   'data_imported',
   'demo_reset',

@@ -40,6 +40,14 @@ export function formatCalendarDate(ymd: string, language: Language): string {
   return language === 'bn' ? toBanglaDigits(text) : text;
 }
 
+/** "2026-11" → "November 2026" / "নভেম্বর ২০২৬" (a monthly count, SCR-A08). Empty for anything else. */
+export function formatMonth(ym: string, language: Language): string {
+  const date = /^\d{4}-\d{2}$/.test(ym) ? dateFromYmd(`${ym}-01`) : null;
+  if (!date) return '';
+  const text = format(date, 'MMMM yyyy', { locale: language === 'bn' ? bn : enGB });
+  return language === 'bn' ? toBanglaDigits(text) : text;
+}
+
 /** A timestamp → its Dhaka calendar date, formatted ("eligible again on …"). */
 export function formatDhakaDate(timestamp: number, language: Language): string {
   return formatCalendarDate(dhakaDate(timestamp), language);
