@@ -1,8 +1,8 @@
 import { SETTING_DEFS, SETTING_KEYS } from '@convex/rules/settings';
 import { describe, expect, it } from 'vitest';
 
-import bn from '@/i18n/bn.json';
-import en from '@/i18n/en.json';
+import bn from '@/i18n/bn.admin.json';
+import en from '@/i18n/en.admin.json';
 
 import { SETTING_UNIT, settingLines, type Unit } from './settingsView';
 

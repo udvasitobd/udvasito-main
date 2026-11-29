@@ -52,7 +52,7 @@ src/
   components/                 CMP-* (React Native Reusables-based, NativeWind classes)
   features/<module>/          hooks + screen sections per module (requests, intake, donor, alerts, volunteer, admin, public, account)
   lib/                        outbox.ts, i18n.ts, phone.ts (normalise/validate), dates.ts, events.ts, platform.ts, speech.ts, location.ts, push.ts, helpline.ts (`useHelpline()`, D-R3), appConfig.ts
-  i18n/en.json, i18n/bn.json  ALL user-facing strings
+  i18n/en.json, i18n/bn.json  ALL user-facing strings (the `admin.*` keys in en.admin.json / bn.admin.json, loaded with the admin and volunteer screens — Q-071)
   theme/tokens.ts             §1.3 tokens
   data/places.min.json        bundled compact places + hospitals for offline pickers
   content/                    Markdown written by the team: legal/privacy.<lang>.md, legal/terms.<lang>.md, <lang>/learn.md, <lang>/dengue.md
@@ -937,7 +937,7 @@ Admin screens are **English and Bangla** like the rest of the app. Every admin a
 3. **Speed (G1):** median time to first wave (target ≤ 60 s), median time to first acceptance for "Now" requests (target ≤ 15 min) — last 7 days and 30 days.
 4. **Funnel (G2):** published → notified → opened → accepted → contact shared → reported by requester → confirmed by donor, with counts and the confirmation response rate.
 5. **Participation (G3):** donors live (verified), new in last 30 days (line chart), availability freshness %.
-6. **Volunteer coverage:** 24-hour heat strip (hours with no volunteer on duty in the last 7 days).
+6. **Volunteer coverage:** 24-hour heat strip (hours with no volunteer on duty in the last 7 days). Each 5-minute stats run samples the volunteers on duty now and keeps the highest count per hour (`dailyRollups` metric `volunteers_on_duty`); hours before the first sample show "no data yet", never "no volunteer" (Q-062).
 7. **Alerts:** usage warnings (from A08), AI status, unresolved moderation items count.
 **Copy:** `admin.dashboard` "Dashboard" / "ড্যাশবোর্ড"; `admin.liveNow` "Live now" / "এই মুহূর্তে"; `admin.waiting15` "Waiting over 15 min" / "১৫ মিনিটের বেশি অপেক্ষায়"; `admin.bloodPool` "Donor pool by blood group" / "রক্তের গ্রুপ অনুযায়ী রক্তদাতা"; `admin.speed` "Speed" / "গতি"; `admin.funnel` "From request to donation" / "অনুরোধ থেকে রক্তদান"; `admin.responseRate` "{{pct}}% of contacts answered 'Did it happen?'" / "{{pct}}% যোগাযোগে 'রক্তদান হয়েছে?' প্রশ্নের উত্তর এসেছে"; `admin.coverage` "Volunteer coverage" / "স্বেচ্ছাসেবকদের উপস্থিতি".
 **States:** snapshot missing → "Stats are being prepared" banner + trigger recompute (admin only); practice data never included (badge "Real data only").

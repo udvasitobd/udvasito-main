@@ -6,6 +6,7 @@
  * Only the language in use is loaded: on the web each dictionary is its own chunk (specs §7.1 budget — a Bangla
  * reader never downloads the English one, and the other way round); on Android both are in the bundle and load at
  * once. The two dictionaries always have the same keys (scripts/lib/copy.test.ts), so no fallback is needed.
+ * The admin copy (`admin.*` keys, Q-071) is in its own pair of files, loaded only by the admin and volunteer screens.
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { getLocales } from 'expo-localization';
@@ -55,11 +56,19 @@ const DICTIONARIES: Record<Language, () => Promise<Dictionary>> = {
   bn: () => import('@/i18n/bn.json').then((m) => m.default),
 };
 
+const ADMIN_DICTIONARIES: Record<Language, () => Promise<Dictionary>> = {
+  en: () => import('@/i18n/en.admin.json').then((m) => m.default),
+  bn: () => import('@/i18n/bn.admin.json').then((m) => m.default),
+};
+
 /** Loads a dictionary, trying once more if the network dropped; `null` when it can't be fetched. */
-async function fetchDictionary(language: Language): Promise<Dictionary | null> {
+async function fetchDictionary(
+  language: Language,
+  sources: Record<Language, () => Promise<Dictionary>> = DICTIONARIES,
+): Promise<Dictionary | null> {
   for (let attempt = 0; attempt < 2; attempt += 1) {
     try {
-      return await DICTIONARIES[language]();
+      return await sources[language]();
     } catch {
       // A chunk that failed is fetched again on the next import().
     }
@@ -73,6 +82,19 @@ async function ensureLanguage(language: Language): Promise<boolean> {
   const dictionary = await fetchDictionary(language);
   if (!dictionary) return false;
   i18n.addResourceBundle(language, 'translation', dictionary);
+  return true;
+}
+
+/** Languages whose admin copy is loaded; once a screen has asked for it, a language switch loads it too. */
+const adminLoaded = new Set<Language>();
+let adminWanted = false;
+
+async function ensureAdminCopy(language: Language): Promise<boolean> {
+  if (adminLoaded.has(language)) return true;
+  const dictionary = await fetchDictionary(language, ADMIN_DICTIONARIES);
+  if (!dictionary) return false;
+  i18n.addResourceBundle(language, 'translation', dictionary, true, false);
+  adminLoaded.add(language);
   return true;
 }
 
@@ -113,10 +135,19 @@ export function currentLanguage(): Language {
   return isLanguage(i18n.language) ? i18n.language : 'en';
 }
 
+/** The admin and volunteer screens load the admin copy with their code (Q-071). Rejects when it can't be fetched
+ * (offline), so the screen's error boundary offers "Try again" instead of showing bare keys. */
+export async function loadAdminCopy(): Promise<void> {
+  adminWanted = true;
+  await initI18n();
+  if (!(await ensureAdminCopy(currentLanguage()))) throw new Error('The admin copy could not be loaded.');
+}
+
 /** The person picked a language: load its strings, switch and remember it on this device. Offline and not yet
  * loaded → nothing changes (the toggle stays on the current language). */
 export async function setLanguage(language: Language): Promise<boolean> {
   if (!(await ensureLanguage(language))) return false;
+  if (adminWanted && !(await ensureAdminCopy(language))) return false;
   await i18n.changeLanguage(language);
   applyDocumentLanguage(language);
   try {

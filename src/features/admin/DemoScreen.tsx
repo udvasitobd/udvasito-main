@@ -35,7 +35,7 @@ import { errorMessage } from '@/lib/errors';
 import { intlLocale } from '@/lib/language';
 import { breakpoints } from '@/theme/tokens';
 
-import { Funnel } from './DashboardScreen';
+import { Funnel } from './dashboardParts';
 
 export type DemoStatus = FunctionReturnType<typeof api.admin.demo.status>;
 type Account = DemoStatus['accounts'][number];

@@ -1,5 +1,5 @@
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join, relative } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
@@ -8,6 +8,7 @@ import {
   parseNotificationCell,
   parseSpecs,
   parseValidationCell,
+  splitAdminCopy,
   splitBilingual,
   splitRow,
 } from './copy';
@@ -128,13 +129,23 @@ describe('buildDictionaries', () => {
     expect(r.bn).toEqual({ a: 'পর্যালোচিত', b: 'খসড়া' });
     expect(r.reviewedDiffers).toEqual(['a']);
   });
+
+  it('puts the admin.* keys in the admin copy and everything else in the start-up dictionary', () => {
+    expect(splitAdminCopy({ 'admin.a': 'A', 'common.b': 'B', 'administer.c': 'C', 'admin.d': 'D' })).toEqual({
+      main: { 'common.b': 'B', 'administer.c': 'C' },
+      admin: { 'admin.a': 'A', 'admin.d': 'D' },
+    });
+  });
 });
 
 describe('docs/specs.md → src/i18n (the real files)', () => {
   const root = join(__dirname, '..', '..');
   const specs = readFileSync(join(root, 'docs', 'specs.md'), 'utf8');
-  const en = JSON.parse(readFileSync(join(root, 'src', 'i18n', 'en.json'), 'utf8')) as Record<string, string>;
-  const bn = JSON.parse(readFileSync(join(root, 'src', 'i18n', 'bn.json'), 'utf8')) as Record<string, string>;
+  const read = (file: string) =>
+    JSON.parse(readFileSync(join(root, 'src', 'i18n', file), 'utf8')) as Record<string, string>;
+  const [enMain, bnMain, enAdmin, bnAdmin] = ['en.json', 'bn.json', 'en.admin.json', 'bn.admin.json'].map(read);
+  const en = { ...enMain, ...enAdmin };
+  const bn = { ...bnMain, ...bnAdmin };
 
   it('parses cleanly: every key has English and Bangla, no conflicts', () => {
     const { entries, issues } = parseSpecs(specs);
@@ -146,7 +157,10 @@ describe('docs/specs.md → src/i18n (the real files)', () => {
   });
 
   it('en.json and bn.json have the same keys and no empty values', () => {
-    expect(Object.keys(bn).sort()).toEqual(Object.keys(en).sort());
+    expect(Object.keys(bnMain ?? {}).sort()).toEqual(Object.keys(enMain ?? {}).sort());
+    expect(Object.keys(bnAdmin ?? {}).sort()).toEqual(Object.keys(enAdmin ?? {}).sort());
+    expect(Object.keys(enMain ?? {}).filter((key) => key.startsWith('admin.'))).toEqual([]);
+    expect(Object.keys(enAdmin ?? {}).filter((key) => !key.startsWith('admin.'))).toEqual([]);
     for (const [key, value] of Object.entries(en)) {
       expect(value.trim(), key).not.toBe('');
       expect((bn[key] ?? '').trim(), key).not.toBe('');
@@ -156,5 +170,18 @@ describe('docs/specs.md → src/i18n (the real files)', () => {
   it('placeholders match between the two languages', () => {
     const vars = (s: string) => [...s.matchAll(/\{\{(\w+)\}\}/g)].map((m) => m[1]).sort();
     for (const key of Object.keys(en)) expect(vars(bn[key] ?? ''), key).toEqual(vars(en[key] ?? ''));
+  });
+
+  it('the admin copy is used only by the admin and volunteer screens, which load it (Q-071)', () => {
+    const files = (dir: string): string[] =>
+      readdirSync(dir, { withFileTypes: true }).flatMap((d) =>
+        d.isDirectory() ? files(join(dir, d.name)) : /\.tsx?$/.test(d.name) ? [join(dir, d.name)] : [],
+      );
+    const users = [...files(join(root, 'src')), ...files(join(root, 'app'))]
+      .map((file) => relative(root, file).split('\\').join('/'))
+      .filter((file) => !/\.test\.tsx?$/.test(file) && !file.startsWith('app/zz'))
+      .filter((file) => /['"`]admin\.[a-zA-Z]/.test(readFileSync(join(root, file), 'utf8')));
+    expect(users.length).toBeGreaterThan(5);
+    expect(users.filter((file) => !/^src\/features\/(admin|volunteer)\//.test(file))).toEqual([]);
   });
 });

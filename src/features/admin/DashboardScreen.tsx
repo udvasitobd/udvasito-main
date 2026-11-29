@@ -43,7 +43,6 @@ import {
 } from '@/components/icons';
 import { formatCalendarDate, formatDhakaDeadline, toBanglaDigits } from '@/lib/dates';
 import { errorMessage } from '@/lib/errors';
-import type { Language } from '@/lib/language';
 import { useNow } from '@/lib/useNow';
 import { cn } from '@/lib/cn';
 import { breakpoints, colors } from '@/theme/tokens';
@@ -61,12 +60,11 @@ import {
   waitingCount,
   type CoverageState,
 } from './dashboardMath';
+import { Card, Funnel, num } from './dashboardParts';
 import { aiFeatureWords } from './words';
 
 export type Dashboard = NonNullable<FunctionReturnType<typeof api.admin.dashboard.get>>;
 type Stats = Dashboard['stats'];
-
-const num = (n: number, language: Language) => (language === 'bn' ? toBanglaDigits(String(n)) : String(n));
 
 export function DashboardScreen({ root = false }: { root?: boolean }) {
   const { t } = useTranslation();
@@ -116,15 +114,6 @@ export function DashboardView({ dashboard }: { dashboard: Dashboard | null | und
 
 function Column({ twoColumns, children }: { twoColumns: boolean; children: ReactNode }) {
   return <View className={cn('gap-s4', twoColumns && 'min-w-0 flex-1')}>{children}</View>;
-}
-
-function Card({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <View className="gap-s3 rounded-md border border-line bg-app p-s4">
-      <Text variant="heading">{title}</Text>
-      {children}
-    </View>
-  );
 }
 
 function Preparing() {
@@ -374,60 +363,6 @@ function Measure({ title, target, rows }: { title: string; target: string; rows:
         ))}
       </View>
     </View>
-  );
-}
-
-// ── Funnel ──────────────────────────────────────────────────────────────────
-
-const STEPS = [
-  'published',
-  'notified',
-  'opened',
-  'accepted',
-  'contactShared',
-  'reportedByRequester',
-  'confirmedByDonor',
-] as const;
-
-/** The request-to-donation funnel; also the practice funnel on SCR-A09, which is kept apart from the real one. */
-export function Funnel({ funnel, title, note }: { funnel: Stats['funnel']; title: string; note: string }) {
-  const { t } = useTranslation();
-  const language = useLanguage();
-  const { steps, responseRatePct } = funnel;
-  const top = steps.published;
-  return (
-    <Card title={title}>
-      <Text variant="small" tone="muted">
-        {note}
-      </Text>
-      <View className="gap-s2">
-        {STEPS.map((step) => {
-          const n = steps[step];
-          const label = t(`admin.step.${step}`);
-          return (
-            <View key={step} accessible accessibilityLabel={`${label}: ${num(n, language)}`} className="gap-s1">
-              <View className="flex-row gap-s2">
-                <Text variant="small" className="flex-1">
-                  {label}
-                </Text>
-                <Text variant="small" className="font-semibold">
-                  {num(n, language)}
-                </Text>
-              </View>
-              <View className="h-2 w-full overflow-hidden rounded-pill bg-surface">
-                <View
-                  className="h-full rounded-pill bg-brand-navy"
-                  style={{ width: `${top > 0 ? Math.round((n / top) * 100) : 0}%` }}
-                />
-              </View>
-            </View>
-          );
-        })}
-      </View>
-      {responseRatePct !== null ? (
-        <Text variant="bodyStrong">{t('admin.responseRate', { pct: num(responseRatePct, language) })}</Text>
-      ) : null}
-    </Card>
   );
 }
 

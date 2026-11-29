@@ -1391,3 +1391,19 @@ and the WhatsApp verification number), which only 📞 functions may return (CLA
    "Not set". A stored value outside its range is shown with a warning ("the app uses the default").
 5. Practice-area admins may open it too (read-only platform rules, nothing personal).
 **Decision 2026-11-30 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied
+
+### Q-071 · 2026-11-30 · P5 · First web load over budget: admin copy loads with the admin screens
+**Question.** With the P5 admin screens the first web load reached 616 KB gzip (specs §7.1 budget: 600 KB). Two
+causes: the 417 admin strings (`admin.*`) were inside the start-up language file every visitor downloads (~9 KB of
+the Bangla file), and the practice screen imported the funnel from the dashboard, so Metro put the whole dashboard
+into the shared start-up chunk (~9 KB). specs §1 says all strings are in `en.json` / `bn.json`.
+**Options and recommendation.**
+1. **Recommended:** `npm run copy:extract` writes the `admin.*` keys to `src/i18n/en.admin.json` / `bn.admin.json`
+   and the rest to `en.json` / `bn.json`, as before. The admin and volunteer screens load the admin copy together
+   with their code (`loadAdminCopy()` in `src/lib/i18n.ts`); a language switch then loads it for the new language.
+   The backend merges both parts. A test makes sure `admin.*` keys are used only in `src/features/admin` and
+   `src/features/volunteer`. No copy changes, no new dependency, nothing changes on Android.
+2. The funnel moves to `src/features/admin/dashboardParts.tsx`, so the dashboard code stays in its own chunk.
+3. Alternative: raise the budget. Rejected, because the budget protects members on slow phones and data.
+**Result:** 598 KB gzip. Only ~2 KB is left, so P6 should move admin-only icons out of the shared icon file.
+**Decision 2026-11-30 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied

@@ -329,3 +329,22 @@ export function buildDictionaries(
     Object.fromEntries(Object.entries(o).sort(([a], [b]) => a.localeCompare(b)));
   return { en: sort(en), bn: sort(bn), duplicates, conflicts, missing, reviewedDiffers };
 }
+
+/**
+ * Keys of the admin copy: loaded with the admin and volunteer screens, not at start, so the first web load stays
+ * inside the specs §7.1 budget (Q-071). Everything else is in `en.json` / `bn.json`.
+ */
+export const ADMIN_COPY_PREFIX = 'admin.';
+
+/** Splits a dictionary into the start-up part and the admin copy, keeping the key order. */
+export function splitAdminCopy(dictionary: Record<string, string>): {
+  main: Record<string, string>;
+  admin: Record<string, string>;
+} {
+  const main: Record<string, string> = {};
+  const admin: Record<string, string> = {};
+  for (const [key, value] of Object.entries(dictionary)) {
+    (key.startsWith(ADMIN_COPY_PREFIX) ? admin : main)[key] = value;
+  }
+  return { main, admin };
+}

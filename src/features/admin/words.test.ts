@@ -1,10 +1,15 @@
 import { createInstance } from 'i18next';
 import { describe, expect, it } from 'vitest';
 
-import bn from '@/i18n/bn.json';
-import en from '@/i18n/en.json';
+import bnAdmin from '@/i18n/bn.admin.json';
+import bnMain from '@/i18n/bn.json';
+import enAdmin from '@/i18n/en.admin.json';
+import enMain from '@/i18n/en.json';
 
 import { areaLabel, consentKey, donorGroupWords, languageKey, roleKey, statusKey, volunteerStatusKey } from './words';
+
+const en = { ...enMain, ...enAdmin };
+const bn = { ...bnMain, ...bnAdmin };
 
 const keys = new Set(Object.keys(en));
 
