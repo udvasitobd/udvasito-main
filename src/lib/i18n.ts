@@ -2,15 +2,16 @@
  * i18next set-up — specs §1.6. Flat keys (`common.back`, `validation.VAL-03.invalid`), so `keySeparator` is off.
  * Every user-facing string comes from src/i18n/en.json and bn.json, generated from docs/specs.md
  * (`npm run copy:extract`).
+ *
+ * Only the language in use is loaded: on the web each dictionary is its own chunk (specs §7.1 budget — a Bangla
+ * reader never downloads the English one, and the other way round); on Android both are in the bundle and load at
+ * once. The two dictionaries always have the same keys (scripts/lib/copy.test.ts), so no fallback is needed.
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { getLocales } from 'expo-localization';
 import { createInstance } from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import { Platform } from 'react-native';
-
-import bn from '@/i18n/bn.json';
-import en from '@/i18n/en.json';
 
 import { isLanguage, pickLanguage, type Language } from './language';
 
@@ -47,20 +48,55 @@ function applyDocumentLanguage(language: Language) {
   if (Platform.OS === 'web' && typeof document !== 'undefined') document.documentElement.lang = language;
 }
 
+type Dictionary = Record<string, string>;
+
+const DICTIONARIES: Record<Language, () => Promise<Dictionary>> = {
+  en: () => import('@/i18n/en.json').then((m) => m.default),
+  bn: () => import('@/i18n/bn.json').then((m) => m.default),
+};
+
+/** Loads a dictionary, trying once more if the network dropped; `null` when it can't be fetched. */
+async function fetchDictionary(language: Language): Promise<Dictionary | null> {
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      return await DICTIONARIES[language]();
+    } catch {
+      // A chunk that failed is fetched again on the next import().
+    }
+  }
+  return null;
+}
+
+/** Makes sure the language's strings are loaded; false when they can't be fetched (the screen stays as it is). */
+async function ensureLanguage(language: Language): Promise<boolean> {
+  if (i18n.hasResourceBundle(language, 'translation')) return true;
+  const dictionary = await fetchDictionary(language);
+  if (!dictionary) return false;
+  i18n.addResourceBundle(language, 'translation', dictionary);
+  return true;
+}
+
 let ready: Promise<Language> | null = null;
 
-/** Starts i18n once. Resolves with the chosen language; never rejects (falls back to English). */
+/** Starts i18n once. Resolves with the chosen language; never rejects (falls back to the other language). */
 export function initI18n(): Promise<Language> {
   ready ??= (async () => {
-    const language = pickLanguage({
+    const wanted = pickLanguage({
       urlLang: urlLanguage(),
       stored: await storedLanguage(),
       deviceLanguages: deviceLanguages(),
     });
+    const other: Language = wanted === 'bn' ? 'en' : 'bn';
+    let language = wanted;
+    let dictionary = await fetchDictionary(wanted);
+    if (!dictionary) {
+      dictionary = await fetchDictionary(other);
+      if (dictionary) language = other;
+    }
     await i18n.use(initReactI18next).init({
-      resources: { en: { translation: en }, bn: { translation: bn } },
+      resources: dictionary ? { [language]: { translation: dictionary } } : {},
       lng: language,
-      fallbackLng: 'en',
+      fallbackLng: false,
       supportedLngs: ['en', 'bn'],
       keySeparator: false,
       nsSeparator: false,
@@ -77,8 +113,10 @@ export function currentLanguage(): Language {
   return isLanguage(i18n.language) ? i18n.language : 'en';
 }
 
-/** The person picked a language: switch now and remember it on this device. */
-export async function setLanguage(language: Language): Promise<void> {
+/** The person picked a language: load its strings, switch and remember it on this device. Offline and not yet
+ * loaded → nothing changes (the toggle stays on the current language). */
+export async function setLanguage(language: Language): Promise<boolean> {
+  if (!(await ensureLanguage(language))) return false;
   await i18n.changeLanguage(language);
   applyDocumentLanguage(language);
   try {
@@ -86,6 +124,7 @@ export async function setLanguage(language: Language): Promise<void> {
   } catch {
     // Storage can fail in private browsing; the switch still works for this visit.
   }
+  return true;
 }
 
 type PickListener = (language: Language) => void;
@@ -99,10 +138,11 @@ export function onLanguagePicked(listener: PickListener): () => void {
   };
 }
 
-/** The language toggle: switch now and tell the listeners. */
-export async function chooseLanguage(language: Language): Promise<void> {
-  await setLanguage(language);
+/** The language toggle: switch now and tell the listeners. False when the strings couldn't be loaded (offline). */
+export async function chooseLanguage(language: Language): Promise<boolean> {
+  if (!(await setLanguage(language))) return false;
   pickListeners.forEach((listener) => listener(language));
+  return true;
 }
 
 export { i18n };

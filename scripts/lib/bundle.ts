@@ -1,6 +1,7 @@
 /**
  * Checks on the web build output (pure; scripts/check-bundle.ts does the file reading):
- * - specs §7.1: initial web shell JS ≤ 600 KB gzip;
+ * - specs §7.1: initial web shell JS ≤ 600 KB gzip — the scripts index.html loads plus the language dictionary
+ *   loaded at start (each language is its own chunk; the larger one is counted, as either may be the reader's);
  * - roadmap P0 DoD / D-R3: no phone number (the helpline included) in the HTML or the JS bundle. The only number
  *   allowed is the format example from the VAL-03 copy in specs (it is not anyone's number).
  */
@@ -15,8 +16,14 @@ export type BundleFile = { path: string; text: string; gzipBytes: number; initia
 
 export type BundleReport = { initialGzipBytes: number; overBudget: boolean; phoneHits: { path: string; number: string }[] };
 
+/** The dictionary chunks src/lib/i18n.ts loads at start: `en-<hash>.js`, `bn-<hash>.js`. */
+export function isLanguageChunk(path: string): boolean {
+  return /(^|\/)(en|bn)-[0-9a-f]{8,}\.js$/.test(path);
+}
+
 export function checkBundle(files: BundleFile[], budget = SHELL_BUDGET_BYTES): BundleReport {
-  const initialGzipBytes = files.filter((f) => f.initial).reduce((sum, f) => sum + f.gzipBytes, 0);
+  const language = Math.max(0, ...files.filter((f) => !f.initial && isLanguageChunk(f.path)).map((f) => f.gzipBytes));
+  const initialGzipBytes = files.filter((f) => f.initial).reduce((sum, f) => sum + f.gzipBytes, language);
   const phoneHits = files.flatMap((f) =>
     findPhoneNumbers(f.text)
       .filter((n) => !ALLOWED_EXAMPLE_NUMBERS.has(n))
