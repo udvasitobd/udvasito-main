@@ -211,6 +211,13 @@ Back button (when not a tab root) · screen title · `CMP-LanguageToggle` · `CM
 
 **Network states (every data screen):** loading → `CMP-Skeleton` (never a blank screen; spinner only inside buttons); offline → `CMP-OfflineBanner` + last cached data marked "Last updated hh:mm"; error → `CMP-ErrorState`; real-time disconnected > 10 s → poll every `S-33` (15 s).
 
+**Outbox (F-207, Q-056):** `requests.create`, `responses.accept` and `responses.decline` are kept on the device (`src/lib/outbox.ts`) until the server answers, and sent again with the same `clientId` after the app was closed. The screen that sent an action shows its states (*Saving… / Waiting for network* → *Sent*) and errors in place; an answer that arrives after the person left that screen is reported by a toast (a posted request also opens `/request/[id]`). "Last updated hh:mm" sits in `CMP-OfflineBanner` (the time the connection dropped); data is cached for the open session only — nothing the server sent is written to the device. Sign-out removes the outbox.
+
+| Key | English | বাংলা |
+|---|---|---|
+| `outbox.requestNotSent` | Your request could not be sent: {{reason}} Please post it again. | আপনার অনুরোধ পাঠানো যায়নি: {{reason}} আবার পোস্ট করুন। |
+| `outbox.answerNotSent` | Your answer could not be sent: {{reason}} | আপনার উত্তর পাঠানো যায়নি: {{reason}} |
+
 ### 1.6 Internationalisation rules
 1. **Every** user-facing string comes from `en.json` / `bn.json` via `t('key')`. No string literals in components (lint rule `i18next/no-literal-string`).
 2. Default language: English; Bangla if `expo-localization` reports `bn*`, if the shared link has `?lang=bn`, or after the user picks it. Stored in AsyncStorage and `profiles.language`.

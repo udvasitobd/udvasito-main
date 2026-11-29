@@ -1121,3 +1121,30 @@ cannot be read by the app at all (that needs a native module UDVASITO does not h
 7. **iPhone:** on an iPhone or iPad browser outside the Home Screen app, the guide shows `alertGuide.ios` and the test
    button only; the Donate tab row is shown there too, and hidden in a browser with no push at all.
 **Decision 2026-11-29 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied
+
+### Q-056 · 2026-11-29 · P4 · Offline outbox (F-207): what it keeps, and who reports a late answer
+**Question.** Specs and roadmap P4 ask for a persisted outbox with "Waiting for network", dedupe by `clientId` and
+"cached last data with 'Last updated'", but leave open: which actions go in it, what happens to an answer that arrives
+after the person left the screen (or after the app was restarted), where "Last updated" is shown, and whether data the
+server sent is cached on the device.
+**Options and recommendation.**
+1. **Which actions:** `requests.create`, `responses.accept`, `responses.decline` (the plan approved for P4). Donor
+   availability keeps its optimistic switch (SCR-D01), outside the outbox.
+2. **How:** the item is written to device storage first, then sent through the Convex client (which holds a mutation
+   while the connection is down and sends it when it returns); it leaves the outbox when the server answers, success
+   or error. After a restart the runner in `(app)/_layout` sends what is left with the same `clientId`, so the server
+   returns the first result (one record). Items carry the profile id; only the signed-in person's are sent or counted.
+3. **Late answers:** the screen that sent the action handles the answer while it is open (errors in place, as before).
+   After the person left it, the runner shows a toast: "Sent" (a posted request also opens its page — SCR-M02 offline
+   "when sent → navigate"), or `outbox.requestNotSent` / `outbox.answerNotSent` with the reason. The toast is the only
+   place for that late error because the screen is gone; the request text says to post again.
+4. **States on screen:** Post reads "Saving…" with "Waiting for network" under it while the connection is down (F-207
+   *Saving… / Sent ✓ / Waiting for network*), "Posting… donors will be alerted in seconds" while it is up. The alert
+   sheets show "Waiting for network" above their button.
+5. **"Last updated hh:mm"** goes in `CMP-OfflineBanner` (every screen has it), as the time the connection dropped:
+   the screens keep the last data the server sent while the app is open. Nothing the server sent is written to the
+   device (it can hold revealed phone numbers and health data — PDPO 2025); an app opened with no connection shows
+   its skeletons and the banner. The waiting count in the banner uses Bangla digits in Bangla.
+6. **Privacy:** the outbox holds the person's own request (with the contact number they typed) on their own device
+   until the server answers; sign-out removes it. It is never logged or sent anywhere else.
+**Decision 2026-11-29 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied

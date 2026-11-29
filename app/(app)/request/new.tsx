@@ -7,14 +7,17 @@
  * the app call `intake.parse` (server lists, redaction, AI). The form stays editable meanwhile, and a field the person
  * changed by hand is never overwritten. Fields the AI filled carry "AI suggested" until edited.
  *
- * The same `clientId` is sent if Post is tapped again after a dropped connection, so a request is never posted twice;
- * it also counts the AI calls of this draft (S-29). `?dengue=1` pre-selects Platelets + the dengue chip.
+ * Post goes through the outbox (F-207, Q-056): the request is kept on this device until the server answers. With no
+ * connection the button reads "Saving…" with "Waiting for network" under it, and the request is sent when the
+ * connection returns — also after the app was closed meanwhile (the outbox runner then opens the request). The same
+ * `clientId` is sent every time, so a request is never posted twice; it also counts the AI calls of this draft
+ * (S-29). `?dengue=1` pre-selects Platelets + the dengue chip.
  */
 import { api } from '@convex/_generated/api';
 import type { Id } from '@convex/_generated/dataModel';
 import type { RequiredIntakeField } from '@convex/rules/intakeParser';
 import { UNITS_MAX, UNITS_MIN } from '@convex/rules/request';
-import { useAction, useMutation, useQuery } from 'convex/react';
+import { useAction, useQuery } from 'convex/react';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
@@ -40,6 +43,7 @@ import {
   groupLabel,
   useLanguage,
   useToast,
+  WaitingForNetwork,
 } from '@/components';
 import { LoadingScreen } from '@/features/account/Gate';
 import {
@@ -69,9 +73,11 @@ import {
 } from '@/features/request/requestForm';
 import { useAppConfig } from '@/lib/appConfig';
 import { newClientId } from '@/lib/clientId';
+import { useConnected } from '@/lib/connection';
 import { formatDhakaDateTime, toBanglaDigits, todayInDhaka } from '@/lib/dates';
 import { errorMessage, type ErrorMessage } from '@/lib/errors';
 import { intlLocale } from '@/lib/language';
+import { useOutboxSend } from '@/lib/outbox';
 import { displayPhone, normalisePhone } from '@/lib/phone';
 import { useNow } from '@/lib/useNow';
 import { canVerify } from '@/lib/verification';
@@ -146,7 +152,16 @@ function RequestFormScreen({ initial, phoneVerified }: { initial: RequestForm; p
   const language = useLanguage();
   const toast = useToast();
   const config = useAppConfig();
-  const create = useMutation(api.requests.create);
+  const { send } = useOutboxSend();
+  const connected = useConnected();
+  // The answer can arrive after the person left this screen: the outbox runner reports it then, not this screen.
+  const open = useRef(true);
+  useEffect(() => {
+    open.current = true;
+    return () => {
+      open.current = false;
+    };
+  }, []);
   const parseText = useAction(api.intake.parse);
   useEffect(() => void loadRulesParser().catch(() => undefined), []);
   const now = useNow(CLOCK_MS);
@@ -267,16 +282,18 @@ function RequestFormScreen({ initial, phoneVerified }: { initial: RequestForm; p
         language,
         intake ?? undefined,
       );
-      const result = await create({
+      const result = await send('requests.create', clientId, {
         ...rest,
         ...(hospitalId ? { hospitalId: hospitalId as Id<'hospitals'> } : {}),
         divisionId: divisionId as Id<'places'>,
         districtId: districtId as Id<'places'>,
         upazilaId: upazilaId as Id<'places'>,
       });
+      if (!open.current) return;
       toast.show(t('common.sent'));
       router.replace({ pathname: '/request/[id]', params: { id: result.requestId } });
     } catch (error) {
+      if (!open.current) return;
       const message = errorMessage(error);
       const field = (error as { data?: { field?: string } }).data?.field as FormField | undefined;
       if (message.code === 'ERR_VALIDATION' && field) {
@@ -341,12 +358,13 @@ function RequestFormScreen({ initial, phoneVerified }: { initial: RequestForm; p
         />
       ) : null}
       <Button
-        label={posting ? t('request.posting') : t('request.post')}
+        label={posting ? t(connected ? 'request.posting' : 'common.saving') : t('request.post')}
         block
         loading={posting}
         disabled={posting}
         onPress={() => void post()}
       />
+      <WaitingForNetwork active={posting} />
     </View>
   );
 

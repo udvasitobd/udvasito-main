@@ -393,6 +393,8 @@
   "onboarding.title": "About you",
   "onboarding.underage.body": "Please ask an adult family member to post the request. In an emergency, call the helpline.",
   "onboarding.underage.title": "Sorry, you need to be 18 or older",
+  "outbox.answerNotSent": "Your answer could not be sent: {{reason}}",
+  "outbox.requestNotSent": "Your request could not be sent: {{reason}} Please post it again.",
   "publicRequest.closed": "This request is no longer active. Thank you for caring.",
   "report.block": "Block this person",
   "report.details": "What happened? (optional)",

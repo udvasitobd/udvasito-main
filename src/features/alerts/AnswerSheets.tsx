@@ -5,18 +5,21 @@
  * - **Can't this time** → an optional reason; "Donated recently" asks the date, which moves the next eligible date.
  * Errors stay in the sheet (`ERR_NOT_ELIGIBLE` with its reason and date, `ERR_REQUEST_CLOSED`, …); the screen behind
  * updates by itself because `getForDonor` is live.
+ *
+ * Both answers go through the outbox (F-207, specs SCR-D04 "offline → accept goes to the outbox with state line"): with
+ * no connection the sheet shows "Waiting for network" and the answer is sent when the connection returns. A sheet
+ * closed meanwhile hands the answer to the outbox runner, which reports it.
  */
-import { api } from '@convex/_generated/api';
 import type { Id } from '@convex/_generated/dataModel';
-import { useMutation } from 'convex/react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
-import { Banner, Button, Checkbox, ChoiceGroup, DateField, Sheet, useLanguage } from '@/components';
+import { Banner, Button, Checkbox, ChoiceGroup, DateField, Sheet, useLanguage, WaitingForNetwork } from '@/components';
 import { newClientId } from '@/lib/clientId';
 import { todayInDhaka } from '@/lib/dates';
 import { errorMessage, errorText } from '@/lib/errors';
+import { useOutboxSend } from '@/lib/outbox';
 
 export type CallMode = 'mutual' | 'donor_calls';
 type DeclineReason = 'busy' | 'far' | 'donated' | 'unwell' | 'other';
@@ -24,11 +27,22 @@ const REASONS: readonly DeclineReason[] = ['busy', 'far', 'donated', 'unwell', '
 
 type SheetProps = { open: boolean; onClose: () => void; requestId: Id<'requests'> };
 
+/** Whether the sheet is still open when its answer arrives; closing it hands the answer to the outbox runner. */
+function useStillOpen(open: boolean, release: (id: string) => void, id: string) {
+  const stillOpen = useRef(open);
+  useEffect(() => {
+    stillOpen.current = open;
+    if (!open) release(id);
+  }, [open, release, id]);
+  return stillOpen;
+}
+
 export function AcceptSheet({ open, onClose, requestId, defaultCallMode }: SheetProps & { defaultCallMode: CallMode }) {
   const { t } = useTranslation();
   const language = useLanguage();
-  const accept = useMutation(api.responses.accept);
+  const { send, release } = useOutboxSend();
   const [clientId] = useState(newClientId);
+  const stillOpen = useStillOpen(open, release, clientId);
   const [selfCheck, setSelfCheck] = useState(false);
   const [callMode, setCallMode] = useState<CallMode>(defaultCallMode);
   const [busy, setBusy] = useState(false);
@@ -38,10 +52,10 @@ export function AcceptSheet({ open, onClose, requestId, defaultCallMode }: Sheet
     setBusy(true);
     setFailure(null);
     try {
-      await accept({ requestId, clientId, selfCheck: true, callMode });
-      onClose();
+      await send('responses.accept', clientId, { requestId, clientId, selfCheck: true, callMode });
+      if (stillOpen.current) onClose();
     } catch (error) {
-      setFailure(errorText(errorMessage(error), t, language));
+      if (stillOpen.current) setFailure(errorText(errorMessage(error), t, language));
     } finally {
       setBusy(false);
     }
@@ -53,7 +67,16 @@ export function AcceptSheet({ open, onClose, requestId, defaultCallMode }: Sheet
       onClose={onClose}
       title={t('alert.canHelp')}
       footer={
-        <Button label={t('alert.confirm')} onPress={() => void confirm()} disabled={!selfCheck} loading={busy} block />
+        <View className="gap-s2">
+          <WaitingForNetwork active={busy} />
+          <Button
+            label={t('alert.confirm')}
+            onPress={() => void confirm()}
+            disabled={!selfCheck}
+            loading={busy}
+            block
+          />
+        </View>
       }
     >
       <View className="gap-s4">
@@ -78,7 +101,10 @@ export function AcceptSheet({ open, onClose, requestId, defaultCallMode }: Sheet
 export function DeclineSheet({ open, onClose, requestId }: SheetProps) {
   const { t } = useTranslation();
   const language = useLanguage();
-  const decline = useMutation(api.responses.decline);
+  const { send: sendAnswer, release } = useOutboxSend();
+  // `responses.decline` takes no clientId; this id only names the answer in the outbox.
+  const [answerId] = useState(newClientId);
+  const stillOpen = useStillOpen(open, release, answerId);
   const [reason, setReason] = useState<DeclineReason | null>(null);
   const [donatedDate, setDonatedDate] = useState('');
   const [busy, setBusy] = useState(false);
@@ -88,13 +114,14 @@ export function DeclineSheet({ open, onClose, requestId }: SheetProps) {
     setBusy(true);
     setFailure(null);
     try {
-      await decline({
+      await sendAnswer('responses.decline', answerId, {
         requestId,
         ...(reason ? { reason } : {}),
         ...(reason === 'donated' && donatedDate ? { donatedDate } : {}),
       });
-      onClose();
+      if (stillOpen.current) onClose();
     } catch (error) {
+      if (!stillOpen.current) return;
       const message = errorMessage(error);
       setFailure({ text: errorText(message, t, language), field: message.code === 'ERR_VALIDATION' });
     } finally {
@@ -107,7 +134,12 @@ export function DeclineSheet({ open, onClose, requestId }: SheetProps) {
       open={open}
       onClose={onClose}
       title={t('alert.cantHelp')}
-      footer={<Button label={t('alert.send')} onPress={() => void send()} loading={busy} block />}
+      footer={
+        <View className="gap-s2">
+          <WaitingForNetwork active={busy} />
+          <Button label={t('alert.send')} onPress={() => void send()} loading={busy} block />
+        </View>
+      }
     >
       <View className="gap-s4">
         <ChoiceGroup
