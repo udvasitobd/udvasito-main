@@ -1375,3 +1375,19 @@ together on the venue's network.
 5. While the area is off a practice account counts as **signed out** everywhere (`ERR_UNAUTHENTICATED`, also before
    onboarding). Before onboarding, `profiles.me` already flags it as practice so the practice banner shows.
 **Decision 2026-11-30 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied
+
+### Q-070 · 2026-11-30 · P5 · Rule settings screen (SCR-A10 core): labels, descriptions, hidden numbers
+**Question.** SCR-A10 asks for a table of all settings with "key, label, value, unit, description, 🩺 marker", but
+specs gives no copy for the 68 labels and descriptions, no units, and two settings hold phone numbers (the helpline
+and the WhatsApp verification number), which only 📞 functions may return (CLAUDE.md rule 2).
+**Options and recommendation.**
+1. **Labels** follow the PRD §5 rule names (S-01…S-37), in the same words the app already uses (a wave is a
+   "search" / "খোঁজ", AI stays "AI"); the copy table is now in specs SCR-A10.
+2. **Description** = the facts the code holds: allowed range and the PRD rule reference, plus "Default: …" when the
+   value was changed. No free-text description per setting (it would repeat the label and drift from the PRD).
+3. **Units** (years, kg, days, hours, minutes, seconds, km, %) come from a fixed map in the screen's pure helper;
+   grouped settings show one line per field by its code name, like the key itself.
+4. **Phone numbers never leave the server** here: the helpline and WhatsApp numbers show as "Set (number hidden)" /
+   "Not set". A stored value outside its range is shown with a warning ("the app uses the default").
+5. Practice-area admins may open it too (read-only platform rules, nothing personal).
+**Decision 2026-11-30 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied

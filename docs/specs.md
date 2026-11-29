@@ -991,6 +991,110 @@ Rows per service (ADRs §3): measured value / limit / % bar / status (OK, ≥ 70
 #### SCR-A10 · Rule settings · `/admin/settings`
 **Core (read-only):** table of all settings (key, label, value, unit, description, 🩺 marker). **If-time (editable):** inline edit with validation per §5.2 ranges, reason required, audit entry, "Reset to default".
 
+**Layout (Q-070):** one row per setting in the §5.2 order: label, key (code), the value logic uses now with its unit (grouped settings: one line per field, by its code name), a “Changed” chip or the out-of-range banner, the 🩺 chip, then “Allowed min–max · Rule ref” and, when changed, “Default: …”. Phone numbers show only as set / not set. Reached from the dashboard tools list (`admin.settings`).
+
+**Copy (Q-070; labels follow the PRD §5 rule names):**
+| Key | English | বাংলা |
+|---|---|---|
+| `admin.settings` | Rule settings | নিয়মের সেটিংস |
+| `admin.settingsIntro` | Every rule number the app works by. Read-only here: the developer changes a value with an audit-logged tool, and 🩺 values change only after the medical reviewer agrees. | অ্যাপ যে নিয়মে চলে তার সব সংখ্যা। এখানে শুধু দেখা যায়: ডেভেলপার অডিট লগে রেকর্ড হওয়া একটি টুল দিয়ে মান বদলান, আর 🩺 চিহ্নিত মান বদলায় শুধু চিকিৎসা পর্যালোচক সম্মতি দিলে। |
+| `admin.settingsMedical` | 🩺 Medical review | 🩺 চিকিৎসা পর্যালোচনা |
+| `admin.settingsChanged` | Changed | বদলানো হয়েছে |
+| `admin.settingsInvalid` | The stored value is outside the allowed range, so the app uses the default. | সংরক্ষিত মান অনুমোদিত সীমার বাইরে, তাই অ্যাপ ডিফল্ট মান ব্যবহার করছে। |
+| `admin.settingsDefault` | Default: {{value}} | ডিফল্ট: {{value}} |
+| `admin.settingsRange` | Allowed {{min}}–{{max}} | অনুমোদিত {{min}}–{{max}} |
+| `admin.settingsRef` | Rule {{ref}} | নিয়ম {{ref}} |
+| `admin.settingsOn` | On | চালু |
+| `admin.settingsOff` | Off | বন্ধ |
+| `admin.settingsPhoneSet` | Set (number hidden) | দেওয়া আছে (নম্বর লুকানো) |
+| `admin.settingsNotSet` | Not set | দেওয়া নেই |
+| `admin.settingsEmpty` | Empty | খালি |
+| `admin.settingsUnknownPlace` | Unknown place | অজানা এলাকা |
+| `admin.settingUnit.years_one` | {{value}} year | {{value}} বছর |
+| `admin.settingUnit.years_other` | {{value}} years | {{value}} বছর |
+| `admin.settingUnit.kg_one` | {{value}} kg | {{value}} কেজি |
+| `admin.settingUnit.kg_other` | {{value}} kg | {{value}} কেজি |
+| `admin.settingUnit.days_one` | {{value}} day | {{value}} দিন |
+| `admin.settingUnit.days_other` | {{value}} days | {{value}} দিন |
+| `admin.settingUnit.hours_one` | {{value}} hour | {{value}} ঘণ্টা |
+| `admin.settingUnit.hours_other` | {{value}} hours | {{value}} ঘণ্টা |
+| `admin.settingUnit.minutes_one` | {{value}} minute | {{value}} মিনিট |
+| `admin.settingUnit.minutes_other` | {{value}} minutes | {{value}} মিনিট |
+| `admin.settingUnit.seconds_one` | {{value}} second | {{value}} সেকেন্ড |
+| `admin.settingUnit.seconds_other` | {{value}} seconds | {{value}} সেকেন্ড |
+| `admin.settingUnit.km_one` | {{value}} km | {{value}} কিমি |
+| `admin.settingUnit.km_other` | {{value}} km | {{value}} কিমি |
+| `admin.settingUnit.percent_one` | {{value}}% | {{value}}% |
+| `admin.settingUnit.percent_other` | {{value}}% | {{value}}% |
+| `admin.setting.minAge` | Minimum age (accounts and donors) | সর্বনিম্ন বয়স (অ্যাকাউন্ট ও রক্তদাতা) |
+| `admin.setting.maxDonorAge` | Maximum donor age | রক্তদাতার সর্বোচ্চ বয়স |
+| `admin.setting.minWeightKg` | Minimum weight (self-declared) | সর্বনিম্ন ওজন (নিজের দেওয়া তথ্য) |
+| `admin.setting.intervalWholeMaleDays` | Whole-blood interval, men | পূর্ণ রক্তদানের বিরতি, পুরুষ |
+| `admin.setting.intervalWholeOtherDays` | Whole-blood interval, women / other / not said | পূর্ণ রক্তদানের বিরতি, নারী / অন্যান্য / জানাননি |
+| `admin.setting.intervalPlateletDays` | Platelets → platelets interval | প্লাটিলেট → প্লাটিলেট বিরতি |
+| `admin.setting.intervalPlateletToWholeDays` | Platelets → whole-blood interval | প্লাটিলেট → পূর্ণ রক্তদানের বিরতি |
+| `admin.setting.waveSizes` | Wave sizes (new donors per search) | প্রতি খোঁজে নতুন রক্তদাতার সংখ্যা |
+| `admin.setting.waveIntervalMin` | Time between searches (now / today / later) | দুই খোঁজের মাঝের সময় (এখনই / আজ / পরে) |
+| `admin.setting.waveCount` | Number of searches | খোঁজের সংখ্যা |
+| `admin.setting.compatibleInFinalWave` | Compatible groups in the last search | শেষ খোঁজে মিলে যায় এমন গ্রুপ |
+| `admin.setting.extraConfirmedSlots` | Extra confirmed donors (bags + this) | অতিরিক্ত নিশ্চিত রক্তদাতা (ব্যাগ + এই সংখ্যা) |
+| `admin.setting.volunteerHotlineDelaySec` | Volunteer number shown when no donor has accepted after | কোনো রক্তদাতা রাজি না হলে স্বেচ্ছাসেবকের নম্বর দেখানো হয় এত সময় পর |
+| `admin.setting.maxVolunteersShown` | Volunteers shown at most | সর্বোচ্চ যতজন স্বেচ্ছাসেবক দেখানো হয় |
+| `admin.setting.stillComingAfterMin` | “Still coming?” after confirmation (now / other) | নিশ্চিত হওয়ার পর “আপনি কি আসছেন?” (এখনই / অন্যান্য) |
+| `admin.setting.stillComingBeforeNeededMin` | “Still coming?” before the needed-by time | প্রয়োজনের সময়ের আগে “আপনি কি আসছেন?” |
+| `admin.setting.stillComingAnswerMin` | Time to answer “Still coming?” | “আপনি কি আসছেন?”-এর উত্তর দেওয়ার সময় |
+| `admin.setting.autoCloseAfterNeededHours` | Request closes by itself after the needed-by time | প্রয়োজনের সময়ের পর অনুরোধ নিজে থেকে বন্ধ হয় |
+| `admin.setting.contactVisibleAfterCloseDays` | Contact stays visible after close | বন্ধের পরও যোগাযোগ দেখা যায় |
+| `admin.setting.confirmPromptHours` | Donation confirmation asked after the contact is shared | যোগাযোগ শেয়ারের পর রক্তদান নিশ্চিত করতে বলা হয় |
+| `admin.setting.confirmReminderHours` | Confirmation reminder after the first ask | প্রথমবার বলার পর নিশ্চিত করার রিমাইন্ডার |
+| `admin.setting.donorAlertCapPerDay` | Alerts per donor per day | রক্তদাতা প্রতি দিনে সতর্কবার্তা |
+| `admin.setting.quietHours` | Quiet hours | নীরব সময় |
+| `admin.setting.openRequestsUnverified` | Open requests at once, number not verified | একসাথে খোলা অনুরোধ, নম্বর যাচাই হয়নি |
+| `admin.setting.openRequestsVerified` | Open requests at once, number verified | একসাথে খোলা অনুরোধ, নম্বর যাচাই হয়েছে |
+| `admin.setting.requestsPerMonth` | Requests per person per month | জনপ্রতি মাসে অনুরোধ |
+| `admin.setting.volunteerRequestsPerMonth` | Requests per volunteer per month | স্বেচ্ছাসেবক প্রতি মাসে অনুরোধ |
+| `admin.setting.revealsPerRequesterPerDay` | Numbers shown per requester per day | অনুরোধকারী প্রতি দিনে নম্বর দেখা |
+| `admin.setting.revealFlagPerDay` | Numbers viewed per person per day before a flag | চিহ্নিত হওয়ার আগে জনপ্রতি দিনে নম্বর দেখা |
+| `admin.setting.volunteerDonorSearchesPerHour` | Donor searches per volunteer per hour | স্বেচ্ছাসেবক প্রতি ঘণ্টায় রক্তদাতা খোঁজা |
+| `admin.setting.askDonorPerRequest` | Donors a volunteer can ask per request | প্রতি অনুরোধে স্বেচ্ছাসেবক যতজন রক্তদাতাকে জিজ্ঞেস করতে পারেন |
+| `admin.setting.signupsPerDevicePerHour` | Sign-ups per device or network per hour | ডিভাইস বা নেটওয়ার্ক প্রতি ঘণ্টায় সাইন আপ |
+| `admin.setting.slipDeleteMaxDaysAfterClose` | Slip photo deleted at most this long after close | বন্ধের পর সর্বোচ্চ এত দিনের মধ্যে স্লিপের ছবি মুছে যায় |
+| `admin.setting.deletionDays` | Account deletion finishes within | অ্যাকাউন্ট মুছে ফেলা শেষ হয় এর মধ্যে |
+| `admin.setting.availabilityNudgeDays` | “Still available to donate?” reminder every | “এখনো রক্ত দিতে প্রস্তুত?” মনে করানো হয় প্রতি |
+| `admin.setting.aiIntakeCallsPerRequest` | AI calls per request (intake) | অনুরোধ প্রতি AI কল (ইনটেক) |
+| `admin.setting.assistantQuestionsPerDay` | Assistant questions per person per day | জনপ্রতি দিনে সহকারীকে প্রশ্ন |
+| `admin.setting.usageWarnPct` | Usage warning from | ব্যবহারের সতর্কতা শুরু হয় |
+| `admin.setting.usageCriticalPct` | Usage critical from | ব্যবহার জরুরি পর্যায়ে যায় |
+| `admin.setting.aiFallbackPct` | Lower-priority AI features step back at (share of the daily AI quota) | দৈনিক AI কোটার যত অংশে কম জরুরি AI সুবিধা AI ছাড়া চলে |
+| `admin.setting.duplicateWindowHours` | Duplicate check window (same group and hospital) | একই অনুরোধ খোঁজার সময় (একই গ্রুপ ও হাসপাতাল) |
+| `admin.setting.neighbourKm` | Neighbouring-thana distance (between centre points) | পাশের থানার দূরত্ব (কেন্দ্রবিন্দুর মধ্যে) |
+| `admin.setting.realtimeFallbackSec` | Refresh when live updates stop | লাইভ আপডেট বন্ধ হলে রিফ্রেশ |
+| `admin.setting.reopenWindowHours` | Requester can reopen within | অনুরোধকারী আবার খুলতে পারেন এর মধ্যে |
+| `admin.setting.purgePersonalFieldsDays` | Personal details on closed requests removed after | বন্ধ অনুরোধের ব্যক্তিগত তথ্য মুছে যায় এত সময় পর |
+| `admin.setting.aiLogRetentionDays` | AI log kept for | AI লগ রাখা হয় |
+| `admin.setting.noShowPenalty` | No-shows that move a donor down the list (count within days) | না এলে তালিকায় নিচে নামা (কত দিনে কতবার) |
+| `admin.setting.moneyWords` | Money words flagged in requests | অনুরোধে চিহ্নিত টাকার শব্দ |
+| `admin.setting.requestFarmingFlag` | Unusual request pattern (thresholds) | অস্বাভাবিক অনুরোধের ধরন (সীমা) |
+| `admin.setting.consentVersion` | Consent version | সম্মতির সংস্করণ |
+| `admin.setting.minimumAppVersion` | Oldest app version allowed | সবচেয়ে পুরোনো যে অ্যাপ সংস্করণ চলবে |
+| `admin.setting.latestAppVersion` | Latest app version | অ্যাপের সর্বশেষ সংস্করণ |
+| `admin.setting.apkUrl` | App download link (APK) | অ্যাপ ডাউনলোডের লিংক (APK) |
+| `admin.setting.apkSha256` | APK checksum (SHA-256) | APK চেকসাম (SHA-256) |
+| `admin.setting.fallbackContactPhone` | Helpline number | হেল্পলাইন নম্বর |
+| `admin.setting.contactEmail` | Contact email | যোগাযোগের ইমেইল |
+| `admin.setting.medicalReviewer` | Medical reviewer | চিকিৎসা পর্যালোচক |
+| `admin.setting.ai.features` | AI features | AI সুবিধা |
+| `admin.setting.ai.models` | AI models | AI মডেল |
+| `admin.setting.ai.limits` | AI free limits | AI-এর ফ্রি সীমা |
+| `admin.setting.usage.limits` | Free storage and update limits | ফ্রি স্টোরেজ ও আপডেটের সীমা |
+| `admin.setting.verification` | Phone verification methods | ফোন যাচাইয়ের উপায় |
+| `admin.setting.inPersonVerificationsPerDay` | In-person verifications per verifier per day | যাচাইকারী প্রতি দিনে সরাসরি যাচাই |
+| `admin.setting.emailSignInEnabled` | Email sign-in | ইমেইল দিয়ে সাইন ইন |
+| `admin.setting.demoAreaEnabled` | Practice area | অনুশীলন এলাকা |
+| `admin.setting.practiceAccountsMax` | Practice accounts at most | সর্বোচ্চ অনুশীলন অ্যাকাউন্ট |
+| `admin.setting.pilotDistrictIds` | Pilot districts | পাইলট জেলা |
+| `admin.setting.features` | Feature switches | ফিচার সুইচ |
+
 #### SCR-A11 · Hospitals & blood banks · `/admin/directory` (if-time)
 Table with search; add/edit form: name EN/BN (required), type, district, thana, address, blood-bank phone (VAL-03 or landline format `0\d{6,10}`), latitude/longitude (or "pick on map"), active.
 

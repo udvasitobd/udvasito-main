@@ -14,6 +14,7 @@ export { default as Info } from 'lucide-react-native/icons/info';
 export { default as LogOut } from 'lucide-react-native/icons/log-out';
 export { default as Phone } from 'lucide-react-native/icons/phone';
 export { default as SearchX } from 'lucide-react-native/icons/search-x';
+export { default as SlidersHorizontal } from 'lucide-react-native/icons/sliders-horizontal';
 export { default as TriangleAlert } from 'lucide-react-native/icons/triangle-alert';
 export { default as WifiOff } from 'lucide-react-native/icons/wifi-off';
 export { default as X } from 'lucide-react-native/icons/x';

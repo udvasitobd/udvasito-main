@@ -35,6 +35,7 @@ import {
   Minus,
   ShieldAlert,
   ShieldCheck,
+  SlidersHorizontal,
   Sparkles,
   TriangleAlert,
   Users,
@@ -641,6 +642,11 @@ function Tools({ moderationOpen }: { moderationOpen: number }) {
         <ListRow label={t('admin.ai')} icon={Sparkles} onPress={() => router.push('/admin/ai')} />
         <ListRow label={t('admin.usage')} icon={Gauge} onPress={() => router.push('/admin/usage')} />
         <ListRow label={t('admin.demo')} icon={FlaskConical} onPress={() => router.push('/admin/demo' as Href)} />
+        <ListRow
+          label={t('admin.settings')}
+          icon={SlidersHorizontal}
+          onPress={() => router.push('/admin/settings' as Href)}
+        />
       </ListGroup>
     </Card>
   );

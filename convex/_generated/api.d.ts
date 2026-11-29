@@ -50,6 +50,7 @@ import type * as admin_ops from "../admin/ops.js";
 import type * as admin_people from "../admin/people.js";
 import type * as admin_seed from "../admin/seed.js";
 import type * as admin_seedStaging from "../admin/seedStaging.js";
+import type * as admin_settings from "../admin/settings.js";
 import type * as admin_usage from "../admin/usage.js";
 import type * as ai_evalIntake from "../ai/evalIntake.js";
 import type * as ai_gemini from "../ai/gemini.js";
@@ -172,6 +173,7 @@ declare const fullApi: ApiFromModules<{
   "admin/people": typeof admin_people;
   "admin/seed": typeof admin_seed;
   "admin/seedStaging": typeof admin_seedStaging;
+  "admin/settings": typeof admin_settings;
   "admin/usage": typeof admin_usage;
   "ai/evalIntake": typeof ai_evalIntake;
   "ai/gemini": typeof ai_gemini;
