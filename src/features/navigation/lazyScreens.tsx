@@ -36,6 +36,9 @@ export function lazyScreen<P extends object>(load: () => Promise<ComponentType<P
   return LazyScreen;
 }
 
+export const DashboardScreen = lazyScreen(() =>
+  import('@/features/admin/DashboardScreen').then((m) => m.DashboardScreen),
+);
 export const PeopleScreen = lazyScreen(() => import('@/features/admin/PeopleScreen').then((m) => m.PeopleScreen));
 export const PersonScreen = lazyScreen(() => import('@/features/admin/PersonScreen').then((m) => m.PersonScreen));
 export const VolunteerScreen = lazyScreen(() =>

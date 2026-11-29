@@ -316,7 +316,8 @@ export default defineSchema({
   events: defineTable({
     name: v.string(), requestId: v.optional(v.id("requests")), actorRole: v.optional(v.string()),
     props: v.optional(v.any()), isDemo: v.boolean(),
-  }).index("by_name", ["name"]).index("by_request", ["requestId"]),
+  }).index("by_name", ["name"]).index("by_request", ["requestId"])
+    .index("by_demo", ["isDemo"]),                // practice funnel and "Reset practice data" (P5, Q-061)
 
   dailyRollups: defineTable({ day: v.string(), metric: v.string(), dims: v.optional(v.any()), value: v.number() })
     .index("by_metric_day", ["metric", "day"]),
