@@ -129,6 +129,29 @@ checked — step 8 B3).
 7. Write in the chat: **"volunteer test done"**, with the seconds you measured in step 4 and anything that didn't
    work (cover any phone number on a screenshot).
 
+### 👉 12. Make the Gemini AI key (about 5 minutes)
+**Why:** P4 is built (the "Tell us quickly" box, voice, website alerts, the alert guide, posting without signal). The
+box fills the form by itself from a typed or pasted message; when it can't find something, it asks Google's free
+Gemini AI, which only ever sees the message with names and numbers removed. Without the key the box still works,
+just without the AI. The key is a secret: 🔒 never paste it into the chat.
+1. Open **https://aistudio.google.com/apikey**. If it asks you to sign in, sign in yourself with the team Gmail
+   **udvasitobd@gmail.com**. If it shows terms, tick the box and click **Continue**.
+2. Click **Create API key** (top right). If it asks for a Google Cloud project, choose **UDVASITO**
+   (`udvasito-516006`). That project has no billing, so the key stays free. Click **Create key**.
+   🔒 If you see **"Set up billing"** or **"Upgrade"** anywhere, don't click it.
+3. Click the copy icon next to the new key (a long line starting with `AIza…`).
+4. Open **https://dashboard.convex.dev** → project **udvasito-staging** → deployment menu at the top → **Production**
+   (`outstanding-grasshopper-711`, the **test website's** database) → **Settings** (left) → **Environment
+   Variables** → **+ Add**. **Name:** `GEMINI_API_KEY` · **Value:** paste (Ctrl + V) → **Save**.
+5. Deployment menu at the top again → choose the **Development** one (`wry-tern-774`) → **Settings** →
+   **Environment Variables** → **+ Add** → the same name `GEMINI_API_KEY` and the same key → **Save**.
+6. Write in the chat: **"gemini done"**.
+
+### ⏳ 13. P4 phone tests (after P4 is merged; Claude sends the exact steps)
+About 20 minutes on the test phones: post a request in **airplane mode**, then switch it off; the request must arrive
+exactly once. Website alerts in Chrome on an Android phone and on a computer. **"Send me a test alert"** on each phone
+with the screen locked.
+
 ### ✅ 9. P3 merged (29 Nov) — on the test server and sent to the phones
 P3 (volunteers, "a human within 30 seconds", and "Privacy & my data") passed the careful review (9 problems found,
 all fixed, 1146 automatic tests). GitHub's size check then found the website 12 KB too heavy; Claude made the admin
@@ -236,7 +259,8 @@ someone taps the button. You type it yourself because it is your personal number
   you exactly where). Before the real website **udvasito.com** goes live, Claude asks you first.
 - ⏳ **The real Telegram bot** (same taps as 👉 3, name `UDVASITO`, username `udvasito_bot` or similar) — just
   before the real website goes live; its token goes into the **udvasito-prod** project instead.
-- ⏳ **Gemini AI key:** you create it in Google AI Studio and paste it into Convex (Claude shows where).
+- ⏳ **Optional tidy-up:** Claude made a stray file by mistake at `E:\GIT\Git\check.log` and wasn't allowed to
+  delete it. You can: open File Explorer → go to `E:\GIT\Git` → right-click **check.log** → **Delete**.
 - ⏳ **Law teacher's read** of the privacy notice and terms (member 4 arranges it): before the real website goes live,
   the teacher reads them at **https://staging.udvasito.com/privacy** and **/terms** (both languages) and sends notes;
   Claude puts the fixes in. Nothing goes to the real website before this.

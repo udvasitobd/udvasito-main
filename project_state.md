@@ -3,7 +3,33 @@
 > Read this FIRST in every new context window, after CLAUDE.md. Keep it short and current.
 > Update it at the end of every slice. The human guide is `for_me.md`.
 
-Last updated: 2026-11-29 (Sun) — **P3 MERGED** (PR #13, squash 93ebc18 on staging). Branch now `p4/ai-intake` (from staging): P4 plan written, WAITING for the developer's OK before building
+Last updated: 2026-11-29 (Sun) — **P4 built** on branch `p4/ai-intake` (slices 0–10 committed, 06a4cfd). Next: push, PR into staging, code review (high) + fixes, then WAIT for the developer's "merge"
+
+## P4 progress (branch `p4/ai-intake`, PR into staging; never merge before review + "merge")
+- PLAN approved 2026-11-29 ("ok, approved.") + Q-052 decisions. Slices: 0 split languages ✅ 0bd0f22 · 1 redaction ✅
+  43b32c1 · 2 intakeParser ✅ eb69fa6 (+8e699ca format) · 3 intake.parse ✅ 55137a3 · 4 SCR-M02 Part A ✅ b5fbdea ·
+  5 voice ✅ c51dcc3 · 6 web push ✅ efbed6e · 7 alert guide ✅ 5038bf4 · 8 outbox ✅ c36392f · 9 Bangla polish ✅
+  b75259a + team doc · 10 intake:eval ✅ 06a4cfd. Then review, PR, "merge", staging deploy + EAS update (hold recipe).
+- Web shell 594 KB gzip (budget 600; 6 KB headroom). The REQUEST SCREEN IS NOT LAZY (emergency path); lazy ones are
+  in src/features/navigation/lazyScreens.tsx (+ alert guide). Languages: only the active one loads first (slice 0).
+- AI: `convex/ai/gemini.ts` (only Gemini caller, never throws), `prompts.ts`, `usage.ts` (intakeContext now also
+  returns liteRpm; reserveIntake = S-29 per profile+clientId, per-minute, daily quota in `aiQuota` by Pacific day;
+  recordIntakeCall → aiCalls redacted + ai_call event). `intake.ts` exports AI_TIMEOUT_MS 8000. AI off → rules-only
+  "Fill the form" stays (Q-052 #5). GEMINI_API_KEY NOT SET anywhere yet (for_me 👉 12, dev + staging).
+- Outbox (Q-056): src/lib/outboxCore.ts (pure, 13 tests) + outbox.ts (AsyncStorage key `udvasito.outbox`, Convex
+  client transport), connection.ts (useConnected, useLastUpdated), WaitingForNetwork, OfflineBanner (count + Last
+  updated), features/outbox/useOutboxRunner (in (app)/_layout), sign-out forgetAll. Covers requests.create,
+  responses.accept/decline. Server data never cached on the device.
+- Web push: VAPID keys on dev + staging only (piped, never printed); **production needs its own keys before the P4
+  prod deploy**. public/service-worker.js; browser reads the public key from public.appConfig (Q-054).
+- Alert guide (Q-055): /donor/alert-guide, src/lib/brand.ts (iQOO = Vivo, POCO/Redmi = Xiaomi), push.status,
+  push.sendTest (3/hour). Steps are DEP-08 drafts; member 3 checks them on phones (team doc To-do rev 14).
+- intake:eval (Q-057): scripts/intake-eval.ts + scripts/lib/intake-eval.ts (pure scoring, invented samples in tests
+  only), convex/rules/intakeEval.ts (evalFound), internal action convex/ai/evalIntake.run (dev only, writes nothing,
+  refuses --prod). Waiting for DEP-09 `tests/fixtures/intake.jsonl` (member 3) → then run rules + `-- --ai`.
+- Team doc: To-do tab rev 14 (DEP-08 item reworded to "check the drafted steps"); Bangla tab rev 3 (33 P4 rows added).
+- DoD still needs phones: airplane-mode posting test, web push in Chrome Android + desktop, test alert (for_me ⏳ 13).
+- Stray file E:\GIT\Git\check.log (made by mistake; rm was blocked) → developer may delete it (for_me).
 
 ## P3 progress (branch `p3/volunteers`, PR into staging later; never merge before review + "merge")
 - PLAN (approved): 1 apply ✅ 4f1e70b · 2 admin People SCR-A04/A05 + Admin tab ✅ d2aee6d · 3 duty card + areas
