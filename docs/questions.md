@@ -1290,3 +1290,20 @@ no `isDemo`, so a practice admin would have seen real names, and real admins the
    A table on wide screens, one card per entry on a phone. Export stays hidden until it exists (if-time).
 4. Copy added to specs SCR-A06.
 **Decision 2026-11-30 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied
+
+### Q-066 · 2026-11-30 · P5 · AI controls: which switches, who changes them, what "today" means
+**Question.** SCR-A07 lists five AI features with on/off switches, but this version has only Intake (the others come
+with their features in P7). The switches and the free quota belong to the whole platform, and practice accounts can
+be admins (Q-059). PRD §6.3 names an 80 % cut-off with no setting for it.
+**Options and recommendation.**
+1. **Only the features this version has are listed** (today Intake); the others appear with their features, so no
+   switch does nothing (rule 8).
+2. **A real admin changes a switch** (`admin.ai.setFeature`, audited `ai_feature_changed`, real world). A practice
+   admin sees the same status read-only (`ERR_FORBIDDEN` on change) — the switch acts for everyone at once.
+3. **"Today" is the quota day:** the free tier resets at midnight Pacific time; the screen shows the reset in Dhaka
+   time. Counts and use are the whole platform's; the AI log shows the caller's world only (redacted input, first
+   200 characters, no person's id).
+4. **The 80 % cut-off is a setting** `aiFallbackPct` (50–99, default 80; specs §5.2). Under / over / full per model.
+5. **Dashboard Alerts** show a feature that is off and the everyday model's use from the cut-off.
+6. New indexes `aiCalls.by_world` and `aiCalls.by_feature_ok` (additive; no production data). Copy added to SCR-A07.
+**Decision 2026-11-30 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied

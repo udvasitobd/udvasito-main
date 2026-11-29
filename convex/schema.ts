@@ -313,7 +313,9 @@ export default defineSchema({
     model: v.string(), ok: v.boolean(), errorKind: v.optional(v.string()),
     inputRedacted: v.string(), output: v.string(), latencyMs: v.number(),
     profileId: v.optional(v.id("profiles")), isDemo: v.boolean(),
-  }),                                              // deleted after S-36 days by the retention cron
+  }).index("by_world", ["isDemo"])                // SCR-A07 AI log, newest first (Q-066)
+    .index("by_feature_ok", ["feature", "ok"]),     // SCR-A07 calls and failures today, last error (Q-066)
+                                                    // deleted after S-36 days by the retention cron
 
   aiQuota: defineTable({ day: v.string(), model: v.string(), count: v.number() })   // day in America/Los_Angeles (quota reset)
     .index("by_day_model", ["day", "model"]),

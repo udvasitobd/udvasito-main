@@ -38,6 +38,7 @@ import type * as _lib_telegram from "../_lib/telegram.js";
 import type * as _lib_verification from "../_lib/verification.js";
 import type * as _lib_visibility from "../_lib/visibility.js";
 import type * as _lib_volunteers from "../_lib/volunteers.js";
+import type * as admin_ai from "../admin/ai.js";
 import type * as admin_audit from "../admin/audit.js";
 import type * as admin_bootstrap from "../admin/bootstrap.js";
 import type * as admin_dashboard from "../admin/dashboard.js";
@@ -151,6 +152,7 @@ declare const fullApi: ApiFromModules<{
   "_lib/verification": typeof _lib_verification;
   "_lib/visibility": typeof _lib_visibility;
   "_lib/volunteers": typeof _lib_volunteers;
+  "admin/ai": typeof admin_ai;
   "admin/audit": typeof admin_audit;
   "admin/bootstrap": typeof admin_bootstrap;
   "admin/dashboard": typeof admin_dashboard;

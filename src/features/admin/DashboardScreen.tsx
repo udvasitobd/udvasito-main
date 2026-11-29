@@ -27,7 +27,7 @@ import {
   useLanguage,
   useToast,
 } from '@/components';
-import { Check, History, Minus, ShieldAlert, ShieldCheck, TriangleAlert, Users, X } from '@/components/icons';
+import { Check, History, Minus, ShieldAlert, ShieldCheck, Sparkles, TriangleAlert, Users, X } from '@/components/icons';
 import { formatCalendarDate, formatDhakaDeadline, toBanglaDigits } from '@/lib/dates';
 import { errorMessage } from '@/lib/errors';
 import type { Language } from '@/lib/language';
@@ -48,6 +48,7 @@ import {
   waitingCount,
   type CoverageState,
 } from './dashboardMath';
+import { aiFeatureWords } from './words';
 
 export type Dashboard = NonNullable<FunctionReturnType<typeof api.admin.dashboard.get>>;
 type Stats = Dashboard['stats'];
@@ -576,8 +577,18 @@ function Coverage({ stats }: { stats: Stats }) {
 function Alerts({ stats }: { stats: Stats }) {
   const { t } = useTranslation();
   const language = useLanguage();
+  const ai = useQuery(api.admin.ai.status, {});
   const items: string[] = [];
   if (stats.moderationOpen > 0) items.push(t('admin.moderationOpen', { n: num(stats.moderationOpen, language) }));
+  if (ai) {
+    // AI status (Q-066): a feature switched off, and today's free use from the PRD §6.3 cut-off.
+    const off = ai.features.filter((f) => !f.enabled).map((f) => aiFeatureWords(f.feature, t));
+    if (off.length > 0) items.push(t('admin.aiAlertOff', { features: off.join(', ') }));
+    if (ai.lite.state !== 'under') {
+      const pct = ai.lite.limit > 0 ? Math.floor((ai.lite.used * 100) / ai.lite.limit) : 100;
+      items.push(t('admin.aiAlertUsage', { pct: num(pct, language) }));
+    }
+  }
   return (
     <Card title={t('admin.alerts')}>
       {items.length === 0 ? (
@@ -604,6 +615,7 @@ function Tools({ moderationOpen }: { moderationOpen: number }) {
         />
         <ListRow label={t('admin.people')} icon={Users} onPress={() => router.push('/admin/people' as Href)} />
         <ListRow label={t('admin.auditTrail')} icon={History} onPress={() => router.push('/admin/audit')} />
+        <ListRow label={t('admin.ai')} icon={Sparkles} onPress={() => router.push('/admin/ai')} />
       </ListGroup>
     </Card>
   );

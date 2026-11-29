@@ -15,7 +15,7 @@ import {
 
 describe('settings definitions (specs §5.2)', () => {
   it('has every key of §5.2 (55 rows, grouped rows split → 65 keys)', () => {
-    expect(SETTING_KEYS).toHaveLength(65);
+    expect(SETTING_KEYS).toHaveLength(66);
     for (const key of [
       'minAge', 'maxDonorAge', 'minWeightKg', 'intervalWholeMaleDays', 'intervalWholeOtherDays',
       'intervalPlateletDays', 'intervalPlateletToWholeDays', 'waveSizes', 'waveIntervalMin', 'waveCount',
@@ -135,7 +135,7 @@ describe('resolveSettings', () => {
     expect(settings.waveCount).toBe(2);
     expect(settings.maxDonorAge).toBe(65);
     expect(invalid).toEqual(['maxDonorAge']);
-    expect(missing).toHaveLength(63);
+    expect(missing).toHaveLength(64);
   });
 
   it('returns copies that callers can mutate safely', () => {

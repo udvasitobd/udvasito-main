@@ -62,3 +62,12 @@ export function auditWords(action: string, t: TFunction): string {
   const key = `audit.${action as AuditAction}` as const;
   return t(key, { defaultValue: action });
 }
+
+/** An AI feature by name ("Intake — fills the request form …"); a feature this version has no words for shows its code. */
+export function aiFeatureWords(feature: string, t: TFunction): string {
+  return t(`admin.aiFeature.${feature as 'intake'}`, { defaultValue: feature });
+}
+/** Why an AI call failed: took too long, free limit reached, service unavailable, unusable answer. */
+export function aiErrorWords(kind: string, t: TFunction): string {
+  return t(`admin.aiError.${kind as 'timeout'}`, { defaultValue: kind });
+}

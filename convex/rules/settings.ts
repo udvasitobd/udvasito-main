@@ -151,6 +151,8 @@ export const SETTING_DEFS = {
   assistantQuestionsPerDay: intDef(10, 0, 50, 'S-29'),
   usageWarnPct: intDef(70, 50, 99, 'S-30'),
   usageCriticalPct: intDef(90, 50, 99, 'S-30'),
+  /** PRD §6.3: from this share of a model's daily limit, lower-priority AI features use their non-AI version (Q-066). */
+  aiFallbackPct: intDef(80, 50, 99, 'PRD §6.3'),
 
   // ── Misc (S-31…S-37) ──
   duplicateWindowHours: intDef(24, 1, 72, 'S-31'),

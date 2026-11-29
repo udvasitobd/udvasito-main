@@ -21,3 +21,28 @@ export function pacificDate(timestamp: number): string {
   const offset = timestamp >= summerStart && timestamp < summerEnd ? -7 : -8;
   return new Date(timestamp + offset * HOUR_MS).toISOString().slice(0, 10);
 }
+
+/** 00:00 in America/Los_Angeles on `date` ("YYYY-MM-DD"), as UTC ms: 07:00 UTC in summer time, else 08:00. */
+function pacificMidnight(date: string): number {
+  const [year, month, day] = date.split('-').map(Number) as [number, number, number];
+  const summer = Date.UTC(year, month - 1, day, 7);
+  return pacificDate(summer) === date && pacificDate(summer - 1) !== date ? summer : summer + HOUR_MS;
+}
+
+/** The quota day holding `timestamp`: its start and the next reset (exclusive), UTC ms (SCR-A07 "calls today"). */
+export function pacificDayBounds(timestamp: number): { start: number; end: number } {
+  const today = pacificDate(timestamp);
+  const [year, month, day] = today.split('-').map(Number) as [number, number, number];
+  const tomorrow = new Date(Date.UTC(year, month - 1, day + 1)).toISOString().slice(0, 10);
+  return { start: pacificMidnight(today), end: pacificMidnight(tomorrow) };
+}
+
+/**
+ * PRD §6.3 for one model's day: under the cut-off (`aiFallbackPct`, 80 %) every AI feature works as switched;
+ * from it the lower-priority features use their non-AI version and intake carries on; at the limit nothing calls AI.
+ */
+export type AiQuotaState = 'under' | 'over' | 'full';
+export function aiQuotaState(used: number, limit: number, fallbackPct: number): AiQuotaState {
+  if (limit <= 0 || used >= limit) return 'full';
+  return used * 100 >= limit * fallbackPct ? 'over' : 'under';
+}
