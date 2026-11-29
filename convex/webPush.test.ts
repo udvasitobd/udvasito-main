@@ -116,6 +116,22 @@ describe('push.registerWebSubscription', () => {
     expect(kept).toContain(endpoint(WEB_PUSH_PER_PROFILE + 2));
   });
 
+  it('a browser that moves to an account already at the limit drops that account’s oldest', async () => {
+    const t = makeT();
+    const a = await member(t, 'full@example.com');
+    const b = await member(t, 'other@example.com');
+    await b.as.mutation(api.push.registerWebSubscription, browser('shared'));
+    for (let n = 1; n <= WEB_PUSH_PER_PROFILE; n += 1) {
+      await a.as.mutation(api.push.registerWebSubscription, browser(n));
+    }
+    await a.as.mutation(api.push.registerWebSubscription, browser('shared'));
+    const kept = (await browsersOf(t, a.profileId)).map((s) => s.endpoint);
+    expect(kept).toHaveLength(WEB_PUSH_PER_PROFILE);
+    expect(kept).not.toContain(endpoint(1));
+    expect(kept).toContain(endpoint('shared'));
+    expect(await browsersOf(t, b.profileId)).toEqual([]);
+  });
+
   it('keeps only the first 300 characters of the browser name', async () => {
     const t = makeT();
     const { as, profileId } = await member(t, 'ua@example.com');

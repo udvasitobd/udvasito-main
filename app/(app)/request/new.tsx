@@ -210,51 +210,59 @@ function RequestFormScreen({ initial, phoneVerified }: { initial: RequestForm; p
 
   const fillForm = async (text: string, source: IntakeSource) => {
     setFilling(true);
-    setNotice(null);
-    const filled = new Set<FillKey>();
-    const fromAi = new Set<FillKey>();
-    const apply = (fill: IntakeFill) => {
-      const result = applyIntake(formRef.current, fill, touched.current);
-      formRef.current = result.form;
-      setForm(result.form);
-      setServerError(null);
-      for (const key of result.filled) filled.add(key);
-      return result.filled;
-    };
-    // 1. The rules parser on this device (no lists: the place comes from the server). Not loaded (offline since the
-    //    screen opened): the server's parse below covers it.
-    const rules = await loadRulesParser().catch(() => null);
-    if (rules) apply(fillFromRules(rules.parseIntake(text, rules.NO_REF_DATA, Date.now()).fields));
-    let unavailable = false;
-    let error: ErrorMessage | null = null;
-    // 2. The server (hospital and place lists, then the AI) only for what is still empty.
-    if (missingIn(formRef.current).length > 0) {
+    // Whatever happens below, the button never stays busy.
+    try {
+      setNotice(null);
+      const filled = new Set<FillKey>();
+      const fromAi = new Set<FillKey>();
+      const apply = (fill: IntakeFill) => {
+        const result = applyIntake(formRef.current, fill, touched.current);
+        formRef.current = result.form;
+        setForm(result.form);
+        setServerError(null);
+        for (const key of result.filled) filled.add(key);
+        return result.filled;
+      };
+      // 1. The rules parser on this device (no lists: the place comes from the server). Not loaded (offline since the
+      //    screen opened) or failing: the server's parse below covers it.
+      const rules = await loadRulesParser().catch(() => null);
       try {
-        const reply = await within(parseText({ text, lang: language, source, clientId }), INTAKE_WAIT_MS);
-        if (reply === null) unavailable = aiOn;
-        else {
-          const ai = new Set(reply.aiFields.map(fillKeyOf));
-          for (const key of apply(fillFromServer(reply.fields, reply.hospitalCandidates, reply.extractedPhone))) {
-            if (ai.has(key)) fromAi.add(key);
-          }
-          const open = !formRef.current.hospital && !touched.current.has('place');
-          setChoices(open && reply.hospitalCandidates.length > 1 ? reply.hospitalCandidates : []);
-          unavailable = reply.aiError === 'quota' || reply.aiError === 'unavailable';
-        }
-      } catch (caught) {
-        const message = errorMessage(caught);
-        if (message.code === 'ERR_RATE_LIMITED' || message.code === 'ERR_VALIDATION') error = message;
-        else unavailable = aiOn;
+        if (rules) apply(fillFromRules(rules.parseIntake(text, rules.NO_REF_DATA, Date.now()).fields));
+      } catch {
+        // step 2 reads the text
       }
+      let unavailable = false;
+      let error: ErrorMessage | null = null;
+      // 2. The server (hospital and place lists, then the AI) only for what is still empty.
+      if (missingIn(formRef.current).length > 0) {
+        try {
+          const reply = await within(parseText({ text, lang: language, source, clientId }), INTAKE_WAIT_MS);
+          if (reply === null) unavailable = aiOn;
+          else {
+            const ai = new Set(reply.aiFields.map(fillKeyOf));
+            for (const key of apply(fillFromServer(reply.fields, reply.hospitalCandidates, reply.extractedPhone))) {
+              if (ai.has(key)) fromAi.add(key);
+            }
+            const open = !formRef.current.hospital && !touched.current.has('place');
+            setChoices(open && reply.hospitalCandidates.length > 1 ? reply.hospitalCandidates : []);
+            unavailable = reply.aiError === 'quota' || reply.aiError === 'unavailable';
+          }
+        } catch (caught) {
+          const message = errorMessage(caught);
+          if (message.code === 'ERR_RATE_LIMITED' || message.code === 'ERR_VALIDATION') error = message;
+          else unavailable = aiOn;
+        }
+      }
+      setAiKeys((keys) => new Set([...[...keys].filter((key) => !filled.has(key)), ...fromAi]));
+      setIntake((last) => ({ source, aiAssisted: (last?.aiAssisted ?? false) || fromAi.size > 0 }));
+      if (filled.size > 0) {
+        const done = t('request.aiFilled', { count: filled.size });
+        toast.show(language === 'bn' ? toBanglaDigits(done) : done);
+      }
+      setNotice({ unavailable, missing: missingIn(formRef.current), error });
+    } finally {
+      setFilling(false);
     }
-    setAiKeys((keys) => new Set([...[...keys].filter((key) => !filled.has(key)), ...fromAi]));
-    setIntake((last) => ({ source, aiAssisted: (last?.aiAssisted ?? false) || fromAi.size > 0 }));
-    if (filled.size > 0) {
-      const done = t('request.aiFilled', { count: filled.size });
-      toast.show(language === 'bn' ? toBanglaDigits(done) : done);
-    }
-    setNotice({ unavailable, missing: missingIn(formRef.current), error });
-    setFilling(false);
   };
 
   const shownErrors = checked ? formErrors(form, now) : errors;

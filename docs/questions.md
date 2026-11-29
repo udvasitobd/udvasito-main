@@ -1171,3 +1171,19 @@ message does not give, which clock relative times are read against, and how the 
    log, event or quota row (the set is not people's requests), and refuses production.
 5. **The report** lists ids, fields and values only, never a message.
 **Decision 2026-11-29 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied
+
+### Q-058 · 2026-11-29 · P4 · Code review of P4: a repeated "Can't help", and limits that stay in code
+**Question.** The P4 code review (PR #14) raised two points that are not plain bugs:
+(a) `responses.decline` takes no `clientId`. When the first reply is lost and the outbox sends the decline again
+(Q-056), the server answers `ERR_ALREADY_RESPONDED` and the person is told their answer was not sent, although it was.
+(b) Some limits are numbers in code, not `settings` rows (CLAUDE.md rule 9): browsers kept per person
+(`WEB_PUSH_PER_PROFILE` = 5, Q-054), failed sends before a subscription is removed (`WEB_PUSH_MAX_FAILURES` = 5,
+specs §7), `intake.parse` 10 an hour and `push.sendTest` 3 an hour (specs §6.4).
+**Options and recommendation.**
+1. **(a)** A decline sent when the person's answer is already "declined" returns `null` and changes nothing (no second
+   event, no new reason). Any other answered state still gets `ERR_ALREADY_RESPONDED`, so a decline after an accept
+   is still refused. No new argument: the API in specs §6 stays the same; its row says so.
+2. **(b)** Keep them as named constants. They are the abuse limits written in specs' API tables and NFRs, not product
+   rules of specs §5.2 / PRD §5.8 — the same line P1–P3 drew in `convex/_lib/rateLimits.ts`. If the team ever wants to
+   tune one without a deploy, it gets a §5.2 row first.
+**Decision 2026-11-29 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied

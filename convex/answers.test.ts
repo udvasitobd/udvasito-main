@@ -288,4 +288,15 @@ describe('responses.decline', () => {
     await me.as.mutation(api.responses.decline, { requestId });
     expect((await eventsOf(t, requestId, 'donor_declined')).map((e) => e.props)).toEqual([{ reason: null }]);
   });
+
+  it('sent again (an outbox replay) is quietly accepted and changes nothing; accepting after it is refused', async () => {
+    const { t, where } = await setupMatching();
+    const me = await signedInDonor(t, where);
+    const { requestId } = await alerted(t, where);
+    await me.as.mutation(api.responses.decline, { requestId, reason: 'far' });
+    expect(await me.as.mutation(api.responses.decline, { requestId, reason: 'far' })).toBeNull();
+    expect((await eventsOf(t, requestId, 'donor_declined')).map((e) => e.props)).toEqual([{ reason: 'far' }]);
+    expect((await me.as.query(api.responses.getForDonor, { requestId })).myResponse.state).toBe('declined');
+    expect(await codeOf(me.as.mutation(api.responses.accept, acceptArgs(requestId)))).toBe('ERR_ALREADY_RESPONDED');
+  });
 });

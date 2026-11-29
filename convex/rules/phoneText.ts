@@ -3,12 +3,13 @@
  * (server, PRD §6.2 rule 1) and the intake parser (on the device too: the contact number of a pasted post is read by
  * code, never by AI). No lookbehind, so the patterns run on every JavaScript engine the app ships on.
  *
- * Forms: +880 / 880 / 00880 / 01… / 1… (the 0 of 880 doubles as the national 0), up to two spaces, dashes, dots or
- * brackets between digits, Latin or Bangla digits.
+ * Forms: +880 / 880 / 00880 / 01… / 1… (the 0 of 880 doubles as the national 0), up to three spaces, dashes of any
+ * kind (- – —), underscores, dots or brackets between digits ("01712 - 345678"), Latin or Bangla digits.
  */
 import { toLatinDigits } from './validation';
 
-const SEP = '[\\s\\-.()]{0,2}';
+/** Between two digits of a number: spaces, any dash (U+2010–U+2015), underscores, dots, brackets. */
+const SEP = '[\\s\\-\\u2010-\\u2015_.()]{0,3}';
 const CORE = `(?:(?:\\+|00)${SEP})?(?:88${SEP})?(?:0${SEP})?1${SEP}[3-9](?:${SEP}[0-9]){8}`;
 /** Group 1: the character before (or the start); group 2: the number. */
 const MOBILE = new RegExp(`(^|[^0-9])(${CORE})(?![0-9])`, 'g');

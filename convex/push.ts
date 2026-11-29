@@ -55,11 +55,13 @@ export const registerWebSubscription = memberMutation({
       .query('webPushSubscriptions')
       .withIndex('by_endpoint', (q) => q.eq('endpoint', endpoint))
       .first();
-    if (existing) {
-      // The same browser, perhaps now signed in to another account: the alerts follow the account signed in.
+    if (existing?.profileId === profileId) {
       await ctx.db.patch(existing._id, fields);
       return null;
     }
+    // The same browser now signed in to another account: the alerts follow the account signed in, and it counts as a
+    // new browser for that account (its place in the oldest-first order too).
+    if (existing) await ctx.db.delete(existing._id);
     const mine = await ctx.db
       .query('webPushSubscriptions')
       .withIndex('by_profile', (q) => q.eq('profileId', profileId))

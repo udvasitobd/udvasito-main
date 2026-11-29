@@ -156,6 +156,16 @@ export function PlacePicker({
     update((f) => ({ ...chooseHospital(f, null), notInList: true, ...ids }));
   };
 
+  // "Which hospital?" shows in both views: a text that names an ambiguous hospital and an area opens the area
+  // pickers, and the person may still mean one of the listed hospitals.
+  const choiceList =
+    choices.length > 0 ? (
+      <View className="gap-s2">
+        <Text variant="bodyStrong">{t('request.whichHospital')}</Text>
+        <HospitalList hospitals={[...choices]} onChoose={choose} />
+      </View>
+    ) : null;
+
   const locationButton = (
     <View className="gap-s2">
       <Button
@@ -205,6 +215,7 @@ export function PlacePicker({
   } else if (form.notInList) {
     body = (
       <View className="gap-s4">
+        {choiceList}
         {locationButton}
         {banner}
         <Select
@@ -266,12 +277,7 @@ export function PlacePicker({
             </Text>
           )
         ) : null}
-        {text.length < SEARCH_FROM && choices.length > 0 ? (
-          <View className="gap-s2">
-            <Text variant="bodyStrong">{t('request.whichHospital')}</Text>
-            <HospitalList hospitals={[...choices]} onChoose={choose} />
-          </View>
-        ) : null}
+        {text.length < SEARCH_FROM ? choiceList : null}
         {locationButton}
         {banner}
         {nearby ? (

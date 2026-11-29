@@ -309,11 +309,11 @@ const PARTS: [PartOfDay, RegExp][] = [
 
 /**
  * An hour: "10 tay", "১০টায়", "3pm", "10:30 pm", "10:30". "10 ta" / "১০টা" is an hour only next to a part of the
- * day ("rat 10 ta"): alone it usually counts bags ("2 ta lagbe").
+ * day ("rat 10 ta"): alone it usually counts bags ("2 ta lagbe"). Never the start of a date: "5.12" in "5.12.26".
  */
 const HOUR = re(
   `(^|[^0-9:./${L}])([0-9]{1,2})(?:[:.]([0-9]{2}))?\\s{0,2}` +
-    `(a\\.?m\\.?|p\\.?m\\.?|o'?clock|ta\\s*baje|tay|tai|tar|baje|ta|টা\\s*বাজে|টায়|টার|বাজে|টা)?(?![${L}0-9])`,
+    `(a\\.?m\\.?|p\\.?m\\.?|o'?clock|ta\\s*baje|tay|tai|tar|baje|ta|টা\\s*বাজে|টায়|টার|বাজে|টা)?(?![${L}0-9]|[/.][0-9])`,
 );
 
 const MONTH_NAMES: Record<string, number> = Object.fromEntries(

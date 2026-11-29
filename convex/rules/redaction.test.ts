@@ -15,12 +15,18 @@ describe('phone numbers (PRD §6.2 rule 1)', () => {
     '(+88) 01712345678',
     '0171-234-5678',
     '01712.345.678',
+    '01712 - 345678',
+    '01712—345678',
+    '01712–345678',
+    '01712_345678',
+    '0171 - 234 - 5678',
     '1712345678',
     '০১৭১২৩৪৫৬৭৮',
     '+৮৮০১৭১২-৩৪৫৬৭৮',
     '০১৭১২ ৩৪৫ ৬৭৮',
     '031-616625',
     '02-9661234',
+    '031 - 616625',
     '০৩১ ৬১৬৬২৫',
   ])('removes %j', (phone) => {
     const out = redact(`Call ${phone} now`);
@@ -48,12 +54,19 @@ describe('phone numbers (PRD §6.2 rule 1)', () => {
     'Ward 4, bed 12',
     '১২/১২/২০২৬',
     'O+ 3 bag 10 tar moddhe',
+    'Bed 302\n2026-12-05',
+    'Ward 12\n05.12.2026 10.30',
   ])('keeps %j (not a phone number)', (text) => {
     expect(redact(text)).toEqual({ text, removed: none });
   });
 
   it('finds the mobile numbers in a pasted post, in the stored form (contact by code, never by AI)', () => {
     expect(mobileNumbersIn('Contact: 01712-345678 / ০১৮১২৩৪৫৬৭৮, +880 1912 345678; land 031-616625')).toEqual([
+      '+8801712345678',
+      '+8801812345678',
+      '+8801912345678',
+    ]);
+    expect(mobileNumbersIn('call 01712 - 345678 or 01812—345678 or 01912_345678')).toEqual([
       '+8801712345678',
       '+8801812345678',
       '+8801912345678',
@@ -204,7 +217,7 @@ describe('500 generated messages: nothing planted survives', () => {
     const operator = pick(['3', '4', '5', '6', '7', '8', '9']);
     const rest = digits(8);
     const national = `01${operator}${rest}`;
-    const sep = pick(['', ' ', '-', '.']);
+    const sep = pick(['', ' ', '-', '.', ' - ', '—', '–', '_']);
     const shapes = [
       national,
       `+88${national}`,
