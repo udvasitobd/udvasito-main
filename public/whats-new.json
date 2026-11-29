@@ -1,6 +1,20 @@
 {
   "releases": [
     {
+      "id": 4,
+      "date": "2026-11-29",
+      "en": [
+        "Asking for blood is faster: under “Tell us quickly”, write, paste or speak (“Speak”) your message and tap “Fill the form for me”. The group, bags, time, hospital and your number are filled in for you — check them and press Post. Anything the AI filled says “AI suggested”.",
+        "No signal? A request or your answer to an alert waits on the phone (“Waiting for network”) and is sent by itself when the signal returns.",
+        "Donors: “Make sure alerts reach you” shows the battery settings for your phone brand and can send you a test alert. On the website, you can now turn on alerts in your browser too."
+      ],
+      "bn": [
+        "রক্ত চাওয়া এখন আরও দ্রুত: “দ্রুত বলুন” অংশে আপনার বার্তা লিখুন, পেস্ট করুন বা “মুখে বলুন”, তারপর “আমার হয়ে ফর্ম পূরণ করুন” চাপুন। রক্তের গ্রুপ, ব্যাগ, সময়, হাসপাতাল আর আপনার নম্বর বসে যাবে — দেখে নিয়ে পোস্ট চাপুন। AI যা পূরণ করেছে, তার পাশে লেখা থাকে “AI প্রস্তাবিত”।",
+        "নেটওয়ার্ক নেই? আপনার অনুরোধ বা অ্যালার্টের উত্তর ফোনেই অপেক্ষা করে (“নেটওয়ার্কের অপেক্ষায়”) এবং নেটওয়ার্ক ফিরলে নিজে থেকেই পাঠানো হয়।",
+        "রক্তদাতারা: “অ্যালার্ট যেন আপনার কাছে পৌঁছায়” আপনার ফোনের ব্র্যান্ড অনুযায়ী ব্যাটারি সেটিংস দেখায় এবং একটি পরীক্ষামূলক অ্যালার্ট পাঠাতে পারে। ওয়েবসাইটেও এখন ব্রাউজারে অ্যালার্ট চালু করা যায়।"
+      ]
+    },
+    {
       "id": 3,
       "date": "2026-11-29",
       "en": [
