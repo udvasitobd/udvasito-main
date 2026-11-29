@@ -173,7 +173,7 @@ across regions and Free plan has no metered billing → kept ADR T-2 (EU-Dublin)
   `_lib/settings.ts` = reader (falls back to default on missing/invalid). Seed inserts missing keys only.
   Seed sets min/latestAppVersion = "0.1.0" (roadmap P1 go-live step 5), demoAreaEnabled staging=true/prod=false,
   fallbackContactPhone "" (super-admin sets it), apkUrl/apkSha256 "" (until first GitHub Release),
-  ai.models `gemini-flash-lite-latest` / `gemini-flash-latest` (verify in spike S4), contactEmail = team Gmail.
+  ai.models `gemini-3.5-flash-lite` / `gemini-3.5-flash` (spike S4 ✅ 2026-11-29; the `-latest` aliases 404), contactEmail = team Gmail.
 - Added `internal.admin.ops.setSetting` (audited `setting_changed`) for the go-live steps before the settings screen exists.
   `ops.closeRequest` comes with requests in P1.
 - Auth wrappers: no profile → ERR_CONSENT_REQUIRED; queries allow `frozen` (read-only), mutations only `active`;

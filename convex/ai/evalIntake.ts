@@ -1,6 +1,6 @@
 'use node';
 /**
- * The intake evaluation on a test deployment (`npm run intake:eval -- --ai`; roadmap §3 P4 Definition of Done, §5.6
+ * The intake evaluation on a test deployment (`npx tsx scripts/intake-eval.ts --ai`; roadmap §3 P4 Definition of Done, §5.6
  * DEP-09). Internal: only the Convex CLI can run it, never the app.
  *
  * For each message of the test set it does what `intake.parse` does: the rules parser with this deployment's real

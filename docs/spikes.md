@@ -53,4 +53,10 @@ now as `gemini-flash-lite-latest` / `gemini-flash-latest`, to be confirmed here)
 
 **If it fails:** record the working model ID; if blocked, AI stays off and the rules parser carries intake (R-06).
 
-**Result:** — (not run yet)
+**Result (2026-11-29, dev deployment wry-tern-774, EU; free-tier key in project UDVASITO):** ✅ with explicit IDs.
+The `-latest` aliases answer 404 ("not found for API version v1"); `gemini-2.5-flash-lite` answers 404 ("no longer
+available to new users", it points to `gemini-3.5-flash-lite`); `gemini-3.1-flash-lite` answered 503 (high demand).
+**`gemini-3.5-flash-lite` and `gemini-3.5-flash` answer** from a Convex Node action. `settings.ai.models` default is now
+`{lite: "gemini-3.5-flash-lite", flash: "gemini-3.5-flash"}`. A deployment whose settings row still holds the old
+aliases needs `internal.admin.ops.setSetting` (or the admin settings screen) — until then the AI is "unavailable" and
+the rules fill the form alone, as designed. When Google retires these IDs, the same error returns: change the row.

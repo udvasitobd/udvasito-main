@@ -1,5 +1,8 @@
 /**
- * npm run intake:eval [-- --ai] [-- --file <path>]
+ * npx tsx scripts/intake-eval.ts [--ai] [--file <path>]
+ *
+ * Deliberately not an npm script: `package.json` scripts are part of the Android app's runtime fingerprint, so a new
+ * one would stop phones with the current APK from taking EAS updates (it happened with P4).
  *
  * Scores "Fill the form for me" on the team's anonymised test set (roadmap §5.6 DEP-09, `tests/fixtures/intake.jsonl`)
  * and writes `docs/intake-eval.md` (roadmap §3 P4: ≥ 60 % of fields right with rules only, ≥ 85 % with AI).
@@ -41,7 +44,7 @@ const withAi = argv.includes('--ai');
 const file = argValue(argv, '--file') ?? path.join('tests', 'fixtures', 'intake.jsonl');
 
 if (parseTarget(argv).prod) {
-  console.error('intake:eval never runs against production: the test set is not real requests.');
+  console.error('The intake evaluation never runs against production: the test set is not real requests.');
   process.exit(1);
 }
 if (!existsSync(path.resolve(root, file))) {

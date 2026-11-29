@@ -194,7 +194,7 @@ export const SETTING_DEFS = {
   /** Model ids are confirmed by spike S4 (docs/spikes.md). */
   'ai.models': def(
     z.object({ lite: z.string().min(1), flash: z.string().min(1) }).strict(),
-    { lite: 'gemini-flash-lite-latest', flash: 'gemini-flash-latest' },
+    { lite: 'gemini-3.5-flash-lite', flash: 'gemini-3.5-flash' },
     'ADR-010',
   ),
   'ai.limits': def(

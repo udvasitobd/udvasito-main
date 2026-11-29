@@ -1,6 +1,6 @@
 /**
  * Intake parser (specs §6.10). The examples are invented for development (Q-052 #7) — the team's 40 anonymised
- * messages (DEP-09, tests/fixtures/intake.jsonl) give the Definition-of-Done score via `npm run intake:eval`.
+ * messages (DEP-09, tests/fixtures/intake.jsonl) give the Definition-of-Done score via `npx tsx scripts/intake-eval.ts`.
  * Hospitals and places below are test data only.
  */
 import { describe, expect, it } from 'vitest';

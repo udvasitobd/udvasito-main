@@ -259,7 +259,7 @@ export function renderReport(report: EvalReport): string {
   const lines = [
     '# Intake evaluation (DEP-09)',
     '',
-    `Written by \`npm run intake:eval${ai ? ' -- --ai' : ''}\` on ${report.date}. Do not edit by hand; run it again.`,
+    `Written by \`npx tsx scripts/intake-eval.ts${ai ? ' --ai' : ''}\` on ${report.date}. Do not edit by hand; run it again.`,
     '',
     `- **Test set:** \`${report.file}\`, ${cases.length} messages (${EVAL_LANGS.map(
       (lang) => `${count(lang)} ${LANG_NAMES[lang]}`,
@@ -268,7 +268,7 @@ export function renderReport(report: EvalReport): string {
     `- **Hospital list:** ${report.hospitals.count} active hospitals from ${report.hospitals.source}.`,
     ai
       ? `- **AI:** \`${ai.model}\`, asked only for messages where the rules left a required field empty (as in the app): ${ai.calls} calls, ${ai.failed} without a usable answer (those keep the rules result).`
-      : '- **AI:** not run (rules only). `npm run intake:eval -- --ai` runs it on the dev deployment.',
+      : '- **AI:** not run (rules only). `npx tsx scripts/intake-eval.ts --ai` runs it on the dev deployment.',
     '',
     '## Result',
     '',
