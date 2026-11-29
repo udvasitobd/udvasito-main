@@ -23,6 +23,9 @@ export const UNITS_MAX = 10;
 /** VAL-07 */
 export const PLACE_TEXT_MIN = 3;
 export const PLACE_TEXT_MAX = 80;
+/** VAL-13: the intake box ("Tell us quickly"). */
+export const INTAKE_TEXT_MIN = 5;
+export const INTAKE_TEXT_MAX = 2000;
 /** VAL-09 / VAL-10 / VAL-11 */
 export const PATIENT_NAME_MAX = 60;
 export const WARD_MAX = 40;
@@ -130,6 +133,13 @@ export function checkNote(input: string | undefined): Checked<string | undefined
   if (note === '') return ok(undefined);
   if (containsPhoneNumber(note)) return fail('note', 'validation.VAL-11.phone');
   return length(note) > NOTE_MAX ? fail('note', 'validation.VAL-11.long') : ok(note);
+}
+
+/** VAL-13: 5–2,000 characters after trimming (line breaks kept). */
+export function checkIntakeText(input: string): Checked<string> {
+  const text = input.trim();
+  if (length(text) < INTAKE_TEXT_MIN) return fail('text', 'validation.VAL-13.short');
+  return length(text) > INTAKE_TEXT_MAX ? fail('text', 'validation.VAL-13.long') : ok(text);
 }
 
 export type NeededByChoice = 'now' | 'today' | 'tomorrow';

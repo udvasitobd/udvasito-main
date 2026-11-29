@@ -1043,5 +1043,16 @@ P4's sources leave these open. Proposed in the P4 plan; the developer approved t
     time → Today; a time today that has passed → Now. "Ekhoni / এখনই / right now" → Now even with a day word;
     "urgent / জরুরি" → Now only when no day or time is written ("URGENT … today" → Today). More than 30 days ahead or
     in the past → nothing (VAL-08). Dengue with no component word → platelets.
-**Decision 2026-11-29: as above (developer approved the P4 plan).** Status: 🟦 applied
+11. **What `intake.parse` returns, in detail** (settled while building, under the standing instruction "do the
+    recommendations"). `aiFields`: the fields the AI filled, so the form can mark exactly those "AI suggested"
+    (CMP-AISuggestedField). `hospitalCandidates`: hospital rows (`_id`, names, aliases, place ids), so the form can
+    show the choice without a second call. `missing`: `bloodGroup` / `place` / `neededBy`. The AI's `hospitalName` may
+    only narrow the hospitals the message named, never replace them; a hospital not in the list becomes the place
+    name, with the AI's `area` as district and thana (not when the message names another district). The AI's
+    `datetime` is Dhaka time unless it has an offset; earlier today → Now; another past day or beyond 30 days →
+    nothing. An AI reply that finds nothing is not an error (no `aiError`). Thanas are matched on the server against
+    the bundled places file (the one `seed-places` loads) and turned into ids by code, so a call never reads the
+    whole places table. The AI quota day is the calendar day in Los Angeles (the free tier's reset). Specs §6.4
+    updated.
+**Decision 2026-11-29: as above (developer approved the P4 plan; #11 by the standing instruction).** Status: 🟦 applied
 

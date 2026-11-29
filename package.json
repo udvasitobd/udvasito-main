@@ -9,6 +9,7 @@
     "@convex-dev/rate-limiter": "^0.4.3",
     "@expo-google-fonts/noto-sans": "^0.4.2",
     "@expo-google-fonts/noto-sans-bengali": "^0.4.4",
+    "@google/genai": "^3.6.1",
     "@react-native-async-storage/async-storage": "2.2.0",
     "@react-native-community/datetimepicker": "9.1.0",
     "@sentry/react-native": "~7.11.0",
