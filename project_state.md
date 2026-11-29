@@ -57,7 +57,8 @@ screens lazy-loaded. Human: 👉 8 A1 super-admin on staging is needed before pr
   `npx convex run admin/ops:setSetting` was DENIED by the auto-mode classifier (do not retry) → for_me 👉 14 (dashboard
   Functions → ops:setSetting → Run Function). Live AI check on dev (writes nothing, prints no text):
   `npx convex run ai/evalIntake:run '{"items":[{"id":"t1","text":"O negative 2 bag rokto lagbe kal sokale"}],"now":1796263200000}'`
-  → want aiCalled true and no aiError. Diagnostics method: a temporary `convex/zzDiag.ts` internalAction on dev only,
+  → want aiCalled true and no aiError. ✅ 2026-11-29 after the developer set the rows (👉 14) AND the fix for
+  `httpOptions.timeout` (Gemini 400: deadline < 10 s; now local abort timer only, gemini.test.ts). Diagnostics method: a temporary `convex/zzDiag.ts` internalAction on dev only,
   deleted right after (never commit).
 - Web shell 594 KB gzip (budget 600; 6 KB headroom). The REQUEST SCREEN IS NOT LAZY (emergency path); lazy ones are
   in src/features/navigation/lazyScreens.tsx (+ alert guide). Languages: only the active one loads first (slice 0).

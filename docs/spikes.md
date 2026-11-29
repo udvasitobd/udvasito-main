@@ -60,3 +60,7 @@ available to new users", it points to `gemini-3.5-flash-lite`); `gemini-3.1-flas
 `{lite: "gemini-3.5-flash-lite", flash: "gemini-3.5-flash"}`. A deployment whose settings row still holds the old
 aliases needs `internal.admin.ops.setSetting` (or the admin settings screen) — until then the AI is "unavailable" and
 the rules fill the form alone, as designed. When Google retires these IDs, the same error returns: change the row.
+Second finding (same day): with the right ID every call still failed, because `httpOptions.timeout` sends a server
+deadline and Gemini refuses any deadline under 10 s (400 INVALID_ARGUMENT). The 8 s limit is now only the local
+abort timer (`convex/ai/gemini.ts`, regression test `convex/ai/gemini.test.ts`). Live check on dev afterwards: both
+test messages `aiCalled: true`, no `aiError`; gemini-3.5-flash-lite answered in about 1 s, gemini-3.5-flash in about 5 s.

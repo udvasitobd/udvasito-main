@@ -129,24 +129,9 @@ checked — step 8 B3).
 7. Write in the chat: **"volunteer test done"**, with the seconds you measured in step 4 and anything that didn't
    work (cover any phone number on a screenshot).
 
-### 👉 14. Tell the test servers which Gemini model to use (about 3 minutes)
-**Why:** your key works, but Google has retired the model name our settings held, so the AI always fell back to the
-rules (the form still filled, just without AI). The working name is `gemini-3.5-flash-lite`. Claude's safety system
-stopped Claude from changing a setting on the server, so this one is yours. It is the official way: it is written in
-the audit log.
-1. In Chrome, the tab **"Functions | production | udvasito-staging"** is already open on **setSetting**. (If not:
-   **https://dashboard.convex.dev** → **udvasito-staging** → deployment menu at the top → **Production**
-   (`outstanding-grasshopper-711`) → **Functions** (left) → type `setSetting` in the search box → click
-   **ops:setSetting**.)
-2. Click **Run Function** (top right). A panel opens with a box for the arguments.
-3. Delete what is in the box, paste this line, and click **Run**:
-   ```
-   {"key":"ai.models","value":{"lite":"gemini-3.5-flash-lite","flash":"gemini-3.5-flash"},"reason":"Spike S4: working Gemini model ids"}
-   ```
-   The result should say `null` — that means it worked.
-4. Click the purple deployment menu at the top → choose **Development** (`wry-tern-774`, green) → open
-   **ops:setSetting** again → steps 2–3 again.
-5. Write in the chat: **"model done"**. Claude then tests the AI once.
+### ✅ 14. Gemini model set (29 Nov) — the AI works
+Claude tested it: the AI now reads the "Tell us quickly" messages. (It also found and fixed one more problem in the
+code: a time limit Google didn't accept. That fix is in pull request #16.)
 
 ### ✅ 12. Gemini AI key made (29 Nov) — on the test server and the developer server
 
