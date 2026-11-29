@@ -309,7 +309,7 @@ Status column (update as you go): ⬜ not started · 🟦 in progress · ✅ don
 
 ---
 
-### P4 — AI intake, voice, web push, offline · Day 10–11 · Thu 3 – Fri 4 Dec · 🟦 (built 2026-11-29, in review)
+### P4 — AI intake, voice, web push, offline · Day 10–11 · Thu 3 – Fri 4 Dec · 🟦 (merged to staging 2026-11-29 #14; DoD waits for the DEP-09 score and the phone tests)
 **Goal:** people can speak, type freely or paste a Facebook/WhatsApp post and get a filled form to confirm; alerts reach web users; the app survives bad networks.
 
 **In scope**
