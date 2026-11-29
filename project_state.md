@@ -9,6 +9,22 @@ for "merge", then deploy Convex staging + re-publish the EAS update (hold recipe
 send the P4 phone steps (for_me ⏳ 13). Developer step 👉 14 (set `ai.models` on staging + dev in the dashboard) →
 on "model done" run the live AI check below. **P5 started: plan written, waiting for the developer's OK.**
 
+## NOW (2026-11-30) — P5 wrap-up, blocked on a developer decision
+- Branch `p5/admin-practice` (built on #16). Slices 1–8 committed (8 = 809b6db). P5 stays 🟦 until DoD.
+- **Uncommitted (all checks green except tests):** Q-071 bundle fix (funnel → `src/features/admin/dashboardParts.tsx`;
+  `admin.*` copy → `src/i18n/en.admin.json`/`bn.admin.json`, loaded by `staffScreen()` in lazyScreens via
+  `loadAdminCopy()`; backend merges in convex/_lib/copy.ts; test keeps admin keys inside src/features/admin|volunteer)
+  → web shell **598/600 KB** (was 616). Also CHANGELOG P5 lines, specs Q-062 note + §1 layout note, questions Q-071.
+- **Incident 2026-11-30:** a temp worktree with a node_modules junction + `git worktree remove --force` deleted half
+  of node_modules. Repaired with `npm ci` (lockfile unchanged). BUT Smart App Control now blocks the fresh unsigned
+  `@rolldown/binding-win32-x64-msvc` .node → **vitest cannot start locally** (tsc/eslint/expo export fine). Installing
+  `@rolldown/binding-wasm32-wasi@1.3.4 --no-save --force` was DENIED by the permission check → asked the developer
+  (for_me 👉 15). Never junction node_modules again; never suggest turning SAC off.
+- Next after tests run: `npm run check` → commit `P5: first web load back under budget (Q-071)` + docs commit →
+  push → PR into staging (after #16) → code review (high) → fixes → wait for "merge". Also verify the slice-7
+  unknown-ID error on localhost:8099 (likely untrusted origin on dev; test on staging instead).
+- P6 note: only ~2 KB of budget left → move admin-only icons out of `src/components/icons.ts`.
+
 ## P5 plan (sent 2026-11-29; WAIT for the developer's OK before building)
 Branch `p5/admin-practice` from staging AFTER #16 merges. Read: build-prompts §6, roadmap P5, specs §1.9, SCR-O02,
 §3.6 A01–A10, §6.4 admin.*, §6.5 /public/stats + /api/auth rule, §6.6 5-min cron, VAL-27; PRD §2.2, §2.3, F-901–912.
