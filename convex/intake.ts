@@ -37,7 +37,7 @@ import { checkClientId, checkIntakeText, type Component, type RequestGroup } fro
 import { dhakaDate } from './rules/time';
 
 /** SCR-M02 "AI working": after 8 s the form says `request.aiUnavailable`. */
-const AI_TIMEOUT_MS = 8000;
+export const AI_TIMEOUT_MS = 8000;
 /** At most this many hospitals to choose from (specs §6.2 `hospitals.search`: top 10). */
 const CHOICES_MAX = 10;
 

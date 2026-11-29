@@ -1148,3 +1148,26 @@ server sent is cached on the device.
 6. **Privacy:** the outbox holds the person's own request (with the contact number they typed) on their own device
    until the server answers; sign-out removes it. It is never logged or sent anywhere else.
 **Decision 2026-11-29 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied
+
+### Q-057 · 2026-11-29 · P4 · Intake evaluation (DEP-09): how a field counts as right, and where the AI run happens
+**Question.** Roadmap §3 P4 asks for "≥ 85 % of fields correct with AI, ≥ 60 % with rules only" on the 40 messages in
+`tests/fixtures/intake.jsonl` (§5.6), written to `docs/intake-eval.md`. The §5.6 example shows the fields but leaves
+open: the allowed values (`neededBy` is shown only as `tomorrow_morning`), what "correct" means for a field the
+message does not give, which clock relative times are read against, and how the AI run gets its key.
+**Options and recommendation.**
+1. **Fields:** the six of the §5.6 example, all required in every line: `bloodGroup` (a group, `any`, `not_sure`, or
+   null when the message gives none), `component`, `units`, `hospital` (the English name from the hospital list, or
+   null), `neededBy`, `isDengue`. `lang` is `bn`, `banglish` or `en`; an optional `source` is `text` (default),
+   `paste` or `voice`, so the report can show pasted posts apart.
+2. **Right = what the form shows after filling:** an empty group, hospital or time is right only when the message gives
+   none; an empty component, bag count or dengue chip shows the form's default (whole blood, 1 bag, no dengue), as people
+   see it.
+3. **"When" labels:** `now`, `today`, `tomorrow`, `day_after`, `date` (a later day), optionally with
+   `_morning` (05–12), `_afternoon` (12–17), `_evening` (17–21) or `_night` (21–05). A day alone accepts any time on
+   that day. Every message is read as if sent at 08:00 Dhaka time on 2 Dec 2026, so runs compare.
+4. **Where:** rules only runs on the developer's computer with `data/hospitals.csv`. With AI it runs as an internal
+   action (`ai/evalIntake.run`) on the dev deployment, so `GEMINI_API_KEY` stays in Convex (CLAUDE.md rule 18). It does
+   what `intake.parse` does (rules first, AI only when a required field is empty, redacted text only), writes no AI
+   log, event or quota row (the set is not people's requests), and refuses production.
+5. **The report** lists ids, fields and values only, never a message.
+**Decision 2026-11-29 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied

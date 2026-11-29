@@ -494,6 +494,7 @@ Keys `alertGuide.brand.<brand>.step1…step4` in both languages, brands `xiaomi`
 {"id":"bn-01","lang":"bn","text":"<message with names and numbers replaced by fake ones>","expected":{"bloodGroup":"B+","component":"whole_blood","units":2,"hospital":"Chittagong Medical College Hospital","neededBy":"tomorrow_morning","isDengue":false}}
 ```
 Collected from public Facebook groups and WhatsApp forwards **with every real name and number replaced** before the file is saved.
+Values (Q-057): `lang` `bn` · `banglish` · `en`; optional `source` `text` (default) · `paste` · `voice`; all six `expected` fields as the form should show them — `bloodGroup` (or null when not given), `component`, `units`, `hospital` (English name from the hospital list, or null), `neededBy` (null, `now`, `today`, `tomorrow`, `day_after` or `date`, optionally `_morning` · `_afternoon` · `_evening` · `_night`; read as if sent at 08:00 Dhaka time on 2 Dec 2026), `isDengue`. Scored by `npm run intake:eval` (rules only) and `npm run intake:eval -- --ai` (dev deployment) → `docs/intake-eval.md`.
 
 ### 5.7 App assets (DEP-11)
 `assets/icon.png` 1024×1024 · `assets/adaptive-icon.png` 1024×1024 foreground on transparent (logo inside the central 66 %) + background colour `#FFFFFF` · `assets/splash.png` 1284×2778, logo centred on white · `public/favicon.png` 48×48 and `public/icon-192.png`, `icon-512.png` (PWA) · `public/og-image.png` 1200×630 · `assets/logo.svg` (blood drop + cross in `brand.logoRed` `#E63946`). No photos of real people.

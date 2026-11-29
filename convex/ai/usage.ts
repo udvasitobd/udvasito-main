@@ -29,10 +29,16 @@ export type IntakeHospitalRow = {
   upazilaId: Id<'places'>;
 };
 
-/** The active hospitals of the caller's area (real or practice) and the intake switch and model. */
+/**
+ * The active hospitals of the caller's area (real or practice), the intake switch, the model and its per-minute limit
+ * (the evaluation spaces its calls by it).
+ */
 export const intakeContext = internalQuery({
   args: { isDemo: v.boolean() },
-  handler: async (ctx, { isDemo }): Promise<{ enabled: boolean; model: string; hospitals: IntakeHospitalRow[] }> => {
+  handler: async (
+    ctx,
+    { isDemo },
+  ): Promise<{ enabled: boolean; model: string; liteRpm: number; hospitals: IntakeHospitalRow[] }> => {
     const settings = await getSettings(ctx);
     const rows = await ctx.db
       .query('hospitals')
@@ -41,6 +47,7 @@ export const intakeContext = internalQuery({
     return {
       enabled: settings['ai.features'].intake,
       model: settings['ai.models'].lite,
+      liteRpm: settings['ai.limits'].liteRpm,
       hospitals: rows.map((h) => ({
         _id: h._id,
         nameEn: h.nameEn,
