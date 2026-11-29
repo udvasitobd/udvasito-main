@@ -33,7 +33,7 @@ export const NEEDED_BY_MAX_DAYS = 30;
 /** SCR-M02: "Now" means blood is needed within 2 hours. */
 export const URGENT_WINDOW_MS = 2 * HOUR_MS;
 /** SCR-M02: "Tomorrow" means tomorrow at 12:00. */
-const TOMORROW_HOUR = 12;
+export const TOMORROW_HOUR = 12;
 /** The stored request point is rounded to 3 decimals (about 100 m) — schema `approxLat`. */
 const POINT_DECIMALS = 3;
 

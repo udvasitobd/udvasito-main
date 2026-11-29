@@ -1029,5 +1029,19 @@ P4's sources leave these open. Proposed in the P4 plan; the developer approved t
    tests use invented samples (test files only); the Definition of Done score waits for the real set.
 8. **Outbox** covers what the emergency path writes: posting a request (`requests.create`) and answering an alert
    (`responses.accept` / `decline`), each deduplicated by its `clientId`.
+9. **Parser signature.** `parseIntake(text, refData, now)`: no `lang` — one message often mixes English, Bangla and
+   Banglish, so every rule runs on every message; `now` because "today" and "kal" depend on it and rules never read
+   the clock. It also returns `hospitalCandidates` (specs §6.10 `intake.parse` returns them). The device has no
+   hospital or place lists (`NO_REF_DATA`); the server matches hospitals and thanas. Specs updated.
+10. **Time words** (Asia/Dhaka). Day: aj/ajke/আজ = today; kal/আগামীকাল = tomorrow; porshu/পরশু = the day after;
+    `5/12` (day first), `5 December`, `৫ই ডিসেম্বর` (no year → the next one). Part of the day, when no hour is
+    written: sokal/সকাল 09:00, dupur/দুপুর 13:00, bikal/বিকাল 16:00, sondha/সন্ধ্যা 18:00, rat/রাত/tonight 21:00.
+    Hours: "10 tay", "১০টায়", "3pm", "10:30"; with a part of the day the hour follows it (bikal 4 = 16:00,
+    rat 2 = 02:00 the next day); alone, 1–6 is afternoon/evening and 7–11 morning, the other half of the day used
+    when that one has passed ("8 tay" at 10:00 → 20:00), marked low. "10 ta" / "১০টা" counts as an hour only next to
+    a part of the day ("2 ta lagbe" counts bags). A date with no time → 12:00, like the Tomorrow chip; today with no
+    time → Today; a time today that has passed → Now. "Ekhoni / এখনই / right now" → Now even with a day word;
+    "urgent / জরুরি" → Now only when no day or time is written ("URGENT … today" → Today). More than 30 days ahead or
+    in the past → nothing (VAL-08). Dengue with no component word → platelets.
 **Decision 2026-11-29: as above (developer approved the P4 plan).** Status: 🟦 applied
 
