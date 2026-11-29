@@ -3,13 +3,15 @@
 > Read this FIRST in every new context window, after CLAUDE.md. Keep it short and current.
 > Update it at the end of every slice. The human guide is `for_me.md`.
 
-Last updated: 2026-11-29 (Sun) — **P4 built** on branch `p4/ai-intake` (slices 0–10 committed, 06a4cfd). Next: push, PR into staging, code review (high) + fixes, then WAIT for the developer's "merge"
+Last updated: 2026-11-29 (Sun) — **P4 built and reviewed**: PR #14 (`p4/ai-intake` → staging), review fixes e0b5192, results posted on the PR, CI must be green. Next: WAIT for the developer's "merge", then staging deploy + EAS update (hold recipe) + for_me ⏳ 13 phone tests
 
 ## P4 progress (branch `p4/ai-intake`, PR into staging; never merge before review + "merge")
 - PLAN approved 2026-11-29 ("ok, approved.") + Q-052 decisions. Slices: 0 split languages ✅ 0bd0f22 · 1 redaction ✅
   43b32c1 · 2 intakeParser ✅ eb69fa6 (+8e699ca format) · 3 intake.parse ✅ 55137a3 · 4 SCR-M02 Part A ✅ b5fbdea ·
   5 voice ✅ c51dcc3 · 6 web push ✅ efbed6e · 7 alert guide ✅ 5038bf4 · 8 outbox ✅ c36392f · 9 Bangla polish ✅
-  b75259a + team doc · 10 intake:eval ✅ 06a4cfd. Then review, PR, "merge", staging deploy + EAS update (hold recipe).
+  b75259a + team doc · 10 intake:eval ✅ 06a4cfd · PR #14 · review (high) 7 findings, all fixed e0b5192 (Q-058: repeated
+  decline → null; web-push/abuse limits stay constants). Then "merge", staging deploy + EAS update (hold recipe).
+- Write-tool gotcha: a `\uXXXX` in Write content becomes the real character; in edit scripts write `\\u2010`.
 - Web shell 594 KB gzip (budget 600; 6 KB headroom). The REQUEST SCREEN IS NOT LAZY (emergency path); lazy ones are
   in src/features/navigation/lazyScreens.tsx (+ alert guide). Languages: only the active one loads first (slice 0).
 - AI: `convex/ai/gemini.ts` (only Gemini caller, never throws), `prompts.ts`, `usage.ts` (intakeContext now also

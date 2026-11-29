@@ -3,6 +3,7 @@
 All notable changes, newest first. One line per slice; phase prefix as in commit messages.
 
 ## Unreleased
+- 2026-11-29 · P4 · Review fixes: numbers written with “ - ”, long dashes or underscores are now removed before the AI too; “5.12.2026” is read as a date, not 5:12; “Which hospital?” stays visible when the message also names an area; a “Can't help” sent twice by the waiting list is accepted once (Q-058); “Fill the form” never stays busy.
 - 2026-11-29 · P4 · `npm run intake:eval` (Q-057): scores “Fill the form for me” on the team's 40 anonymised test messages (DEP-09) — rules only on the developer's computer, with AI on the dev deployment (the key stays in Convex) — and writes `docs/intake-eval.md`. Waiting for the messages.
 - 2026-11-29 · P4 · Bangla polish: the in-person verification count shows Bangla digits; the 33 new P4 Bangla lines are in the team's “Bangla to check” tab, and member 3 checks the battery steps on real phones.
 - 2026-11-29 · P4 · Posting without signal (F-207, Q-056): a request, “I can help” or “Can't help” sent with no connection waits on the phone (“Waiting for network”) and is sent once when the signal returns, even after the app was closed; the offline banner shows how many are waiting and “Last updated”. Sign-out removes anything waiting.
