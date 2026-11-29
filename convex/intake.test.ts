@@ -194,10 +194,16 @@ describe('rules first', () => {
       neededBy: { mode: 'pick', date: '2026-11-30', time: '09:00' },
     });
     expect(out.hospitalCandidates.map((h) => h._id)).toEqual([s.cmch]);
-    expect(out.hospitalCandidates[0]).toMatchObject({
-      nameEn: 'Test Medical College Hospital',
-      upazilaId: s.panchlaish,
-    });
+    expect(out.hospitalCandidates).toEqual([
+      {
+        _id: s.cmch,
+        nameEn: 'Test Medical College Hospital',
+        nameBn: 'টেস্ট মেডিকেল কলেজ হাসপাতাল',
+        divisionId: s.division,
+        districtId: s.district,
+        upazila: { _id: s.panchlaish, nameEn: 'Panchlaish', nameBn: 'পাঁচলাইশ' },
+      },
+    ]);
     expect(out).toMatchObject({ missing: [], aiUsed: false, aiFields: [], extractedPhone: '+8801712345678' });
     expect(out.aiError).toBeUndefined();
     expect(gemini).not.toHaveBeenCalled();

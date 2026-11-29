@@ -22,7 +22,7 @@ import { INTAKE_DISTRICTS, INTAKE_UPAZILAS } from './_lib/intakePlaces';
 import { rateLimitedError, rateLimiter } from './_lib/rateLimits';
 import { generateJson } from './ai/gemini';
 import { intakePayload } from './ai/prompts';
-import type { IntakeHospitalRow } from './ai/usage';
+import type { IntakeHospitalChoice } from './ai/usage';
 import { mergeAiIntake, readAiIntake, type MergedIntake } from './rules/intakeMerge';
 import {
   missingOf,
@@ -38,6 +38,8 @@ import { dhakaDate } from './rules/time';
 
 /** SCR-M02 "AI working": after 8 s the form says `request.aiUnavailable`. */
 const AI_TIMEOUT_MS = 8000;
+/** At most this many hospitals to choose from (specs §6.2 `hospitals.search`: top 10). */
+const CHOICES_MAX = 10;
 
 export type IntakeAiError = 'disabled' | 'quota' | 'unavailable';
 
@@ -58,8 +60,8 @@ export type IntakeReply = {
   fields: IntakeReplyFields;
   /** The fields the AI filled — the form marks them "AI suggested" (CMP-AISuggestedField). */
   aiFields: (keyof IntakeReplyFields)[];
-  /** Every hospital the text could mean; `fields.hospitalId` is set only when there is one. */
-  hospitalCandidates: IntakeHospitalRow[];
+  /** The hospitals the text could mean (at most 10); `fields.hospitalId` is set only when there is one. */
+  hospitalCandidates: IntakeHospitalChoice[];
   missing: RequiredIntakeField[];
   aiUsed: boolean;
   aiError?: IntakeAiError;
@@ -177,14 +179,16 @@ export const parse = memberAction({
         else delete fields[key];
       }
     }
+    const candidateIds = result.hospitalCandidates.slice(0, CHOICES_MAX) as Id<'hospitals'>[];
+    const hospitalCandidates =
+      candidateIds.length > 0 ? await ctx.runQuery(internal.ai.usage.hospitalChoices, { ids: candidateIds }) : [];
     const aiFields = result.aiFields.filter(
       (key): key is keyof IntakeReplyFields => key !== 'contactPhone' && fields[key] !== undefined,
     );
-    const hospitals = new Map(context.hospitals.map((h) => [h._id as string, h]));
     return {
       fields: fields as IntakeReplyFields,
       aiFields,
-      hospitalCandidates: result.hospitalCandidates.flatMap((id) => hospitals.get(id) ?? []),
+      hospitalCandidates,
       missing: missingOf(fields),
       aiUsed: aiFields.length > 0,
       ...(aiError !== undefined ? { aiError } : {}),

@@ -54,6 +54,37 @@ export const intakeContext = internalQuery({
   },
 });
 
+export type IntakeHospitalChoice = {
+  _id: Id<'hospitals'>;
+  nameEn: string;
+  nameBn: string;
+  divisionId: Id<'places'>;
+  districtId: Id<'places'>;
+  upazila: { _id: Id<'places'>; nameEn: string; nameBn: string } | null;
+};
+
+/** The hospitals a text could mean, as the form shows them (the `hospitals.search` shape, without the point). */
+export const hospitalChoices = internalQuery({
+  args: { ids: v.array(v.id('hospitals')) },
+  handler: async (ctx, { ids }): Promise<IntakeHospitalChoice[]> => {
+    const choices: IntakeHospitalChoice[] = [];
+    for (const id of ids) {
+      const hospital = await ctx.db.get(id);
+      if (!hospital) continue;
+      const upazila = await ctx.db.get(hospital.upazilaId);
+      choices.push({
+        _id: hospital._id,
+        nameEn: hospital.nameEn,
+        nameBn: hospital.nameBn,
+        divisionId: hospital.divisionId,
+        districtId: hospital.districtId,
+        upazila: upazila ? { _id: upazila._id, nameEn: upazila.nameEn, nameBn: upazila.nameBn } : null,
+      });
+    }
+    return choices;
+  },
+});
+
 /** Place ids for place codes (`by_code`); a code not in the table is left out. */
 export const placeIds = internalQuery({
   args: { codes: v.array(v.string()) },

@@ -1045,8 +1045,8 @@ P4's sources leave these open. Proposed in the P4 plan; the developer approved t
     in the past → nothing (VAL-08). Dengue with no component word → platelets.
 11. **What `intake.parse` returns, in detail** (settled while building, under the standing instruction "do the
     recommendations"). `aiFields`: the fields the AI filled, so the form can mark exactly those "AI suggested"
-    (CMP-AISuggestedField). `hospitalCandidates`: hospital rows (`_id`, names, aliases, place ids), so the form can
-    show the choice without a second call. `missing`: `bloodGroup` / `place` / `neededBy`. The AI's `hospitalName` may
+    (CMP-AISuggestedField). `hospitalCandidates`: at most 10, in the `hospitals.search` shape (names, place ids, the
+    thana's names), so the form can show the choice without a second call. `missing`: `bloodGroup` / `place` / `neededBy`. The AI's `hospitalName` may
     only narrow the hospitals the message named, never replace them; a hospital not in the list becomes the place
     name, with the AI's `area` as district and thana (not when the message names another district). The AI's
     `datetime` is Dhaka time unless it has an offset; earlier today → Now; another past day or beyond 30 days →
@@ -1056,3 +1056,14 @@ P4's sources leave these open. Proposed in the P4 plan; the developer approved t
     updated.
 **Decision 2026-11-29: as above (developer approved the P4 plan; #11 by the standing instruction).** Status: 🟦 applied
 
+### Q-053 · 2026-11-29 · P4 · "Fill the form for me": the words specs does not give
+**Question.** SCR-M02 names `request.aiFilled` ("We filled {{count}} fields") and `request.aiMissing` ("We couldn't
+find: {{fields}}") but not the words for `{{fields}}`, nor a heading for choosing between hospitals when a message
+names one that several fit ("Metro"), nor the one-field form of `request.aiFilled`.
+**Options.** (a) Reuse the form's labels ("We couldn't find: Where is blood needed?, When is it needed?") — reads
+badly. (b) Add short words for the three required fields, a "Which hospital?" heading and the singular toast.
+**Recommendation.** (b): `request.missing.bloodGroup` "blood group" / "রক্তের গ্রুপ", `request.missing.place` "place" /
+"স্থান", `request.missing.neededBy` "when it's needed" / "কখন লাগবে", `request.whichHospital` "Which hospital?" /
+"কোন হাসপাতাল?", `request.aiFilled_one` "We filled {{count}} field. Please check it." (the Bangla is the same as the
+plural). Member 3 reviews the Bangla with the rest of P4 (slice 9).
+**Decision 2026-11-29 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied

@@ -1,3 +1,4 @@
+export { AiSuggested, AiSuggestedTag } from './AiSuggested';
 export { Banner } from './Banner';
 export { Button, type ButtonProps } from './Button';
 export { Checkbox } from './Checkbox';

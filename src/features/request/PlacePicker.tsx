@@ -2,6 +2,7 @@
  * CMP-PlacePicker, P1 form path (SCR-M02, VAL-07): search hospitals by name or alias ("CMCH", "চমেক"), or "Use my
  * current location" → the nearest listed hospitals, or "My place isn't in the list" → district → thana → place name.
  * No map pin in P1. The location reading stays on this device: it only sorts hospitals or picks the thana.
+ * `choices`: the hospitals a "Fill the form for me" text could mean ("Which hospital?"), until one is chosen.
  */
 import { api } from '@convex/_generated/api';
 import type { Id } from '@convex/_generated/dataModel';
@@ -27,8 +28,9 @@ const PLACE_TEXT_MAX = 80;
 
 type Update = (change: (form: RequestForm) => RequestForm) => void;
 type Found = ChosenHospital & { lat: number; lng: number; km?: number };
+type Listed = ChosenHospital & { km?: number };
 
-function HospitalRow({ hospital, onPress }: { hospital: Found; onPress: () => void }) {
+function HospitalRow({ hospital, onPress }: { hospital: Listed; onPress: () => void }) {
   const { t } = useTranslation();
   const language = useLanguage();
   const name = language === 'bn' ? hospital.nameBn : hospital.nameEn;
@@ -61,7 +63,7 @@ function HospitalRow({ hospital, onPress }: { hospital: Found; onPress: () => vo
   );
 }
 
-function HospitalList({ hospitals, onChoose }: { hospitals: Found[]; onChoose: (h: Found) => void }) {
+function HospitalList({ hospitals, onChoose }: { hospitals: Listed[]; onChoose: (h: Listed) => void }) {
   return (
     <View className="overflow-hidden rounded-md border border-line bg-app">
       {hospitals.map((hospital) => (
@@ -88,11 +90,13 @@ export function PlacePicker({
   update,
   placeError,
   placeTextError,
+  choices = [],
 }: {
   form: RequestForm;
   update: Update;
   placeError?: string;
   placeTextError?: string;
+  choices?: readonly ChosenHospital[];
 }) {
   const { t } = useTranslation();
   const language = useLanguage();
@@ -113,7 +117,7 @@ export function PlacePicker({
   const districtOptions = usePlaceOptions(districts);
   const upazilaOptions = usePlaceOptions(upazilas);
 
-  const choose = (hospital: Found) => {
+  const choose = (hospital: Listed) => {
     setNearby(null);
     setQuery('');
     setNotice(null);
@@ -261,6 +265,12 @@ export function PlacePicker({
               {t('common.noMatches')}
             </Text>
           )
+        ) : null}
+        {text.length < SEARCH_FROM && choices.length > 0 ? (
+          <View className="gap-s2">
+            <Text variant="bodyStrong">{t('request.whichHospital')}</Text>
+            <HospitalList hospitals={[...choices]} onChoose={choose} />
+          </View>
         ) : null}
         {locationButton}
         {banner}
