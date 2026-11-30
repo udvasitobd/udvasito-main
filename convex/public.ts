@@ -14,9 +14,14 @@ export const appConfig = publicQuery({
       latestAppVersion: s.latestAppVersion,
       apkUrl: s.apkUrl,
       apkSha256: s.apkSha256,
+      // The download page's "Version · size · date" line (SCR-P08, Q-073).
+      apkSizeMb: s.apkSizeMb,
+      apkDate: s.apkDate,
       consentVersion: s.consentVersion,
       // The team inbox (public on the About page): "Contact us" for a closed account (SCR-O06).
       contactEmail: s.contactEmail,
+      // The About page's medical-review credit (SCR-P05, OQ-01); '' until the team names the reviewer.
+      medicalReviewerName: s.medicalReviewer.name,
       emailSignInEnabled: s.emailSignInEnabled,
       practiceAreaEnabled: s.demoAreaEnabled,
       verification: {

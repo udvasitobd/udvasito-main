@@ -138,6 +138,25 @@ describe('public.appConfig (public)', () => {
     expect(config.helplineAvailable).toBe(true);
     expect(JSON.stringify(config)).not.toMatch(/\+?8801\d{9}|01[3-9]\d{8}/);
   });
+
+  it('gives the download page the release details and About the reviewer, empty until they are set', async () => {
+    const t = makeT();
+    expect(await t.query(api.public.appConfig, {})).toMatchObject({
+      apkSizeMb: 0,
+      apkDate: '',
+      medicalReviewerName: '',
+    });
+    await t.run(async (ctx) => {
+      await ctx.db.insert('settings', { key: 'apkSizeMb', value: 62.4 });
+      await ctx.db.insert('settings', { key: 'apkDate', value: '2026-12-07' });
+      await ctx.db.insert('settings', { key: 'medicalReviewer', value: { name: 'Dr. Reviewer', reviewedAt: null } });
+    });
+    expect(await t.query(api.public.appConfig, {})).toMatchObject({
+      apkSizeMb: 62.4,
+      apkDate: '2026-12-07',
+      medicalReviewerName: 'Dr. Reviewer',
+    });
+  });
 });
 
 describe('support.helpline (signed in)', () => {

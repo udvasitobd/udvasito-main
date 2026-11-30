@@ -1407,3 +1407,34 @@ into the shared start-up chunk (~9 KB). specs §1 says all strings are in `en.js
 3. Alternative: raise the budget. Rejected, because the budget protects members on slow phones and data.
 **Result:** 598 KB gzip. Only ~2 KB is left, so P6 should move admin-only icons out of the shared icon file.
 **Decision 2026-11-30 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied
+
+### Q-072 · 2026-11-30 · P6 · Landing and About pages: missing copy
+**Question.** SCR-P01 names the header buttons, the section titles and the footer items but gives no copy for them.
+SCR-P05 lists what About must show (mission, team, the 7 commitments, data credits, reviewer, GitHub, contact) but
+has no text at all. The team members' names are not in the documents (vision §8 gives roles; only member 1 is named).
+**Options and recommendation.**
+1. **Copy tables added to specs SCR-P01 and SCR-P05.** The 7 commitments are PRD §6.4 word for word. The mission
+   uses the vision's one-line pitch and the rules from PRD §3.3. The data credits are the real sources in
+   `data/sources` (both MIT) and the Noto fonts (OFL). Bangla is the standard translation.
+2. **Team by role, not by name**, until the team sends the names each member wants on a public page (a to-do for
+   member 5 in the team list). No phone numbers, ever.
+3. **Hidden until real:** the medical-review line shows only when `settings.medicalReviewer.name` is set; the Live
+   impact block and the dengue strip appear with `features.impactNumbers` / `features.learnPages` (P7); the
+   OpenFreeMap/OpenStreetMap credit appears with the pin map. No dead links, no placeholders (specs §1.9).
+4. **Who sees the landing page:** web visitors who are signed out. A signed-in member goes straight to Home, and the
+   Android app never shows it (SCR-P01 "Native: redirect"). The first-visit consent (G1) still runs when a visitor
+   taps **Need blood** or **Become a donor** — the landing page itself needs no consent, as it collects nothing.
+**Decision 2026-11-30 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied
+
+### Q-073 · 2026-11-30 · P6 · Download page: APK size and date
+**Question.** SCR-P08 shows the APK's "version, size, date" (`download.apkMeta`), but specs §5.2 has settings only
+for the version, the URL and the checksum.
+**Options and recommendation.**
+1. **Recommended:** two new settings, `apkSizeMb` (0–200, 0 = unset) and `apkDate` (`YYYY-MM-DD`, "" = unset),
+   set by an admin with each release, like `apkUrl`. `download.apkMeta` is one sentence, so the line shows once both
+   are set (never half a line). `public.appConfig` returns them, and the reviewer's name for About (Q-072).
+3. **More → "Download / install app"** shows on the web always (the iPhone and computer guides apply there) and in
+   the Android app once `apkUrl` is set (otherwise the page would have nothing for an Android phone).
+2. Alternative: read the size from the file with a HEAD request. Rejected: GitHub Release links redirect and may not
+   send a size across origins, and the date would still be missing.
+**Decision 2026-11-30 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied

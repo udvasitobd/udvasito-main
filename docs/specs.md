@@ -1080,6 +1080,8 @@ Rows per service (ADRs §3): measured value / limit / % bar / status (OK, ≥ 70
 | `admin.setting.latestAppVersion` | Latest app version | অ্যাপের সর্বশেষ সংস্করণ |
 | `admin.setting.apkUrl` | App download link (APK) | অ্যাপ ডাউনলোডের লিংক (APK) |
 | `admin.setting.apkSha256` | APK checksum (SHA-256) | APK চেকসাম (SHA-256) |
+| `admin.setting.apkSizeMb` | APK size (MB) | APK-এর আকার (MB) |
+| `admin.setting.apkDate` | APK release date | APK প্রকাশের তারিখ |
 | `admin.setting.fallbackContactPhone` | Helpline number | হেল্পলাইন নম্বর |
 | `admin.setting.contactEmail` | Contact email | যোগাযোগের ইমেইল |
 | `admin.setting.medicalReviewer` | Medical reviewer | চিকিৎসা পর্যালোচক |
@@ -1111,6 +1113,19 @@ List; editor: question EN/BN, answer EN/BN (VAL-24), tags; status Draft → Appr
 **Web layout:** (1) header: logo, language toggle, "Download app", "Sign in"; (2) hero: `landing.hero` + `landing.sub` + buttons **Need blood** (→ `/request/new`, gates apply) and **Become a donor** (→ `/donor/setup`); (3) "How it works" 4 steps with icons; (4) **Live impact** (if-time, from `/public/stats` cached endpoint, practice area excluded): donors by group, requests helped, donations confirmed — "Updated every 5 minutes"; (5) dengue strip → `/learn/dengue`; (6) Responsible AI summary (3 bullets) → `/about`; (7) footer: `common.notBloodBank`, Privacy, Terms, About, contact email, "A student initiative, University of Chittagong".
 **Copy:** `landing.hero` "One request. The right donor. Minutes, not hours." / "একটি অনুরোধ। সঠিক রক্তদাতা। ঘণ্টা নয়, মিনিটে।"; `landing.sub` "Free, bilingual blood-donor network for Bangladesh — starting in Chattogram. Your number is never public." / "বাংলাদেশের জন্য বিনামূল্যের দ্বিভাষিক রক্তদাতা নেটওয়ার্ক — শুরু চট্টগ্রাম থেকে। আপনার নম্বর কখনো প্রকাশ্য নয়।"; `landing.how1` "Post one request — type, speak or paste" / "একটি অনুরোধ দিন — লিখে, বলে বা পেস্ট করে"; `landing.how2` "Matching donors nearby are alerted in seconds" / "কয়েক সেকেন্ডে কাছের উপযুক্ত রক্তদাতাদের জানানো হয়"; `landing.how3` "A volunteer steps in if nobody answers in 30 seconds" / "৩০ সেকেন্ডে কেউ সাড়া না দিলে একজন স্বেচ্ছাসেবক এগিয়ে আসেন"; `landing.how4` "Numbers are shared only when a donor says yes" / "রক্তদাতা রাজি হলেই কেবল নম্বর শেয়ার হয়".
 **Performance:** static HTML shell, hero renders without JS data; impact numbers load after.
+**Copy** (Q-072 — header, buttons, section titles and footer; the three Responsible-AI bullets are `about.ai1`, `about.ai2`, `about.ai6`; the Live impact block (4) appears with `features.impactNumbers` and the dengue strip (5) with `features.learnPages` — P7):
+| Key | English | বাংলা |
+|---|---|---|
+| `landing.needBlood` | Need blood | রক্ত দরকার |
+| `landing.downloadApp` | Download app | অ্যাপ ডাউনলোড |
+| `landing.howTitle` | How it works | যেভাবে কাজ করে |
+| `landing.aiTitle` | Responsible AI | দায়িত্বশীল AI |
+| `landing.aiMore` | Read all 7 commitments | ৭টি অঙ্গীকারই পড়ুন |
+| `landing.about` | About | আমাদের সম্পর্কে |
+| `landing.privacy` | Privacy | গোপনীয়তা |
+| `landing.terms` | Terms | শর্তাবলি |
+| `landing.contact` | Contact | যোগাযোগ |
+| `landing.student` | A student initiative, University of Chittagong | একটি শিক্ষার্থী উদ্যোগ, চট্টগ্রাম বিশ্ববিদ্যালয় |
 
 #### SCR-P02 · Shared request · `/r/[slug]` (if-time)
 Anonymised request (group, component, units, hospital name, area, needed-by, status) — **no names, no numbers**; language from `?lang`. If status live: **I can help** → consent → sign-in → donor setup (pre-filled group) → eligibility check → accept (server re-checks rules; if not eligible, explain and offer to share). If closed: "This request is no longer active. Thank you for caring." / "এই অনুরোধটি আর সক্রিয় নয়। আপনার আন্তরিকতার জন্য ধন্যবাদ।" Report link. Open Graph tags come from the Cloudflare Worker (ADR-006, ADR-024).
@@ -1120,6 +1135,36 @@ Content pages from Markdown files in `src/content/<lang>/*.md` (written by membe
 
 #### SCR-P05 · About · `/about`
 Mission, team (5 members, roles — no personal phone numbers), the 7 Responsible-AI commitments (PRD §6.4) verbatim, data sources and licences (geodata, OpenFreeMap/OpenStreetMap attribution), medical reviewer credit, open-source link (GitHub), contact email.
+**Copy** (Q-072; title = `more.about`; team members are listed by role until the team sends the names they want shown; the medical-review line is hidden while `settings.medicalReviewer.name` is empty; the OpenFreeMap/OpenStreetMap credit appears with the pin map, P7):
+| Key | English | বাংলা |
+|---|---|---|
+| `about.missionTitle` | Our mission | আমাদের লক্ষ্য |
+| `about.mission` | When someone needs blood, families search scattered Facebook posts, WhatsApp forwards and old phone lists. UDVASITO turns that search into one clear request that reaches the right donors in minutes. Clear rules, not AI, decide which donors are alerted, and a donor's number is shared only after that donor says yes. | কারও রক্ত দরকার হলে পরিবারগুলো ছড়িয়ে থাকা ফেসবুক পোস্ট, হোয়াটসঅ্যাপ ফরোয়ার্ড আর পুরোনো ফোন তালিকায় খোঁজাখুঁজি করে। উদ্ভাসিত সেই খোঁজকে একটি পরিষ্কার অনুরোধে পরিণত করে, যা কয়েক মিনিটে সঠিক রক্তদাতাদের কাছে পৌঁছায়। কোন রক্তদাতাদের জানানো হবে তা ঠিক করে স্পষ্ট নিয়ম, AI নয়; আর রক্তদাতা রাজি হলেই কেবল তাঁর নম্বর শেয়ার করা হয়। |
+| `about.aiTitle` | Our 7 Responsible-AI commitments | দায়িত্বশীল AI ব্যবহারে আমাদের ৭টি অঙ্গীকার |
+| `about.ai1` | AI never decides who is contacted — rules do, and they are visible. | কার সঙ্গে যোগাযোগ করা হবে তা AI কখনো ঠিক করে না — ঠিক করে নিয়ম, আর সেই নিয়ম সবাই দেখতে পারেন। |
+| `about.ai2` | AI suggestions are always labelled and confirmed by a person. | AI-এর প্রস্তাব সবসময় চিহ্নিত থাকে এবং একজন মানুষ তা নিশ্চিত করেন। |
+| `about.ai3` | Code removes phone numbers, names and diagnoses before any AI call; users are told on the consent screen. | যেকোনো AI কলের আগে আমাদের কোড ফোন নম্বর, নাম ও রোগনির্ণয় মুছে ফেলে; সম্মতির পাতায় ব্যবহারকারীদের তা জানানো হয়। |
+| `about.ai4` | No AI medical advice; health questions go to doctors and blood banks. | AI কোনো চিকিৎসা পরামর্শ দেয় না; স্বাস্থ্যের প্রশ্ন যায় চিকিৎসক ও ব্লাড ব্যাংকের কাছে। |
+| `about.ai5` | 18+ only. | শুধু ১৮ বছর বা তার বেশি বয়সীদের জন্য। |
+| `about.ai6` | Every AI feature can be switched off instantly; the app works without AI. | প্রতিটি AI সুবিধা সঙ্গে সঙ্গে বন্ধ করা যায়; AI ছাড়াও অ্যাপ কাজ করে। |
+| `about.ai7` | AI inputs (redacted) and outputs are logged for 30 days for review. | যাচাইয়ের জন্য AI-এর ইনপুট (ব্যক্তিগত তথ্য মুছে ফেলার পর) ও আউটপুট ৩০ দিন সংরক্ষণ করা হয়। |
+| `about.teamTitle` | The team | আমাদের দল |
+| `about.team` | Team T37, a student initiative of the University of Chittagong: | টিম T37, চট্টগ্রাম বিশ্ববিদ্যালয়ের একটি শিক্ষার্থী উদ্যোগ: |
+| `about.role1` | Developer & product lead | ডেভেলপার ও প্রোডাক্ট লিড |
+| `about.role2` | Donor recruitment & partnerships | রক্তদাতা সংগ্রহ ও অংশীদারত্ব |
+| `about.role3` | Bangla content, FAQ & testing | বাংলা কনটেন্ট, প্রশ্নোত্তর ও পরীক্ষা |
+| `about.role4` | Operations & moderation | পরিচালনা ও মডারেশন |
+| `about.role5` | Presentation & community | উপস্থাপনা ও কমিউনিটি |
+| `about.dataTitle` | Data and credits | তথ্যসূত্র ও কৃতজ্ঞতা |
+| `about.dataPlaces` | Place names and locations: “bangladesh-geocode” by Nuhil Mehdy and “bd-geocode-with-lat-long” by MD. Tanjil Hasan, both under the MIT licence. | স্থানের নাম ও অবস্থান: Nuhil Mehdy-এর “bangladesh-geocode” এবং MD. Tanjil Hasan-এর “bd-geocode-with-lat-long”, দুটিই MIT লাইসেন্সে। |
+| `about.dataHospitals` | Hospitals and blood banks: a list collected and checked by our team. | হাসপাতাল ও ব্লাড ব্যাংক: আমাদের দলের সংগ্রহ ও যাচাই করা তালিকা। |
+| `about.dataFonts` | Fonts: Noto Sans and Noto Sans Bengali (SIL Open Font License). | ফন্ট: Noto Sans ও Noto Sans Bengali (SIL Open Font License)। |
+| `about.reviewerTitle` | Medical review | চিকিৎসা পর্যালোচনা |
+| `about.reviewer` | Health information is reviewed by {{name}}. | স্বাস্থ্য-তথ্য পর্যালোচনা করেছেন {{name}}। |
+| `about.codeTitle` | Open source | ওপেন সোর্স |
+| `about.code` | UDVASITO's code is public under the MIT licence, so other blood clubs and cities can reuse it. | উদ্ভাসিত-এর কোড MIT লাইসেন্সে সবার জন্য উন্মুক্ত, যাতে অন্য ব্লাড ক্লাব ও শহরও এটি ব্যবহার করতে পারে। |
+| `about.codeLink` | View the code on GitHub | GitHub-এ কোড দেখুন |
+| `about.contactTitle` | Contact | যোগাযোগ |
 
 #### SCR-P06 / SCR-P07 · Privacy / Terms · `/privacy`, `/terms`
 Versioned Markdown (`src/content/legal/privacy.<lang>.md`, `terms.<lang>.md`, rendered by `CMP-Markdown`) with version + effective date at the top; the version string equals `settings.consentVersion`. Content drafted by member 4 (data-protection lead) and reviewed per NFR-08. **Must cover:** who we are (OQ-09), what we collect and why (per field), legal basis (consent), who sees what (PRD §3.3 in plain words), AI processing and voice notice, processors (Convex, Cloudflare, Google — sign-in, Gemini, FCM; Expo; Telegram; Cloudinary; Sentry), hosting outside Bangladesh, retention (PRD §5.9), your rights (access, correction, deletion, withdraw consent), 18+ only, contact, changes.
@@ -1130,7 +1175,7 @@ Versioned Markdown (`src/content/legal/privacy.<lang>.md`, `terms.<lang>.md`, re
 
 #### SCR-P08 · Download · `/download`
 Android: big **Download APK** button (`settings.apkUrl`, version, size, date) + 4-step install guide ("Allow installs from this source") + SHA-256 checksum; "Or use the web app" link. iPhone: "Add to Home Screen" 3-step guide with illustrations + note on alerts (iOS 16.4+). Desktop: "Install" button (PWA `beforeinstallprompt`) where supported.
-**Copy** (Q-014; "Or use the web app" → `update.useWeb`, iPhone alerts note → `alertGuide.ios`; icons stand in for the illustrations until they exist; the Android part is hidden while `settings.apkUrl` is empty):
+**Copy** (Q-014; "Or use the web app" → `update.useWeb`, iPhone alerts note → `alertGuide.ios`; icons stand in for the illustrations until they exist; the Android part is hidden while `settings.apkUrl` is empty; version = `settings.latestAppVersion`, size and date = `settings.apkSizeMb` / `apkDate` (Q-073) — the `download.apkMeta` line shows once both are set; the Computer part shows only when the browser offers installing):
 | Key | English | বাংলা |
 |---|---|---|
 | `download.title` | Get the UDVASITO app | উদ্ভাসিত অ্যাপ নিন |
@@ -1595,6 +1640,7 @@ export default defineSchema({
 | `requestFarmingFlag` | {days: 30, groups: 3, places: 3, donors: 15, unclosed: 3} | 7–90 / 2–10 / 2–20 / 5–200 / 2–20 | F-803, G-09 (`request_farming` flag — Q-050) |
 | `consentVersion` | `2026-11-28-pilot` at pilot go-live (D-R5); the final version after the law review (Day 12) | string | X08 |
 | `minimumAppVersion` / `latestAppVersion` / `apkUrl` / `apkSha256` | "1.0.0" / "1.0.0" / GitHub Release URL / hash | strings | ADR-007 |
+| `apkSizeMb` / `apkDate` | 0 / "" until the first release — the release's size and date (`YYYY-MM-DD`) for SCR-P08 `download.apkMeta` (Q-073) | 0–200 / date | ADR-007 |
 | `fallbackContactPhone` | super-admin's number | VAL-03 | OQ-06 |
 | `contactEmail` | team email | email | OQ-10 |
 | `medicalReviewer` | {name, reviewedAt} | object | OQ-01 |
@@ -1659,7 +1705,7 @@ practiceAccounts 1─0..1 profiles (authUserId, made at onboarding)
 | `phoneVerification.startInPerson` | mutation | — | `{verificationId, code, expiresAt}` | member | `ERR_METHOD_DISABLED`, `ERR_RATE_LIMITED` (5/h) | `phoneVerifications` row (method `in_person`, code VAL-26, +10 min); event `phone_verification_started` |
 | `phoneVerification.lookupInPerson` | query | `{code}` | `{verificationId, firstName, phoneLast4}` — never the full number | volunteer | `ERR_VERIFICATION_EXPIRED`, `ERR_SELF_VERIFICATION` | — |
 | `phoneVerification.confirmInPerson` | mutation | `{verificationId, matches}` | `null` | volunteer | `ERR_VERIFICATION_EXPIRED`, `ERR_SELF_VERIFICATION`, `ERR_RATE_LIMITED` (`inPersonVerificationsPerDay`) | matches → `phoneVerified`, `phoneVerifiedVia: "in_person"`, `phoneVerifiedBy`, donor `live` recomputed, audit `phone_verified_in_person`, event `phone_verified`; no match → status `mismatch`, audit `phone_verification_failed_in_person` |
-| `public.appConfig` | query | — | `{minimumAppVersion, latestAppVersion, apkUrl, apkSha256, consentVersion, emailSignInEnabled, practiceAreaEnabled, verification: {telegram, whatsapp, inPerson, telegramBot, whatsappNumber}, features, aiFeatures, webPushKey}` (`webPushKey`: the VAPID public key, `''` until set — Q-054) — **never a phone number** | public | — | Read by gates G1/G3, the sign-in and verify screens and every `features` check; cached on the device for 5 min |
+| `public.appConfig` | query | — | `{minimumAppVersion, latestAppVersion, apkUrl, apkSha256, apkSizeMb, apkDate, consentVersion, contactEmail, medicalReviewerName, emailSignInEnabled, practiceAreaEnabled, verification: {telegram, whatsapp, inPerson, telegramBot, whatsappNumber}, features, aiFeatures, webPushKey}` (`webPushKey`: the VAPID public key, `''` until set — Q-054) — **never a phone number** | public | — | Read by gates G1/G3, the sign-in and verify screens and every `features` check; cached on the device for 5 min |
 | `support.helpline` | query | — | `{phone}` | member (signed in) | — | **Every** helpline button (sign-in, under-18, account status, no-donor fallback, limit errors, More, `CMP-ErrorState`) goes through `useHelpline()`: signed in → this query; signed out → `GET /public/helpline`. The number is fetched on tap, never pre-rendered (D-R3) |
 
 ### 6.2 Places, hospitals, intake, requests

@@ -44,6 +44,7 @@ function intDef(defaultValue: number, min: number, max: number, ref: string, med
 const HH_MM = /^([01]\d|2[0-3]):[0-5]\d$/;
 const SEMVER = /^\d+\.\d+\.\d+$/;
 const SHA256 = /^[a-f0-9]{64}$/;
+const YMD = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
 /** Stored phone format (VAL-03). */
 export const STORED_PHONE = /^\+8801[3-9]\d{8}$/;
 
@@ -182,6 +183,9 @@ export const SETTING_DEFS = {
   /** GitHub Release URL; empty until the first release (RB-11) — the download button is hidden while empty. */
   apkUrl: def(z.union([z.literal(''), z.url({ protocol: /^https$/ })]), '', 'ADR-007'),
   apkSha256: def(z.union([z.literal(''), z.string().regex(SHA256)]), '', 'ADR-007'),
+  /** That release's size (MB) and date (`YYYY-MM-DD`) for the download page (Q-073); 0 / '' until the first release. */
+  apkSizeMb: def(z.number().min(0).max(200), 0, 'Q-073', { range: { min: 0, max: 200 } }),
+  apkDate: def(z.union([z.literal(''), z.string().regex(YMD)]), '', 'Q-073'),
   /** Super-admin's number (OQ-06). Empty until the super-admin sets it — never invented. */
   fallbackContactPhone: def(z.union([z.literal(''), z.string().regex(STORED_PHONE)]), '', 'OQ-06'),
   contactEmail: def(z.email(), 'udvasitobd@gmail.com', 'OQ-10'),
