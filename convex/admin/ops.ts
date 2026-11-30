@@ -8,18 +8,26 @@
  * `closeRequest` is added with the request lifecycle (P1), when requests exist.
  * `setSetting` covers the go-live steps that set `fallbackContactPhone`, `consentVersion`, `apkUrl`… before the
  * settings screen exists (roadmap P1 go-live steps 2 and 5); it audits `setting_changed` like `admin.settings.update`.
+ * `setFeature` flips one P7 feature switch for testing.
  */
 import { v } from 'convex/values';
 
 import type { Doc } from '../_generated/dataModel';
 import { internalMutation, type MutationCtx } from '../_generated/server';
 import { ADMIN_ROLES, otherActiveAdmins } from '../_lib/admins';
-import { writeAudit } from '../_lib/audit';
+import { writeAudit, type AuditMeta } from '../_lib/audit';
 import { standDown } from '../_lib/claims';
 import { refreshDonorLive } from '../_lib/donors';
 import { getSettings } from '../_lib/settings';
 import { volunteerProfileOf } from '../_lib/volunteers';
-import { checkSetting, crossCheck, isSettingKey } from '../rules/settings';
+import {
+  checkSetting,
+  crossCheck,
+  FEATURE_KEYS,
+  isSettingKey,
+  type FeatureKey,
+  type SettingKey,
+} from '../rules/settings';
 import { checkReason } from '../rules/validation';
 import { role as roleValidator } from '../schema';
 
@@ -150,41 +158,76 @@ export const setDemo = internalMutation({
 });
 
 /**
- * Sets one settings row after checking its range (VAL-19) and that it still fits the other settings (`crossCheck`,
- * e.g. waveCount ≤ waveSizes). The value is not copied into the audit entry.
+ * Checks one settings value (VAL-19) and that it still fits the other settings (`crossCheck`, e.g. waveCount ≤
+ * waveSizes), stores it and audits `setting_changed`. The value is not copied into the audit entry.
  */
+async function saveSetting(
+  ctx: MutationCtx,
+  input: { key: SettingKey; value: unknown; reason: string; meta?: AuditMeta },
+): Promise<void> {
+  const check = checkSetting(input.key, input.value);
+  if (!check.ok) {
+    throw new Error(
+      check.range
+        ? `Value must be between ${check.range.min} and ${check.range.max} (VAL-19).`
+        : 'Value has the wrong format for this setting (VAL-19).',
+    );
+  }
+  const problems = crossCheck({ ...(await getSettings(ctx)), [input.key]: check.value });
+  if (problems.length > 0) {
+    throw new Error(`This value does not fit together with: ${problems.join(', ')} (VAL-19).`);
+  }
+  const row = await ctx.db
+    .query('settings')
+    .withIndex('by_key', (q) => q.eq('key', input.key))
+    .unique();
+  if (row) await ctx.db.patch(row._id, { value: check.value });
+  else await ctx.db.insert('settings', { key: input.key, value: check.value });
+  await writeAudit(ctx, {
+    actor: 'system',
+    isDemo: false, // settings are the platform's own
+    action: 'setting_changed',
+    targetType: 'setting',
+    targetId: input.key,
+    reason: input.reason,
+    meta: { key: input.key, via: 'cli', ...input.meta },
+  });
+}
+
+/** Sets one settings row after checking its range and that it still fits the other settings (`saveSetting`). */
 export const setSetting = internalMutation({
   args: { key: v.string(), value: v.any(), reason: v.string() },
   handler: async (ctx, args) => {
     const reason = requireReason(args.reason);
     if (!isSettingKey(args.key)) throw new Error(`Unknown setting "${args.key}".`);
-    const check = checkSetting(args.key, args.value);
-    if (!check.ok) {
-      throw new Error(
-        check.range
-          ? `Value must be between ${check.range.min} and ${check.range.max} (VAL-19).`
-          : 'Value has the wrong format for this setting (VAL-19).',
-      );
-    }
-    const problems = crossCheck({ ...(await getSettings(ctx)), [args.key]: check.value });
-    if (problems.length > 0) {
-      throw new Error(`This value does not fit together with: ${problems.join(', ')} (VAL-19).`);
-    }
-    const row = await ctx.db
-      .query('settings')
-      .withIndex('by_key', (q) => q.eq('key', args.key))
-      .unique();
-    if (row) await ctx.db.patch(row._id, { value: check.value });
-    else await ctx.db.insert('settings', { key: args.key, value: check.value });
-    await writeAudit(ctx, {
-      actor: 'system',
-      isDemo: false, // settings are the platform's own
-      action: 'setting_changed',
-      targetType: 'setting',
-      targetId: args.key,
-      reason,
-      meta: { key: args.key, via: 'cli' },
-    });
+    await saveSetting(ctx, { key: args.key, value: args.value, reason });
     return null;
+  },
+});
+
+const isFeatureKey = (name: string): name is FeatureKey => (FEATURE_KEYS as readonly string[]).includes(name);
+
+/**
+ * Turns one "if-time" feature (roadmap §3 P7) on or off and leaves the other switches as they are — so a tester can
+ * flip one switch from the Convex dashboard (Functions → admin/ops:setFeature → Run) before the settings screen
+ * (F-904) exists, without retyping the whole `features` record. Audited like `setSetting`.
+ *
+ *   npx convex run admin/ops:setFeature '{"feature":"duplicateWarning","enabled":true,"reason":"QA on staging"}'
+ */
+export const setFeature = internalMutation({
+  args: { feature: v.string(), enabled: v.boolean(), reason: v.string() },
+  handler: async (ctx, args) => {
+    const reason = requireReason(args.reason);
+    if (!isFeatureKey(args.feature)) {
+      throw new Error(`Unknown feature "${args.feature}". Known: ${FEATURE_KEYS.join(', ')}.`);
+    }
+    const features = { ...(await getSettings(ctx)).features, [args.feature]: args.enabled };
+    await saveSetting(ctx, {
+      key: 'features',
+      value: features,
+      reason,
+      meta: { feature: args.feature, enabled: args.enabled },
+    });
+    return features;
   },
 });

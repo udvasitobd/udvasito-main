@@ -5,6 +5,21 @@
 
 Last updated: 2026-11-30 — P6 merged into staging (PR #18); P7 building on `p7/should-features`.
 
+## NOW (2026-12-01) — P7 building (branch `p7/should-features`; Chrome still paused)
+- Developer: build every phase, code-review, merge (pre-approved). STILL ASK: prod deploy, EAS native build, new
+  dependency, prod schema change, rule/copy/visibility changes, consentVersion bump, Q-075 option 1.
+- Order (build-prompts §8): 1 duplicateWarning ✅ → 2 sharedLinks → 3 campaignStats → 4 impactNumbers →
+  5 learnPages (DEP-03) → 6 assistant (data/faq.csv) → 7 volunteerPost → 8 slips → 9 repeatRequest/donorHistory/
+  reminders/editProfile/alertLimits → 10 settingsEdit/directoryUi/faqUi/dataImportExport/weeklySummary/emailAlerts
+  (ADR-015 only)/installPrompts → 11 pinMap only if all done (native build → ASK).
+- Every feature ships OFF (`settings.features.*`). QA switch: `internal.admin.ops.setFeature({feature, enabled,
+  reason})` merges one switch, audited `setting_changed` meta {feature, enabled}; dashboard Functions → Run.
+- #1 done: 4cc821f (server: checkDuplicate, publicView, requests.merge, _lib/duplicates.ts, rules/duplicates.ts),
+  c6db07e (screens: DuplicateDialog in request/new, /r/[slug] SharedRequestScreen, merged banner, volunteer
+  Duplicates + merge dialog, alerts redirect to merged-into). for_me 👉 19 = manual check.
+- publicView answers while duplicateWarning OR sharedLinks is on; sharedLinks adds "I can help", report link,
+  Worker OG preview and the Cloudinary appeal card (strict transformations, folders staging/ and prod/).
+
 ## NOW (2026-11-30) — P6 building (developer: "finish all the phases and code-review, merge"; Chrome paused)
 - New session (different Claude account): **Claude in Chrome is unavailable until the developer says so** → verify
   with curl, Playwright (installed Chrome, `npm run test:e2e`), `npx lighthouse`, GitHub CI. Give the developer

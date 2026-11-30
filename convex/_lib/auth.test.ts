@@ -267,6 +267,46 @@ describe('admin bootstrap and ops (internal)', () => {
     expect(JSON.stringify(audit[0])).not.toContain('8801812345678');
   });
 
+  it('setFeature flips one feature switch, keeps the others and audits it', async () => {
+    const t = makeT();
+    await expect(
+      t.mutation(internal.admin.ops.setFeature, { feature: 'nope', enabled: true, reason: 'QA on staging' }),
+    ).rejects.toThrow(/Unknown feature/);
+    await expect(
+      t.mutation(internal.admin.ops.setFeature, { feature: 'duplicateWarning', enabled: true, reason: 'QA' }),
+    ).rejects.toThrow(/VAL-18/);
+    const on = await t.mutation(internal.admin.ops.setFeature, {
+      feature: 'duplicateWarning',
+      enabled: true,
+      reason: 'QA on staging',
+    });
+    expect(on).toMatchObject({ duplicateWarning: true, sharedLinks: false });
+    const both = await t.mutation(internal.admin.ops.setFeature, {
+      feature: 'sharedLinks',
+      enabled: true,
+      reason: 'QA on staging',
+    });
+    expect(both).toMatchObject({ duplicateWarning: true, sharedLinks: true, slips: false });
+    const off = await t.mutation(internal.admin.ops.setFeature, {
+      feature: 'duplicateWarning',
+      enabled: false,
+      reason: 'QA finished',
+    });
+    expect(off).toMatchObject({ duplicateWarning: false, sharedLinks: true });
+    const audit = await t.run((ctx) =>
+      ctx.db
+        .query('auditLog')
+        .withIndex('by_action', (q) => q.eq('action', 'setting_changed'))
+        .collect(),
+    );
+    expect(audit).toHaveLength(3);
+    expect(audit[2]).toMatchObject({
+      targetId: 'features',
+      reason: 'QA finished',
+      meta: { key: 'features', feature: 'duplicateWarning', enabled: false },
+    });
+  });
+
   it('seedSettings is idempotent and never overwrites a set value', async () => {
     vi.stubEnv('SITE_URL', 'http://localhost:8081');
     const t = makeT();

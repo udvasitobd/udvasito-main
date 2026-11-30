@@ -392,6 +392,8 @@ Status column (update as you go): ⬜ not started · 🟦 in progress · ✅ don
 | 9 | F-210 repeat request, F-506 history & badges, F-505 reminders, F-105 edit profile, F-308 alert limits | R15, D12, D11, D13, D09 | Retention and comfort |
 | 10 | F-904 settings editing, F-906 directory UI, F-907 FAQ UI, F-905 import/export, F-908 weekly summary, F-307 email copy, F-1006 install prompts | A06, A08, A09, A07, A10, D02, X07 | Admin comfort; nothing blocks without them |
 
+**Progress:** #1 built 2026-12-01 (switch off until QA; `internal.admin.ops.setFeature` flips one switch on staging for testing).
+
 **Milestone M7 — Feature-complete (Sun 13 Dec).**
 
 **Later (after the competition):** all Nice stories; F1–F3 (community funding via bKash/Nagad, partner donor invites, hospital staff accounts); WhatsApp verification (needs a spare SIM); Play Store listing; Expo SDK 58 upgrade; register the app in Google's Android developer verification (free student/hobbyist accounts exist) before it reaches Bangladesh (R-11).
