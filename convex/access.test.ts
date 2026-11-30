@@ -67,7 +67,8 @@ describe('every public function', () => {
     const problems: string[] = [];
     for (const { module, name } of functions) {
       const source = sources[`./${module}.ts`] ?? '';
-      const wrapper = new RegExp(`^export const ${name} = (\\w+)\\(`, 'm').exec(source)?.[1];
+      // `export const x = memberQuery(`, also when formatted across lines or with a type argument.
+      const wrapper = new RegExp(`^export const ${name}\\s*=\\s*(\\w+)\\s*(?:<[^>]*>)?\\s*\\(`, 'm').exec(source)?.[1];
       if (!wrapper || !WRAPPERS.includes(wrapper)) problems.push(`${module}.${name} is built with ${wrapper ?? '?'}`);
       if (!tests.includes(`api.${module.replace(/\//g, '.')}.${name}`)) problems.push(`${module}.${name} has no test`);
     }

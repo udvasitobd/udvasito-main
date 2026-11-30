@@ -4,7 +4,8 @@
 #
 # Needs four repository secrets (two practice accounts made by a super-admin; for_me.md):
 #   E2E_PRACTICE_REQUESTER_ID, E2E_PRACTICE_REQUESTER_PIN, E2E_PRACTICE_DONOR_ID, E2E_PRACTICE_DONOR_PIN
-# Without them the run says so in a warning and does nothing (pull requests from forks never get secrets).
+# Without them the run fails, so a green tick always means the flow really ran — except on pull requests from forks,
+# which never get secrets: there it only warns.
 # No screenshots, traces or reports are uploaded: the pages show practice accounts' real phone numbers.
 name: Practice smoke
 
@@ -35,11 +36,16 @@ jobs:
     steps:
       - name: Practice accounts set?
         id: ready
+        env:
+          FROM_FORK: ${{ github.event.pull_request.head.repo.fork == true }}
         run: |
           if [ -n "$E2E_PRACTICE_REQUESTER_ID" ] && [ -n "$E2E_PRACTICE_REQUESTER_PIN" ] && [ -n "$E2E_PRACTICE_DONOR_ID" ] && [ -n "$E2E_PRACTICE_DONOR_PIN" ]; then
             echo "ok=true" >> "$GITHUB_OUTPUT"
+          elif [ "$FROM_FORK" = "true" ]; then
+            echo "::warning title=Practice smoke not run::Pull requests from forks get no secrets."
           else
-            echo "::warning title=Practice smoke not run::The four E2E_PRACTICE_* repository secrets are not set (for_me.md)."
+            echo "::error title=Practice smoke not run::The four E2E_PRACTICE_* repository secrets are not set (for_me.md)."
+            exit 1
           fi
 
       - uses: actions/checkout@v5

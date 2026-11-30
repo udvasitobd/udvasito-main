@@ -6,13 +6,19 @@
  */
 import { execFileSync } from 'node:child_process';
 
-import { findSecrets, isForbiddenFile } from './lib/secrets';
+import { findSecrets, gitPath, isForbiddenFile } from './lib/secrets';
 
-const git = (...args: string[]) => execFileSync('git', args, { encoding: 'utf8', maxBuffer: 1024 * 1024 * 1024 });
+// Paths as they are, without octal escapes for Bangla or other non-ASCII names.
+const git = (...args: string[]) =>
+  execFileSync('git', ['-c', 'core.quotePath=false', ...args], { encoding: 'utf8', maxBuffer: 1024 * 1024 * 1024 });
 
 const commits = Number(git('rev-list', '--all', '--count').trim());
-const findings = findSecrets(git('log', '--all', '-p', '--no-color', '--no-ext-diff', '--format=COMMIT %H'));
-const forbidden = [...new Set(git('log', '--all', '--name-only', '--format=').split('\n').filter(isForbiddenFile))];
+// `--cc`: merge commits too — what was added while resolving a conflict is in no other commit.
+const findings = findSecrets(git('log', '--all', '-p', '--cc', '--no-color', '--no-ext-diff', '--format=COMMIT %H'));
+const files = git('log', '--all', '--name-only', '--cc', '--format=')
+  .split('\n')
+  .map((line) => gitPath(line, false));
+const forbidden = [...new Set(files.filter(isForbiddenFile))];
 
 for (const f of findings) console.error(`✗ ${f.kind} in ${f.file} (commit ${f.commit})`);
 for (const file of forbidden) console.error(`✗ forbidden file in history: ${file}`);

@@ -15,9 +15,12 @@ import { FontDisplay, loadAsync, type FontResource } from 'expo-font';
 import { useEffect, useState } from 'react';
 
 import { appFontsLoaded } from './fonts';
-import { loadsPending, loadsSettled } from './pendingLoads';
+import { loadsPending, loadsSettledWithin } from './pendingLoads';
 
 export const FONT_WAIT_MS: number = 0;
+
+/** The longest the fonts wait for that on-demand code and text: a request that hangs must not keep them away. */
+const LOADS_WAIT_MAX_MS = 3000;
 
 const FILES = {
   NotoSans_400Regular,
@@ -42,14 +45,17 @@ export function useAppFonts(start: boolean): [boolean, Error | null] {
     let live = true;
     let frame = 0;
     let timer: ReturnType<typeof setTimeout> | undefined;
+    const waitUntil = Date.now() + LOADS_WAIT_MAX_MS;
     // After the screen has been painted (the next frame, then one task), and again after each on-demand chunk or
-    // text it was waiting for has arrived and been painted, so the fonts never hold it up.
+    // text it was waiting for has arrived and been painted (for LOADS_WAIT_MAX_MS at most), so the fonts never hold
+    // it up.
     const afterPaint = () => {
       frame = requestAnimationFrame(() => {
         timer = setTimeout(() => {
           if (!live) return;
-          if (loadsPending()) {
-            void loadsSettled().then(() => live && afterPaint());
+          const left = waitUntil - Date.now();
+          if (loadsPending() && left > 0) {
+            void loadsSettledWithin(left).then(() => live && afterPaint());
             return;
           }
           loadAsync(SOURCES).then(

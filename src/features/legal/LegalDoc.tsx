@@ -55,16 +55,17 @@ function loadDoc(id: string): Promise<ContentDoc> {
 
 export type LegalDocState = { doc: ContentDoc | undefined; failed: boolean; retry: () => void };
 
-export function useLegalDoc(page: LegalPage): LegalDocState {
+/** `page` null: nothing is loaded yet (a sheet that is closed). */
+export function useLegalDoc(page: LegalPage | null): LegalDocState {
   const language = useLanguage();
-  const id = legalId(page, language);
-  const read = () => (LEGAL_READY ? loaded.get(id) : undefined);
+  const id = page ? legalId(page, language) : null;
+  const read = () => (LEGAL_READY && id ? loaded.get(id) : undefined);
   const doc = useSyncExternalStore(subscribe, read, read);
   const [failedId, setFailedId] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
-    if (!LEGAL_READY || loaded.has(id)) return;
+    if (!LEGAL_READY || !id || loaded.has(id)) return;
     let live = true;
     loadDoc(id).catch(() => {
       if (live) setFailedId(id);
@@ -76,7 +77,7 @@ export function useLegalDoc(page: LegalPage): LegalDocState {
 
   return {
     doc,
-    failed: !doc && failedId === id,
+    failed: !doc && id !== null && failedId === id,
     retry: () => {
       setFailedId(null);
       setAttempt((n) => n + 1);

@@ -38,3 +38,15 @@ export function loadsSettled(): Promise<void> {
   if (pending === 0) return Promise.resolve();
   return new Promise((resolve) => waiting.push(resolve));
 }
+
+/** As `loadsSettled`, but after `ms` at the latest: a request that hangs must not hold back what waits for it. */
+export function loadsSettledWithin(ms: number): Promise<void> {
+  if (pending === 0) return Promise.resolve();
+  return new Promise((resolve) => {
+    const timer = setTimeout(resolve, ms);
+    void loadsSettled().then(() => {
+      clearTimeout(timer);
+      resolve();
+    });
+  });
+}

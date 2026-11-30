@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { beginLoad, loadsPending, loadsSettled, trackLoad } from './pendingLoads';
+import { beginLoad, loadsPending, loadsSettled, loadsSettledWithin, trackLoad } from './pendingLoads';
 
 function deferred<T>() {
   let resolve: (value: T) => void = () => {};
@@ -84,5 +84,47 @@ describe('pendingLoads', () => {
     second.resolve();
     await tick();
     expect(settled).toBe(true);
+  });
+
+  describe('loadsSettledWithin', () => {
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it('nothing pending: settled at once', async () => {
+      await expect(loadsSettledWithin(3000)).resolves.toBeUndefined();
+    });
+
+    it('resolves as soon as the loads settle, before the limit', async () => {
+      vi.useFakeTimers();
+      const load = deferred<void>();
+      void trackLoad(load.promise);
+      let settled = false;
+      void loadsSettledWithin(3000).then(() => {
+        settled = true;
+      });
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(settled).toBe(false);
+      load.resolve();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(settled).toBe(true);
+      expect(vi.getTimerCount()).toBe(0);
+    });
+
+    it('a load that hangs is waited for until the limit only', async () => {
+      vi.useFakeTimers();
+      const end = beginLoad();
+      let settled = false;
+      void loadsSettledWithin(3000).then(() => {
+        settled = true;
+      });
+      await vi.advanceTimersByTimeAsync(2999);
+      expect(settled).toBe(false);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(settled).toBe(true);
+      expect(loadsPending()).toBe(true);
+      end();
+      expect(loadsPending()).toBe(false);
+    });
   });
 });

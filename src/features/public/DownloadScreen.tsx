@@ -2,9 +2,11 @@
  * SCR-P08 · Download (Q-014, Q-073). Android: the APK button, its version, size and date, the four install steps and
  * the SHA-256 checksum — all of it only once `settings.apkUrl` is set. iPhone: "Add to Home Screen". Computer: an
  * "Install the web app" button, only while the browser offers installing. In the Android app only the Android part
- * shows (More → Download appears there once `apkUrl` is set). A public page, loaded on demand.
+ * shows (More → Download appears there once `apkUrl` is set; before that, a link to /download leads to the start).
+ * A public page, loaded on demand.
  */
 import type { ReactNode } from 'react';
+import { Redirect } from 'expo-router';
 import { Linking, Platform, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
@@ -12,6 +14,7 @@ import { Button, Screen, Text, useLanguage } from '@/components';
 import { Download, Smartphone, type LucideIcon } from '@/components/icons';
 import { Monitor, Share } from '@/components/lazyIcons';
 import { TextLink } from '@/components/TextLink';
+import { LoadingScreen } from '@/features/account/Gate';
 import { useAppConfig } from '@/lib/appConfig';
 import { formatCalendarDate, toBanglaDigits } from '@/lib/dates';
 import { useInstallOffer } from '@/lib/installPrompt';
@@ -72,6 +75,10 @@ export function DownloadScreen() {
           date: formatCalendarDate(apk.apkDate, language),
         })
       : null;
+
+  // The Android app has nothing to show here until the APK link is set.
+  if (!web && config === undefined) return <LoadingScreen />;
+  if (!web && !apk) return <Redirect href="/" />;
 
   return (
     <Screen title={t('download.title')} backHref="/">

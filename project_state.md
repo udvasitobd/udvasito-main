@@ -3,7 +3,7 @@
 > Read this FIRST in every new context window, after CLAUDE.md. Keep it short and current.
 > Update it at the end of every slice. The human guide is `for_me.md`.
 
-Last updated: 2026-11-30 — P6 building on `p6/public-hardening` (see NOW).
+Last updated: 2026-11-30 — P6 in review (PR #18 into staging, see NOW).
 
 ## NOW (2026-11-30) — P6 building (developer: "finish all the phases and code-review, merge"; Chrome paused)
 - New session (different Claude account): **Claude in Chrome is unavailable until the developer says so** → verify
@@ -22,6 +22,28 @@ Last updated: 2026-11-30 — P6 building on `p6/public-hardening` (see NOW).
   8 docs/usability-test.md · review → PR → merge → staging deploy.
 - Left for P6 from P5 review (nits): usage storage counters not lowered by a practice reset; moderation kind filter
   after take(200).
+- **P6 status (2026-11-30):** all slices built, branch pushed through af3236d, **PR #18 into staging** opened; code
+  review done (9 findings, all fixed in "P6: review fixes"): fonts wait capped at 3 s (`loadsSettledWithin`), lazy
+  screen left-and-back keeps waiting, closed legal sheet loads nothing, Android /download → / until the APK link is
+  set, web "/" shows the skeleton (not the landing) while a stored session is checked (`hasStoredSession`), Practice
+  smoke fails (not skips) without the 4 secrets except fork PRs, secrets audit reads quoted/spaced paths + merge
+  commits (`--cc`, `core.quotePath=false`) and ignores digits inside hashes, access-test regex widened. Then CI →
+  merge → `npx convex deploy -y` (staging) → whats-new → fingerprint compare (hold recipe) → EAS update if it matches.
+  - Practice-smoke quiet-hours skip still shows green at night (left as is; for_me 👉17 says so).
+  - First-screen work: splash inline in the HTML (b4cd5d8), fonts after the first paint, and fonts wait for lazy
+    screens/legal texts via `src/lib/pendingLoads.ts` (c402e59; React commits lazy content AFTER the promise settles,
+    so "shown" = the loaded screen's mount effect, `shownBy` in lazyScreens.tsx). e2e test "fonts wait until About is
+    showing" in e2e/smoke.spec.ts.
+  - Lighthouse on the preview (scratchpad lhq-*.json): landing FCP 0.8–0.9 s, LCP 4.1–4.7, Perf 68–69, A11y 100,
+    BP 96; About LCP 4.2–4.9 (was 11.9). The 3 s LCP target is missed structurally (556 KB gzip entry) → **Q-075**:
+    option 2 (keep the SPA for T0) applied; option 1 (static pre-render = new ADR, team approval, app.config change,
+    native build) waits — ASK.
+  - for_me 👉 16 (manual P6 checks), 👉 17 (practice smoke secrets: E2E_PRACTICE_REQUESTER_ID/PIN,
+    E2E_PRACTICE_DONOR_ID/PIN), ⏳ 18 (TalkBack, 200 % text, usability test).
+- **Next after P6:** P7 (Should features, each behind a settings.features switch, OFF until QA): duplicateWarning →
+  sharedLinks → campaignStats → impactNumbers → learnPages → assistant → volunteerPost → slips → repeatRequest /
+  donorHistory / reminders / editProfile / alertLimits → settingsEdit / directoryUi / faqUi / dataImportExport.
+  Read build-prompts P7 + roadmap P7 first and write the plan.
 
 ## P5 plan (sent 2026-11-29; WAIT for the developer's OK before building)
 Branch `p5/admin-practice` from staging AFTER #16 merges. Read: build-prompts §6, roadmap P5, specs §1.9, SCR-O02,

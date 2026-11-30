@@ -55,7 +55,7 @@ export default function Welcome() {
   const [agreed, setAgreed] = useState(false);
   const [open, setOpen] = useState<'ai' | 'permissions' | null>(null);
   const [sheet, setSheet] = useState<LegalPage | null>(null);
-  const { doc: sheetDoc } = useLegalDoc(sheet ?? 'terms');
+  const { doc: sheetDoc } = useLegalDoc(sheet);
 
   if (!LEGAL_READY) return <NotFound />;
 

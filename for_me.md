@@ -88,10 +88,13 @@ without a person. Practice requests never reach real donors.
 2. Make these four, one at a time (Name exactly as written, Secret = what you wrote on paper) → **Add secret**:
    `E2E_PRACTICE_REQUESTER_ID` · `E2E_PRACTICE_REQUESTER_PIN` · `E2E_PRACTICE_DONOR_ID` · `E2E_PRACTICE_DONOR_PIN`
 
-**D. Run it** — **Actions** tab → left list **Practice smoke** → **Run workflow** → **Run workflow** (green).
-✔ After about 3 minutes, a green tick. It skips itself between midnight and 7 am (alerts are quiet then).
+**D. Run it** (between 7 am and midnight) — **Actions** tab → left list **Practice smoke** → **Run workflow** →
+**Run workflow** (green). ✔ After about 3 minutes, a green tick. Between midnight and 7 am alerts are quiet, so it
+skips the test and still shows green — that run proves nothing; run it again in the day.
 If it's red, tell Claude — the log shows which step failed, never a number. It also runs by itself on every pull
 request into the real website.
+**Until C is done**, that check on a pull request into the real website is **red on purpose**, with the note
+"Practice smoke not run" — it reminds us the test has never really run. It is not a fault in the code.
 
 ### ⏳ 18. Phone checks for P6 (member 3, about 30 minutes — after the release app, build #5)
 From the QA checklist (specs §7.9), on the POCO M2:

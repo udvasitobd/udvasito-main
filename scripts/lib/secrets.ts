@@ -23,8 +23,8 @@ const SECRET_PATTERNS: readonly { kind: string; pattern: RegExp }[] = [
 const ASSIGNED_SECRET = /(?:secret|api[_-]?key|token|password|pin)\s*[:=]\s*["']([A-Za-z0-9_\-+/=:]{24,})["']/gi;
 const MADE_UP = /test|fake|example|dummy|placeholder/i;
 
-/** Bangladeshi mobile numbers, national or with +880 (VAL-03). */
-const PHONE = /(?<![\d])(?:\+?880|0)1[3-9]\d{8}(?![\d])/g;
+/** Bangladeshi mobile numbers, national or with +880 (VAL-03) — standing alone, not inside a hash or an ID. */
+const PHONE = /(?<![0-9A-Za-z])(?:\+?880|0)1[3-9]\d{8}(?![0-9A-Za-z])/g;
 
 /** The format example used in copy and docs (VAL-03: 01712345678), for any operator prefix. */
 function isExampleNumber(raw: string): boolean {
@@ -43,22 +43,41 @@ export function isForbiddenFile(file: string): boolean {
   );
 }
 
-/** Scans `git log -p --format=COMMIT %H` output; only added lines count. */
+/**
+ * A path as git prints it in a diff header or a `--name-only` list: without the `b/` prefix, the tab git adds after a
+ * name with a space, and the quotes (with their escapes) around a name with a quote or a control character.
+ */
+export function gitPath(raw: string, prefixed: boolean): string {
+  let path = raw.replace(/\t$/, '');
+  if (path.length > 1 && path.startsWith('"') && path.endsWith('"')) {
+    path = path.slice(1, -1).replace(/\\(["\\])/g, '$1');
+  }
+  return prefixed && path.startsWith('b/') ? path.slice(2) : path;
+}
+
+/**
+ * Scans `git log -p --cc --format=COMMIT %H` output; only added lines count. With `--cc`, a merge commit shows the
+ * lines that are in neither parent (`++…`), so a key typed while resolving a conflict is found too.
+ */
 export function findSecrets(log: string): SecretFinding[] {
   const found = new Map<string, SecretFinding>();
   let commit = '';
   let file = '';
+  let previous = '';
   const add = (kind: string) => {
     const key = `${kind}\u0000${file}\u0000${commit}`;
     if (!found.has(key)) found.set(key, { kind, file, commit });
   };
   for (const line of log.split('\n')) {
+    const afterOldName = previous.startsWith('--- ');
+    previous = line;
     if (line.startsWith('COMMIT ')) {
       commit = line.slice(7, 15);
       continue;
     }
-    if (line.startsWith('+++ ')) {
-      file = line.startsWith('+++ b/') ? line.slice(6) : line.slice(4);
+    // A file header comes right after its `--- ` line; an added line that begins with "++ " is content.
+    if (afterOldName && line.startsWith('+++ ')) {
+      file = gitPath(line.slice(4), true);
       continue;
     }
     if (!line.startsWith('+')) continue;

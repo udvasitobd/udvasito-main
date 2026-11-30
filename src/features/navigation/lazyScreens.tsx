@@ -25,11 +25,20 @@ export function lazyScreen<P extends object>(load: () => Promise<ComponentType<P
     loading?.();
     loading = undefined;
   };
+  // How many of this screen are mounted (its skeleton counts), and whether its chunk has arrived: a screen left
+  // before it showed ends the wait when both are true — so a quick leave-and-come-back keeps waiting for the chunk.
+  let mounted = 0;
+  let arrived = false;
   const prepare = () => {
+    arrived = false;
     Loaded = lazy(() => {
       loading = beginLoad();
       return load().then(
-        (component) => ({ default: shownBy(component, over) }),
+        (component) => {
+          arrived = true;
+          if (mounted === 0) over();
+          return { default: shownBy(component, over) };
+        },
         (error: unknown) => {
           over();
           prepare();
@@ -41,7 +50,13 @@ export function lazyScreen<P extends object>(load: () => Promise<ComponentType<P
   prepare();
   function LazyScreen(props: P) {
     const Screen = Loaded;
-    useEffect(() => over, []);
+    useEffect(() => {
+      mounted += 1;
+      return () => {
+        mounted -= 1;
+        if (mounted === 0 && arrived) over();
+      };
+    }, []);
     return (
       <Suspense fallback={<LoadingScreen />}>
         <Screen {...props} />
