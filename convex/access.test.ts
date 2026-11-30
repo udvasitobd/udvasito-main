@@ -2,7 +2,7 @@
  * The access matrix (CLAUDE.md rule 11; roadmap P6 "access tests for every role").
  * 1. Every public Convex function is built with an auth wrapper from convex/_lib/auth.ts (lint forbids the bare
  *    builders anywhere else) and is called in at least one other test.
- * 2. Each kind of wrapper lets exactly the right people in — a visitor, a new sign-in, member, volunteer, admin,
+ * 2. Each kind of wrapper lets exactly the right people in — a visitor, a new sign-in, member, donor, volunteer, admin,
  *    super-admin and practice accounts — and practice accounts count as signed out once the practice area is off.
  */
 import { describe, expect, it } from 'vitest';
@@ -10,7 +10,7 @@ import { describe, expect, it } from 'vitest';
 import { api } from './_generated/api';
 import * as auth from './_lib/auth';
 import { readAppError } from './_lib/errors';
-import { insertProfile, makeT, modules, signIn, type T } from './test.setup';
+import { donor, insertPlaces, insertProfile, makeT, modules, signIn, type MatchPlaces, type T } from './test.setup';
 
 const sources = import.meta.glob(['./**/*.ts', '!./_generated/**', '!./**/*.test.ts', '!./**/*.d.ts'], {
   query: '?raw',
@@ -84,10 +84,12 @@ type Who =
   | 'visitor'
   | 'new sign-in'
   | 'member'
+  | 'donor'
   | 'volunteer'
   | 'admin'
   | 'superadmin'
   | 'practice member'
+  | 'practice donor'
   | 'practice volunteer';
 type Client = Pick<T, 'query' | 'mutation'>;
 
@@ -105,10 +107,15 @@ async function clientFor(t: T, who: Who, practiceId: string): Promise<Client> {
   if (who === 'visitor') return t;
   const { userId, as } = await signIn(t, `${who.replace(' ', '-')}@example.com`);
   if (who === 'new sign-in') return as;
-  if (who === 'practice member' || who === 'practice volunteer') {
-    const role = who === 'practice volunteer' ? 'volunteer' : 'member';
-    await insertProfile(t, userId, { role, isDemo: true, practiceId });
-  } else await insertProfile(t, userId, { role: who });
+  const isDemo = who.startsWith('practice ');
+  const practice = isDemo ? { isDemo, practiceId } : {};
+  if (who === 'donor' || who === 'practice donor') {
+    const where = (await insertPlaces(t)) as MatchPlaces;
+    await donor(t, where, { authUserId: userId, isDemo, profile: practice });
+  } else {
+    const role = who === 'practice volunteer' ? 'volunteer' : who === 'practice member' ? 'member' : who;
+    await insertProfile(t, userId, { role, ...practice });
+  }
   return as;
 }
 
@@ -117,6 +124,8 @@ const DOORS: Record<string, (client: Client) => Promise<unknown>> = {
   public: (c) => c.query(api.public.appConfig, {}),
   signedIn: (c) => c.query(api.support.helpline, {}),
   member: (c) => c.query(api.donors.getMine, {}),
+  // A donor's own availability, set to what it already is ("the same choice again changes nothing").
+  donor: (c) => c.mutation(api.donors.setAvailability, { availability: 'available' }),
   volunteer: (c) => c.query(api.phoneVerification.inPersonToday, {}),
   admin: (c) => c.query(api.admin.settings.list, {}),
   // A super-admin gets in and finds no such practice account (ERR_NOT_FOUND).
@@ -140,16 +149,18 @@ async function knock(client: Client, door: (client: Client) => Promise<unknown>)
   }
 }
 
-/** What each person gets at each door: public, signed-in, member, volunteer, admin, super-admin. */
+/** What each person gets at each door: public, signed-in, member, donor, volunteer, admin, super-admin. */
 const EXPECTED: Record<Who, string[]> = {
-  visitor: ['in', 'signed out', 'signed out', 'signed out', 'signed out', 'signed out'],
-  'new sign-in': ['in', 'in', 'onboarding', 'onboarding', 'onboarding', 'onboarding'],
-  member: ['in', 'in', 'in', 'forbidden', 'forbidden', 'forbidden'],
-  volunteer: ['in', 'in', 'in', 'in', 'forbidden', 'forbidden'],
-  admin: ['in', 'in', 'in', 'in', 'in', 'forbidden'],
-  superadmin: ['in', 'in', 'in', 'in', 'in', 'in'],
-  'practice member': ['in', 'in', 'in', 'forbidden', 'forbidden', 'forbidden'],
-  'practice volunteer': ['in', 'in', 'in', 'in', 'forbidden', 'forbidden'],
+  visitor: ['in', 'signed out', 'signed out', 'signed out', 'signed out', 'signed out', 'signed out'],
+  'new sign-in': ['in', 'in', 'onboarding', 'onboarding', 'onboarding', 'onboarding', 'onboarding'],
+  member: ['in', 'in', 'in', 'forbidden', 'forbidden', 'forbidden', 'forbidden'],
+  donor: ['in', 'in', 'in', 'in', 'forbidden', 'forbidden', 'forbidden'],
+  volunteer: ['in', 'in', 'in', 'forbidden', 'in', 'forbidden', 'forbidden'],
+  admin: ['in', 'in', 'in', 'forbidden', 'in', 'in', 'forbidden'],
+  superadmin: ['in', 'in', 'in', 'forbidden', 'in', 'in', 'in'],
+  'practice member': ['in', 'in', 'in', 'forbidden', 'forbidden', 'forbidden', 'forbidden'],
+  'practice donor': ['in', 'in', 'in', 'in', 'forbidden', 'forbidden', 'forbidden'],
+  'practice volunteer': ['in', 'in', 'in', 'forbidden', 'in', 'forbidden', 'forbidden'],
 };
 
 describe('the access matrix', () => {
@@ -165,11 +176,19 @@ describe('the access matrix', () => {
   it('practice accounts count as signed out while the practice area is off (Q-059)', async () => {
     const t = makeT();
     await setPracticeArea(t, false);
-    for (const who of ['practice member', 'practice volunteer'] as const) {
-      const client = await clientFor(t, who, who === 'practice member' ? 'P-01' : 'P-02');
+    for (const [n, who] of (['practice member', 'practice donor', 'practice volunteer'] as const).entries()) {
+      const client = await clientFor(t, who, `P-0${n + 1}`);
       const got: string[] = [];
       for (const door of Object.values(DOORS)) got.push(await knock(client, door));
-      expect(got, who).toEqual(['in', 'signed out', 'signed out', 'signed out', 'signed out', 'signed out']);
+      expect(got, who).toEqual([
+        'in',
+        'signed out',
+        'signed out',
+        'signed out',
+        'signed out',
+        'signed out',
+        'signed out',
+      ]);
     }
   });
 });
