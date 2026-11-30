@@ -11,7 +11,7 @@ finished and what to do next.
 | ⏳ | Later — Claude will tell you when |
 | 👥 | A job for another team member |
 
-_Last updated: Sun 29 Nov 2026._
+_Last updated: Mon 30 Nov 2026._
 
 > 🔒 **Golden rules**
 > 1. **Never enter a credit/debit card** on any website for this project. If a site asks for a card, stop and tell Claude.
@@ -22,6 +22,86 @@ _Last updated: Sun 29 Nov 2026._
 ---
 
 ## 👉 Do now
+
+### 👉 16. Check P6 yourself — the public website pages (about 15 minutes, no Claude in Chrome needed)
+Claude in Chrome is paused, so Claude checked P6 with automatic tests (13 website tests in a real Chrome, 2170 unit
+tests, Lighthouse). These steps let **you** see it with your own eyes. Claude tells you in the chat when P6 is merged;
+until then, use the preview link Claude gives you instead of `staging.udvasito.com`.
+
+**A. The pages (phone, on mobile data is best — that's how most people will open it)**
+1. Open **https://staging.udvasito.com** in Chrome.
+   ✔ The red UDVASITO drop shows on white **at once**, then **"One request. The right donor. Minutes, not hours."**
+   ✔ A moment later the letters change shape slightly — that is the Noto font arriving. Expected.
+2. Tap **বাংলা** (the language switch). ✔ Everything is in Bangla. Tap **English** to go back.
+3. Scroll down → **"Read all 7 commitments"**. ✔ The About page: the team's roles (no personal numbers), the 7
+   Responsible-AI commitments, data credits. Tap **"View the code on GitHub"** ✔ GitHub opens. Come back → **Back**.
+4. **"Download app"** ✔ "Get the UDVASITO app" with the iPhone steps ("Open udvasito.com in Safari.") and the computer
+   steps. The Android download button appears only after an admin sets the APK link (with the next release, Q-073).
+5. **Back** → **"Need blood"** ✔ the Welcome screen (terms and privacy to accept) — the same gate as the app.
+6. At the bottom of the landing page: **Privacy** ✔ the privacy notice opens; **Terms** ✔ the terms open.
+
+**B. Install it like an app (computer, Chrome)** — at the right end of the address bar, click the small
+**install icon** (a screen with a down arrow) → **Install**. ✔ UDVASITO opens in its own window with the red drop icon.
+(On an Android phone: Chrome menu **⋮** → **Add to Home screen** → **Install**.)
+
+**C. The speed and accessibility score (computer, Chrome, about 5 minutes)**
+1. Chrome menu **⋮** → **New Incognito window** (add-ons change the score), open **https://staging.udvasito.com**.
+2. Press **F12** → at the top of the panel that opens, click **»** → **Lighthouse**.
+3. **Mode:** Navigation · **Device:** Mobile · tick **Performance**, **Accessibility**, **Best practices** →
+   **Analyze page load**. Wait about 30 seconds.
+4. What you should see: **Accessibility 100**, **Best practices 90+**, **Performance about 60–75**,
+   **Largest Contentful Paint about 4–5 s**. The documents ask for 3 s; a website built the way ours is can't reach
+   that on Lighthouse's slow phone network — Claude explains why and what to do in **Q-075** (`docs/questions.md`).
+   Run it twice: the numbers move by ±10 each time. Write both results in the chat if you like.
+
+**D. GitHub's automatic checks (any browser)** — open **https://github.com/udvasitobd/udvasito-main** → **Actions**
+tab → the newest **CI** run. ✔ A green tick. Click it → **Check**: every step is green, including **"Secrets audit"**
+(it searches the whole history of the code for leaked passwords or keys).
+
+### 👉 17. Let GitHub test "post → match → accept" by itself (one time, about 20 minutes — after 👉 8 A1)
+**Why:** before the real website goes live, GitHub signs in as two practice accounts on the test website, posts a
+practice request, the practice donor says **"I can help"**, and it checks that both sides see each other — every time,
+without a person. Practice requests never reach real donors.
+**You need:** the iQOO signed in with the team Gmail as **super-admin** (👉 8, step A1) and one more phone (the POCO).
+
+**A. Make two practice accounts (iQOO)**
+1. **Admin** tab → **Practice area** → switch **"Practice area enabled"** on.
+2. **"Create practice account"** → Name: `Smoke requester` → Role: **Member** → Donor group: **None** → create.
+   A card shows **Practice ID** (like `P-01`) and a **6-digit PIN**. Write both on paper → **"I have written it down"**.
+3. **"Create practice account"** again → Name: `Smoke donor` → Role: **Member** → Donor group: **B+** → create →
+   write down its ID and PIN.
+
+**B. Set up both accounts once (POCO, in Chrome — not the app)**
+1. Open **https://staging.udvasito.com/sign-in** → **"Practice sign-in (for judges and training)"** → the requester's
+   ID and PIN → accept the terms → fill in the profile with the POCO's number → sign out (**More** → **Sign out**).
+2. Sign in the same way with the **donor's** ID and PIN → profile with the POCO's number → **Home** →
+   **"Become a donor — it takes 2 minutes"** → District **Chattogram** → any area → tick the boxes → **"Start receiving
+   requests"**.
+3. Check the donor's number in person, like 👉 8 B3: **Home** → **Verify** → **"Verify in person (at a campus drive or
+   with a volunteer)"** shows a 6-character code → on the iQOO: **More** → **"Verify someone in person"** → type the
+   code → the POCO calls the iQOO → reject the call, check the last 4 digits → **"It matches"**.
+   (The POCO's number can be verified once as a real account and once as a practice account — they never meet.)
+
+**C. Give GitHub the IDs and PINs (they are secrets — never in the chat)**
+1. **https://github.com/udvasitobd/udvasito-main** → **Settings** (top right of the repository) → left menu
+   **Secrets and variables** → **Actions** → green **"New repository secret"**.
+2. Make these four, one at a time (Name exactly as written, Secret = what you wrote on paper) → **Add secret**:
+   `E2E_PRACTICE_REQUESTER_ID` · `E2E_PRACTICE_REQUESTER_PIN` · `E2E_PRACTICE_DONOR_ID` · `E2E_PRACTICE_DONOR_PIN`
+
+**D. Run it** — **Actions** tab → left list **Practice smoke** → **Run workflow** → **Run workflow** (green).
+✔ After about 3 minutes, a green tick. It skips itself between midnight and 7 am (alerts are quiet then).
+If it's red, tell Claude — the log shows which step failed, never a number. It also runs by itself on every pull
+request into the real website.
+
+### ⏳ 18. Phone checks for P6 (member 3, about 30 minutes — after the release app, build #5)
+From the QA checklist (specs §7.9), on the POCO M2:
+1. **TalkBack** (the screen reader): **Settings** → **Accessibility** → **TalkBack** → on. Post a request and, on a
+   second phone, accept it — using only TalkBack (swipe right to move, double-tap to press). ✔ Every button says what
+   it does; nothing is skipped. Turn TalkBack off: hold both volume keys for 3 seconds.
+2. **Text at 200 %:** **Settings** → **Display** → **Font size** → largest, and **Display size** → largest. Open
+   **Home**, **Request blood now** and an alert. ✔ No button is cut off; every word can be read.
+3. **The usability test** (5 first-timers, a stopwatch): everything is in `docs/usability-test.md` — the script, the
+   task card and the results table.
 
 ### ✅ 15. Test tool decision (30 Nov) — tests now run on GitHub
 You ran the command, thank you. Windows still can't run that test tool on your PC, so GitHub runs every test after

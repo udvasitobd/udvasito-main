@@ -1459,3 +1459,37 @@ fallback, auto-close) firing during the test?
 4. Run it on staging with Google sign-in and the real hospital list (task card unchanged). Rejected: every first-timer
    would need a Google account that has never used staging, and staging has no "reset" for the request limits.
 **Decision 2026-11-30 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied
+
+### Q-075 · 2026-11-30 · P6 · First screen ≤ 3 s (LCP) on Lighthouse Slow 4G with a single-page app
+**Question.** Specs §7.1 asks for the landing page `/` to reach LCP ≤ 3.0 s and Performance ≥ 70 on Lighthouse mobile
+(Slow 4G, 4× CPU), measured on the Cloudflare preview. ADR-001 builds the web app as a single-page app
+(`web.output: "single"`): nothing shows until the whole start-up script has arrived and run. Measured on the preview
+(Lighthouse 12.8.2, mobile, Slow 4G):
+
+| | Before P6: `staging.udvasito.com/sign-in` (1 run; no landing page yet) | After P6, on the preview: landing `/` (2 runs) | About (2 runs) | Sign-in (1 run) |
+|---|---|---|---|---|
+| First paint (FCP) | 10.0 s | **0.8–0.9 s** (the splash, in the HTML itself) | 0.8–1.0 s | 0.9 s |
+| LCP | 10.7 s | **4.1–4.7 s** | 4.2–4.9 s (11.9 s before the fonts waited for it) | 4.7 s |
+| Performance | 45 | **68–69** | 69–73 | 71 |
+| Accessibility · Best practices · CLS | 100 · – · 0 | **100 · 96 · 0.008** | 100 · 96 · 0 | 100 · 96 · 0.002 |
+
+The start-up script is 556 KB gzip (inside the 600 KB budget of specs §7.1).
+
+What is left is the start-up script itself: 556 KB at Lighthouse's 1.6 Mbit/s is about 2.8 s of download before a
+single line runs, then about 1 s of 4× slowed-down CPU. Most of it is the platform, not our screens: Expo Router
+≈ 430 KB, React Native Web ≈ 283 KB, react-dom ≈ 175 KB, Convex ≈ 169 KB (minified, before gzip); UDVASITO's own code
+is about 15 %. No amount of trimming our code reaches 3.0 s.
+**Options and recommendation.**
+1. **Pre-render the public pages** (`web.output: "static"`): the landing, About, Download, Privacy and Terms come as
+   ready HTML, so the hero shows before any script runs (LCP ≈ 1.5 s expected). Needs a new ADR replacing ADR-001's
+   choice (team approval, CLAUDE.md rule 1), making every screen safe to render without a browser, and an `app.config`
+   change — so it waits for the next native build. About 1–2 days.
+2. **Keep the single-page app for T0 and record the miss** in the P6 Definition of Done: the visitor sees the splash
+   in about 1 s and the page in 4–5 s on Lighthouse's Slow 4G; Accessibility stays 100.
+3. Load routes on demand (`asyncRoutes`). Rejected: experimental in Expo Router, changes `app.config`, and cuts only our
+   15 % — the platform code still loads first.
+**Recommendation: 2 now, 1 after judging** (with an ADR the team approves). Also noted: on the `*.workers.dev`
+preview the console shows one refused request to the sign-in service (`get-session`, CORS). That is correct — the
+preview's address is not a trusted origin; `staging.udvasito.com` and `localhost` show no error.
+**Decision 2026-11-30 (developer's standing instruction "do the recommendations"): option 2 applied; option 1 waits
+for the team and a new ADR.** Status: 🟦 applied (option 2) · ⬜ option 1
