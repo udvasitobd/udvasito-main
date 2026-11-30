@@ -21,6 +21,7 @@ import { writeAudit, type AuditActor } from '../_lib/audit';
 import { adminMutation, adminQuery, hasRole, superadminAction, superadminMutation, type Caller } from '../_lib/auth';
 import { deleteSessions, deleteSignIn, purgeAccount, startDeletion } from '../_lib/deletion';
 import { donorProfileOf } from '../_lib/donors';
+import { countClaim } from '../_lib/volunteers';
 import { appError, validationError } from '../_lib/errors';
 import { getSetting, getSettings } from '../_lib/settings';
 import { createAuth } from '../auth';
@@ -43,6 +44,8 @@ const practiceRole = v.union(v.literal('member'), v.literal('volunteer'));
 const RESET_EVENTS = 500;
 const RESET_REQUESTS = 25;
 const RESET_ITEMS = 100;
+/** Longer than a Convex action can run (10 minutes): a sign-in this old is not being made right now. */
+const LEFTOVER_AGE_MS = 10 * 60_000;
 
 function assertReal(caller: Caller): void {
   if (caller.isDemo) throw appError('ERR_DEMO_ISOLATION');
@@ -268,9 +271,13 @@ export const createAccount = superadminAction({
     const pin = generatePin();
 
     const auth = await createAuth(ctx).$context;
-    // A sign-in left behind with this address (no account row points at it) goes first.
+    // A sign-in left behind with this address (no account row points at it) goes first — but only one older than
+    // an action can run: a younger one is another super-admin making this same ID right now, so this one retries.
     const leftover = await auth.internalAdapter.findUserByEmail(email);
-    if (leftover) await deleteSignIn(ctx, leftover.user.id);
+    if (leftover) {
+      if (Date.now() - new Date(leftover.user.createdAt).getTime() < LEFTOVER_AGE_MS) throw appError('ERR_INTERNAL');
+      await deleteSignIn(ctx, leftover.user.id);
+    }
     const user = await auth.internalAdapter.createUser(
       { email, name: practiceId, emailVerified: true },
       { method: 'admin' },
@@ -309,6 +316,7 @@ export const pinChanged = internalMutation({
   handler: async (ctx, { practiceId, actorId, actorRole }) => {
     const account = await accountById(ctx, practiceId);
     await deleteSessions(ctx, account.authUserId);
+    await ctx.db.patch(account._id, { pinFailures: [], pinLockedUntil: undefined }); // a new PIN lifts the lock
     await writeAudit(ctx, {
       actor: { profileId: actorId, role: actorRole },
       isDemo: false,
@@ -416,7 +424,7 @@ export const reset = adminMutation({
     assertReal(caller);
     await writeAudit(ctx, {
       actor: actorOf(caller),
-      isDemo: true, // it is about the practice area's data
+      isDemo: false, // an operator's action, in the real world like the other demo_* actions (specs §6.0)
       action: 'demo_reset',
       targetType: 'practice_area',
       targetId: 'practice',
@@ -447,6 +455,7 @@ export const resetBatch = internalMutation({
       .withIndex('by_status_district', (q) => q.eq('isDemo', true))
       .take(RESET_REQUESTS);
     for (const request of requests) {
+      if (request.status !== 'closed') await countClaim(ctx, request.claimedByVolunteerId, -1);
       const rows = [
         ...(await ctx.db
           .query('responses')

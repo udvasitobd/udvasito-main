@@ -106,6 +106,8 @@ describe('practice.signInCheck / wrongPin', () => {
     await t.mutation(internal.practice.wrongPin, { practiceId: first.practiceId });
     expect(await t.query(internal.practice.signInCheck, { practiceId: first.practiceId })).toBe('locked');
     expect(await t.query(internal.practice.signInCheck, { practiceId: second.practiceId })).toBe('ok');
+    vi.setSystemTime(NOW + 15 * MINUTE - 1); // the full 15 minutes from the 5th wrong PIN
+    expect(await t.query(internal.practice.signInCheck, { practiceId: first.practiceId })).toBe('locked');
     vi.setSystemTime(NOW + 15 * MINUTE + 1);
     expect(await t.query(internal.practice.signInCheck, { practiceId: first.practiceId })).toBe('ok');
   });

@@ -411,6 +411,10 @@ describe('admin.demo.reset', () => {
 
     await boss.as.mutation(api.admin.demo.reset, {});
     expect(await auditActions(t)).toContain('demo_reset practice');
+    const resetRow = await t.run(async (ctx) =>
+      (await ctx.db.query('auditLog').collect()).find((row) => row.action === 'demo_reset'),
+    );
+    expect(resetRow?.isDemo).toBe(false); // every real admin sees it in SCR-A06
     // The scheduled batches, run one after another until nothing practice is left.
     while ((await t.mutation(internal.admin.demo.resetBatch, {})) === 'more');
 

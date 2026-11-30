@@ -23,17 +23,9 @@ _Last updated: Sun 29 Nov 2026._
 
 ## 👉 Do now
 
-### 👉 15. One decision so the automatic tests run on your PC again (1 minute)
-On 30 Nov I (Claude) made a mistake while measuring app size and deleted part of the project's tool folder
-(`node_modules`). I reinstalled it; your code and GitHub are untouched. But Windows **Smart App Control** now
-blocks one freshly downloaded test file, so the tests can't start on this PC. (Don't turn Smart App Control off: it
-can't be turned back on.)
-The fix is a second copy of that test tool that runs inside Node (WebAssembly), which Windows allows. It only affects
-your PC and doesn't change the project files. Pick one and tell me:
-- **A (recommended):** type this in the Claude box and press Enter:
-  `! npm install --no-save --force @rolldown/binding-wasm32-wasi@1.3.4`
-  Then tell me "done".
-- **B:** say "use CI". I then run the tests only on GitHub after each push (slower: about 5 minutes per round).
+### ✅ 15. Test tool decision (30 Nov) — tests now run on GitHub
+You ran the command, thank you. Windows still can't run that test tool on your PC, so GitHub runs every test after
+each push instead (about 2 minutes). Nothing else is needed from you. Please keep Smart App Control on.
 
 ### ✅ 1. Cloudflare connected to GitHub (28 Nov) — the test website is live
 You said yes and typed GitHub's email code. **https://staging.udvasito.com** now builds itself every time the

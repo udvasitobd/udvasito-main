@@ -102,6 +102,8 @@ export default defineSchema({
     role: v.union(v.literal("member"), v.literal("volunteer")),   // never admin (Q-060)
     donorGroup: v.optional(bloodGroup),           // pre-selects the donor form (Q-060)
     createdBy: v.id("profiles"),
+    pinFailures: v.optional(v.array(v.number())),  // wrong PINs of the last 15 min (rules/practice.ts)
+    pinLockedUntil: v.optional(v.number()),        // 5 wrong PINs → locked until then
   }).index("by_practiceId", ["practiceId"])
     .index("by_authUserId", ["authUserId"]),
 

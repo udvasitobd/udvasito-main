@@ -356,8 +356,9 @@ export const decide = adminMutation({
     }
     if (request && effects.hideRequest) {
       if (request.status === 'closed') {
-        // Closed already: marked removed too, so the family cannot reopen it (S-34 reopens only their own close).
-        await ctx.db.patch(request._id, { hiddenByModerator: true, closeReason: 'removed' });
+        // Closed already: it keeps its close reason, so the donation prompts still go out (a donor who gave blood
+        // is still asked); being hidden is what stops the family reopening it (rules/lifecycle.ts reopenUntil).
+        await ctx.db.patch(request._id, { hiddenByModerator: true });
       } else {
         await ctx.db.patch(request._id, { hiddenByModerator: true });
         const settings = await getSettings(ctx);

@@ -118,15 +118,19 @@ export function summariseRequests(
     if (known === undefined || at < known) map.set(id, at);
   };
 
+  const lastAnswer = new Map<string, unknown>(); // request → the donor answer seen last, for events without `was`
   for (const event of events) {
     const id = event.requestId;
     if (event.name === 'request_closed' && event.props?.reason === 'fulfilled') out.fulfilled += 1;
     if (event.name === 'donation_confirmed_by_donor') {
       // `was` is the donor's previous answer ("none" for a first answer): a changed answer moves the count.
+      // Answers recorded before `was` existed have only `changed`; their previous answer is the request's last one.
+      const was = event.props?.was ?? (event.props?.changed === true && id !== undefined ? lastAnswer.get(id) : 'none');
       const now = donated(event.props?.outcome);
-      const before = donated(event.props?.was);
+      const before = donated(was);
       if (now && !before) out.donations += 1;
       if (!now && before) out.donations -= 1;
+      if (id !== undefined) lastAnswer.set(id, event.props?.outcome);
     }
     if (id === undefined) continue;
     if (event.name === 'request_published') earliest(published, id, event.at);

@@ -16,13 +16,13 @@ const REOPENABLE: ReadonlySet<string> = new Set(['fulfilled', 'not_needed']);
 
 /**
  * Until when "Reopen request" works (S-34): that long after the family closed it themselves, and never once needed-by
- * has passed — a new request is the way then (Q-032). `null` = this request cannot be reopened.
+ * has passed — a new request is the way then (Q-032). Never after a moderator hid it. `null` = it cannot be reopened.
  */
 export function reopenUntil(
-  request: { status: string; closeReason?: string; closedAt?: number; neededBy: number },
+  request: { status: string; closeReason?: string; closedAt?: number; neededBy: number; hiddenByModerator?: boolean },
   settings: Pick<Settings, 'reopenWindowHours'>,
 ): number | null {
-  if (request.status !== 'closed' || request.closedAt === undefined) return null;
+  if (request.status !== 'closed' || request.closedAt === undefined || request.hiddenByModerator === true) return null;
   if (request.closeReason === undefined || !REOPENABLE.has(request.closeReason)) return null;
   return Math.min(request.closedAt + settings.reopenWindowHours * HOUR_MS, request.neededBy);
 }

@@ -132,6 +132,22 @@ describe('summariseRequests details', () => {
     expect(summariseRequests(events, new Map()).donations).toBe(2 - 1);
   });
 
+  it('answers recorded before `was` existed take the previous answer from the same request', () => {
+    const events: StatEvent[] = [
+      { name: 'donation_confirmed_by_donor', at: 1, requestId: 'a', props: { outcome: 'donated', changed: false } },
+      {
+        name: 'donation_confirmed_by_donor',
+        at: 2,
+        requestId: 'a',
+        props: { outcome: 'did_not_donate', changed: true },
+      },
+      { name: 'donation_confirmed_by_donor', at: 3, requestId: 'b', props: { outcome: 'not_yet', changed: false } },
+      { name: 'donation_confirmed_by_donor', at: 4, requestId: 'b', props: { outcome: 'donated', changed: true } },
+      { name: 'donation_confirmed_by_donor', at: 5, requestId: 'b', props: { outcome: 'donated', changed: true } },
+    ];
+    expect(summariseRequests(events, new Map()).donations).toBe(1);
+  });
+
   it('a volunteer asking a donor counts as notified; an event without a request only counts totals', () => {
     const out = summariseRequests(
       [

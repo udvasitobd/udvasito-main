@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  afterWrongPin,
   comparePracticeIds,
   inBangladesh,
   nextPracticeId,
   parsePracticeSignIn,
+  PIN_LOCK_MS,
   pinFromRandom,
+  pinLocked,
   practiceEmail,
   practiceIdFromEmail,
 } from './practice';
@@ -92,5 +95,26 @@ describe('inBangladesh', () => {
     expect(inBangladesh(28.6139, 77.209)).toBe(false); // Delhi
     expect(inBangladesh(0, 0)).toBe(false);
     expect(inBangladesh(Number.NaN, 91)).toBe(false);
+  });
+});
+
+describe('practice PIN lock', () => {
+  const MIN = 60_000;
+  it('locks for 15 minutes from the 5th wrong PIN within 15 minutes', () => {
+    let state = {};
+    for (const minute of [0, 1, 2, 3]) state = afterWrongPin(state, minute * MIN);
+    expect(pinLocked(state, 3 * MIN)).toBe(false);
+    state = afterWrongPin(state, 14 * MIN);
+    expect(state).toEqual({ pinFailures: [], pinLockedUntil: 14 * MIN + PIN_LOCK_MS });
+    expect(pinLocked(state, 28 * MIN)).toBe(true);
+    expect(pinLocked(state, 29 * MIN)).toBe(false);
+  });
+
+  it('forgets wrong PINs older than 15 minutes', () => {
+    let state = {};
+    for (const minute of [0, 1, 2, 3]) state = afterWrongPin(state, minute * MIN);
+    state = afterWrongPin(state, 16 * MIN);
+    expect(state).toEqual({ pinFailures: [2 * MIN, 3 * MIN, 16 * MIN] });
+    expect(pinLocked(state, 16 * MIN)).toBe(false);
   });
 });

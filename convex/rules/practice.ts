@@ -12,6 +12,30 @@ export const PIN_LENGTH = 6;
 const PRACTICE_ID = /^P-(\d{2})$/;
 const PRACTICE_EMAIL = /^p-(\d{2})@practice\.udvasito\.invalid$/;
 
+/**
+ * 5 wrong PINs within 15 minutes lock that Practice ID for 15 minutes from the 5th (specs `/api/auth/*`, D-R4,
+ * Q-059 point 5) — fixed by specs like the other rate limits in `_lib/rateLimits.ts`.
+ */
+export const PIN_TRIES = 5;
+export const PIN_LOCK_MS = 15 * 60_000;
+
+export type PinState = { pinFailures?: number[]; pinLockedUntil?: number };
+
+/** True while the ID is locked. */
+export function pinLocked(state: PinState, now: number): boolean {
+  return (state.pinLockedUntil ?? 0) > now;
+}
+
+/** The ID's state after a wrong PIN: the failures of the last 15 minutes, and the lock when this was the 5th. */
+export function afterWrongPin(state: PinState, now: number): { pinFailures: number[]; pinLockedUntil?: number } {
+  const recent = [...(state.pinFailures ?? []).filter((at) => at > now - PIN_LOCK_MS), now];
+  if (recent.length >= PIN_TRIES) return { pinFailures: [], pinLockedUntil: now + PIN_LOCK_MS };
+  return {
+    pinFailures: recent,
+    ...(state.pinLockedUntil !== undefined ? { pinLockedUntil: state.pinLockedUntil } : {}),
+  };
+}
+
 /** `P-07` → `p-07@practice.udvasito.invalid`. */
 export function practiceEmail(practiceId: string): string {
   return `${practiceId.toLowerCase()}@${PRACTICE_EMAIL_DOMAIN}`;
