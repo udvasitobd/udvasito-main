@@ -53,6 +53,33 @@ module.exports = defineConfig([
     },
   },
   {
+    // CLAUDE.md rule 11: every public Convex function starts with an auth wrapper from convex/_lib/auth.ts, so only that
+    // file may import the bare builders (convex/access.test.ts checks every public function).
+    files: ['convex/**/*.ts'],
+    ignores: ['convex/_lib/auth.ts', 'convex/rules/**'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            {
+              name: 'convex/server',
+              importNames: ['queryGeneric', 'mutationGeneric', 'actionGeneric'],
+              message: 'Use an auth wrapper from convex/_lib/auth.ts (CLAUDE.md rule 11).',
+            },
+          ],
+          patterns: [
+            {
+              regex: '(^|/)_generated/server$',
+              importNames: ['query', 'mutation', 'action'],
+              message: 'Use an auth wrapper from convex/_lib/auth.ts, or an internal function (CLAUDE.md rule 11).',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     // The app bundles convex/rules/* (shared checks). zod would add ~100 KB gzip to the web shell (specs §7.1), so only
     // the server-only settings schema may use it.
     files: ['convex/rules/**/*.ts'],
