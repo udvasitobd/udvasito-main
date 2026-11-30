@@ -1187,3 +1187,223 @@ specs §7), `intake.parse` 10 an hour and `push.sendTest` 3 an hour (specs §6.4
    rules of specs §5.2 / PRD §5.8 — the same line P1–P3 drew in `convex/_lib/rateLimits.ts`. If the team ever wants to
    tune one without a deploy, it gets a §5.2 row first.
 **Decision 2026-11-29 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied
+
+### Q-059 · 2026-11-29 · P5 · Practice accounts before their phone signs in; PIN; removal; switching off
+**Question.** Specs §6.4 says `admin.demo.createAccount {name, role, donorGroup?}` creates "the Better Auth user +
+profile with `isDemo: true`". But a profile needs a date of birth and a real phone number (§1.9 rule 4: no fake
+numbers), which exist only once the phone that will use the account onboards. Where does the account live until then,
+and what do Remove and "switching off signs out all practice sessions" do exactly?
+**Options and recommendation.**
+1. **A small table `practiceAccounts`** `{practiceId, authUserId, name, role, donorGroup?, createdBy}` (additive;
+   indexes `by_practiceId`, `by_authUserId`). `createAccount` (super-admin) creates the Better Auth user
+   `p-NN@practice.udvasito.invalid` with its PIN and this row; the **profile is created at that phone's first
+   onboarding**, where the server (never the client) sets `isDemo: true` and `practiceId` from the row. The sign-in hook
+   accepts a practice address that has a row; any profile it has is a practice profile by construction.
+2. **IDs** `P-01`…`P-10`, the lowest free one. **PIN:** 6 random digits from the crypto generator, hashed by Better
+   Auth's own password hasher, returned once by the action, never stored in plain text or logged. **New PIN** replaces
+   the hash and signs the account out everywhere.
+3. **Remove** deletes the sign-in and its sessions at once, and the practice profile (if any) with the same code as an
+   account deletion, without the 30-day wait (it is practice data, but it holds a real number).
+4. **Switching the area off** deletes every practice session, and the auth wrapper refuses a practice profile while the
+   area is off, so a sign-in token that has not expired yet stops working at once too.
+5. The **wrong-PIN lock** (5 per ID in 15 minutes) is an abuse limit in `convex/_lib/rateLimits.ts`, like the other
+   limits of specs' API tables (Q-058 b), not a §5.2 row.
+**Decision 2026-11-29 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied
+
+### Q-060 · 2026-11-29 · P5 · Practice account roles and the optional donor group
+**Question.** `createAccount` takes a role and an optional donor group. Which roles, and what do they do, when roles
+normally come from the volunteer application (Q-043) and the donor group from donor registration?
+**Options and recommendation.** Roles **member** or **volunteer**, never admin (the same rule as
+`internal.admin.ops.setDemo`). A practice **volunteer** applies on the normal "Apply to volunteer" screen and the
+application is **approved at once** (audit `volunteer_reviewed` by the system, reason "practice account"), so the phone
+goes through the real volunteer steps (areas, number-display consent). The **donor group** pre-selects the blood group
+in the donor form, which the person can change; the table shows the group from the donor profile once it exists.
+**Decision 2026-11-29 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied
+
+### Q-061 · 2026-11-29 · P5 · Practice hospital and what "Reset practice data" removes
+**Question.** SCR-A09 needs a practice hospital "placed at the venue's coordinates when known" but no function creates
+or moves it. Reset lists requests, responses, notifications, contact reveals and events; practice reports, moderation
+items and slip photos would then point at deleted requests.
+**Options and recommendation.**
+1. Switching the area on creates **"UDVASITO Practice Hospital" / "উদ্ভাসিত অনুশীলন হাসপাতাল"** (`isDemo: true`,
+   type hospital) if it does not exist, in the pilot district's first city thana (by code), at that thana's
+   point. A super-admin can move it to
+   the venue (`admin.demo.placeHospital {lat, lng, upazilaId}`, audit `demo_hospital_placed`).
+2. **Reset** also deletes the practice requests' reports, moderation items and slip photos, so nothing points at a
+   deleted request. It runs in batches, keeps the accounts and the hospital, and writes audit `demo_reset`.
+**Decision 2026-11-29 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied
+
+### Q-062 · 2026-11-29 · P5 · Volunteer coverage by hour: no event records it
+**Question.** SCR-A01 card 6 shows "hours with no volunteer on duty in the last 7 days". The phase prompt says to stop
+and ask if a metric needs data no event records: `volunteer_duty_changed` is written when a person switches duty, but
+not when duty ends by itself (suspension, role removed, account deleted), so replaying events gives wrong hours.
+**Options and recommendation.** Each 5-minute stats run counts the volunteers on duty now (index `by_duty`) and keeps
+the highest count per hour in `dailyRollups` (`volunteers_on_duty`, dims `{hour}`). The strip shows an hour as covered
+when any sample in it found someone on duty. Hours before the first sample show "no data yet", never "no volunteer".
+Asked in the P5 plan; the developer answered "start p5".
+**Decision 2026-11-29 (developer's "start p5" on the plan that asked it): as recommended.** Status: 🟦 applied
+
+### Q-063 · 2026-11-29 · P5 · Admin screen copy that specs does not list
+**Question.** Specs §3.6 gives only some labels for SCR-A01–A10 (for example `admin.bloodPool`, `admin.funnel`). The
+screens also need labels such as the funnel steps, "Updated {{time}}", "Show as table", the moderation decisions, the
+audit filters and the practice-area actions.
+**Options and recommendation.** As in Q-043: Claude writes the missing labels in plain English with the standard Bangla
+translation (memory rule "use the default Bangla translation everywhere"), uses the words specs already uses, adds them
+to specs §3.6 under each screen, and the team reviews the Bangla with the rest of the copy.
+**Decision 2026-11-29 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied
+
+### Q-064 · 2026-11-29 · P5 · Moderation decisions: what each one does, and who is told
+**Question.** SCR-A03 lists the decisions (Dismiss · Warn user · Hide request · Suspend · Ban · Restore), says the
+person is told with NTF-14 and that a decision "lifts or keeps automatic freezes as chosen", but not what each decision
+changes, when a Dismiss should message someone, or what happens to a hidden request. Slips (F-209) come in P7.
+**Options and recommendation.**
+1. **Effects.** Warn: a message only. Hide request: the request closes as `removed` (a new close reason; donors still
+   waiting or confirmed get NTF-09 "no longer needed", no "Did it happen?" prompt, the family cannot reopen it) and is
+   hidden. Suspend (1–30 days; the panel offers 3/7/14/30 as SCR-A05) and Ban: as SCR-A05 (`status_changed` too, duty
+   ends, donor `live` recomputed, last-admin rule, only a super-admin changes an admin). Restore: active again, the
+   request un-hidden (it stays closed), contact details shown again.
+2. **"Lift the automatic pause"** (switch, default on) for Dismiss, Warn and Hide request, only when **this item's**
+   report froze the account or paused the request's contact details — a pause from another open item is never lifted
+   by this one. Suspend and Ban replace the account pause.
+3. **Who is told.** NTF-14 for every decision except a Dismiss that lifts nothing: a message about a dismissed report
+   would tell the person they were reported and could put the reporter at risk (harassment, money scams). This is the
+   one exception to the roadmap DoD wording "every moderation decision … notifies the person"; every decision still
+   writes audit.
+4. **Nobody decides an item about themselves** (as Q-043 for roles and status) — another admin must.
+5. **Copy and indexes.** Labels added to specs SCR-A02/A03 (and the audit action names under SCR-A06, used by SCR-A03's
+   audit log and by SCR-A06). New indexes `reports.by_item` and `auditLog.by_target` (additive; no production data).
+   NTF-17 for a report now opens `/admin/moderation`. SCR-A03 shows no slip until slips exist (P7) — no dead control.
+**Decision 2026-11-29 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied
+
+### Q-065 · 2026-11-30 · P5 · Audit log: whose rows each admin sees
+**Question.** SCR-A06 shows the audit log to admins, and practice accounts can be admins (Q-059). Audit rows carried
+no `isDemo`, so a practice admin would have seen real names, and real admins the practice noise (§1.9 rule 6).
+**Options and recommendation.**
+1. **Every audit row records its world** (`auditLog.isDemo`, optional → backfilled → required later, rule 15): the
+   acting person's world, or for the system the world of what it acted on. An operator making or resetting practice
+   accounts, and setting changes, belong to the real log. `writeAudit` requires it, so no writer can forget.
+   Indexes `by_world` and `by_world_action`; rows before this change get their world from `migrations:auditWorld`
+   (run once per deployment after the deploy that adds it).
+2. **`admin.audit.list`** returns only the caller's world; asking for a person of the other world is `ERR_NOT_FOUND`.
+   `to` is exclusive; the screen sends Asia/Dhaka days.
+3. **The person filter** is a name you tap in the log, or SCR-A05's "Their actions in the audit log" (`?actor=`).
+   A table on wide screens, one card per entry on a phone. Export stays hidden until it exists (if-time).
+4. Copy added to specs SCR-A06.
+**Decision 2026-11-30 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied
+
+### Q-066 · 2026-11-30 · P5 · AI controls: which switches, who changes them, what "today" means
+**Question.** SCR-A07 lists five AI features with on/off switches, but this version has only Intake (the others come
+with their features in P7). The switches and the free quota belong to the whole platform, and practice accounts can
+be admins (Q-059). PRD §6.3 names an 80 % cut-off with no setting for it.
+**Options and recommendation.**
+1. **Only the features this version has are listed** (today Intake); the others appear with their features, so no
+   switch does nothing (rule 8).
+2. **A real admin changes a switch** (`admin.ai.setFeature`, audited `ai_feature_changed`, real world). A practice
+   admin sees the same status read-only (`ERR_FORBIDDEN` on change) — the switch acts for everyone at once.
+3. **"Today" is the quota day:** the free tier resets at midnight Pacific time; the screen shows the reset in Dhaka
+   time. Counts and use are the whole platform's; the AI log shows the caller's world only (redacted input, first
+   200 characters, no person's id).
+4. **The 80 % cut-off is a setting** `aiFallbackPct` (50–99, default 80; specs §5.2). Under / over / full per model.
+5. **Dashboard Alerts** show a feature that is off and the everyday model's use from the cut-off.
+6. New indexes `aiCalls.by_world` and `aiCalls.by_feature_ok` (additive; no production data). Copy added to SCR-A07.
+**Decision 2026-11-30 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied
+
+### Q-067 · 2026-11-30 · P5 · Free-tier usage: what we measure, how, and against which limits
+**Question.** SCR-A08 lists measured values ("requests, notifications sent, AI calls per model per day, slip storage
+bytes, events table size estimate, Cloudinary usage, EAS Update MAU") without saying where each number comes from,
+which limit it is measured against, or what "requests" means. Cloudinary is not used yet (share cards are P7). The
+70 / 90 % copy has the numbers typed in, but they are the S-30 settings.
+**Options and recommendation.**
+1. **Rows = the ADRs §3 services that have a place to watch**, in that order, each with a link to the provider's own
+   dashboard (generic addresses — no account names in the public repo). Cloudinary joins with the share cards.
+2. **Live:** the two Gemini models (today's quota day, as SCR-A07). **Nightly at 03:00 Dhaka** (`usage.measure`,
+   the day that ended): pushes sent to the app / to browsers and failures; blood requests posted ("requests" — each
+   one drives matching, waves and alerts, the main use of function calls, for which Convex has no free API); stored
+   files; and the events table so far (rows, and a size estimate from their JSON, carried forward one day per run so a
+   night reads one day of events). **Monthly, by hand:** EAS Update monthly active users, typed by a real admin from
+   the Expo dashboard (`admin.usage.setEasUpdateUsers`, audited `usage_recorded`). Link only: function calls, reads
+   and compute, EAS Build, Cloudflare, Sentry.
+3. **The free limits are a setting** `usage.limits` (0.5 GB database, 1 GB files, 1,000 app-update users; decimal
+   units so warnings come a little early). Statuses use S-30; the copy shows the setting's numbers (`{{pct}}`).
+4. **Degradation:** the PRD §7 order and what is degraded now (AI switched off, AI over its cut-off). Images and
+   non-essential pages have no switch yet.
+5. **Dashboard Alerts** list rows from the warning share, except the Gemini models (the AI alert covers them from
+   the AI cut-off, Q-066). Numbers are the whole platform's; a practice admin only views.
+6. New index `usageCounters.by_service_metric_day`; new setting; new audit action (all additive; no production data).
+**Decision 2026-11-30 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied
+
+### Q-068 · 2026-11-30 · P5 · Practice area page (SCR-A09): copy, account limit, venue point, reset scope
+**Question.** SCR-A09 names its parts (switch, practice accounts with ID + PIN, practice hospital moved to the venue,
+"Reset practice data", walkthrough, practice funnel) but gives only `admin.demo`, `admin.demoNote` and
+`admin.practicePinOnce` as copy. It does not say how many practice accounts may exist, how the venue's point is
+entered, what "Reset practice data" deletes, or who may do what.
+**Options and recommendation.**
+1. **Copy:** the SCR-A09 "Copy (Q-068)" block (switch, accounts, PIN dialog, hospital, reset, walkthrough, funnel),
+   standard Bangla. The walkthrough summarises PRD §2.3 part 2 without its timings (those are settings, rule 9).
+2. **Limit:** a setting `practiceAccountsMax` (default 10, 1–99). IDs are P-01… (lowest free number).
+3. **Who:** admins view; real admins switch the area and reset; real super-admins create accounts, give a new PIN
+   (old PIN stops, sessions revoked), remove accounts and move the hospital. A practice account only looks
+   (`ERR_DEMO_ISOLATION` for any change).
+4. **PIN:** made in an action from the crypto generator, shown once, stored only as Better Auth's password hash.
+5. **Removal:** deletes the sign-in, and the practice profile through the normal deletion path (the real number given
+   on that phone goes at once).
+6. **Venue point:** a thana of the pilot district plus latitude/longitude typed from a map app, accepted only inside
+   Bangladesh (20.5–26.7 N, 88–92.7 E); no phone location is read. The hospital is made with the first account, or
+   when the area is switched on, once the pilot district is set.
+7. **Reset scope:** practice requests with their responses, notifications, shown numbers, slip photos and practice
+   reports/moderation items, and practice events — in batches. Accounts, profiles and the hospital stay. The
+   practice funnel is recomputed at the end.
+8. New table `practiceAccounts`, new setting, audit actions `demo_account_removed` and `demo_hospital_placed`
+   (all additive; no production data).
+**Decision 2026-11-30 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied
+
+### Q-069 · 2026-11-30 · P5 · Practice sign-in: what the server hook does exactly
+**Question.** Specs `/api/auth/*` and D-R4 give the rule (practice accounts only, area on, sign-up off, 5 wrong PINs →
+15-minute lock) but not: which attempts count towards the lock, what a refused sign-in answers, what happens to the
+other Better Auth password routes in production, and whether the S-25 sign-up limit applies when judges onboard
+together on the venue's network.
+**Options and recommendation.**
+1. **Only failed attempts count** (rate limit `practicePin`, 5 per ID per 15 minutes); a judge who types the right
+   PIN never uses up a try. The lock answers with code `PRACTICE_LOCKED` → `signin.practiceLocked`.
+2. **A refusal answers exactly like a wrong PIN** (unknown ID, area off, a real address outside staging tests), so it
+   tells nobody whether an ID exists → the VAL-27 message.
+3. **Outside staging tests (P-10)** sign-up and the change-password, reset-password, change-email and link/unlink
+   routes are closed: the app never uses them, and a practice account must not change its PIN or attach a Google
+   account.
+4. **S-25 does not apply to practice onboarding:** a super-admin made each account (at most `practiceAccountsMax`),
+   and judges share one network at the venue. Real onboarding keeps S-25.
+5. While the area is off a practice account counts as **signed out** everywhere (`ERR_UNAUTHENTICATED`, also before
+   onboarding). Before onboarding, `profiles.me` already flags it as practice so the practice banner shows.
+**Decision 2026-11-30 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied
+
+### Q-070 · 2026-11-30 · P5 · Rule settings screen (SCR-A10 core): labels, descriptions, hidden numbers
+**Question.** SCR-A10 asks for a table of all settings with "key, label, value, unit, description, 🩺 marker", but
+specs gives no copy for the 68 labels and descriptions, no units, and two settings hold phone numbers (the helpline
+and the WhatsApp verification number), which only 📞 functions may return (CLAUDE.md rule 2).
+**Options and recommendation.**
+1. **Labels** follow the PRD §5 rule names (S-01…S-37), in the same words the app already uses (a wave is a
+   "search" / "খোঁজ", AI stays "AI"); the copy table is now in specs SCR-A10.
+2. **Description** = the facts the code holds: allowed range and the PRD rule reference, plus "Default: …" when the
+   value was changed. No free-text description per setting (it would repeat the label and drift from the PRD).
+3. **Units** (years, kg, days, hours, minutes, seconds, km, %) come from a fixed map in the screen's pure helper;
+   grouped settings show one line per field by its code name, like the key itself.
+4. **Phone numbers never leave the server** here: the helpline and WhatsApp numbers show as "Set (number hidden)" /
+   "Not set". A stored value outside its range is shown with a warning ("the app uses the default").
+5. Practice-area admins may open it too (read-only platform rules, nothing personal).
+**Decision 2026-11-30 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied
+
+### Q-071 · 2026-11-30 · P5 · First web load over budget: admin copy loads with the admin screens
+**Question.** With the P5 admin screens the first web load reached 616 KB gzip (specs §7.1 budget: 600 KB). Two
+causes: the 417 admin strings (`admin.*`) were inside the start-up language file every visitor downloads (~9 KB of
+the Bangla file), and the practice screen imported the funnel from the dashboard, so Metro put the whole dashboard
+into the shared start-up chunk (~9 KB). specs §1 says all strings are in `en.json` / `bn.json`.
+**Options and recommendation.**
+1. **Recommended:** `npm run copy:extract` writes the `admin.*` keys to `src/i18n/en.admin.json` / `bn.admin.json`
+   and the rest to `en.json` / `bn.json`, as before. The admin and volunteer screens load the admin copy together
+   with their code (`loadAdminCopy()` in `src/lib/i18n.ts`); a language switch then loads it for the new language.
+   The backend merges both parts. A test makes sure `admin.*` keys are used only in `src/features/admin` and
+   `src/features/volunteer`. No copy changes, no new dependency, nothing changes on Android.
+2. The funnel moves to `src/features/admin/dashboardParts.tsx`, so the dashboard code stays in its own chunk.
+3. Alternative: raise the budget. Rejected, because the budget protects members on slow phones and data.
+**Result:** 598 KB gzip. Only ~2 KB is left, so P6 should move admin-only icons out of the shared icon file.
+**Decision 2026-11-30 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied

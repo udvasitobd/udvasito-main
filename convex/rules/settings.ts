@@ -151,6 +151,8 @@ export const SETTING_DEFS = {
   assistantQuestionsPerDay: intDef(10, 0, 50, 'S-29'),
   usageWarnPct: intDef(70, 50, 99, 'S-30'),
   usageCriticalPct: intDef(90, 50, 99, 'S-30'),
+  /** PRD §6.3: from this share of a model's daily limit, lower-priority AI features use their non-AI version (Q-066). */
+  aiFallbackPct: intDef(80, 50, 99, 'PRD §6.3'),
 
   // ── Misc (S-31…S-37) ──
   duplicateWindowHours: intDef(24, 1, 72, 'S-31'),
@@ -209,6 +211,19 @@ export const SETTING_DEFS = {
     'PRD §6.3',
   ),
 
+  // ── Free-tier usage (F-911, ADRs §3; Q-067): the free limits SCR-A08 measures against (decimal units) ──
+  'usage.limits': def(
+    z
+      .object({
+        dbStorageBytes: z.number().int().positive(),
+        fileStorageBytes: z.number().int().positive(),
+        easUpdateUsers: z.number().int().positive(),
+      })
+      .strict(),
+    { dbStorageBytes: 500_000_000, fileStorageBytes: 1_000_000_000, easUpdateUsers: 1000 },
+    'ADRs §3',
+  ),
+
   // ── Phone verification (ADR-004, D-R1) ──
   verification: def(
     z
@@ -229,6 +244,7 @@ export const SETTING_DEFS = {
   // ── Switches ──
   emailSignInEnabled: def(z.boolean(), false, 'T-5'),
   demoAreaEnabled: def(z.boolean(), true, 'F-912', { perEnvironment: true }),
+  practiceAccountsMax: intDef(10, 1, 99, 'SCR-A09'),
   pilotDistrictIds: def(z.array(z.string().min(1)), [], 'OQ-12'),
   features: def(booleanRecord(FEATURE_KEYS), allValues(FEATURE_KEYS, false), 'roadmap §3 P7'),
 } as const;

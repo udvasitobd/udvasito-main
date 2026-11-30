@@ -16,7 +16,8 @@ export type BundleFile = { path: string; text: string; gzipBytes: number; initia
 
 export type BundleReport = { initialGzipBytes: number; overBudget: boolean; phoneHits: { path: string; number: string }[] };
 
-/** The dictionary chunks src/lib/i18n.ts loads at start: `en-<hash>.js`, `bn-<hash>.js`. */
+/** The dictionary chunks src/lib/i18n.ts loads at start: `en-<hash>.js`, `bn-<hash>.js`. The admin copy's chunks
+ * (Q-071) get the same names; they are smaller, so counting the largest stays on the safe side. */
 export function isLanguageChunk(path: string): boolean {
   return /(^|\/)(en|bn)-[0-9a-f]{8,}\.js$/.test(path);
 }

@@ -23,6 +23,10 @@ _Last updated: Sun 29 Nov 2026._
 
 ## 👉 Do now
 
+### ✅ 15. Test tool decision (30 Nov) — tests now run on GitHub
+You ran the command, thank you. Windows still can't run that test tool on your PC, so GitHub runs every test after
+each push instead (about 2 minutes). Nothing else is needed from you. Please keep Smart App Control on.
+
 ### ✅ 1. Cloudflare connected to GitHub (28 Nov) — the test website is live
 You said yes and typed GitHub's email code. **https://staging.udvasito.com** now builds itself every time the
 `staging` code changes. You can open it and sign in with Google to look around (it is the test copy: nothing there is

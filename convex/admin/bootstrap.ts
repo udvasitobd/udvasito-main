@@ -37,6 +37,7 @@ export const bootstrapSuperAdmin = internalMutation({
     await ctx.db.patch(profile._id, { role: 'superadmin' });
     await writeAudit(ctx, {
       actor: 'system',
+      isDemo: false, // a practice account can never become the super-admin (checked above)
       action: 'role_changed',
       targetType: 'profile',
       targetId: profile._id,

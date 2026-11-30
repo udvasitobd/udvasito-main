@@ -9,6 +9,7 @@ import type { Id } from '@convex/_generated/dataModel';
 import { SUSPEND_DAYS, type AssignableRole } from '@convex/rules/people';
 import { useMutation, useQuery } from 'convex/react';
 import type { FunctionReturnType } from 'convex/server';
+import { router } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
@@ -151,6 +152,14 @@ export function PersonView({ person }: { person: Person }) {
         <Text>{t('admin.requestsCount', { n: number.format(person.counts.requests) })}</Text>
         <Text>{t('admin.responsesCount', { n: number.format(person.counts.responses) })}</Text>
         <Text>{t('admin.reportsCount', { n: number.format(person.counts.reports) })}</Text>
+        <View className="items-start">
+          <Button
+            label={t('admin.auditForPerson')}
+            size="sm"
+            variant="ghost"
+            onPress={() => router.push({ pathname: '/admin/audit', params: { actor: person.profileId } })}
+          />
+        </View>
       </Section>
 
       {person.consents.length > 0 ? (

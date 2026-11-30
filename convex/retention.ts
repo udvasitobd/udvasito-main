@@ -71,6 +71,7 @@ export const purge = internalMutation({
     }
     await writeAudit(ctx, {
       actor: 'system',
+      isDemo: profile.isDemo,
       action: 'deletion_completed',
       targetType: 'profile',
       targetId: profileId,

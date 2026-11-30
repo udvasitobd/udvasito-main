@@ -49,6 +49,8 @@ type Props = {
   children: ReactNode;
   footer?: ReactNode;
   scroll?: boolean;
+  /** Admin screens (specs §3.6): up to 1120 px wide instead of 720 px, for the two-column layout from 1024 px. */
+  wide?: boolean;
   contentClassName?: string;
 };
 
@@ -61,6 +63,7 @@ export function Screen({
   children,
   footer,
   scroll = true,
+  wide = false,
   contentClassName,
 }: Props) {
   const { t } = useTranslation();
@@ -72,7 +75,11 @@ export function Screen({
   const back = () => (router.canGoBack() ? router.back() : router.replace('/home'));
 
   const body = (
-    <View className={cn('w-full max-w-content self-center gap-s4 py-s4', pad, contentClassName)}>{children}</View>
+    <View
+      className={cn('w-full self-center gap-s4 py-s4', wide ? 'max-w-wide' : 'max-w-content', pad, contentClassName)}
+    >
+      {children}
+    </View>
   );
 
   return (

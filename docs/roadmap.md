@@ -337,7 +337,7 @@ Status column (update as you go): ⬜ not started · 🟦 in progress · ✅ don
 
 ---
 
-### P5 — Admin panel and practice area · Day 12–13 · Sat 5 – Sun 6 Dec · ⬜
+### P5 — Admin panel and practice area · Day 12–13 · Sat 5 – Sun 6 Dec · 🟦 (started 2026-11-29, branch `p5/admin-practice`)
 **Goal:** a non-technical admin runs the platform from the browser, and a judge can try everything safely in the practice area.
 
 **In scope**

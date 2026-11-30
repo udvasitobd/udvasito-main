@@ -269,7 +269,7 @@ describe('responses.recordOutcome — the donor', () => {
     expect(profile.eligibleFrom).toBe(rest.eligibleFrom);
     expect(profile.eligibleFromPlatelets).toBe(rest.eligibleFromPlatelets);
     expect(await eventsOf(t, requestId, 'donation_confirmed_by_donor')).toMatchObject([
-      { actorRole: 'member', props: { outcome: 'donated', changed: false } },
+      { actorRole: 'member', props: { outcome: 'donated', changed: false, was: 'none' } },
     ]);
 
     await a.as.mutation(api.responses.recordOutcome, { requestId, outcome: 'donated' });
@@ -329,9 +329,9 @@ describe('responses.recordOutcome — the donor', () => {
     await a.as.mutation(api.responses.recordOutcome, { requestId, outcome: 'did_not_donate' });
     expect((await donorProfileOf(t, a)).lastDonationDate).toBe(donatedOn);
     expect((await eventsOf(t, requestId, 'donation_confirmed_by_donor')).map((e) => e.props)).toEqual([
-      { outcome: 'not_yet', changed: false },
-      { outcome: 'donated', changed: true },
-      { outcome: 'did_not_donate', changed: true },
+      { outcome: 'not_yet', changed: false, was: 'none' },
+      { outcome: 'donated', changed: true, was: 'not_yet' },
+      { outcome: 'did_not_donate', changed: true, was: 'donated' },
     ]);
 
     await advanceTo(t, Date.now() + 7 * DAY);
@@ -379,8 +379,8 @@ describe('responses.recordOutcome — the family', () => {
 
     await family.mutation(api.responses.recordOutcome, { requestId, responseId, outcome: 'did_not_donate' });
     expect((await eventsOf(t, requestId, 'donation_reported_by_requester')).map((e) => e.props)).toEqual([
-      { outcome: 'donated', changed: false },
-      { outcome: 'did_not_donate', changed: true },
+      { outcome: 'donated', changed: false, was: 'none' },
+      { outcome: 'did_not_donate', changed: true, was: 'donated' },
     ]);
     expect((await responseOf(t, requestId, a)).outcomeDonor).toBeUndefined();
 

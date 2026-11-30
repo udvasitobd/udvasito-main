@@ -211,7 +211,13 @@ export const confirmInPerson = volunteerMutation({
     if (!row || row.method !== 'in_person' || !isOpen(row, now)) throw appError('ERR_VERIFICATION_EXPIRED');
     const member = await memberBeingVerified(ctx, caller, row);
     const actor = { profileId: caller.profile._id, role: caller.role };
-    const audit = { actor, targetType: 'profile', targetId: member._id, meta: { verificationId: row._id } } as const;
+    const audit = {
+      actor,
+      isDemo: caller.isDemo,
+      targetType: 'profile',
+      targetId: member._id,
+      meta: { verificationId: row._id },
+    } as const;
 
     if (!matches) {
       await ctx.db.patch(row._id, { status: 'mismatch', verifierId: caller.profile._id });

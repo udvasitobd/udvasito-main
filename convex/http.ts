@@ -1,6 +1,6 @@
 /**
  * HTTP endpoints on the Convex site URL — specs §6.5. P0: Better Auth routes, `/health`, `/public/helpline`;
- * P1: `/telegram/webhook`. The WhatsApp webhook, `/public/stats` and `/slip/:id` arrive with their phases.
+ * P1: `/telegram/webhook`; P5: `/public/stats`. The WhatsApp webhook and `/slip/:id` arrive with their phases.
  */
 import { httpRouter } from 'convex/server';
 
@@ -50,6 +50,21 @@ http.route({
     if (!limit.ok) return json({ retryAfterMin: retryAfterMinutes(limit.retryAfter) }, 429, headers);
     const phone = await ctx.runQuery(internal.supportInternal.helplinePhone, {});
     return json({ phone }, 200, headers);
+  }),
+});
+
+/**
+ * Live public numbers for the landing page (specs §6.5): donors by group, live donors, requests helped, donations
+ * confirmed — from the stats snapshot, practice area excluded. Before the first stats run: 503, nothing cached.
+ */
+http.route({
+  path: '/public/stats',
+  method: 'GET',
+  handler: httpAction(async (ctx) => {
+    const cors = { 'Access-Control-Allow-Origin': allowedOrigin(), Vary: 'Origin' };
+    const stats = await ctx.runQuery(internal.stats.publicSnapshot, {});
+    if (!stats) return json({ error: 'ERR_NOT_FOUND' }, 503, { ...cors, 'Cache-Control': 'no-store' });
+    return json(stats, 200, { ...cors, 'Cache-Control': 'public, max-age=300' });
   }),
 });
 

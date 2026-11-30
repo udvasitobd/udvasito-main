@@ -22,6 +22,7 @@ import { blockedEitherWay } from './_lib/blocks';
 import { isLiveNow } from './_lib/donors';
 import { appError, validationError } from './_lib/errors';
 import { logEvent } from './_lib/events';
+import { practiceAccountByAuthUser } from './_lib/practice';
 import { sendAlert } from './_lib/push';
 import { rateLimitedError, rateLimiter } from './_lib/rateLimits';
 import { progressOf, requestBasics, searchStart } from './_lib/requestFacts';
@@ -73,7 +74,13 @@ export const getMine = memberQuery({
   },
 });
 
-/** SCR-V01 "Send application". */
+/** The review reason the system records for a practice volunteer (Q-060). */
+const PRACTICE_REVIEW = 'practice account';
+
+/**
+ * SCR-V01 "Send application". A practice account made with the volunteer role (Q-060) is approved at once by the
+ * system — the phone still goes through the real steps (areas, number-display consent) — so no admin is alerted.
+ */
 export const apply = memberMutation({
   args: {
     upazilaIds: v.array(v.id('places')),
@@ -96,6 +103,8 @@ export const apply = memberMutation({
     if (existing?.status === 'approved') return null;
 
     const now = Date.now();
+    const practice = profile.practiceId ? await practiceAccountByAuthUser(ctx, profile.authUserId) : null;
+    const approveNow = isDemo && practice?.role === 'volunteer';
     const answers = {
       upazilaIds,
       districtIds,
@@ -103,15 +112,18 @@ export const apply = memberMutation({
       motivation,
       numberDisplayConsentAt: now,
     };
+    const review = approveNow
+      ? { status: 'approved' as const, reviewedAt: now, reviewReason: PRACTICE_REVIEW }
+      : { status: 'pending' as const };
     if (existing) {
       await ctx.db.patch(existing._id, {
         ...answers,
-        status: 'pending',
         onDuty: false,
         onDutySince: undefined,
         reviewedBy: undefined,
         reviewedAt: undefined,
         reviewReason: undefined,
+        ...review,
       });
     } else {
       await ctx.db.insert('volunteerProfiles', {
@@ -121,10 +133,10 @@ export const apply = memberMutation({
         ...(institution !== undefined ? { institution } : {}),
         motivation,
         numberDisplayConsentAt: now,
-        status: 'pending',
         onDuty: false,
         activeClaims: 0,
         isDemo,
+        ...review,
       });
     }
 
@@ -142,9 +154,23 @@ export const apply = memberMutation({
       });
     }
 
-    // The admins hear of an application once; editing a pending one does not alert them again.
+    if (approveNow) {
+      if (profile.role === 'member') await ctx.db.patch(profile._id, { role: 'volunteer' });
+      await writeAudit(ctx, {
+        actor: 'system',
+        isDemo: true,
+        action: 'volunteer_reviewed',
+        targetType: 'profile',
+        targetId: profile._id,
+        reason: PRACTICE_REVIEW,
+        meta: { decision: 'approve' },
+      });
+    }
+
+    // The admins hear of an application once; editing a pending one does not alert them again. A practice volunteer
+    // was approved above, so there is nothing for them to review.
     if (existing?.status !== 'pending') {
-      for (const admin of await activeAdmins(ctx, isDemo)) {
+      for (const admin of approveNow ? [] : await activeAdmins(ctx, isDemo)) {
         if (admin._id === profile._id) continue;
         await sendAlert(ctx, {
           recipientId: admin._id,
@@ -628,6 +654,7 @@ export const searchDonors = volunteerMutation({
 
     await writeAudit(ctx, {
       actor: { profileId: caller.profile._id, role: caller.role },
+      isDemo: caller.isDemo,
       action: 'volunteer_donor_search',
       targetType: 'request',
       targetId: request._id,

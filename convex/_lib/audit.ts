@@ -20,11 +20,14 @@ export const AUDIT_ACTIONS = [
   'moderation_decided',
   'setting_changed',
   'ai_feature_changed',
+  'usage_recorded',
   'export_created',
   'data_imported',
   'demo_reset',
   'demo_account_created',
   'demo_pin_reset',
+  'demo_account_removed',
+  'demo_hospital_placed',
   'phone_verified_in_person',
   'phone_verification_failed_in_person',
   'phone_verification_revoked',
@@ -44,6 +47,11 @@ export async function writeAudit(
   ctx: MutationCtx,
   entry: {
     actor: AuditActor;
+    /**
+     * The world the row belongs to (SCR-A06 shows each admin only their own world): the acting person's, or for the
+     * system the world of what it acted on. Operators' actions and setting changes are real.
+     */
+    isDemo: boolean;
     action: AuditAction;
     targetType: string;
     targetId: string;
@@ -55,6 +63,7 @@ export async function writeAudit(
     ...(entry.actor === 'system'
       ? { actorRole: 'system' }
       : { actorId: entry.actor.profileId, actorRole: entry.actor.role }),
+    isDemo: entry.isDemo,
     action: entry.action,
     targetType: entry.targetType,
     targetId: entry.targetId,

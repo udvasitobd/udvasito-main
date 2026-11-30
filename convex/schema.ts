@@ -93,6 +93,20 @@ export default defineSchema({
     .index("by_status", ["status"])
     .index("by_duty", ["isDemo", "status", "onDuty"]),
 
+  // Practice sign-in accounts (SCR-A09, D-R4, Q-059): the Better Auth user `p-07@practice.udvasito.invalid` with its
+  // PIN; the profile (isDemo, practiceId) is made at that phone's first onboarding, with that phone's real number.
+  practiceAccounts: defineTable({
+    practiceId: v.string(),                       // "P-01"… (lowest free, up to `practiceAccountsMax`)
+    authUserId: v.string(),
+    name: v.string(),                             // VAL-01, as the super-admin typed it
+    role: v.union(v.literal("member"), v.literal("volunteer")),   // never admin (Q-060)
+    donorGroup: v.optional(bloodGroup),           // pre-selects the donor form (Q-060)
+    createdBy: v.id("profiles"),
+    pinFailures: v.optional(v.array(v.number())),  // wrong PINs of the last 15 min (rules/practice.ts)
+    pinLockedUntil: v.optional(v.number()),        // 5 wrong PINs → locked until then
+  }).index("by_practiceId", ["practiceId"])
+    .index("by_authUserId", ["authUserId"]),
+
   consents: defineTable({
     profileId: v.id("profiles"),
     kind: v.union(v.literal("terms_privacy"), v.literal("donor_health_contact"), v.literal("volunteer_number_display")),
@@ -256,7 +270,8 @@ export default defineSchema({
     autoAction: v.optional(v.union(v.literal("account_frozen"), v.literal("reveals_frozen"))),
     moderationItemId: v.id("moderationItems"),
     isDemo: v.boolean(),
-  }).index("by_subject", ["subjectId"]),
+  }).index("by_subject", ["subjectId"])
+    .index("by_item", ["moderationItemId"]),                         // SCR-A02/A03: an item's reports (Q-064)
 
   moderationItems: defineTable({
     type: v.union(v.literal("report"), v.literal("flag")),
@@ -279,7 +294,11 @@ export default defineSchema({
     targetType: v.string(), targetId: v.string(),
     reason: v.optional(v.string()),
     meta: v.optional(v.any()),                    // never phone numbers or free text from users
-  }).index("by_actor", ["actorId"]).index("by_action", ["action"]),
+    isDemo: v.optional(v.boolean()),              // Q-065: written on every row; rows before it are backfilled
+  }).index("by_actor", ["actorId"]).index("by_action", ["action"])
+    .index("by_target", ["targetId"])                                // SCR-A03 audit trail (Q-064)
+    .index("by_world", ["isDemo"])                                   // SCR-A06, newest first (Q-065)
+    .index("by_world_action", ["isDemo", "action"]),                 // SCR-A06 action filter (Q-065)
 
   // ── Configuration & content ──────────────────────────────
   settings: defineTable({ key: v.string(), value: v.any(), updatedBy: v.optional(v.id("profiles")) })
@@ -308,7 +327,9 @@ export default defineSchema({
     model: v.string(), ok: v.boolean(), errorKind: v.optional(v.string()),
     inputRedacted: v.string(), output: v.string(), latencyMs: v.number(),
     profileId: v.optional(v.id("profiles")), isDemo: v.boolean(),
-  }),                                              // deleted after S-36 days by the retention cron
+  }).index("by_world", ["isDemo"])                // SCR-A07 AI log, newest first (Q-066)
+    .index("by_feature_ok", ["feature", "ok"]),     // SCR-A07 calls and failures today, last error (Q-066)
+                                                    // deleted after S-36 days by the retention cron
 
   aiQuota: defineTable({ day: v.string(), model: v.string(), count: v.number() })   // day in America/Los_Angeles (quota reset)
     .index("by_day_model", ["day", "model"]),
@@ -316,7 +337,8 @@ export default defineSchema({
   events: defineTable({
     name: v.string(), requestId: v.optional(v.id("requests")), actorRole: v.optional(v.string()),
     props: v.optional(v.any()), isDemo: v.boolean(),
-  }).index("by_name", ["name"]).index("by_request", ["requestId"]),
+  }).index("by_name", ["name"]).index("by_request", ["requestId"])
+    .index("by_demo", ["isDemo"]),                // practice funnel and "Reset practice data" (P5, Q-061)
 
   dailyRollups: defineTable({ day: v.string(), metric: v.string(), dims: v.optional(v.any()), value: v.number() })
     .index("by_metric_day", ["metric", "day"]),
@@ -325,7 +347,8 @@ export default defineSchema({
     .index("by_key", ["key"]),
 
   usageCounters: defineTable({ day: v.string(), service: v.string(), metric: v.string(), value: v.number() })
-    .index("by_service_day", ["service", "day"]),
+    .index("by_service_day", ["service", "day"])
+    .index("by_service_metric_day", ["service", "metric", "day"]),   // SCR-A08: the latest count of one metric (Q-067)
 
   exports: defineTable({
     kind: v.union(v.literal("my_data"), v.literal("anon_stats"), v.literal("personal_data"), v.literal("daily_backup")),

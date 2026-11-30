@@ -111,19 +111,22 @@ export default function DonorSetup() {
   const me = useQuery(api.profiles.me);
   const mine = useQuery(api.donors.getMine);
   const profileId = me?.profile?._id;
+  // Q-060: a practice account's group, set by a super-admin, starts the form; the person can change it.
+  const practiceGroup = me?.profile?.practiceDonorGroup ?? null;
   const [initial, setInitial] = useState<{ step: Step; form: SetupForm } | null>(null);
 
   useEffect(() => {
     if (!profileId || mine === undefined || initial) return;
     let alive = true;
+    const empty = practiceGroup ? { ...EMPTY_FORM, bloodGroup: practiceGroup } : EMPTY_FORM;
     void readDraft(profileId).then((draft) => {
       if (!alive) return;
-      setInitial(draft ?? { step: 1, form: mine ? formFromDonor(mine.donor) : EMPTY_FORM });
+      setInitial(draft ?? { step: 1, form: mine ? formFromDonor(mine.donor) : empty });
     });
     return () => {
       alive = false;
     };
-  }, [profileId, mine, initial]);
+  }, [profileId, mine, initial, practiceGroup]);
 
   if (!profileId || !initial || !me?.profile) return <LoadingScreen />;
   return <SetupSteps profileId={profileId} initial={initial} phoneVerified={me.profile.phoneVerified} />;

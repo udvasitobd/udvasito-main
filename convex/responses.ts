@@ -600,7 +600,11 @@ export const recordOutcome = memberMutation({
         isDemo: request.isDemo,
         requestId: request._id,
         actorRole: caller.role,
-        props: { outcome: args.outcome, changed: response.outcomeRequester !== undefined },
+        props: {
+          outcome: args.outcome,
+          changed: response.outcomeRequester !== undefined,
+          was: response.outcomeRequester ?? 'none',
+        },
       });
       return null;
     }
@@ -631,7 +635,12 @@ export const recordOutcome = memberMutation({
       isDemo: request.isDemo,
       requestId: request._id,
       actorRole: caller.role,
-      props: { outcome: args.outcome, changed: response.outcomeDonor !== undefined },
+      // `was` (the previous answer) lets the dashboard count donations net of changed answers (rules/stats.ts).
+      props: {
+        outcome: args.outcome,
+        changed: response.outcomeDonor !== undefined,
+        was: response.outcomeDonor ?? 'none',
+      },
     });
     return null;
   },

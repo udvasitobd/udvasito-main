@@ -14,6 +14,7 @@ export { default as Info } from 'lucide-react-native/icons/info';
 export { default as LogOut } from 'lucide-react-native/icons/log-out';
 export { default as Phone } from 'lucide-react-native/icons/phone';
 export { default as SearchX } from 'lucide-react-native/icons/search-x';
+export { default as SlidersHorizontal } from 'lucide-react-native/icons/sliders-horizontal';
 export { default as TriangleAlert } from 'lucide-react-native/icons/triangle-alert';
 export { default as WifiOff } from 'lucide-react-native/icons/wifi-off';
 export { default as X } from 'lucide-react-native/icons/x';
@@ -24,6 +25,7 @@ export { default as ChevronRight } from 'lucide-react-native/icons/chevron-right
 export { default as Download } from 'lucide-react-native/icons/download';
 export { default as Trash2 } from 'lucide-react-native/icons/trash-2';
 export { default as FileText } from 'lucide-react-native/icons/file-text';
+export { default as History } from 'lucide-react-native/icons/history';
 export { default as House } from 'lucide-react-native/icons/house';
 export { default as Languages } from 'lucide-react-native/icons/languages';
 export { default as Mail } from 'lucide-react-native/icons/mail';
@@ -56,4 +58,7 @@ export { default as ClipboardList } from 'lucide-react-native/icons/clipboard-li
 export { default as ChevronUp } from 'lucide-react-native/icons/chevron-up';
 export { default as RefreshCw } from 'lucide-react-native/icons/refresh-cw';
 export { default as Sparkles } from 'lucide-react-native/icons/sparkles';
+export { default as ExternalLink } from 'lucide-react-native/icons/external-link';
+export { default as Gauge } from 'lucide-react-native/icons/gauge';
 export { default as Mic } from 'lucide-react-native/icons/mic';
+export { default as Users } from 'lucide-react-native/icons/users';

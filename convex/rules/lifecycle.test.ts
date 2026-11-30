@@ -26,6 +26,7 @@ describe('reopenUntil / canReopen (S-34, Q-032)', () => {
 
   it('S-34 after the family closed it', () => {
     expect(reopenUntil(closed(), S)).toBe(NOW + 24 * HOUR);
+    expect(reopenUntil(closed({ hiddenByModerator: true }), S)).toBeNull(); // hidden by a moderator
     expect(reopenUntil(closed({ closeReason: 'not_needed' }), S)).toBe(NOW + 24 * HOUR);
     expect(canReopen(closed(), NOW + 24 * HOUR - 1, S)).toBe(true);
     expect(canReopen(closed(), NOW + 24 * HOUR, S)).toBe(false);

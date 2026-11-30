@@ -3,11 +3,22 @@
 > Read this FIRST in every new context window, after CLAUDE.md. Keep it short and current.
 > Update it at the end of every slice. The human guide is `for_me.md`.
 
-Last updated: 2026-11-29 (Sun) — **P4 MERGED to staging** (#14 → d13e69d; #15 What's new id 4 → 2c9b60a, live on
-staging.udvasito.com). **PR #16 open** (`p4/runtime-and-model`: runtime fix + Gemini model ids + these notes) → WAIT
-for "merge", then deploy Convex staging + re-publish the EAS update (hold recipe; must show runtime d48c5a7…) and
-send the P4 phone steps (for_me ⏳ 13). Developer step 👉 14 (set `ai.models` on staging + dev in the dashboard) →
-on "model done" run the live AI check below. **P5 started: plan written, waiting for the developer's OK.**
+Last updated: 2026-11-30 — P5 PR #17 open, in code review (see NOW).
+
+## NOW (2026-11-30) — P5 in review: PR #17 (base `p4/runtime-and-model`, stacked on #16)
+- All slices committed: …809b6db (A10), 9a2866c (Q-071 bundle fix: admin copy in `src/i18n/*.admin.json` loaded by
+  `staffScreen()`/`loadAdminCopy()`; funnel → `src/features/admin/dashboardParts.tsx`), cfec4b0 (notes). CI ✅ run
+  46316142857: 125 test files, bundle 596/600 KB.
+- **Local tests can't run:** Smart App Control blocks the fresh rolldown .node after the 2026-11-30 node_modules
+  incident. The WASM binding (installed by the developer, `--no-save`) can't resolve Windows paths. → **push and let
+  CI run `npm test`**; locally run typecheck + eslint + copy:check (+ bundle with the hold recipe). Never `npm ci` again.
+- Next: /code-review high on #17 → fix → comment on the PR → wait for "merge" (merge #16 first, then retarget #17 to
+  staging). After the merge: convex deploy staging, `migrations:auditWorld` if needed, fingerprint + EAS update,
+  PRD §2.3 test on staging (needs 👉 8 A1). Slice-7 unknown-ID error: ✅ not a bug — on the trusted
+  origin localhost:8081 it shows VAL-27 (8099 is not a trusted origin on dev). Test on port 8081 from now on.
+- Review of #17 fixed (5 important + reset activeClaims). Left for P6 (nits): usage storage counters not lowered by
+  a practice reset (convex/usage.ts running sums); moderation kind filter applied after take(200) (needs an index).
+- P6 note: ~4 KB of budget left → move admin-only icons out of `src/components/icons.ts`.
 
 ## P5 plan (sent 2026-11-29; WAIT for the developer's OK before building)
 Branch `p5/admin-practice` from staging AFTER #16 merges. Read: build-prompts §6, roadmap P5, specs §1.9, SCR-O02,
