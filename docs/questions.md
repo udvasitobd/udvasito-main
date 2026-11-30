@@ -1449,8 +1449,13 @@ fallback, auto-close) firing during the test?
    are measured on exactly what the public uses. The note-taker times each run with a phone stopwatch; the app shows
    no timer and records no timing (no new analytics). Between people an admin taps **Reset practice data**. Protocol,
    task card and the results table: `docs/usability-test.md`.
+   **One change to the roadmap's task card:** "at CMCH" becomes "at UDVASITO Practice Hospital", because in the
+   Practice area the hospital search shows only the practice hospital (practice and real data never meet). Finding it
+   takes the same steps as finding CMCH.
 2. A build with the request timers switched off. Rejected: it would test something the public never uses, would need
    new switches touching rule numbers (CLAUDE.md rule 9), and would spend a native build.
 3. An on-screen stopwatch in the app. Rejected: it changes what the person sees and is a visible control nobody else
    needs (specs §1.9).
+4. Run it on staging with Google sign-in and the real hospital list (task card unchanged). Rejected: every first-timer
+   would need a Google account that has never used staging, and staging has no "reset" for the request limits.
 **Decision 2026-11-30 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied

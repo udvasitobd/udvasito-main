@@ -12,7 +12,7 @@ never estimated or invented times (CLAUDE.md rule 7).
 
 | # | Who | Starts when | Stops when | Target |
 |---|---|---|---|---|
-| **(a)** | **Returning user** — already signed in and onboarded | they tap **Need blood?** on Home | they tap **Post request** | ≤ 60 s, unaided, for **≥ 4 of 5** people |
+| **(a)** | **Returning user** — already signed in and onboarded | they tap **Request blood now** on Home | they tap **Post request** | ≤ 60 s, unaided, for **≥ 4 of 5** people |
 | **(b)** | **First-timer** on a fresh phone or a fresh browser profile | they open the link `udvasito.com` (or the app icon) | their request shows **Searching for donors** | ≤ 2 min |
 
 "Unaided" means the facilitator says nothing after reading the task card. If the person asks for help, answer
@@ -21,9 +21,13 @@ never estimated or invented times (CLAUDE.md rule 7).
 
 ## 2. The task card (print it; read it out once)
 
-> **English:** Your cousin needs 2 bags of B+ at CMCH tomorrow morning. Ask for blood.
+> **English:** Your cousin needs 2 bags of B+ at UDVASITO Practice Hospital tomorrow morning. Ask for blood.
 >
-> **বাংলা:** আপনার কাজিনের আগামীকাল সকালে চট্টগ্রাম মেডিকেল কলেজ হাসপাতালে (CMCH) ২ ব্যাগ B+ রক্ত দরকার। রক্তের জন্য অনুরোধ করুন।
+> **বাংলা:** আপনার কাজিনের আগামীকাল সকালে UDVASITO Practice Hospital-এ ২ ব্যাগ B+ রক্ত দরকার। রক্তের জন্য অনুরোধ করুন।
+
+This is the roadmap's card ("… at CMCH …") with the hospital changed: in the Practice area the hospital search shows
+only the practice hospital, never real hospitals (practice and real data never meet). Finding it takes the same steps
+as finding CMCH — type a few letters, tap the result (Q-074).
 
 Give the card in the language the person is most comfortable with. Do not explain the app or point at buttons.
 
@@ -31,9 +35,10 @@ Give the card in the language the person is most comfortable with. Do not explai
 
 - **5 non-technical people** (vision G4): not on the team, not developers, have not seen the app. Mix of ages; at
   least 2 who use their phone mostly in Bangla.
-- Each person agrees to take part, is 18 or older, and is told that this is a **practice** request: nobody will get
-  an alert and no real donor will call. No names in this file — use P1 … P5.
-- Nobody's real phone number is used. The practice area never asks for one.
+- Each person agrees to take part, is 18 or older, and is told that this is a **practice** request: no real donor
+  gets an alert and nobody will call them. No names in this file — use P1 … P5.
+- Participants never type their own phone number. Practice accounts carry the real number of the phone they are used
+  on (specs §1.9): onboarding asks for it, and the first-timer types the **test phone's** number from their slip.
 
 ## 4. Where we run it — the practice area, no special build (Q-074)
 
@@ -48,14 +53,19 @@ note-taker times every run with a phone stopwatch.
 2. Create **5 practice accounts for the first-timer runs** (P-xx, one per person — a first-timer goes through
    onboarding, which happens once per account) and **1 practice account for the returning-user runs**. Write each
    Practice ID and PIN on a paper slip; the PIN is shown only once.
-3. Sign in once with the returning-user account on the test phone and finish onboarding (name, date of birth, area),
-   so that each person starts from the Home screen. Turn the phone's language to Bangla or English as the person
+3. Sign in once with the returning-user account on the test phone and finish onboarding (name, date of birth and
+   the test phone's number), so that each person starts from the Home screen. Turn the phone's language to Bangla or English as the person
    prefers.
 4. For the first-timer runs: a phone with the app not installed (or uninstalled), or a browser in a private window
-   with no saved data for `udvasito.com`.
+   with no saved data for `udvasito.com`. Each first-timer's slip has: their Practice ID, the PIN, the test phone's
+   number, and "Practice sign-in is the small link under **Continue with Google**" — the one thing a real
+   first-timer would not need.
+5. Run the test **between 07:00 and 24:00** Bangladesh time. During quiet hours (00:00–07:00) donors get no alerts,
+   which does not change the timings but makes the practice donor's side look broken.
 
 **After each person:** Admin → Practice area → **Reset practice data** removes the practice requests, so the next
-person starts clean. The practice accounts stay.
+person starts clean. This matters: an account whose number is not verified may have only 1 open request, and any
+account may post 5 a month — the reset frees both. The practice accounts stay.
 
 **Known difference from real life:** a first-timer in the practice area signs in with a Practice ID and PIN, not with
 Google. Typing an ID like P-01 and a 6-digit PIN takes about as long as picking a Google account, but write down any
