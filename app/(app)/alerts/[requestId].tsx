@@ -175,11 +175,17 @@ export default function RequestForYou() {
     void markOpened({ requestId, ...fromPush }).catch(() => undefined);
   }, [requestId, params.n, markOpened]);
 
-  // A volunteer merged this request into another (Q-076): my answer moved there, so the screen moves there too.
+  // A volunteer merged this request into another (Q-076): my answer moved there, so the screen moves there too — with
+  // the tapped notification, so opening it still counts as opened from the push.
   const movedTo = view && view.request.requestId !== requestId ? view.request.requestId : null;
+  const tappedId = params.n;
   useEffect(() => {
-    if (movedTo) router.replace({ pathname: '/alerts/[requestId]', params: { requestId: movedTo } });
-  }, [movedTo]);
+    if (!movedTo) return;
+    router.replace({
+      pathname: '/alerts/[requestId]',
+      params: { requestId: movedTo, ...(tappedId ? { n: tappedId } : {}) },
+    });
+  }, [movedTo, tappedId]);
 
   if (view === undefined) {
     return (

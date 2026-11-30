@@ -224,6 +224,17 @@ describe('requests.checkDuplicate (F-208)', () => {
     }
   });
 
+  it('without a hospital, finds the request in my thana however many are open in other thanas', async () => {
+    const { t, where } = await setupMatching();
+    await switchOn(t, 'duplicateWarning');
+    const other = await member(t);
+    const me = await member(t);
+    const mine = await request(t, other.profileId, where);
+    for (let i = 0; i < 51; i += 1) await request(t, other.profileId, where, { upazilaId: where.panchlaish });
+    const out = await me.as.query(api.requests.checkDuplicate, { bloodGroup: 'B+', upazilaId: where.upazilaId });
+    expect(out.match?.slug).toBe(await slugOf(t, mine));
+  });
+
   it('practice accounts see only practice requests', async () => {
     const t = makeT();
     const where = await insertPlaces(t);
@@ -525,6 +536,50 @@ describe('requests.merge (F-707, Q-076)', () => {
   });
 });
 
+describe('requests.merge — who may join the other request', () => {
+  it('a donor blocked either way with the other family, or frozen, stays and hears "no longer needed"', async () => {
+    const { t, where, familyB, from, into, volunteer } = await mergeSetup();
+    const blockedByFamily = await donor(t, where);
+    const blockingFamily = await donor(t, where);
+    const frozen = await donor(t, where, { profile: { status: 'frozen' } });
+    const joins = await donor(t, where);
+    await answer(t, from, blockedByFamily, 'confirmed');
+    await answer(t, from, blockingFamily, 'opened');
+    await answer(t, from, frozen, 'confirmed');
+    await answer(t, from, joins, 'confirmed');
+    await t.run(async (ctx) => {
+      await ctx.db.insert('blocks', { blockerId: familyB.profileId, blockedId: blockedByFamily.profileId });
+      await ctx.db.insert('blocks', { blockerId: blockingFamily.profileId, blockedId: familyB.profileId });
+    });
+
+    await volunteer.as.mutation(api.requests.merge, { fromId: from, intoId: into });
+
+    const stayed = [blockedByFamily, blockingFamily, frozen].map((d) => d.profileId).sort();
+    expect((await answersOn(t, from)).map((r) => r.donorId).sort()).toEqual(stayed);
+    expect((await answersOn(t, into)).map((r) => r.donorId)).toEqual([joins.profileId]);
+    // Nobody who stayed is shown to the other family, or shown its number.
+    const reveals = await revealsOn(t, into);
+    expect(reveals.length).toBeGreaterThan(0);
+    expect(reveals.every((r) => r.viewerId === joins.profileId || r.subjectId === joins.profileId)).toBe(true);
+    expect(await notificationsOf(t, 'NTF-04')).toHaveLength(1);
+    const ntf09 = await notificationsOf(t, 'NTF-09');
+    expect(ntf09.map((n) => n.recipientId).sort()).toEqual(stayed);
+    expect(ntf09.every((n) => n.requestId === from)).toBe(true);
+  });
+
+  it('the family whose request closed hears the thana, never the place the other family typed', async () => {
+    const { t, where, familyA, familyB, volunteer } = await mergeSetup();
+    const from = await request(t, familyA.profileId, where, { placeText: 'Bed 4, Karim house' });
+    const into = await request(t, familyB.profileId, where, { placeText: 'Rahim house, Road 5' });
+    await withPushToken(t, familyA.profileId);
+    await volunteer.as.mutation(api.requests.merge, { fromId: from, intoId: into });
+    const told = (await pushesTo(t, familyA.profileId)).find((p) => p.title === 'Your request was joined with another');
+    expect(told?.body).toBe(
+      'A volunteer found another B+ request at Kotwali for the same patient. Donors are now gathered there.',
+    );
+  });
+});
+
 describe('after a merge', () => {
   it("another family's merged request leads to the one it joined by its public link only", async () => {
     const { t, familyA, familyB, from, into, volunteer } = await mergeSetup();
@@ -558,6 +613,57 @@ describe('after a merge', () => {
     await volunteer.as.mutation(api.requests.merge, { fromId: from, intoId: into });
     const view = await as.query(api.responses.getForDonor, { requestId: from });
     expect(view.request.requestId).toBe(into);
+  });
+
+  it('the family whose request closed still sees the donors who said yes to it, with the number it was shown', async () => {
+    const { t, where, familyA, from, into, volunteer } = await mergeSetup();
+    const coming = await donor(t, where, { profile: { firstName: 'Rafi' } });
+    await answer(t, from, coming, 'confirmed');
+    await t.run((ctx) =>
+      ctx.db.insert('contactReveals', {
+        requestId: from,
+        viewerId: familyA.profileId,
+        subjectId: coming.profileId,
+        subjectRole: 'donor',
+        reason: 'confirmed_slot',
+        expiresAt: Date.now() + 48 * HOUR,
+        isDemo: false,
+      }),
+    );
+    await volunteer.as.mutation(api.requests.merge, { fromId: from, intoId: into });
+    expect((await answersOn(t, into)).find((r) => r.donorId === coming.profileId)?.mergedFromId).toBe(from);
+    const view = await familyA.as.query(api.requests.getForOwner, { requestId: from });
+    expect(view.confirmedDonors).toEqual([
+      expect.objectContaining({
+        profileId: coming.profileId,
+        firstName: 'Rafi',
+        phone: expect.stringMatching(/^\+88017/),
+      }),
+    ]);
+  });
+
+  it('opening an old alert from its push still counts as opened from the push', async () => {
+    const { t, where, from, into, volunteer } = await mergeSetup();
+    const { as, userId } = await signIn(t, 'tania@example.com');
+    const tania = await donor(t, where, { authUserId: userId });
+    await answer(t, from, tania, 'notified');
+    const tapped = await t.run((ctx) =>
+      ctx.db.insert('notifications', {
+        recipientId: tania.profileId,
+        template: 'NTF-01',
+        requestId: from,
+        channel: 'expo',
+        status: 'sent',
+        isDemo: false,
+      }),
+    );
+    await volunteer.as.mutation(api.requests.merge, { fromId: from, intoId: into });
+    await as.mutation(api.responses.markOpened, { requestId: from, notificationId: tapped });
+    expect((await t.run((ctx) => ctx.db.get(tapped)))?.openedAt).toEqual(expect.any(Number));
+    await as.mutation(api.responses.markOpened, { requestId: into, notificationId: tapped });
+    expect((await answersOn(t, into)).find((r) => r.donorId === tania.profileId)?.state).toBe('opened');
+    const events = await t.run((ctx) => ctx.db.query('events').collect());
+    expect(events.find((e) => e.name === 'notification_opened')?.props).toMatchObject({ fromPush: true });
   });
 
   it('SCR-V03 lists the open requests that may be merged here — none while the switch is off', async () => {

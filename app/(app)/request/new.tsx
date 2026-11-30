@@ -97,7 +97,10 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const CLOCK_MS = 30_000;
 /** "Fill the form for me" waits this long for `intake.parse`: its 8 s AI timeout plus the round trip. */
 const INTAKE_WAIT_MS = 10_000;
-/** "This may already be posted" (F-208, Q-076) waits at most this long; posting is never held up longer. */
+/**
+ * "This may already be posted" (F-208, Q-076) waits at most this long; posting is never held up longer. A network
+ * bound, not a rule number (Q-076 review).
+ */
 const DUPLICATE_WAIT_MS = 3_000;
 
 type DuplicateMatch = NonNullable<FunctionReturnType<typeof api.requests.checkDuplicate>['match']>;

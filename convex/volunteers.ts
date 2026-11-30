@@ -411,7 +411,7 @@ export const getRequest = volunteerQuery({
   },
 });
 
-/** At most this many merge suggestions on SCR-V03 (Q-076). */
+/** At most this many merge suggestions on SCR-V03 (Q-076 item 3) — a list length, not a rule number. */
 const MERGE_SUGGESTIONS = 5;
 
 /**
@@ -423,7 +423,12 @@ async function mergeCandidates(ctx: QueryCtx, request: Doc<'requests'>, settings
   const window = settings.duplicateWindowHours * HOUR;
   const rows = await openRequestsAlike(
     ctx,
-    { isDemo: request.isDemo, bloodGroup: request.bloodGroup, hospitalId: request.hospitalId },
+    {
+      isDemo: request.isDemo,
+      bloodGroup: request.bloodGroup,
+      hospitalId: request.hospitalId,
+      upazilaId: request.upazilaId,
+    },
     request._creationTime - window,
     request._creationTime + window,
   );

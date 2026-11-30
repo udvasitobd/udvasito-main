@@ -1515,9 +1515,9 @@ merge list, the merged banner or the notification to the two families.
    posted within S-31 hours of this one, newest first, at most 5. The AI hint (PRD §6 F-208 row) waits — rules only.
 4. **What a merge does** (`requests.merge {fromId, intoId}`, volunteers and admins on their board): both open, same
    area, group, component and place, not the same request. Every donor answer on `from` moves to `into`; a donor who
-   answered both keeps the stronger answer (confirmed > standby > accepted > opened > notified > declined, withdrew,
-   not responding; a tie keeps the one on `into`) and the other is removed — so nobody holds two places for one
-   patient. Confirmed donors who move share contact details with `into`'s family exactly as after a "yes" (S-23 limit,
+   answered both keeps the stronger answer (confirmed > standby > accepted > declined, withdrew, not responding >
+   opened > notified — a "no" outranks an alert never answered; a tie keeps the one on `into`; changed in the review,
+   see below) and the other is removed — so nobody holds two places for one patient. Confirmed donors who move share contact details with `into`'s family exactly as after a "yes" (S-23 limit,
    paused while contact details are paused; NTF-04). `into` needs the larger number of bags and keeps its own
    needed-by; dengue if either was. Standby donors move up and the search goes on if places opened. Confirmed donors
    beyond the bags stay confirmed (they were promised the family's number). `from` closes as `merged` with
@@ -1550,3 +1550,26 @@ NTF-19 opens `/request/{id}` (each family its own request; the merged one shows 
 `request.openMerged`), channel `updates`; the same person posting both gets only the `into` message.
 **Recommendation: all five as written.**
 **Decision 2026-12-01 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied
+
+**Code review of PR #19 (2026-12-01) — what changed, applied under the same standing instruction:**
+- **Blocks and frozen accounts in a merge.** A donor blocked either way with `into`'s family, whose account is not
+  active, or who posted `into` does not move: the answer stays on the closed `from`, and the donor hears NTF-09 "No
+  longer needed" (as when a family closes with "No longer needed", Q-023). Matching, accepting and standby already keep
+  such people apart; a merge now does too.
+- **NTF-19 place for `from`'s family:** the hospital, or without one only the thana — never the place the other family
+  typed (as `checkDuplicate` and `/r/<slug>`).
+- **Ranking:** a "no" (declined, withdrew, not responding) now outranks an alert never answered (opened, notified), so a
+  donor who said no to one request for this patient is not shown as still deciding on the other.
+- **`from`'s family keeps its donors in view.** A moved answer keeps `mergedFromId` (new optional field on `responses`;
+  additive, production never deployed), and the merged request's page still lists the donors who said yes to it, with
+  their numbers while the closed request's contact window lasts (the reveals were made for that request; nothing new is
+  revealed).
+- **Opening an old alert after a merge** still counts as opened from the push (the tapped notification moves with the
+  redirect, and `markOpened` marks the tapped one).
+- **No-hospital duplicates are looked up by thana** (new index `by_dup_area`), so the scan bound cannot hide a match.
+- **Fixed numbers that are not rules (CLAUDE.md rule 9).** These are engineering bounds, not product rules, and stay in
+  code with a comment: how many rows one duplicate lookup reads (50 per status), how many merge chains are followed (3),
+  how many merge suggestions SCR-V03 lists (5, item 3 above) and how long SCR-M02 waits for the check before posting
+  anyway (3 s, item 1 above). The product rule — the window — is S-31 in `settings`. Same treatment as Q-037's
+  "last 7 days" (a named, documented constant).
+- **Specs §6.9** now lists `requests_merged`.

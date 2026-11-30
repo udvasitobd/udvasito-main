@@ -126,7 +126,8 @@ export const inbox = memberQuery({
 
 /**
  * `responses.markOpened` — the donor opened the request (from a push or from the inbox): `notified` → `opened` once,
- * with a `notification_opened` event, and this request's alerts to the donor get `openedAt`.
+ * with a `notification_opened` event, and this request's alerts to the donor get `openedAt` — and so does the tapped
+ * one, which may be about a request since merged into this one (Q-076).
  */
 export const markOpened = donorMutation({
   args: { requestId: v.id('requests'), notificationId: v.optional(v.id('notifications')) },
@@ -135,9 +136,10 @@ export const markOpened = donorMutation({
       .query('responses')
       .withIndex('by_request_donor', (q) => q.eq('requestId', requestId).eq('donorProfileId', ctx.donor._id))
       .first();
-    if (!response) return null;
+    const tapped = notificationId ? await ctx.db.get(notificationId) : null;
+    if (!response && !tapped) return null;
     const now = Date.now();
-    if (response.state === 'notified') {
+    if (response?.state === 'notified') {
       await ctx.db.patch(response._id, { state: 'opened', openedAt: now });
       await logEvent(ctx, {
         name: 'notification_opened',
@@ -146,11 +148,16 @@ export const markOpened = donorMutation({
         props: { wave: response.wave, fromPush: notificationId !== undefined },
       });
     }
-    const alerts = await ctx.db
-      .query('notifications')
-      .withIndex('by_request', (q) => q.eq('requestId', requestId))
-      .collect();
-    for (const alert of alerts) {
+    const alerts = response
+      ? await ctx.db
+          .query('notifications')
+          .withIndex('by_request', (q) => q.eq('requestId', requestId))
+          .collect()
+      : [];
+    const seen = new Set<string>();
+    for (const alert of tapped ? [...alerts, tapped] : alerts) {
+      if (seen.has(alert._id)) continue;
+      seen.add(alert._id);
       if (alert.recipientId === ctx.caller.profile._id && alert.openedAt === undefined)
         await ctx.db.patch(alert._id, { openedAt: now });
     }

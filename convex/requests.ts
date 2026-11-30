@@ -309,8 +309,9 @@ export const getForOwner = memberQuery({
         .collect(),
     ]);
     // Confirmed donors in the order they said yes; a donor marked "not responding" stays listed after them, in case
-    // they call (SCR-M03).
-    const confirmed = responses
+    // they call (SCR-M03). A merged request still lists the donors who said yes to it and moved on (Q-076).
+    const answers = request.mergedIntoId ? [...responses, ...(await answersMovedFrom(ctx, request))] : responses;
+    const confirmed = answers
       .filter((r) => r.state === 'confirmed' || r.state === 'not_responding')
       .sort(
         (a, b) =>
@@ -400,6 +401,20 @@ export const getForOwner = memberQuery({
 });
 
 /**
+ * The answers given to `request` that a merge moved to the request it joined (`mergedFromId`, Q-076) — that request's
+ * answers by index, never more than one request's worth.
+ */
+async function answersMovedFrom(ctx: QueryCtx, request: Doc<'requests'>): Promise<Doc<'responses'>[]> {
+  const into = await followMerges(ctx, request);
+  if (!into || into._id === request._id) return [];
+  const answers = await ctx.db
+    .query('responses')
+    .withIndex('by_request_state', (q) => q.eq('requestId', into._id))
+    .collect();
+  return answers.filter((answer) => answer.mergedFromId === request._id);
+}
+
+/**
  * Where "Open that request" leads from a merged request: the family's own request by id; another family's only by its
  * anonymised `/r/<slug>`, while that page is on. Null when the request was not merged or that one is gone or hidden.
  */
@@ -470,7 +485,7 @@ export const checkDuplicate = memberQuery({
     const now = Date.now();
     const candidates = await openRequestsAlike(
       ctx,
-      { isDemo: caller.isDemo, bloodGroup: args.bloodGroup, hospitalId: args.hospitalId },
+      { isDemo: caller.isDemo, bloodGroup: args.bloodGroup, hospitalId: args.hospitalId, upazilaId: args.upazilaId },
       duplicateWindowStart(now, settings),
     );
     const match = newestDuplicate(

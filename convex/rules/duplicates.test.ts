@@ -151,13 +151,14 @@ describe('mergeSuggestions (SCR-V03)', () => {
 describe('planAnswerMerge', () => {
   const a = (id: string, donorProfileId: string, state: Answer['state']): Answer => ({ id, donorProfileId, state });
 
-  it('ranks a confirmed place highest and the "no" answers lowest', () => {
+  it('ranks a confirmed place highest, any "yes" above a "no", and a "no" above an unanswered alert', () => {
     expect(ANSWER_RANK.confirmed).toBeGreaterThan(ANSWER_RANK.standby);
     expect(ANSWER_RANK.standby).toBeGreaterThan(ANSWER_RANK.accepted);
-    expect(ANSWER_RANK.accepted).toBeGreaterThan(ANSWER_RANK.opened);
-    expect(ANSWER_RANK.opened).toBeGreaterThan(ANSWER_RANK.notified);
-    expect(ANSWER_RANK.notified).toBeGreaterThan(ANSWER_RANK.declined);
+    expect(ANSWER_RANK.accepted).toBeGreaterThan(ANSWER_RANK.declined);
+    expect(ANSWER_RANK.declined).toBe(ANSWER_RANK.withdrew);
     expect(ANSWER_RANK.withdrew).toBe(ANSWER_RANK.not_responding);
+    expect(ANSWER_RANK.not_responding).toBeGreaterThan(ANSWER_RANK.opened);
+    expect(ANSWER_RANK.opened).toBeGreaterThan(ANSWER_RANK.notified);
   });
 
   it('moves answers from donors only on the other request', () => {
@@ -172,6 +173,14 @@ describe('planAnswerMerge', () => {
       [a('i1', 'd1', 'standby'), a('i2', 'd2', 'confirmed'), a('i3', 'd3', 'withdrew')],
     );
     expect(plan).toEqual({ move: ['f1'], remove: ['i1', 'f2', 'f3'] });
+  });
+
+  it('keeps a "no" on either request over an alert the donor never answered', () => {
+    const plan = planAnswerMerge(
+      [a('f1', 'd1', 'opened'), a('f2', 'd2', 'declined'), a('f3', 'd3', 'not_responding')],
+      [a('i1', 'd1', 'declined'), a('i2', 'd2', 'notified'), a('i3', 'd3', 'accepted')],
+    );
+    expect(plan).toEqual({ move: ['f2'], remove: ['f1', 'i2', 'f3'] });
   });
 
   it('does nothing with no answers', () => {

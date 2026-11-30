@@ -4,16 +4,17 @@
  * "Did the donation happen?" (`_lib/outcomes.ts`).
  */
 import { internal } from '../_generated/api';
-import type { Doc } from '../_generated/dataModel';
+import type { Doc, Id } from '../_generated/dataModel';
 import type { MutationCtx } from '../_generated/server';
 import { autoCloseAt } from '../rules/lifecycle';
+import type { RequestGroup } from '../rules/request';
 import { contactExpiry, stillComingBeforeNeeded, stillComingTimes } from '../rules/responses';
 import type { Settings } from '../rules/settings';
 import { noLongerNeededText } from './alertText';
 import { logEvent } from './events';
 import { scheduleOutcomePrompt } from './outcomes';
 import { sendAlert } from './push';
-import { requestPlaceNames } from './requestPlace';
+import { requestPlaceNames, type Named } from './requestPlace';
 import { endHotlineReveals, moveSlotRevealExpiry } from './visibility';
 import { countClaim } from './volunteers';
 
@@ -30,11 +31,37 @@ export type CloseReason = 'fulfilled' | 'not_needed' | 'expired' | 'removed' | '
  * (Q-023). After an auto-close nobody: the requester gets the outcome prompt instead (§6.6, Q-032).
  */
 const STILL_WAITING = ['notified', 'opened', 'standby'] as const;
-const TOLD_ON_CLOSE = {
+export const TOLD_ON_CLOSE = {
   fulfilled: STILL_WAITING,
   not_needed: [...STILL_WAITING, 'confirmed'],
   removed: [...STILL_WAITING, 'confirmed'],
 } as const;
+
+/** NTF-09 "No longer needed" to one donor about `request`, in the donor's language (Q-023). */
+export async function tellNoLongerNeeded(
+  ctx: MutationCtx,
+  input: {
+    request: Doc<'requests'>;
+    bloodGroup: Exclude<RequestGroup, 'not_sure'>;
+    names: { place: Named; area: Named };
+    donorId: Id<'profiles'>;
+    reason: 'fulfilled' | 'not_needed';
+  },
+): Promise<void> {
+  const { request, names } = input;
+  const donor = await ctx.db.get(input.donorId);
+  if (!donor) return;
+  const place = names.place[donor.language] || names.area[donor.language];
+  await sendAlert(ctx, {
+    recipientId: donor._id,
+    template: 'NTF-09',
+    requestId: request._id,
+    ...noLongerNeededText(input.bloodGroup, place, input.reason, donor.language),
+    url: `/alerts/${request._id}`,
+    androidChannel: 'updates',
+    isDemo: request.isDemo,
+  });
+}
 
 /**
  * Closes an open request; contact details stay visible S-18 days from now (never longer than they already were), and
@@ -56,7 +83,7 @@ export async function closeRequest(
   await countClaim(ctx, request.claimedByVolunteerId, -1);
 
   if (reason !== 'expired' && reason !== 'merged' && request.bloodGroup !== 'not_sure') {
-    const group = request.bloodGroup;
+    const bloodGroup = request.bloodGroup;
     const names = await requestPlaceNames(ctx, request);
     for (const state of TOLD_ON_CLOSE[reason]) {
       const waiting = await ctx.db
@@ -64,17 +91,12 @@ export async function closeRequest(
         .withIndex('by_request_state', (q) => q.eq('requestId', request._id).eq('state', state))
         .collect();
       for (const response of waiting) {
-        const donor = await ctx.db.get(response.donorId);
-        if (!donor) continue;
-        const place = names.place[donor.language] || names.area[donor.language];
-        await sendAlert(ctx, {
-          recipientId: donor._id,
-          template: 'NTF-09',
-          requestId: request._id,
-          ...noLongerNeededText(group, place, reason === 'removed' ? 'not_needed' : reason, donor.language),
-          url: `/alerts/${request._id}`,
-          androidChannel: 'updates',
-          isDemo: request.isDemo,
+        await tellNoLongerNeeded(ctx, {
+          request,
+          bloodGroup,
+          names,
+          donorId: response.donorId,
+          reason: reason === 'removed' ? 'not_needed' : reason,
         });
       }
     }

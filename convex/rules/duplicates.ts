@@ -98,16 +98,20 @@ export function mergeSuggestions<C extends OpenFacts>(
 export type AnswerState =
   'notified' | 'opened' | 'accepted' | 'confirmed' | 'standby' | 'declined' | 'withdrew' | 'not_responding';
 
-/** How strong a donor's answer is: a confirmed place outranks standby, which outranks an open "yes", and so on. */
+/**
+ * How strong a donor's answer is: a confirmed place outranks standby, which outranks an open "yes"; any "yes" outranks
+ * a "no" (declined, withdrew, not responding); and a "no" outranks an alert not yet answered (opened, notified) — a
+ * donor who said no to one request for this patient is not shown as still deciding after a merge.
+ */
 export const ANSWER_RANK: Record<AnswerState, number> = {
   confirmed: 6,
   standby: 5,
   accepted: 4,
-  opened: 3,
-  notified: 2,
-  declined: 1,
-  withdrew: 1,
-  not_responding: 1,
+  declined: 3,
+  withdrew: 3,
+  not_responding: 3,
+  opened: 2,
+  notified: 1,
 };
 
 export type Answer = { id: string; donorProfileId: string; state: AnswerState };
