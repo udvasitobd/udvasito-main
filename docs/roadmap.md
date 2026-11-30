@@ -357,7 +357,7 @@ Status column (update as you go): ⬜ not started · 🟦 in progress · ✅ don
 
 ---
 
-### P6 — Public pages, hardening, judging-ready · Day 14–15 · Mon 7 – Tue 8 Dec · 🟦 started 2026-11-30, branch `p6/public-hardening` (waiting: final legal texts after DEP-02b, release APK #5, the phone and usability runs; first-screen target Q-075)
+### P6 — Public pages, hardening, judging-ready · Day 14–15 · Mon 7 – Tue 8 Dec · 🟦 started 2026-11-30; built and merged into `staging` 2026-11-30 (PR #18, 78ddeef), staging deployed, phone update 809b6fd9 (waiting: final legal texts after DEP-02b, release APK #5, the phone and usability runs; first-screen target Q-075)
 **Goal:** the public face is finished, the app is checked for accessibility, speed and security, and the judging walkthrough is rehearsed.
 
 **In scope**
@@ -375,7 +375,7 @@ Status column (update as you go): ⬜ not started · 🟦 in progress · ✅ don
 
 ---
 
-### P7 — Should features, all working by Day 20 · Day 16–20 · Wed 9 – Sun 13 Dec · ⬜
+### P7 — Should features, all working by Day 20 · Day 16–20 · Wed 9 – Sun 13 Dec · 🟦 started 2026-11-30
 **Goal:** every Should story works on the live platform (§1.1). About 4–5 features a day: most are small because P0–P6 already built their data, functions and screens' neighbours.
 **Rules:** fix pilot bugs first. Then build Should features **in this order**. Each ships with its `settings.features.<name>` switch **off**, is turned on only after member 3's QA, and is never merged after 18:00 on the day before judging.
 

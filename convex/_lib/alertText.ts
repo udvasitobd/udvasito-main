@@ -124,6 +124,26 @@ export function noLongerNeededText(
 }
 
 /**
+ * NTF-19 — a volunteer merged two requests for the same patient (F-707, Q-076): `from` to the family whose request
+ * closed, `into` to the family whose request the donors joined. `place` is the request that stays.
+ */
+export function requestsMergedText(
+  bloodGroup: Exclude<RequestGroup, 'not_sure'>,
+  place: string,
+  side: 'from' | 'into',
+  language: Language,
+): { title: string; body: string } {
+  const into = side === 'into';
+  return {
+    title: copyText(into ? 'notifications.NTF-19.title.into' : 'notifications.NTF-19.title', language),
+    body: fill(copyText(into ? 'notifications.NTF-19.body.into' : 'notifications.NTF-19.body', language), {
+      group: groupText(bloodGroup, language),
+      hospital: place,
+    }),
+  };
+}
+
+/**
  * NTF-07 — escalation to admins (and on-duty volunteers from P3) when the final wave's interval passed with no donor
  * confirmed: the group ("Not sure" in words), the hospital or place and how many minutes the family has waited.
  */

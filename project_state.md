@@ -3,7 +3,7 @@
 > Read this FIRST in every new context window, after CLAUDE.md. Keep it short and current.
 > Update it at the end of every slice. The human guide is `for_me.md`.
 
-Last updated: 2026-11-30 — P6 in review (PR #18 into staging, see NOW).
+Last updated: 2026-11-30 — P6 merged into staging (PR #18); P7 building on `p7/should-features`.
 
 ## NOW (2026-11-30) — P6 building (developer: "finish all the phases and code-review, merge"; Chrome paused)
 - New session (different Claude account): **Claude in Chrome is unavailable until the developer says so** → verify
@@ -27,8 +27,10 @@ Last updated: 2026-11-30 — P6 in review (PR #18 into staging, see NOW).
   screen left-and-back keeps waiting, closed legal sheet loads nothing, Android /download → / until the APK link is
   set, web "/" shows the skeleton (not the landing) while a stored session is checked (`hasStoredSession`), Practice
   smoke fails (not skips) without the 4 secrets except fork PRs, secrets audit reads quoted/spaced paths + merge
-  commits (`--cc`, `core.quotePath=false`) and ignores digits inside hashes, access-test regex widened. Then CI →
-  merge → `npx convex deploy -y` (staging) → whats-new → fingerprint compare (hold recipe) → EAS update if it matches.
+  commits (`--cc`, `core.quotePath=false`) and ignores digits inside hashes, access-test regex widened.
+  **MERGED 2026-11-30** (78ddeef) → staging Convex deployed (no index deleted) → whats-new 5 live on staging (curl) →
+  fingerprint d48c5a7b matches → EAS update 809b6fd9-23e6-4678-9027-bb98e8d51a4c. P6 stays 🟦 for the human items
+  (legal after DEP-02b, release APK #5 — ASK, phone/usability runs, Q-075 option 1 — ASK).
   - Practice-smoke quiet-hours skip still shows green at night (left as is; for_me 👉17 says so).
   - First-screen work: splash inline in the HTML (b4cd5d8), fonts after the first paint, and fonts wait for lazy
     screens/legal texts via `src/lib/pendingLoads.ts` (c402e59; React commits lazy content AFTER the promise settles,

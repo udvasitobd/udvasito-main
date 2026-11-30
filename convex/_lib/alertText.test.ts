@@ -14,6 +14,7 @@ import {
   noLongerNeededText,
   nowConfirmedText,
   pauseEndedText,
+  requestsMergedText,
   reviewItemText,
   statusNoticeText,
   stillComingText,
@@ -87,6 +88,17 @@ describe('alert words (specs §6.8)', () => {
       body: 'The AB− request at Chattogram Medical College Hospital has been arranged.',
     });
     expect(noLongerNeededText('B+', 'চমেক', 'fulfilled', 'bn').body).toBe('চমেক-এর B+ অনুরোধটির ব্যবস্থা হয়ে গেছে।');
+  });
+
+  it('NTF-19 tells each family its side of a merge (Q-076)', () => {
+    expect(requestsMergedText('AB-', 'Chattogram Medical College Hospital', 'from', 'en')).toEqual({
+      title: 'Your request was joined with another',
+      body: 'A volunteer found another AB− request at Chattogram Medical College Hospital for the same patient. Donors are now gathered there.',
+    });
+    expect(requestsMergedText('B+', 'চমেক', 'into', 'bn')).toEqual({
+      title: 'আপনার রোগীর আরেকটি অনুরোধ আপনারটির সঙ্গে যুক্ত হয়েছে',
+      body: 'সেখানে সাড়া দেওয়া রক্তদাতারা এখন চমেক-এ আপনার B+ অনুরোধে সাহায্য করছেন।',
+    });
   });
 
   it('NTF-09 after "No longer needed" does not say it was arranged (Q-023)', () => {

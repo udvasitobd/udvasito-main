@@ -35,6 +35,7 @@ export const AUDIT_ACTIONS = [
   'deletion_completed',
   'account_frozen_auto',
   'reveals_frozen_auto',
+  'requests_merged',
 ] as const;
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];

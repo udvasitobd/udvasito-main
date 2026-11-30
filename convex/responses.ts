@@ -18,6 +18,7 @@ import { roundKm } from './_lib/alertText';
 import { donorMutation, donorQuery, memberMutation, memberQuery } from './_lib/auth';
 import { blockedEitherWay } from './_lib/blocks';
 import { donorProfileOf, isLiveNow } from './_lib/donors';
+import { followMerges } from './_lib/duplicates';
 import { appError, validationError } from './_lib/errors';
 import { logEvent } from './_lib/events';
 import { outcomeTargets, requesterOwesAnswer } from './_lib/outcomes';
@@ -185,7 +186,10 @@ async function visibleRequest(ctx: QueryCtx, requestId: Id<'requests'>, isDemo: 
  */
 export const getForDonor = donorQuery({
   args: { requestId: v.id('requests') },
-  handler: async (ctx, { requestId }) => {
+  handler: async (ctx, args) => {
+    // A request merged into another (Q-076): the donor's answer moved there, so the alert shows that one.
+    const posted = await ctx.db.get(args.requestId);
+    const requestId = (posted && (await followMerges(ctx, posted)))?._id ?? args.requestId;
     const response = await myResponse(ctx, requestId, ctx.donor._id);
     const request = await visibleRequest(ctx, requestId, ctx.caller.profile.isDemo);
     const now = Date.now();
