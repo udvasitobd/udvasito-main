@@ -27,19 +27,11 @@ export const LEGAL_IDS = ['legal/privacy.en', 'legal/privacy.bn', 'legal/terms.e
  * True once member 4's privacy notice and terms are in the build (DEP-02). Until then the consent screen, the legal
  * pages and onboarding stay hidden (specs §1.9) — there is no consent without the notice (Q-009).
  */
-export function legalReady(content: Readonly<Record<string, ContentDoc>>): boolean {
+export function legalReady(content: Readonly<Record<string, unknown>>): boolean {
   return LEGAL_IDS.every((id) => id in content);
 }
 
-export function legalDoc(
-  content: Readonly<Record<string, ContentDoc>>,
-  page: LegalPage,
-  lang: 'en' | 'bn',
-): ContentDoc | undefined {
-  return content[`legal/${page}.${lang}`];
-}
-
-/** The version every legal file carries; equals `settings.consentVersion` (checked by `npm run content:build`). */
-export function legalVersion(content: Readonly<Record<string, ContentDoc>>): string | undefined {
-  return content['legal/privacy.en']?.meta?.version;
+/** The content id of a legal page in a language. */
+export function legalId(page: LegalPage, lang: 'en' | 'bn'): string {
+  return `legal/${page}.${lang}`;
 }

@@ -1,16 +1,18 @@
 /**
- * SCR-M10 · More. Rows for features that are not built yet stay hidden (specs §1.9): Can I donate?, Learn, Dengue &
- * platelets, About and Download join when their screens exist. "Apply to volunteer" shows to members (SCR-V01; a
- * pending or rejected application is seen there too).
+ * SCR-M10 · More. Rows for features that are not built yet stay hidden (specs §1.9): Can I donate?, Learn and Dengue &
+ * platelets join when their screens exist. "Apply to volunteer" shows to members (SCR-V01; a pending or rejected
+ * application is seen there too). "Download / install app" shows on the web always and in the Android app once a
+ * release is published (`settings.apkUrl`, Q-073) — before that the page would be empty there.
  * "Verify someone in person" (SCR-V06) is here for admins (specs) and, until the Volunteer tab exists, for volunteers.
  */
 import { api } from '@convex/_generated/api';
 import { useQuery } from 'convex/react';
 import { router } from 'expo-router';
+import { Platform } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { HelplineButton, ListGroup, ListRow, Screen } from '@/components';
-import { HandHeart, Settings, ShieldCheck } from '@/components/icons';
+import { Download, HandHeart, Info, Settings, ShieldCheck } from '@/components/icons';
 import { SignOutButton } from '@/features/account/SignOutButton';
 import { useAppConfig } from '@/lib/appConfig';
 
@@ -34,6 +36,10 @@ export default function More() {
         <ListRow label={t('settings.title')} icon={Settings} onPress={() => router.push('/settings')} />
         {role === 'member' ? (
           <ListRow label={t('more.applyVolunteer')} icon={HandHeart} onPress={() => router.push('/volunteer/apply')} />
+        ) : null}
+        <ListRow label={t('more.about')} icon={Info} onPress={() => router.push('/about')} />
+        {Platform.OS === 'web' || config?.apkUrl ? (
+          <ListRow label={t('more.download')} icon={Download} onPress={() => router.push('/download')} />
         ) : null}
       </ListGroup>
       <HelplineButton labelKey="request.fallbackTitle" />

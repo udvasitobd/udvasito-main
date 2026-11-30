@@ -540,7 +540,9 @@ function Walkthrough() {
     <Card title={t('admin.demoWalkthrough')}>
       <View className="gap-s2" accessibilityRole="list">
         {WALKTHROUGH.map((step) => (
-          <Text key={step} variant="small">{`${number.format(step)}. ${t(`admin.demoStep.${step}`)}`}</Text>
+          <Text key={step} variant="small" role="listitem">
+            {number.format(step)}. {t(`admin.demoStep.${step}`)}
+          </Text>
         ))}
       </View>
     </Card>

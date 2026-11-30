@@ -13,11 +13,11 @@ import { useTranslation } from 'react-i18next';
 
 import { Button, Checkbox, LanguageToggle, ListGroup, ListRow, LogoMark, Screen, Sheet, Text, useLanguage } from '@/components';
 import { NotFound } from '@/components/NotFound';
-import { content } from '@/content/generated';
+import { legalVersion } from '@/content/generated';
 import { LEGAL_READY, LegalDoc, useLegalDoc } from '@/features/legal/LegalDoc';
 import { useAppConfig } from '@/lib/appConfig';
 import { writeLocalConsent } from '@/lib/consent';
-import { legalVersion, type LegalPage } from '@/lib/content';
+import type { LegalPage } from '@/lib/content';
 import { safeNext } from '@/lib/gates';
 
 /** The words before the first colon of a notice ("How AI is used: …") name its row; the row opens the full text. */
@@ -55,12 +55,12 @@ export default function Welcome() {
   const [agreed, setAgreed] = useState(false);
   const [open, setOpen] = useState<'ai' | 'permissions' | null>(null);
   const [sheet, setSheet] = useState<LegalPage | null>(null);
-  const sheetDoc = useLegalDoc(sheet ?? 'terms');
+  const { doc: sheetDoc } = useLegalDoc(sheet ?? 'terms');
 
   if (!LEGAL_READY) return <NotFound />;
 
   // Offline: the bundled notice's version (equal to settings.consentVersion — checked by content:build).
-  const version = config?.consentVersion ?? legalVersion(content) ?? '';
+  const version = config?.consentVersion ?? legalVersion ?? '';
 
   const accept = () => {
     void writeLocalConsent({ consentVersion: version, acceptedAt: Date.now(), lang: language });
@@ -115,7 +115,11 @@ export default function Welcome() {
         {t('common.notBloodBank')}
       </Text>
 
-      <Sheet open={sheet !== null} onClose={() => setSheet(null)} title={sheetDoc?.title ?? ''}>
+      <Sheet
+        open={sheet !== null}
+        onClose={() => setSheet(null)}
+        title={sheetDoc?.title ?? (sheet === 'privacy' ? t('landing.privacy') : t('landing.terms'))}
+      >
         {sheet ? <LegalDoc page={sheet} showTitle={false} /> : null}
       </Sheet>
     </Screen>

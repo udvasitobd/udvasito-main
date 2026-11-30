@@ -38,7 +38,7 @@ module.exports = defineConfig([
     // Metro does not tree-shake: the lucide barrel ships all ~1,600 icons (icons come from src/components/icons.ts), and
     // the date-fns index ships all ~300 functions (import each from its own path, e.g. 'date-fns/format').
     files: ['app/**/*.{ts,tsx}', 'src/**/*.{ts,tsx}'],
-    ignores: ['src/components/icons.ts'],
+    ignores: ['src/components/icons.ts', 'src/components/lazyIcons.ts'],
     rules: {
       'no-restricted-imports': [
         'error',

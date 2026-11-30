@@ -27,10 +27,12 @@ import { useCampaignCapture } from '@/lib/campaign';
 import { authClient, convex } from '@/lib/convex';
 import { i18n, initI18n } from '@/lib/i18n';
 import { appFontsLoaded } from '@/lib/fonts';
+import { captureInstallOffer } from '@/lib/installPrompt';
 import { initSentry, reportError } from '@/lib/sentry';
 import { colors } from '@/theme/tokens';
 
 initSentry();
+captureInstallOffer();
 void SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
 const FONT_TIMEOUT_MS = 2000;

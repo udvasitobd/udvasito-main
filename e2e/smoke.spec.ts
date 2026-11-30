@@ -1,6 +1,7 @@
 /**
- * Web smoke test (P0): the signed-out shell works, switches language, guards signed-in pages and passes axe.
- * Since the privacy notice and terms exist (Q-009), a first visit meets the consent gate G3 (`/welcome`) before the
+ * Web smoke test (P0, P6): the public pages (landing, About, Download, privacy) and the signed-out shell work,
+ * switch language, guard signed-in pages and pass axe.
+ * On the web `/` is the landing page (Q-072); an app page meets the consent gate G3 (`/welcome`) before the
  * session gate G4 (`/sign-in`) — specs §1.5.
  */
 import { AxeBuilder } from '@axe-core/playwright';
@@ -15,16 +16,87 @@ function collectErrors(page: Page): string[] {
   return errors;
 }
 
-test('a first visit opens the welcome (consent) screen, and sign-in works, without errors', async ({ page }) => {
+async function expectNoSeriousAxe(page: Page, where: string) {
+  const result = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+    .analyze();
+  const serious = result.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
+  expect(serious.map((v) => `${where} ${v.id}: ${v.nodes.length} node(s)`)).toEqual([]);
+}
+
+test('a first visit sees the landing page; Need blood goes through the consent gate; sign-in works', async ({
+  page,
+}) => {
   const errors = collectErrors(page);
   await page.goto('/');
-  await expect(page).toHaveURL(/\/welcome/);
-  await expect(page.getByText('Welcome to UDVASITO', { exact: true })).toBeVisible();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByText('One request. The right donor. Minutes, not hours.', { exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('One request. The right donor. Minutes, not hours.');
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await page.getByRole('button', { name: 'Need blood' }).click();
+  await expect(page).toHaveURL(/\/welcome\?next=%2Frequest%2Fnew$/);
+  await expect(page.getByText('Welcome to UDVASITO', { exact: true })).toBeVisible();
   await page.goto('/sign-in');
   await expect(page.getByText('Sign in', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Continue with Google' })).toBeVisible();
   expect(errors).toEqual([]);
+});
+
+test('the public pages — landing, About, Download, privacy — work and pass axe (WCAG 2.2 AA)', async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: 'Become a donor' })).toBeVisible();
+  await expectNoSeriousAxe(page, '/');
+
+  // A real link, followed without reloading the page.
+  await page.getByRole('link', { name: 'Read all 7 commitments' }).click();
+  await expect(page).toHaveURL(/\/about$/);
+  await expect(page.getByText('Our 7 Responsible-AI commitments', { exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'View the code on GitHub' })).toHaveAttribute(
+    'href',
+    'https://github.com/udvasitobd/udvasito-main',
+  );
+  await expectNoSeriousAxe(page, '/about');
+  await page.getByRole('button', { name: 'Back' }).click();
+  await expect(page).toHaveURL(/\/$/);
+
+  await page.getByRole('button', { name: 'Download app' }).click();
+  await expect(page).toHaveURL(/\/download$/);
+  await expect(page.getByText('Get the UDVASITO app', { exact: true }).first()).toBeVisible();
+  await expect(page.getByText('Open udvasito.com in Safari.', { exact: true })).toBeVisible();
+  await expectNoSeriousAxe(page, '/download');
+
+  // Opened directly, Back has no page to return to and goes to the landing page.
+  await page.goto('/privacy');
+  await expect(page.getByText(/^This notice explains what UDVASITO collects/)).toBeVisible();
+  await expectNoSeriousAxe(page, '/privacy');
+  // The other language's text loads on demand too.
+  await page.getByRole('radio', { name: 'বাংলা' }).click();
+  await expect(page.getByText(/^এই নীতিতে জানানো হয়েছে উদ্ভাসিত কোন তথ্য সংগ্রহ করে/)).toBeVisible();
+  await page.getByRole('radio', { name: 'English' }).click();
+  await page.getByRole('button', { name: 'Back' }).click();
+  await expect(page).toHaveURL(/\/$/);
+
+  await page.goto('/welcome');
+  await expect(page.getByText('Welcome to UDVASITO', { exact: true })).toBeVisible();
+  await expectNoSeriousAxe(page, '/welcome');
+  await page.getByRole('button', { name: 'Terms of use' }).click();
+  await expect(page.getByText(/^These terms are the rules for using UDVASITO/)).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('the web app can be installed: a manifest with icons, linked from the page', async ({ request }) => {
+  const html = await (await request.get('/')).text();
+  expect(html).toContain('<link rel="manifest" href="/manifest.json"');
+  const manifest = (await (await request.get('/manifest.json')).json()) as {
+    start_url: string;
+    display: string;
+    icons: { src: string; sizes: string }[];
+  };
+  expect(manifest.start_url).toBe('/');
+  expect(manifest.display).toBe('standalone');
+  expect(manifest.icons.map((icon) => icon.sizes)).toEqual(['192x192', '512x512']);
+  for (const icon of manifest.icons) expect((await request.get(icon.src)).status(), icon.src).toBe(200);
 });
 
 test('the language switch changes the text and html lang, and is remembered', async ({ page }) => {
@@ -79,9 +151,13 @@ test("a newer website shows the update bar with What's new; Later hides it (CMP-
 });
 
 test('the same website shows no update bar', async ({ page }) => {
+  // Listen before the page loads: the check can finish before the sign-in screen is visible.
+  const checked = page
+    .waitForResponse((r) => r.url().endsWith('/whats-new.json'), { timeout: 10_000 })
+    .catch(() => undefined);
   await page.goto('/sign-in');
   await expect(page.getByRole('button', { name: 'Continue with Google' })).toBeVisible();
-  await page.waitForResponse((r) => r.url().endsWith('/whats-new.json')).catch(() => undefined);
+  await checked;
   await expect(page.getByText('New version available', { exact: true })).toBeHidden();
 });
 

@@ -3,7 +3,7 @@
  * + CMP-OfflineBanner + CMP-UpdateBanner + scrollable content (16 px padding on phones, 24 px from 768 px, max width
  * 720).
  */
-import { router } from 'expo-router';
+import { router, type Href } from 'expo-router';
 import type { ReactNode } from 'react';
 import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
@@ -52,6 +52,8 @@ type Props = {
   /** Admin screens (specs §3.6): up to 1120 px wide instead of 720 px, for the two-column layout from 1024 px. */
   wide?: boolean;
   contentClassName?: string;
+  /** Where the back button goes when there is no page to go back to (a link opened directly); Home by default. */
+  backHref?: Href;
 };
 
 const NARROW_HEADER = 420;
@@ -65,6 +67,7 @@ export function Screen({
   scroll = true,
   wide = false,
   contentClassName,
+  backHref = '/home',
 }: Props) {
   const { t } = useTranslation();
   const { width } = useWindowDimensions();
@@ -72,7 +75,7 @@ export function Screen({
   // Below this width the practice pill would squeeze the title to nothing, so it gets its own row under the header.
   const narrow = width < NARROW_HEADER;
 
-  const back = () => (router.canGoBack() ? router.back() : router.replace('/home'));
+  const back = () => (router.canGoBack() ? router.back() : router.replace(backHref));
 
   const body = (
     <View

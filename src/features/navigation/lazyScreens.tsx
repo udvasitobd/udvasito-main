@@ -73,3 +73,7 @@ export const ApplyScreen = staffScreen(() => import('@/features/volunteer/ApplyS
 export const AreasScreen = staffScreen(() => import('@/features/volunteer/AreasScreen').then((m) => m.AreasScreen));
 export const MyDataPanel = lazyScreen(() => import('@/features/account/MyData').then((m) => m.MyDataPanel));
 export const AlertGuideScreen = lazyScreen(() => import('@/features/push/AlertGuide').then((m) => m.AlertGuideScreen));
+export const AboutScreen = lazyScreen(() => import('@/features/public/AboutScreen').then((m) => m.AboutScreen));
+export const DownloadScreen = lazyScreen(() =>
+  import('@/features/public/DownloadScreen').then((m) => m.DownloadScreen),
+);

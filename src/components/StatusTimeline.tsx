@@ -18,7 +18,7 @@ export function StatusTimeline({ steps }: { steps: TimelineStep[] }) {
       {steps.map((step, index) => {
         const last = index === steps.length - 1;
         return (
-          <View key={step.key} accessibilityRole="text" className="flex-row gap-s3">
+          <View key={step.key} role="listitem" className="flex-row gap-s3">
             <View className="items-center" aria-hidden>
               <View
                 className={cn(

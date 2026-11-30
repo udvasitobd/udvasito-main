@@ -271,7 +271,7 @@ function Degradation({ usage }: { usage: UsageData }) {
       <Text variant="heading">{t('admin.usageDegradation')}</Text>
       <View className="gap-s1" accessibilityRole="list">
         {steps.map((step, index) => (
-          <Text key={step} variant="small">{`${number.format(index + 1)}. ${step}`}</Text>
+          <Text key={step} variant="small" role="listitem">{`${number.format(index + 1)}. ${step}`}</Text>
         ))}
       </View>
       <Text variant="small" tone="muted">

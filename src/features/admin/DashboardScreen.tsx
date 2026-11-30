@@ -251,23 +251,29 @@ function PoolTable({ byGroup }: { byGroup: Stats['pool']['byGroup'] }) {
   const language = useLanguage();
   const row = 'flex-row border-b border-line py-s2';
   return (
-    <View accessibilityRole="list">
-      <View className={row}>
-        <Text variant="small" className="flex-1 font-semibold">
+    <View role="table">
+      <View className={row} role="row">
+        <Text variant="small" className="flex-1 font-semibold" role="columnheader">
           {t('admin.group')}
         </Text>
-        <Text variant="small" className="flex-1 text-right font-semibold">
+        <Text variant="small" className="flex-1 text-right font-semibold" role="columnheader">
           {t('admin.donorsLive')}
         </Text>
-        <Text variant="small" className="flex-1 text-right font-semibold">
+        <Text variant="small" className="flex-1 text-right font-semibold" role="columnheader">
           {t('admin.availableNow')}
         </Text>
       </View>
       {byGroup.map((g) => (
-        <View key={g.group} className={row} accessibilityRole="text">
-          <Text className="flex-1">{groupLabel(g.group)}</Text>
-          <Text className="flex-1 text-right">{num(g.live, language)}</Text>
-          <Text className="flex-1 text-right">{num(g.availableNow, language)}</Text>
+        <View key={g.group} className={row} role="row">
+          <Text className="flex-1" role="cell">
+            {groupLabel(g.group)}
+          </Text>
+          <Text className="flex-1 text-right" role="cell">
+            {num(g.live, language)}
+          </Text>
+          <Text className="flex-1 text-right" role="cell">
+            {num(g.availableNow, language)}
+          </Text>
         </View>
       ))}
     </View>
