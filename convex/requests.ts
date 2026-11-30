@@ -12,11 +12,22 @@ import { internal } from './_generated/api';
 import type { Doc, Id } from './_generated/dataModel';
 import type { MutationCtx, QueryCtx } from './_generated/server';
 import { roundKm } from './_lib/alertText';
-import { assertSameArea, hasRole, memberMutation, memberQuery, type Role } from './_lib/auth';
+import {
+  assertSameArea,
+  getAuthUserId,
+  hasRole,
+  memberMutation,
+  memberQuery,
+  publicQuery,
+  type Role,
+  volunteerMutation,
+} from './_lib/auth';
 import { bloodBanksNear } from './_lib/bloodBanks';
+import { duplicateFacts, followMerges, mergeRequests, openRequestsAlike } from './_lib/duplicates';
 import { appError, validationError } from './_lib/errors';
 import { logEvent } from './_lib/events';
 import { checkPlaceChain } from './_lib/places';
+import { practiceAccountOff } from './_lib/practice';
 import { randomBytes } from './_lib/random';
 import { progressOf, requestBasics } from './_lib/requestFacts';
 import { closeRequest, neededByMoved } from './_lib/requestLifecycle';
@@ -31,8 +42,9 @@ import {
   slotRevealExists,
 } from './_lib/visibility';
 import { claimHolds } from './_lib/claims';
-import { countClaim, onDutyFor, volunteerProfileOf } from './_lib/volunteers';
+import { caseRequest, countClaim, onDutyFor, volunteerProfileOf } from './_lib/volunteers';
 import { autoCloseAt, canReopen, reopenUntil } from './rules/lifecycle';
+import { duplicateWindowStart, mergeBlocker, newestDuplicate } from './rules/duplicates';
 import { canCreateRequest } from './rules/limits';
 import { distanceKm, insideBangladesh } from './rules/places';
 import {
@@ -297,8 +309,9 @@ export const getForOwner = memberQuery({
         .collect(),
     ]);
     // Confirmed donors in the order they said yes; a donor marked "not responding" stays listed after them, in case
-    // they call (SCR-M03).
-    const confirmed = responses
+    // they call (SCR-M03). A merged request still lists the donors who said yes to it and moved on (Q-076).
+    const answers = request.mergedIntoId ? [...responses, ...(await answersMovedFrom(ctx, request))] : responses;
+    const confirmed = answers
       .filter((r) => r.state === 'confirmed' || r.state === 'not_responding')
       .sort(
         (a, b) =>
@@ -381,9 +394,38 @@ export const getForOwner = memberQuery({
       practice: request.isDemo,
       /** A frozen account views its request without actions or numbers (G6, Q-035). */
       readOnly: caller.profile.status !== 'active',
+      /** Closed as merged (Q-076): "Open that request" — the family's own (SCR-M03) or another's `/r/<slug>`. */
+      mergedInto: await mergedIntoFor(ctx, request, caller.profile._id),
     };
   },
 });
+
+/**
+ * The answers given to `request` that a merge moved to the request it joined (`mergedFromId`, Q-076) — that request's
+ * answers by index, never more than one request's worth.
+ */
+async function answersMovedFrom(ctx: QueryCtx, request: Doc<'requests'>): Promise<Doc<'responses'>[]> {
+  const into = await followMerges(ctx, request);
+  if (!into || into._id === request._id) return [];
+  const answers = await ctx.db
+    .query('responses')
+    .withIndex('by_request_state', (q) => q.eq('requestId', into._id))
+    .collect();
+  return answers.filter((answer) => answer.mergedFromId === request._id);
+}
+
+/**
+ * Where "Open that request" leads from a merged request: the family's own request by id; another family's only by its
+ * anonymised `/r/<slug>`, while that page is on. Null when the request was not merged or that one is gone or hidden.
+ */
+async function mergedIntoFor(ctx: QueryCtx, request: Doc<'requests'>, viewerId: Id<'profiles'>) {
+  if (!request.mergedIntoId) return null;
+  const into = await followMerges(ctx, request);
+  if (!into || into._id === request._id || into.isDemo !== request.isDemo || into.hiddenByModerator) return null;
+  if (into.requesterId === viewerId) return { requestId: into._id, slug: null };
+  const features = await getSetting(ctx, 'features');
+  return features.duplicateWarning || features.sharedLinks ? { requestId: null, slug: into.publicSlug } : null;
+}
 
 /**
  * `requests.listMine` (SCR-M04) — the caller's requests, newest first. In `by_requester_status` the statuses sort
@@ -425,6 +467,119 @@ export const listMine = memberQuery({
     return { ...result, page };
   },
 });
+
+/**
+ * `requests.checkDuplicate` (F-208, SCR-M02, Q-076) — before posting: the newest open request in the caller's area with
+ * the same blood group and place, posted within S-31 hours (`rules/duplicates.ts`). Names the hospital — or, without
+ * one, the thana; never typed text, names or numbers. Only the caller's own request carries its id ("open that
+ * request" opens SCR-M03); anyone else's opens the anonymised `/r/<slug>`. Nothing while `features.duplicateWarning`
+ * is off.
+ */
+export const checkDuplicate = memberQuery({
+  args: { bloodGroup: requestGroup, hospitalId: v.optional(v.id('hospitals')), upazilaId: v.id('places') },
+  handler: async (ctx, args) => {
+    const { caller } = ctx;
+    if (args.bloodGroup === 'not_sure') return {};
+    const settings = await getSettings(ctx);
+    if (!settings.features.duplicateWarning) return {};
+    const now = Date.now();
+    const candidates = await openRequestsAlike(
+      ctx,
+      { isDemo: caller.isDemo, bloodGroup: args.bloodGroup, hospitalId: args.hospitalId, upazilaId: args.upazilaId },
+      duplicateWindowStart(now, settings),
+    );
+    const match = newestDuplicate(
+      { isDemo: caller.isDemo, ...args },
+      candidates.map((r) => ({ ...duplicateFacts(r), row: r })),
+      now,
+      settings,
+    )?.row;
+    if (!match) return {};
+    const names = await requestPlaceNames(ctx, match);
+    return {
+      match: {
+        slug: match.publicSlug,
+        hospitalName: match.hospitalId ? names.place : names.area,
+        createdAt: match._creationTime,
+        ...(match.requesterId === caller.profile._id ? { requestId: match._id } : {}),
+      },
+    };
+  },
+});
+
+/**
+ * `requests.merge` (F-707, SCR-V03, Q-076) — a volunteer (or an admin) joins `from` to `into`, two open requests for the
+ * same patient on their board: the same area, group, component and place (`rules/duplicates.ts` `mergeBlocker`). What
+ * moves and who is told: `_lib/duplicates.ts` `mergeRequests`. Not found while `features.duplicateWarning` is off.
+ */
+export const merge = volunteerMutation({
+  args: { fromId: v.id('requests'), intoId: v.id('requests') },
+  handler: async (ctx, { fromId, intoId }) => {
+    const { caller } = ctx;
+    const settings = await getSettings(ctx);
+    if (!settings.features.duplicateWarning) throw appError('ERR_NOT_FOUND');
+    const { request: from } = await caseRequest(ctx, fromId, caller);
+    const { request: into } = await caseRequest(ctx, intoId, caller);
+    const blocker = mergeBlocker(duplicateFacts(from), duplicateFacts(into));
+    if (blocker === 'closed') throw appError('ERR_REQUEST_CLOSED');
+    const bloodGroup = into.bloodGroup;
+    if (blocker !== null || bloodGroup === 'not_sure') throw appError('ERR_FORBIDDEN');
+    await mergeRequests(ctx, { from, into, bloodGroup, caller, settings, now: Date.now() });
+    return null;
+  },
+});
+
+/**
+ * `requests.publicView` (SCR-P02, `/r/<slug>`, Q-076) — the anonymised request: what is needed, the hospital (or only
+ * the thana — never typed text), by when, its status. **No people data.** Visitors and real accounts see real
+ * requests; a practice account sees practice ones (CLAUDE.md rule 6). A hidden request, or any request while
+ * `features.duplicateWarning` and `features.sharedLinks` are both off, is not found. A merged request shows the one it
+ * joined (`slug` is that one's).
+ */
+export const publicView = publicQuery({
+  args: { slug: v.string() },
+  handler: async (ctx, { slug }) => {
+    const features = await getSetting(ctx, 'features');
+    if (!features.duplicateWarning && !features.sharedLinks) throw appError('ERR_NOT_FOUND');
+    const isDemo = await viewerIsPractice(ctx);
+    const posted = await ctx.db
+      .query('requests')
+      .withIndex('by_publicSlug', (q) => q.eq('publicSlug', slug))
+      .unique();
+    const request = posted ? await followMerges(ctx, posted) : null;
+    if (!request || request.isDemo !== isDemo || request.hiddenByModerator) throw appError('ERR_NOT_FOUND');
+    const [hospital, thana] = await Promise.all([
+      request.hospitalId ? ctx.db.get(request.hospitalId) : null,
+      ctx.db.get(request.upazilaId),
+    ]);
+    return {
+      slug: request.publicSlug,
+      bloodGroup: request.bloodGroup,
+      component: request.component,
+      isDengue: request.isDengue,
+      unitsNeeded: request.unitsNeeded,
+      unitsConfirmed: request.unitsConfirmed,
+      hospitalName: hospital ? { en: hospital.nameEn, bn: hospital.nameBn } : null,
+      areaName: { en: thana?.nameEn ?? '', bn: thana?.nameBn ?? '' },
+      neededBy: request.neededBy,
+      status: request.status,
+      lang: request.lang,
+      practice: request.isDemo,
+    };
+  },
+});
+
+/** Whether the viewer of a public page is a practice account (signed in, practice area on); visitors are not. */
+async function viewerIsPractice(ctx: QueryCtx): Promise<boolean> {
+  const authUserId = await getAuthUserId(ctx);
+  if (!authUserId) return false;
+  const profile = await ctx.db
+    .query('profiles')
+    .withIndex('by_authUserId', (q) => q.eq('authUserId', authUserId))
+    .unique();
+  if (await practiceAccountOff(ctx, authUserId, profile)) return false;
+  return profile?.isDemo ?? false;
+}
 
 /**
  * `requests.close` (F-501, SCR-M03, SCR-V03) — "All bags arranged" or "No longer needed" (`_lib/requestLifecycle.ts`:

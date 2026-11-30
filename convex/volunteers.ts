@@ -20,6 +20,7 @@ import { writeAudit } from './_lib/audit';
 import { hasRole, memberMutation, memberQuery, volunteerMutation, volunteerQuery, type Caller } from './_lib/auth';
 import { blockedEitherWay } from './_lib/blocks';
 import { isLiveNow } from './_lib/donors';
+import { duplicateFacts, openRequestsAlike } from './_lib/duplicates';
 import { appError, validationError } from './_lib/errors';
 import { logEvent } from './_lib/events';
 import { practiceAccountByAuthUser } from './_lib/practice';
@@ -29,7 +30,14 @@ import { progressOf, requestBasics, searchStart } from './_lib/requestFacts';
 import { requestPlaceNames, type Named } from './_lib/requestPlace';
 import { getSettings } from './_lib/settings';
 import { caseContactFor, revealCaseContact, revealPhone } from './_lib/visibility';
-import { areaPlaces, boardDistricts, checkAreaIds, countClaim, volunteerProfileOf } from './_lib/volunteers';
+import {
+  areaPlaces,
+  boardDistricts,
+  caseRequest,
+  checkAreaIds,
+  countClaim,
+  volunteerProfileOf,
+} from './_lib/volunteers';
 import { escalateAfterRelease, recentAlerts } from './matching';
 import { compareBoard, onBoard, type BoardRow } from './rules/board';
 import type { BloodGroup } from './rules/compatibility';
@@ -45,8 +53,10 @@ import {
   type SearchDonor,
   type SearchRequest,
 } from './rules/donorSearch';
+import { mergeSuggestions } from './rules/duplicates';
 import { distanceKm } from './rules/places';
 import { contactExpiry } from './rules/responses';
+import type { Settings } from './rules/settings';
 import { checkMotivation, checkShortText, type Checked } from './rules/validation';
 import { bloodGroup, component, requestGroup } from './schema';
 
@@ -226,22 +236,6 @@ export const setAreas = volunteerMutation({
   },
 });
 
-/**
- * A request a volunteer may work on (SCR-V03, opened from the board or NTF-07): in the caller's world, not hidden by
- * a moderator, in a district their board covers — any district for an admin. Others are simply not found.
- * `volunteer`: the caller's approved volunteer row (null for an admin who never applied).
- */
-async function caseRequest(ctx: QueryCtx, requestId: Id<'requests'>, caller: Caller) {
-  const request = await ctx.db.get(requestId);
-  if (!request || request.isDemo !== caller.isDemo || request.hiddenByModerator) throw appError('ERR_NOT_FOUND');
-  const own = await volunteerProfileOf(ctx, caller.profile._id);
-  const volunteer = own?.status === 'approved' ? own : null;
-  if (hasRole(caller.role, 'admin')) return { request, volunteer };
-  if (!volunteer) throw appError('ERR_FORBIDDEN');
-  if (!(await boardDistricts(ctx, volunteer)).includes(request.districtId)) throw appError('ERR_NOT_FOUND');
-  return { request, volunteer };
-}
-
 /** The claim chip ("Nusrat is on it"): whether it is unclaimed, mine or someone else's, and the claimer's first name. */
 async function claimOf(
   ctx: QueryCtx,
@@ -373,6 +367,7 @@ export const getRequest = volunteerQuery({
     const district = await ctx.db.get(request.districtId);
     const claim = await claimOf(ctx, request, volunteer?._id ?? null);
     const open = request.status !== 'closed';
+    const canMerge = open && !request.hiddenByModerator && settings.features.duplicateWarning;
     const phone = requester ? await caseContactFor(ctx, caller.profile, request, now) : undefined;
     // A report about the family needs a link to them: the claim, or the case opened (`reports.ts` linkOf).
     const opened = (
@@ -410,9 +405,55 @@ export const getRequest = volunteerQuery({
       canClaim: open && volunteer !== null && claim.state === 'none',
       canClose: open && (claim.state === 'mine' || hasRole(caller.role, 'admin')),
       canReport: requester !== null && requester._id !== caller.profile._id && (claim.state === 'mine' || opened),
+      /** "Possibly the same patient" (F-707, Q-076): requests that may be merged into this one; empty while off. */
+      duplicates: canMerge ? await mergeCandidates(ctx, request, settings) : [],
     };
   },
 });
+
+/** At most this many merge suggestions on SCR-V03 (Q-076 item 3) — a list length, not a rule number. */
+const MERGE_SUGGESTIONS = 5;
+
+/**
+ * Open requests that could be merged into `request`: the same group, component and place, posted within S-31 hours of
+ * it either side (`rules/duplicates.ts` `mergeSuggestions`), newest first — with what a volunteer needs to tell whether
+ * it is the same patient (the case screen already shows the patient's name and ward).
+ */
+async function mergeCandidates(ctx: QueryCtx, request: Doc<'requests'>, settings: Settings) {
+  const window = settings.duplicateWindowHours * HOUR;
+  const rows = await openRequestsAlike(
+    ctx,
+    {
+      isDemo: request.isDemo,
+      bloodGroup: request.bloodGroup,
+      hospitalId: request.hospitalId,
+      upazilaId: request.upazilaId,
+    },
+    request._creationTime - window,
+    request._creationTime + window,
+  );
+  const suggestions = mergeSuggestions(
+    duplicateFacts(request),
+    rows.map((row) => ({ ...duplicateFacts(row), row })),
+    settings,
+    MERGE_SUGGESTIONS,
+  );
+  const out = [];
+  for (const { row } of suggestions) {
+    const family = await ctx.db.get(row.requesterId);
+    out.push({
+      requestId: row._id,
+      createdAt: row._creationTime,
+      status: row.status,
+      unitsNeeded: row.unitsNeeded,
+      unitsConfirmed: row.unitsConfirmed,
+      patientName: row.patientName ?? null,
+      ward: row.ward ?? null,
+      familyFirstName: family?.firstName ?? null,
+    });
+  }
+  return out;
+}
 
 /**
  * `volunteers.openCase` 📞 (SCR-V03 "Reveal number"): the family's number for the volunteer or admin on the case

@@ -74,9 +74,46 @@ export async function afterConfirmed(
   }
   const requester = await ctx.db.get(request.requesterId);
   if (!requester) return;
+  const shared = await shareContact(ctx, { request, donor, requester, callMode, now, settings });
+  if (input.promoted) {
+    const { place } = await requestPlaceNames(ctx, request);
+    await sendAlert(ctx, {
+      recipientId: donor._id,
+      template: 'NTF-16',
+      requestId: request._id,
+      ...nowConfirmedText(request.bloodGroup, place[donor.language], donor.language),
+      url: `/alerts/${request._id}`,
+      androidChannel: 'blood-requests',
+      isDemo: request.isDemo,
+    });
+  }
+  await tellFamilyConfirmed(ctx, { request, requester, donor, shared });
+}
+
+/**
+ * The contact exchange for a confirmed place: the donor always gets the family's number; the family gets the donor's
+ * unless they chose "I'll call them" or the day's limit held it back (S-23, Q-036) — nothing while contact details
+ * are paused after a report. `familyHadNumber`: the family was already shown this donor's number on a request merged
+ * into this one, so S-23 does not hold it back again (Q-076). Returns how the two get in touch.
+ */
+export async function shareContact(
+  ctx: MutationCtx,
+  input: {
+    request: Doc<'requests'>;
+    donor: Doc<'profiles'>;
+    requester: Doc<'profiles'>;
+    callMode: Doc<'responses'>['callMode'];
+    now: number;
+    settings: Settings;
+    familyHadNumber?: boolean;
+  },
+): Promise<Doc<'responses'>['callMode']> {
+  const { request, donor, requester, callMode, now, settings } = input;
   // S-23: past the day's limit the family is not shown this donor's number; the donor calls them (Q-036).
   const shared =
-    callMode === 'mutual' && requesterGetsNumber(await donorNumbersShownToday(ctx, requester._id, now), settings)
+    callMode === 'mutual' &&
+    (input.familyHadNumber === true ||
+      requesterGetsNumber(await donorNumbersShownToday(ctx, requester._id, now), settings))
       ? 'mutual'
       : 'donor_calls';
   if (!request.revealsFrozen) {
@@ -94,18 +131,20 @@ export async function afterConfirmed(
       props: { mode: shared },
     });
   }
-  if (input.promoted) {
-    const { place } = await requestPlaceNames(ctx, request);
-    await sendAlert(ctx, {
-      recipientId: donor._id,
-      template: 'NTF-16',
-      requestId: request._id,
-      ...nowConfirmedText(request.bloodGroup, place[donor.language], donor.language),
-      url: `/alerts/${request._id}`,
-      androidChannel: 'blood-requests',
-      isDemo: request.isDemo,
-    });
-  }
+  return shared;
+}
+
+/** NTF-04 to the family: a donor holds a place on their request (with or without their number, as shared). */
+export async function tellFamilyConfirmed(
+  ctx: MutationCtx,
+  input: {
+    request: Doc<'requests'>;
+    requester: Doc<'profiles'>;
+    donor: Doc<'profiles'>;
+    shared: Doc<'responses'>['callMode'];
+  },
+): Promise<void> {
+  const { request, requester, donor, shared } = input;
   await sendAlert(ctx, {
     recipientId: requester._id,
     template: 'NTF-04',

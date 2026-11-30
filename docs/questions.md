@@ -1493,3 +1493,83 @@ preview the console shows one refused request to the sign-in service (`get-sessi
 preview's address is not a trusted origin; `staging.udvasito.com` and `localhost` show no error.
 **Decision 2026-11-30 (developer's standing instruction "do the recommendations"): option 2 applied; option 1 waits
 for the team and a new ADR.** Status: 🟦 applied (option 2) · ⬜ option 1
+
+### Q-076 · 2026-12-01 · P7 · Duplicate warning and merge (F-208, F-707): the rules, what a merge does, missing copy
+**Question.** Specs gives the duplicate-warning copy (SCR-M02), the setting S-31 (`duplicateWindowHours`), the
+functions `requests.checkDuplicate`, `requests.publicView` and `requests.merge` (§6.2) and "Merge (if-time)" on SCR-V03,
+but not: what counts as the same request when no hospital was chosen, which request a merge keeps, what happens to a
+donor who answered both, who is told, the merged request's bags, the `{{time}}` words, and any copy for the volunteer's
+merge list, the merged banner or the notification to the two families.
+**Options and recommendation.**
+1. **Same request (warning, R12):** an open request (live or covered, not hidden) in the same area (real or practice)
+   with the same blood group — never "Not sure" — and the same hospital, posted within S-31 hours; without a hospital,
+   one also without a hospital in the same thana. The newest one is shown. My own requests count too ("Yes, open that
+   request" then opens my own request, SCR-M03); anyone else's opens the anonymised `/r/<slug>` (P-12). The check never
+   blocks posting: offline, on an error or after 3 seconds the request is posted as usual.
+2. **`/r/<slug>` with only `duplicateWarning` on:** the anonymised card (group, component, bags, hospital or place,
+   thana, needed-by, status, bags arranged) — no names, no numbers, no buttons yet; "I can help", the share preview and
+   the report link come with `sharedLinks` (P7 #2). A request merged into another shows the one it was merged into.
+   With both switches off the page is "not found". `publicView` returns the hospital and area names in both languages
+   so the page can follow `?lang`.
+3. **Merge suggestions (V06, rules only):** on SCR-V03, open requests with the same group, component and place (as 1)
+   posted within S-31 hours of this one, newest first, at most 5. The AI hint (PRD §6 F-208 row) waits — rules only.
+4. **What a merge does** (`requests.merge {fromId, intoId}`, volunteers and admins on their board): both open, same
+   area, group, component and place, not the same request. Every donor answer on `from` moves to `into`; a donor who
+   answered both keeps the stronger answer (confirmed > standby > accepted > declined, withdrew, not responding >
+   opened > notified — a "no" outranks an alert never answered; a tie keeps the one on `into`; changed in the review,
+   see below) and the other is removed — so nobody holds two places for one patient. Confirmed donors who move share contact details with `into`'s family exactly as after a "yes" (S-23 limit,
+   paused while contact details are paused; NTF-04). `into` needs the larger number of bags and keeps its own
+   needed-by; dengue if either was. Standby donors move up and the search goes on if places opened. Confirmed donors
+   beyond the bags stay confirmed (they were promised the family's number). `from` closes as `merged` with
+   `mergedIntoId`: no "no longer needed" alert (its donors moved), no "Did the donation happen?". Both families get
+   NTF-19. Event `requests_merged`, audit `requests_merged`.
+5. **New copy** (standard Bangla, member 3 reviews):
+
+| Key | English | বাংলা |
+|---|---|---|
+| `time.justNow` | just now | এইমাত্র |
+| `time.minutesAgo` | {{count}} min ago | {{count}} মিনিট আগে |
+| `time.hoursAgo` | {{count}} h ago | {{count}} ঘণ্টা আগে |
+| `publicRequest.title` | Blood request | রক্তের অনুরোধ |
+| `request.closed.merged` | Joined with another request for the same patient. Donors who said yes now help there. | একই রোগীর আরেকটি অনুরোধের সঙ্গে যুক্ত করা হয়েছে। যে রক্তদাতারা রাজি হয়েছিলেন, তাঁরা এখন সেখানে সাহায্য করছেন। |
+| `request.openMerged` | Open that request | সেই অনুরোধটি খুলুন |
+| `volunteer.duplicates` | Possibly the same patient | সম্ভবত একই রোগী |
+| `volunteer.postedAt` | Posted {{time}} | {{time}} পোস্ট হয়েছে |
+| `volunteer.mergeHere` | Move its donors here and close it | এর রক্তদাতাদের এখানে এনে সেটি বন্ধ করুন |
+| `volunteer.mergeTitle` | Merge these requests? | অনুরোধ দুটি একত্র করবেন? |
+| `volunteer.mergeBody` | The other request closes. Its donors move to this request, and both families are told. | অন্য অনুরোধটি বন্ধ হবে। এর রক্তদাতারা এই অনুরোধে আসবেন, আর দুই পরিবারকেই জানানো হবে। |
+| `volunteer.mergeConfirm` | Merge | একত্র করুন |
+| `volunteer.merged` | Requests merged. | অনুরোধ একত্র করা হয়েছে। |
+| `audit.requests_merged` | Requests merged | অনুরোধ একত্র করা হয়েছে |
+| NTF-19 to `from`'s family, title | Your request was joined with another | আপনার অনুরোধটি আরেকটির সঙ্গে যুক্ত হয়েছে |
+| NTF-19 to `from`'s family, body | A volunteer found another {{group}} request at {{hospital}} for the same patient. Donors are now gathered there. | একজন স্বেচ্ছাসেবক একই রোগীর জন্য {{hospital}}-এ {{group}} গ্রুপের আরেকটি অনুরোধ পেয়েছেন। রক্তদাতাদের এখন সেখানে একত্র করা হয়েছে। |
+| NTF-19 to `into`'s family, title | Another request for your patient was joined to yours | আপনার রোগীর আরেকটি অনুরোধ আপনারটির সঙ্গে যুক্ত হয়েছে |
+| NTF-19 to `into`'s family, body | Donors who answered it now help your {{group}} request at {{hospital}}. | সেখানে সাড়া দেওয়া রক্তদাতারা এখন {{hospital}}-এ আপনার {{group}} অনুরোধে সাহায্য করছেন। |
+
+NTF-19 opens `/request/{id}` (each family its own request; the merged one shows `request.closed.merged` with
+`request.openMerged`), channel `updates`; the same person posting both gets only the `into` message.
+**Recommendation: all five as written.**
+**Decision 2026-12-01 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied
+
+**Code review of PR #19 (2026-12-01) — what changed, applied under the same standing instruction:**
+- **Blocks and frozen accounts in a merge.** A donor blocked either way with `into`'s family, whose account is not
+  active, or who posted `into` does not move: the answer stays on the closed `from`, and the donor hears NTF-09 "No
+  longer needed" (as when a family closes with "No longer needed", Q-023). Matching, accepting and standby already keep
+  such people apart; a merge now does too.
+- **NTF-19 place for `from`'s family:** the hospital, or without one only the thana — never the place the other family
+  typed (as `checkDuplicate` and `/r/<slug>`).
+- **Ranking:** a "no" (declined, withdrew, not responding) now outranks an alert never answered (opened, notified), so a
+  donor who said no to one request for this patient is not shown as still deciding on the other.
+- **`from`'s family keeps its donors in view.** A moved answer keeps `mergedFromId` (new optional field on `responses`;
+  additive, production never deployed), and the merged request's page still lists the donors who said yes to it, with
+  their numbers while the closed request's contact window lasts (the reveals were made for that request; nothing new is
+  revealed).
+- **Opening an old alert after a merge** still counts as opened from the push (the tapped notification moves with the
+  redirect, and `markOpened` marks the tapped one).
+- **No-hospital duplicates are looked up by thana** (new index `by_dup_area`), so the scan bound cannot hide a match.
+- **Fixed numbers that are not rules (CLAUDE.md rule 9).** These are engineering bounds, not product rules, and stay in
+  code with a comment: how many rows one duplicate lookup reads (50 per status), how many merge chains are followed (3),
+  how many merge suggestions SCR-V03 lists (5, item 3 above) and how long SCR-M02 waits for the check before posting
+  anyway (3 s, item 1 above). The product rule — the window — is S-31 in `settings`. Same treatment as Q-037's
+  "last 7 days" (a named, documented constant).
+- **Specs §6.9** now lists `requests_merged`.

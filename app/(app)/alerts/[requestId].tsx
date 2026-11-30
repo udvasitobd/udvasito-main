@@ -14,7 +14,7 @@
 import { api } from '@convex/_generated/api';
 import type { Id } from '@convex/_generated/dataModel';
 import { useMutation } from 'convex/react';
-import { useLocalSearchParams, type ErrorBoundaryProps } from 'expo-router';
+import { router, useLocalSearchParams, type ErrorBoundaryProps } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
@@ -174,6 +174,18 @@ export default function RequestForYou() {
       params.n && NOTIFICATION_ID.test(params.n) ? { notificationId: params.n as Id<'notifications'> } : {};
     void markOpened({ requestId, ...fromPush }).catch(() => undefined);
   }, [requestId, params.n, markOpened]);
+
+  // A volunteer merged this request into another (Q-076): my answer moved there, so the screen moves there too — with
+  // the tapped notification, so opening it still counts as opened from the push.
+  const movedTo = view && view.request.requestId !== requestId ? view.request.requestId : null;
+  const tappedId = params.n;
+  useEffect(() => {
+    if (!movedTo) return;
+    router.replace({
+      pathname: '/alerts/[requestId]',
+      params: { requestId: movedTo, ...(tappedId ? { n: tappedId } : {}) },
+    });
+  }, [movedTo, tappedId]);
 
   if (view === undefined) {
     return (

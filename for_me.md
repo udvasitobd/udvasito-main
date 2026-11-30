@@ -11,7 +11,7 @@ finished and what to do next.
 | ⏳ | Later — Claude will tell you when |
 | 👥 | A job for another team member |
 
-_Last updated: Mon 30 Nov 2026._
+_Last updated: Tue 1 Dec 2026._
 
 > 🔒 **Golden rules**
 > 1. **Never enter a credit/debit card** on any website for this project. If a site asks for a card, stop and tell Claude.
@@ -105,6 +105,60 @@ From the QA checklist (specs §7.9), on the POCO M2:
    **Home**, **Request blood now** and an alert. ✔ No button is cut off; every word can be read.
 3. **The usability test** (5 first-timers, a stopwatch): everything is in `docs/usability-test.md` — the script, the
    task card and the results table.
+
+### 👉 19. Check P7 feature 1 — "This may already be posted" and merging (about 20 minutes, after Claude says P7 part 1 is merged)
+**What it is:** when a family posts a blood request and an open request with the **same blood group at the same
+hospital** was posted in the last 24 hours, the app asks first: _"This may already be posted"_. Volunteers can also
+**merge** two requests for the same patient, so donors gather on one request instead of two.
+Every P7 feature is **switched off** until member 3 checks it, so you first switch it on — on the **test** server only.
+You need: a computer (Chrome) and your iQOO phone (or a second Chrome profile). Both signed in with Google on the
+**test website** `staging.udvasito.com` (or the test app).
+
+**A. Switch the feature on (test server only, 2 minutes)**
+1. Open **https://dashboard.convex.dev** → project **udvasito-staging** → deployment menu at the top → **Production**
+   (`outstanding-grasshopper-711`, the **test** database).
+2. **Functions** (left) → **admin/ops** → **setFeature** → **Run function** (top right). Replace the box with:
+   ```
+   {"feature": "duplicateWarning", "enabled": true, "reason": "QA on the test website"}
+   ```
+   → **Run**. ✔ The answer is the list of all switches with `"duplicateWarning": true` (all the others stay `false`).
+
+**B. The warning before posting (computer)**
+1. On **staging.udvasito.com**, signed in → **Need blood** → fill a request: group **B+**, a hospital (for example
+   _Chattogram Medical College Hospital_), 1 bag → **Post request**. ✔ It is posted as usual.
+2. Go back to Home → **Need blood** again → the **same group (B+)** and the **same hospital** → **Post request**.
+   ✔ Before anything is sent, a box opens: **"This may already be posted"** — _"A B+ request at Chattogram Medical
+   College Hospital was posted 1 min ago. Is it the same patient?"_ (or "just now")
+3. Tap **"Yes, open that request"** ✔ the first request opens; nothing new was posted.
+4. Repeat step 2 and tap **"No, post mine"** ✔ your second request is posted (the box does not come back for that
+   request). You now have **two** B+ requests at the same hospital — good, step C needs them.
+5. Try a **different group** (e.g. O+) at the same hospital ✔ no box: only the same group counts.
+6. Switch to **বাংলা** and repeat step 2 ✔ the box is in Bangla.
+
+**C. The same warning for a second person, and the public page `/r/…`** (a second Google account — a helper's, or a
+second Chrome profile; it must be on Google's test-user list, see 👉 8 A2)
+1. Sign in with the second account → **Need blood** → the same **B+** at the same hospital → **Post request**.
+   ✔ The box opens → tap **"Yes, open that request"**. Because it is someone else's request, the **public page** opens
+   (the address ends in `/r/` and a short code): group, bags, the hospital, "needed by" — **no names, no phone numbers**.
+2. Copy that address into an **Incognito window** (signed out) ✔ the same page.
+3. Change the last letters of the address → **Enter** ✔ "Page not found".
+
+**D. Merging two requests (the team account = super-admin, which can do what volunteers do)**
+1. On the iQOO (team Gmail) → **Volunteer** tab → **Open requests** → tap one of the two B+ requests.
+2. ✔ A section **"Possibly the same patient"** shows the other B+ request: _"Posted 3 min ago"_, the family's first
+   name and how many bags are arranged.
+3. Tap **"Move its donors here and close it"** → ✔ a box **"Merge these requests?"** → **Merge**.
+   ✔ A short message **"Requests merged."** and the section disappears.
+4. On the computer: **Requests** tab → open the request that was **closed**.
+   ✔ A note: **"Joined with another request for the same patient. Donors who said yes now help there."** with a button
+   **"Open that request"** that opens the one that stayed open.
+5. ✔ The account that posted the requests gets a notification: **"Another request for your patient was joined to
+   yours"** (if both requests were posted by the same account, only this one).
+6. On the iQOO: **Admin** tab → **Audit log** ✔ a row **"Requests merged"** with who did it and when.
+
+**E. Switch it off again (until member 3's full check)** — same as A2, with `"enabled": false` and the reason
+`"QA finished"`. Then tell Claude in the chat: **"duplicate check done"** — or what looked wrong (a photo helps; never
+a photo that shows someone's phone number).
 
 ### ✅ 15. Test tool decision (30 Nov) — tests now run on GitHub
 You ran the command, thank you. Windows still can't run that test tool on your PC, so GitHub runs every test after

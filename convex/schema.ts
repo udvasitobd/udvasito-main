@@ -201,6 +201,7 @@ export default defineSchema({
     .index("by_status_neededBy", ["status", "neededBy"])
     .index("by_publicSlug", ["publicSlug"])
     .index("by_dup", ["isDemo", "status", "bloodGroup", "hospitalId"])
+    .index("by_dup_area", ["isDemo", "status", "bloodGroup", "hospitalId", "upazilaId"])   // no hospital: one thana (Q-076)
     .index("by_closedAt", ["closedAt"]),
 
   responses: defineTable({
@@ -209,6 +210,7 @@ export default defineSchema({
     donorId: v.id("profiles"),
     wave: v.number(),                             // 0 = asked by a volunteer
     viaVolunteerId: v.optional(v.id("profiles")),
+    mergedFromId: v.optional(v.id("requests")),  // the request this answer was given to, before a merge (Q-076)
     state: v.union(v.literal("notified"), v.literal("opened"), v.literal("accepted"), v.literal("confirmed"),
       v.literal("standby"), v.literal("declined"), v.literal("withdrew"), v.literal("not_responding")),
     notifiedAt: v.number(), openedAt: v.optional(v.number()),

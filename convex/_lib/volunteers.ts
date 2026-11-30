@@ -3,9 +3,9 @@ import type { Doc, Id } from '../_generated/dataModel';
 import type { MutationCtx, QueryCtx } from '../_generated/server';
 import { coversArea } from '../rules/duty';
 import { checkVolunteerAreas } from '../rules/validation';
-import { hasRole } from './auth';
+import { hasRole, type Caller } from './auth';
 import { blockedEitherWay } from './blocks';
-import { validationError } from './errors';
+import { appError, validationError } from './errors';
 
 const AREAS_ERROR = { field: 'areas', messageKey: 'validation.VAL-16.areas' } as const;
 
@@ -132,4 +132,20 @@ export async function boardDistricts(
     if (thana?.parentId) districts.add(thana.parentId);
   }
   return [...districts];
+}
+
+/**
+ * A request a volunteer may work on (SCR-V03, opened from the board or NTF-07): in the caller's world, not hidden by
+ * a moderator, in a district their board covers — any district for an admin. Others are simply not found.
+ * `volunteer`: the caller's approved volunteer row (null for an admin who never applied).
+ */
+export async function caseRequest(ctx: QueryCtx, requestId: Id<'requests'>, caller: Caller) {
+  const request = await ctx.db.get(requestId);
+  if (!request || request.isDemo !== caller.isDemo || request.hiddenByModerator) throw appError('ERR_NOT_FOUND');
+  const own = await volunteerProfileOf(ctx, caller.profile._id);
+  const volunteer = own?.status === 'approved' ? own : null;
+  if (hasRole(caller.role, 'admin')) return { request, volunteer };
+  if (!volunteer) throw appError('ERR_FORBIDDEN');
+  if (!(await boardDistricts(ctx, volunteer)).includes(request.districtId)) throw appError('ERR_NOT_FOUND');
+  return { request, volunteer };
 }

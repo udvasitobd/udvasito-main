@@ -112,3 +112,6 @@ export const AboutScreen = lazyScreen(() => import('@/features/public/AboutScree
 export const DownloadScreen = lazyScreen(() =>
   import('@/features/public/DownloadScreen').then((m) => m.DownloadScreen),
 );
+export const SharedRequestScreen = lazyScreen(() =>
+  import('@/features/public/SharedRequestScreen').then((m) => m.SharedRequestScreen),
+);

@@ -8,6 +8,7 @@
  */
 import type { api } from '@convex/_generated/api';
 import type { FunctionReturnType } from 'convex/server';
+import { router } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { Linking, Pressable, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
@@ -315,6 +316,19 @@ export function Details({ request }: { request: RequestFacts }) {
   );
 }
 
+/**
+ * A request a volunteer merged into another (Q-076): "Open that request" — the family's own request by id, another
+ * family's by its anonymised public link.
+ */
+function OpenMerged({ to }: { to: NonNullable<OwnerView['mergedInto']> }) {
+  const { t } = useTranslation();
+  const open = () => {
+    if (to.requestId) router.push({ pathname: '/request/[id]', params: { id: to.requestId } });
+    else if (to.slug) router.push({ pathname: '/r/[slug]', params: { slug: to.slug } });
+  };
+  return <Button label={t('request.openMerged')} variant="secondary" onPress={open} block />;
+}
+
 export function MyRequestView({
   view,
   now,
@@ -332,6 +346,7 @@ export function MyRequestView({
   return (
     <View className="gap-s6">
       <RequestSummary request={request} now={now} />
+      {view.mergedInto ? <OpenMerged to={view.mergedInto} /> : null}
       <HelpComing view={view} {...(onNotResponding ? { onNotResponding } : {})} {...(onReport ? { onReport } : {})} />
       <VolunteerHelp view={view} {...(onReport ? { onReport } : {})} />
       <Progress view={view} />
@@ -379,7 +394,11 @@ export function RequestSummary({ request, now }: { request: RequestFacts; now: n
       {closed && request.closeReason === 'not_needed' ? (
         <Banner kind="info" title={t('requestStatus.closed')} text={t('request.notNeeded')} />
       ) : null}
-      {closed && request.closeReason !== 'fulfilled' && request.closeReason !== 'not_needed' ? (
+      {closed && request.closeReason === 'merged' ? <Banner kind="info" text={t('request.closed.merged')} /> : null}
+      {closed &&
+      request.closeReason !== 'fulfilled' &&
+      request.closeReason !== 'not_needed' &&
+      request.closeReason !== 'merged' ? (
         <Banner kind="info" text={t('requestStatus.closed')} />
       ) : null}
       {covered ? <Banner kind="success" text={t('requestStatus.covered')} /> : null}
