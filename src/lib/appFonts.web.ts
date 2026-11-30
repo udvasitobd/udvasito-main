@@ -1,8 +1,9 @@
 /**
  * The six Noto faces on the web. They are about 1 MB of downloads, so the first screen never waits for them (gate
  * G2's "max 2 s then system fonts", at 0 s): it shows at once in the system font, the fonts start loading only once it
- * is on screen — so they do not slow down the code and data that screen needs — and the text switches to Noto when
- * all six have arrived (`FontsLoadedContext`). Android: appFonts.ts.
+ * is on screen — its own on-demand code and text included (src/lib/pendingLoads.ts) — so they do not slow down what
+ * that screen needs, and the text switches to Noto when all six have arrived (`FontsLoadedContext`).
+ * Android: appFonts.ts.
  */
 import { NotoSans_400Regular, NotoSans_600SemiBold, NotoSans_700Bold } from '@expo-google-fonts/noto-sans';
 import {
@@ -14,6 +15,7 @@ import { FontDisplay, loadAsync, type FontResource } from 'expo-font';
 import { useEffect, useState } from 'react';
 
 import { appFontsLoaded } from './fonts';
+import { loadsPending, loadsSettled } from './pendingLoads';
 
 export const FONT_WAIT_MS: number = 0;
 
@@ -38,16 +40,26 @@ export function useAppFonts(start: boolean): [boolean, Error | null] {
   useEffect(() => {
     if (!start || loaded) return;
     let live = true;
+    let frame = 0;
     let timer: ReturnType<typeof setTimeout> | undefined;
-    // After the first screen has been painted (the next frame, then one task), so the fonts never hold it up.
-    const frame = requestAnimationFrame(() => {
-      timer = setTimeout(() => {
-        loadAsync(SOURCES).then(
-          () => live && setLoaded(true),
-          (failed: unknown) => live && setError(failed instanceof Error ? failed : new Error(String(failed))),
-        );
-      }, 0);
-    });
+    // After the screen has been painted (the next frame, then one task), and again after each on-demand chunk or
+    // text it was waiting for has arrived and been painted, so the fonts never hold it up.
+    const afterPaint = () => {
+      frame = requestAnimationFrame(() => {
+        timer = setTimeout(() => {
+          if (!live) return;
+          if (loadsPending()) {
+            void loadsSettled().then(() => live && afterPaint());
+            return;
+          }
+          loadAsync(SOURCES).then(
+            () => live && setLoaded(true),
+            (failed: unknown) => live && setError(failed instanceof Error ? failed : new Error(String(failed))),
+          );
+        }, 0);
+      });
+    };
+    afterPaint();
     return () => {
       live = false;
       cancelAnimationFrame(frame);

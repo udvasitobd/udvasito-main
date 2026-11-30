@@ -133,6 +133,43 @@ test('the splash shows first; the first screen does not wait for the fonts, whic
   await expect(heading).toHaveCSS('font-family', /NotoSans_700Bold/);
 });
 
+test('on a page whose code loads on demand (About), the fonts wait until that page is showing', async ({ page }) => {
+  const title = page.getByText('Our 7 Responsible-AI commitments', { exact: true });
+  const aboutWhenFontsAsked: boolean[] = [];
+  await page.route(/\.ttf$/, async (route) => {
+    aboutWhenFontsAsked.push(await title.isVisible().catch(() => false));
+    await route.continue();
+  });
+  // Hold About's own code back: fonts that did not wait for it would be asked for meanwhile.
+  let release = () => {};
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  let asked = () => {};
+  const aboutAsked = new Promise<void>((resolve) => {
+    asked = resolve;
+  });
+  await page.route(/\/AboutScreen-[^/]*\.js$/, async (route) => {
+    asked();
+    await held;
+    await route.continue();
+  });
+
+  await page.goto('/about');
+  await aboutAsked;
+  await expect(page.locator('[aria-busy="true"]')).toBeVisible();
+  // A few frames with the skeleton on screen: the fonts would have been asked for by now if they did not wait.
+  await page.evaluate(
+    () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(resolve, 300)))),
+  );
+  expect(aboutWhenFontsAsked).toEqual([]);
+
+  release();
+  await expect(title).toBeVisible();
+  await expect.poll(() => aboutWhenFontsAsked.length).toBeGreaterThanOrEqual(6);
+  expect(new Set(aboutWhenFontsAsked)).toEqual(new Set([true]));
+});
+
 test('the language switch changes the text and html lang, and is remembered', async ({ page }) => {
   await page.goto('/sign-in');
   const bangla = page.getByRole('radio', { name: 'বাংলা' });

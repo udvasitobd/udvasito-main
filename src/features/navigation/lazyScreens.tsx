@@ -7,30 +7,41 @@
  * The admin and volunteer screens also load the admin copy (`admin.*` keys, Q-071) at the same time, so it is not
  * part of the start-up language file either.
  *
- * While a chunk loads, the screen shows the same skeleton as the gates. A chunk that fails (offline) reaches the
- * route's error boundary; the next try (its "Try again") loads the chunk again instead of repeating the failure.
+ * While a chunk loads, the screen shows the same skeleton as the gates, and the web fonts wait until the screen is
+ * showing (src/lib/pendingLoads.ts). A chunk that fails (offline) reaches the route's error boundary; the next try
+ * (its "Try again") loads the chunk again instead of repeating the failure.
  */
-import { lazy, Suspense, type ComponentType, type LazyExoticComponent } from 'react';
+import { lazy, Suspense, useEffect, type ComponentType, type LazyExoticComponent } from 'react';
 
 import { LoadingScreen } from '@/features/account/Gate';
 import { loadAdminCopy } from '@/lib/i18n';
+import { beginLoad } from '@/lib/pendingLoads';
 
 export function lazyScreen<P extends object>(load: () => Promise<ComponentType<P>>): ComponentType<P> {
   let Loaded: LazyExoticComponent<ComponentType<P>>;
+  // Pending from the first ask for the chunk until the screen is on screen — or failed, or was left before then.
+  let loading: (() => void) | undefined;
+  const over = () => {
+    loading?.();
+    loading = undefined;
+  };
   const prepare = () => {
-    Loaded = lazy(() =>
-      load().then(
-        (component) => ({ default: component }),
+    Loaded = lazy(() => {
+      loading = beginLoad();
+      return load().then(
+        (component) => ({ default: shownBy(component, over) }),
         (error: unknown) => {
+          over();
           prepare();
           throw error;
         },
-      ),
-    );
+      );
+    });
   };
   prepare();
   function LazyScreen(props: P) {
     const Screen = Loaded;
+    useEffect(() => over, []);
     return (
       <Suspense fallback={<LoadingScreen />}>
         <Screen {...props} />
@@ -38,6 +49,15 @@ export function lazyScreen<P extends object>(load: () => Promise<ComponentType<P
     );
   }
   return LazyScreen;
+}
+
+/** `Screen`, calling `onShown` once it is on screen (its effects run only after React has shown it). */
+function shownBy<P extends object>(Screen: ComponentType<P>, onShown: () => void): ComponentType<P> {
+  function ShownScreen(props: P) {
+    useEffect(onShown, []);
+    return <Screen {...props} />;
+  }
+  return ShownScreen;
 }
 
 /** An admin or volunteer screen: its code and the admin copy load together. */

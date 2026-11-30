@@ -12,6 +12,7 @@ import { ErrorState, Markdown, SkeletonCard, Text, useLanguage } from '@/compone
 import { content } from '@/content/generated';
 import { legalId, legalReady, type ContentDoc, type LegalPage } from '@/lib/content';
 import { formatCalendarDate } from '@/lib/dates';
+import { trackLoad } from '@/lib/pendingLoads';
 
 /** True once the four legal files are in the build. */
 export const LEGAL_READY = legalReady(content);
@@ -35,7 +36,7 @@ function loadDoc(id: string): Promise<ContentDoc> {
   if (!load) return Promise.reject(new Error(`No content ${id}`));
   let promise = pending.get(id);
   if (!promise) {
-    promise = load().then(
+    promise = trackLoad(load()).then(
       (doc) => {
         loaded.set(id, doc);
         pending.delete(id);
