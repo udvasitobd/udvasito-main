@@ -106,7 +106,7 @@ From the QA checklist (specs §7.9), on the POCO M2:
 3. **The usability test** (5 first-timers, a stopwatch): everything is in `docs/usability-test.md` — the script, the
    task card and the results table.
 
-### 👉 19. Check P7 feature 1 — "This may already be posted" and merging (about 20 minutes, after Claude says P7 part 1 is merged)
+### 👉 19. Check P7 feature 1 — "This may already be posted" and merging (about 20 minutes — ready now: merged into the test website on 1 Dec)
 **What it is:** when a family posts a blood request and an open request with the **same blood group at the same
 hospital** was posted in the last 24 hours, the app asks first: _"This may already be posted"_. Volunteers can also
 **merge** two requests for the same patient, so donors gather on one request instead of two.
@@ -147,11 +147,13 @@ second Chrome profile; it must be on Google's test-user list, see 👉 8 A2)
 1. On the iQOO (team Gmail) → **Volunteer** tab → **Open requests** → tap one of the two B+ requests.
 2. ✔ A section **"Possibly the same patient"** shows the other B+ request: _"Posted 3 min ago"_, the family's first
    name and how many bags are arranged.
+   (Without a hospital, two requests count as "possibly the same" only in the **same thana**.)
 3. Tap **"Move its donors here and close it"** → ✔ a box **"Merge these requests?"** → **Merge**.
    ✔ A short message **"Requests merged."** and the section disappears.
 4. On the computer: **Requests** tab → open the request that was **closed**.
    ✔ A note: **"Joined with another request for the same patient. Donors who said yes now help there."** with a button
-   **"Open that request"** that opens the one that stayed open.
+   **"Open that request"** that opens the one that stayed open. If a donor had said **yes** to the closed request,
+   ✔ that donor is still listed there, with the number you were shown, until the usual time runs out.
 5. ✔ The account that posted the requests gets a notification: **"Another request for your patient was joined to
    yours"** (if both requests were posted by the same account, only this one).
 6. On the iQOO: **Admin** tab → **Audit log** ✔ a row **"Requests merged"** with who did it and when.

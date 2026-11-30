@@ -3,7 +3,7 @@
 > Read this FIRST in every new context window, after CLAUDE.md. Keep it short and current.
 > Update it at the end of every slice. The human guide is `for_me.md`.
 
-Last updated: 2026-11-30 — P6 merged into staging (PR #18); P7 building on `p7/should-features`.
+Last updated: 2026-12-01 — P7 #1 merged into staging (PR #19); P7 #2 building on `p7/shared-links`.
 
 ## NOW (2026-12-01) — P7 building (branch `p7/should-features`; Chrome still paused)
 - Developer: build every phase, code-review, merge (pre-approved). STILL ASK: prod deploy, EAS native build, new
@@ -17,6 +17,11 @@ Last updated: 2026-11-30 — P6 merged into staging (PR #18); P7 building on `p7
 - #1 done: 4cc821f (server: checkDuplicate, publicView, requests.merge, _lib/duplicates.ts, rules/duplicates.ts),
   c6db07e (screens: DuplicateDialog in request/new, /r/[slug] SharedRequestScreen, merged banner, volunteer
   Duplicates + merge dialog, alerts redirect to merged-into). for_me 👉 19 = manual check.
+- **PR #19 MERGED 2026-12-01** (2bd6968) after code review (8 findings fixed in 903888d: blocked/frozen/own-request
+  donors stay on `from` + NTF-09, NTF-19 thana-only for `from` without a hospital, "no" outranks unanswered,
+  `responses.mergedFromId` keeps donors in view of the merged family, push-open after merge, `by_dup_area`).
+  Staging Convex deployed (+1 index by_dup_area, none deleted). No EAS update (feature off). #2 sharedLinks on
+  branch `p7/shared-links` from staging.
 - publicView answers while duplicateWarning OR sharedLinks is on; sharedLinks adds "I can help", report link,
   Worker OG preview and the Cloudinary appeal card (strict transformations, folders staging/ and prod/).
 
