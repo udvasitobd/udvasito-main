@@ -1438,3 +1438,19 @@ for the version, the URL and the checksum.
 2. Alternative: read the size from the file with a HEAD request. Rejected: GitHub Release links redirect and may not
    send a size across origins, and the date would still be missing.
 **Decision 2026-11-30 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied
+
+### Q-074 · 2026-11-30 · P6 · "A timer-free build" for the usability test
+**Question.** Build prompt P6 item 7 asks for "usability test support: a timer-free build". Nothing else in the
+documents says what that build is: no on-screen timer, or no request timers (waves, the 30-second volunteer
+fallback, auto-close) firing during the test?
+**Options and recommendation.**
+1. **Recommended: no separate build.** The test runs on the live platform in the **Practice area** (D-R4). Practice
+   requests reach only practice donors and never send a real alert, so the request timers disturb nobody, and the times
+   are measured on exactly what the public uses. The note-taker times each run with a phone stopwatch; the app shows
+   no timer and records no timing (no new analytics). Between people an admin taps **Reset practice data**. Protocol,
+   task card and the results table: `docs/usability-test.md`.
+2. A build with the request timers switched off. Rejected: it would test something the public never uses, would need
+   new switches touching rule numbers (CLAUDE.md rule 9), and would spend a native build.
+3. An on-screen stopwatch in the app. Rejected: it changes what the person sees and is a visible control nobody else
+   needs (specs §1.9).
+**Decision 2026-11-30 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied
