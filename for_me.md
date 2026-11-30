@@ -129,25 +129,13 @@ checked — step 8 B3).
 7. Write in the chat: **"volunteer test done"**, with the seconds you measured in step 4 and anything that didn't
    work (cover any phone number on a screenshot).
 
-### 👉 12. Make the Gemini AI key (about 5 minutes)
-**Why:** P4 is built (the "Tell us quickly" box, voice, website alerts, the alert guide, posting without signal). The
-box fills the form by itself from a typed or pasted message; when it can't find something, it asks Google's free
-Gemini AI, which only ever sees the message with names and numbers removed. Without the key the box still works,
-just without the AI. The key is a secret: 🔒 never paste it into the chat.
-1. Open **https://aistudio.google.com/apikey**. If it asks you to sign in, sign in yourself with the team Gmail
-   **udvasitobd@gmail.com**. If it shows terms, tick the box and click **Continue**.
-2. Click **Create API key** (top right). If it asks for a Google Cloud project, choose **UDVASITO**
-   (`udvasito-516006`). That project has no billing, so the key stays free. Click **Create key**.
-   🔒 If you see **"Set up billing"** or **"Upgrade"** anywhere, don't click it.
-3. Click the copy icon next to the new key (a long line starting with `AIza…`).
-4. Open **https://dashboard.convex.dev** → project **udvasito-staging** → deployment menu at the top → **Production**
-   (`outstanding-grasshopper-711`, the **test website's** database) → **Settings** (left) → **Environment
-   Variables** → **+ Add**. **Name:** `GEMINI_API_KEY` · **Value:** paste (Ctrl + V) → **Save**.
-5. Deployment menu at the top again → choose the **Development** one (`wry-tern-774`) → **Settings** →
-   **Environment Variables** → **+ Add** → the same name `GEMINI_API_KEY` and the same key → **Save**.
-6. Write in the chat: **"gemini done"**.
+### ✅ 14. Gemini model set (29 Nov) — the AI works
+Claude tested it: the AI now reads the "Tell us quickly" messages. (It also found and fixed one more problem in the
+code: a time limit Google didn't accept. That fix is in pull request #16.)
 
-### ⏳ 13. P4 phone tests (after P4 is merged; Claude sends the exact steps)
+### ✅ 12. Gemini AI key made (29 Nov) — on the test server and the developer server
+
+### ⏳ 13. P4 phone tests (after pull request #16 is merged; Claude sends the exact steps)
 About 20 minutes on the test phones: post a request in **airplane mode**, then switch it off; the request must arrive
 exactly once. Website alerts in Chrome on an Android phone and on a computer. **"Send me a test alert"** on each phone
 with the screen locked.

@@ -3,7 +3,37 @@
 > Read this FIRST in every new context window, after CLAUDE.md. Keep it short and current.
 > Update it at the end of every slice. The human guide is `for_me.md`.
 
-Last updated: 2026-11-29 (Sun) — **P4 built and reviewed**: PR #14 (`p4/ai-intake` → staging), review fixes e0b5192, results posted on the PR, CI must be green. Next: WAIT for the developer's "merge", then staging deploy + EAS update (hold recipe) + for_me ⏳ 13 phone tests
+Last updated: 2026-11-29 (Sun) — **P4 MERGED to staging** (#14 → d13e69d; #15 What's new id 4 → 2c9b60a, live on
+staging.udvasito.com). **PR #16 open** (`p4/runtime-and-model`: runtime fix + Gemini model ids + these notes) → WAIT
+for "merge", then deploy Convex staging + re-publish the EAS update (hold recipe; must show runtime d48c5a7…) and
+send the P4 phone steps (for_me ⏳ 13). Developer step 👉 14 (set `ai.models` on staging + dev in the dashboard) →
+on "model done" run the live AI check below. **P5 started: plan written, waiting for the developer's OK.**
+
+## P5 plan (sent 2026-11-29; WAIT for the developer's OK before building)
+Branch `p5/admin-practice` from staging AFTER #16 merges. Read: build-prompts §6, roadmap P5, specs §1.9, SCR-O02,
+§3.6 A01–A10, §6.4 admin.*, §6.5 /public/stats + /api/auth rule, §6.6 5-min cron, VAL-27; PRD §2.2, §2.3, F-901–912.
+Slices (tests first; `npm run check`; commit `P5: …`):
+1. `convex/rules/stats.ts` (pure) + `internal.stats.computeSnapshots` (cron 5 min → statsSnapshots admin + public) +
+   `admin.dashboard` / `admin.recomputeStats` + SCR-A01 `/admin` (plain-View charts + table toggle, practice funnel
+   apart) + `GET /public/stats`. Bandwidth: each run reads today's events + live tables; closed days stored once in
+   `dailyRollups`. Coverage: sample on-duty count each run (Q-062).
+2. `admin.moderation.list/get/decide` + SCR-A02/A03 (reason VAL-18, NTF-14, audit `moderation_decided`).
+3. `admin.audit.list` + SCR-A06 (50/page; actor/action/date via by_actor/by_action/_creationTime).
+4. `admin.ai.status/setFeature/log` + SCR-A07.  5. `admin.usage.get` + SCR-A08 (+ EAS MAU manual entry).
+6. `admin.demo.*` + SCR-A09: new table `practiceAccounts` (Q-059), PIN shown once (hashed by Better Auth), reset in
+   batches (new index `events.by_demo`), practice hospital (Q-061), walkthrough list, practice funnel.
+7. Practice sign-in: SCR-O02 link + sheet (VAL-27, Bangla digits); Better Auth email+password on in production with
+   `hooks.before` /sign-in/email (only p-NN@practice.udvasito.invalid with a practiceAccounts row, area on, 5 wrong
+   PINs/15 min lock via rate limiter); sign-up disabled in prod; switch-off deletes practice sessions AND the auth
+   wrapper refuses practice profiles while the area is off.
+8. `admin.settings.list` + SCR-A10 read-only; admin navigation. Then review + fixes → PR → wait for "merge".
+Settled by recommendation (log as Q-059–Q-062 in docs/questions.md on the P5 branch): Q-059 practiceAccounts row +
+profile created at first onboarding (server sets isDemo + practiceId); Q-060 roles member|volunteer, practice
+volunteer applies normally and is auto-approved (system audit), donorGroup pre-selects the donor form; Q-061 practice
+hospital created on first switch-on in Chattogram city, super-admin moves it to the venue (lat/lng); Q-062 coverage
+sampled every 5 min from deploy day (no event records duty hour by hour) — the prompt's STOP-AND-ASK case, asked.
+No new dependency; no native build expected (check fingerprint before eas update). Web bundle 594/600 KB → admin
+screens lazy-loaded. Human: 👉 8 A1 super-admin on staging is needed before practice accounts can be created.
 
 ## P4 progress (branch `p4/ai-intake`, PR into staging; never merge before review + "merge")
 - PLAN approved 2026-11-29 ("ok, approved.") + Q-052 decisions. Slices: 0 split languages ✅ 0bd0f22 · 1 redaction ✅
@@ -12,6 +42,24 @@ Last updated: 2026-11-29 (Sun) — **P4 built and reviewed**: PR #14 (`p4/ai-int
   b75259a + team doc · 10 intake:eval ✅ 06a4cfd · PR #14 · review (high) 7 findings, all fixed e0b5192 (Q-058: repeated
   decline → null; web-push/abuse limits stay constants). Then "merge", staging deploy + EAS update (hold recipe).
 - Write-tool gotcha: a `\uXXXX` in Write content becomes the real character; in edit scripts write `\\u2010`.
+- After merge (2026-11-29): staging Convex deployed (`npx convex deploy -y`, no index deleted). EAS update
+  9128f6f9-fcb2-4728-b16f-15118fea8942 landed on runtime **a91f93c3** (no phone has it): the `intake:eval` line in
+  package.json "scripts" is part of the fingerprint (`eas fingerprint:compare --update-id A --update-id B --json`
+  showed only `packageJson:scripts`). #16 removes it (run `npx tsx scripts/intake-eval.ts [--ai]`); fingerprint is
+  d48c5a7b3c8b5386a2afa6db782678a85dfbf76b again (checked with `.env.local` held: `EXPO_PUBLIC_APP_ENV=staging npx
+  eas-cli@latest fingerprint:compare d48c5a7b3c8b5386a2afa6db782678a85dfbf76b --environment preview --json`).
+  **RULE: never add or change package.json scripts, app.config, plugins or native deps without planning a native
+  build; run that fingerprint compare before every `eas update`.** At the next native build consider
+  `fingerprint.config.js` skipping package.json scripts (changes the runtime once, so only together with a build).
+- GEMINI_API_KEY set on dev + staging by the developer (2026-11-29). Spike S4 ✅: `-latest` aliases 404,
+  gemini-2.5-flash-lite 404 (new users), 3.1-flash-lite 503; **gemini-3.5-flash-lite / gemini-3.5-flash answer**.
+  Code default changed in #16; the saved `ai.models` rows on dev + staging still hold the old aliases →
+  `npx convex run admin/ops:setSetting` was DENIED by the auto-mode classifier (do not retry) → for_me 👉 14 (dashboard
+  Functions → ops:setSetting → Run Function). Live AI check on dev (writes nothing, prints no text):
+  `npx convex run ai/evalIntake:run '{"items":[{"id":"t1","text":"O negative 2 bag rokto lagbe kal sokale"}],"now":1796263200000}'`
+  → want aiCalled true and no aiError. ✅ 2026-11-29 after the developer set the rows (👉 14) AND the fix for
+  `httpOptions.timeout` (Gemini 400: deadline < 10 s; now local abort timer only, gemini.test.ts). Diagnostics method: a temporary `convex/zzDiag.ts` internalAction on dev only,
+  deleted right after (never commit).
 - Web shell 594 KB gzip (budget 600; 6 KB headroom). The REQUEST SCREEN IS NOT LAZY (emergency path); lazy ones are
   in src/features/navigation/lazyScreens.tsx (+ alert guide). Languages: only the active one loads first (slice 0).
 - AI: `convex/ai/gemini.ts` (only Gemini caller, never throws), `prompts.ts`, `usage.ts` (intakeContext now also
@@ -173,7 +221,7 @@ across regions and Free plan has no metered billing → kept ADR T-2 (EU-Dublin)
   `_lib/settings.ts` = reader (falls back to default on missing/invalid). Seed inserts missing keys only.
   Seed sets min/latestAppVersion = "0.1.0" (roadmap P1 go-live step 5), demoAreaEnabled staging=true/prod=false,
   fallbackContactPhone "" (super-admin sets it), apkUrl/apkSha256 "" (until first GitHub Release),
-  ai.models `gemini-flash-lite-latest` / `gemini-flash-latest` (verify in spike S4), contactEmail = team Gmail.
+  ai.models `gemini-3.5-flash-lite` / `gemini-3.5-flash` (spike S4 ✅ 2026-11-29; the `-latest` aliases 404), contactEmail = team Gmail.
 - Added `internal.admin.ops.setSetting` (audited `setting_changed`) for the go-live steps before the settings screen exists.
   `ops.closeRequest` comes with requests in P1.
 - Auth wrappers: no profile → ERR_CONSENT_REQUIRED; queries allow `frozen` (read-only), mutations only `active`;

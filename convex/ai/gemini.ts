@@ -27,8 +27,10 @@ export async function generateJson(
       config: {
         ...payload.config,
         systemInstruction: payload.systemInstruction,
+        // The local timer is the time limit. `httpOptions.timeout` would also send a server deadline, and Gemini
+        // refuses any deadline under 10 s (400 INVALID_ARGUMENT), so every call failed with it (2026-11-29).
         abortSignal: controller.signal,
-        httpOptions: { timeout: timeoutMs, retryOptions: { attempts: 1 } },
+        httpOptions: { retryOptions: { attempts: 1 } },
       },
     });
     const text = response.text;

@@ -19,7 +19,7 @@ const gemini = vi.mocked(generateJson);
 /** Sunday 29 Nov 2026, 10:00 in Dhaka (04:00 UTC); 28 Nov in Los Angeles. */
 const NOW = Date.UTC(2026, 10, 29, 4, 0);
 const DAY = 24 * 60 * 60 * 1000;
-const MODEL = 'gemini-flash-lite-latest';
+const MODEL = 'gemini-3.5-flash-lite';
 
 beforeEach(() => {
   vi.useFakeTimers();
