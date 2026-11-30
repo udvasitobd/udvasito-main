@@ -6,23 +6,26 @@
  * arranged" / "No longer needed" (ask first), **Need more bags** (a stepper above the current number — standby donors
  * move up, a covered request searches on) and, once closed, **Reopen request** while S-34 and needed-by allow (Q-032).
  * **Report a problem** under each donor card (SCR-C01). A frozen account sees the request read-only: no actions and
- * no numbers (G6, Q-035).
+ * no numbers (G6, Q-035). **Share request** (SCR-M05, Q-077) while the request is open and `features.sharedLinks` is
+ * on — also step 2 of "No matching donor".
  *
- * Not yet: volunteers (P3); Request again, share, hospital slip (if-time).
+ * Not yet: Request again, hospital slip (if-time).
  */
 import { api } from '@convex/_generated/api';
 import type { Id } from '@convex/_generated/dataModel';
 import { useMutation } from 'convex/react';
 import { UNITS_MAX } from '@convex/rules/request';
-import { useLocalSearchParams, type ErrorBoundaryProps } from 'expo-router';
+import { router, useLocalSearchParams, type ErrorBoundaryProps } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { Banner, Button, Dialog, ErrorState, Screen, SkeletonCard, Stepper, Text, useLanguage } from '@/components';
+import { Share2 } from '@/components/icons';
 import { CloseDialog, type CloseReason } from '@/features/requests/CloseDialog';
 import { MyRequestView, type OwnerDonor, type ReportTarget } from '@/features/requests/MyRequestView';
 import { ReportSheet } from '@/features/safety/ReportSheet';
+import { useAppConfig } from '@/lib/appConfig';
 import { toBanglaDigits } from '@/lib/dates';
 import { errorMessage, errorText } from '@/lib/errors';
 import { useLiveQuery } from '@/lib/useLiveQuery';
@@ -172,6 +175,7 @@ export default function MyRequest() {
   const params = useLocalSearchParams<{ id: string }>();
   const requestId = params.id as Id<'requests'>;
   const view = useLiveQuery(api.requests.getForOwner, { requestId });
+  const sharedLinks = useAppConfig()?.features.sharedLinks ?? false;
   const now = useNow(MINUTE);
   const [closing, setClosing] = useState<CloseReason | null>(null);
   const [notResponding, setNotResponding] = useState<OwnerDonor | null>(null);
@@ -190,6 +194,10 @@ export default function MyRequest() {
   const closed = view.request.status === 'closed';
   const covered = view.request.status === 'covered';
   const reopenable = closed && view.reopenUntil !== null && now < view.reopenUntil;
+  const share =
+    sharedLinks && !closed
+      ? () => router.push({ pathname: '/request/[id]/share', params: { id: requestId } })
+      : undefined;
   const openFooter = (
     <View className="gap-s2">
       <Button
@@ -198,6 +206,7 @@ export default function MyRequest() {
         onPress={() => setClosing('fulfilled')}
         block
       />
+      {share ? <Button label={t('request.share')} icon={Share2} variant="secondary" onPress={share} block /> : null}
       <View className="flex-row flex-wrap gap-s2">
         {view.request.unitsNeeded < UNITS_MAX ? (
           <View className="min-w-[140px] flex-1">
@@ -222,7 +231,13 @@ export default function MyRequest() {
 
   return (
     <Screen title={t('home.myRequest')} practice={view.practice} footer={footer}>
-      <MyRequestView view={view} now={now} onNotResponding={setNotResponding} onReport={setReporting} />
+      <MyRequestView
+        view={view}
+        now={now}
+        onNotResponding={setNotResponding}
+        onReport={setReporting}
+        {...(share ? { onShare: share } : {})}
+      />
       {closed ? null : <CloseDialog reason={closing} requestId={requestId} onClose={() => setClosing(null)} />}
       {closed ? null : (
         <NotRespondingDialog donor={notResponding} requestId={requestId} onClose={() => setNotResponding(null)} />

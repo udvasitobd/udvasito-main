@@ -94,6 +94,11 @@ describe('resolveGate', () => {
     }
     expect(gate({ me: { ...base.me!, status: 'frozen' } })).toEqual({ kind: 'redirect', to: '/account-status' });
     expect(gate({ me: { ...base.me!, status: 'frozen' }, path: '/request/abc' })).toEqual({ kind: 'ok' });
+    // Read-only: sharing the request is an action (SCR-M05, Q-077).
+    expect(gate({ me: { ...base.me!, status: 'frozen' }, path: '/request/abc/share' })).toEqual({
+      kind: 'redirect',
+      to: '/account-status',
+    });
   });
 
   it('G7: role routes', () => {

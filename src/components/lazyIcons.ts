@@ -5,3 +5,4 @@
  */
 export { default as Monitor } from 'lucide-react-native/icons/monitor';
 export { default as Share } from 'lucide-react-native/icons/share';
+export { default as LinkIcon } from 'lucide-react-native/icons/link';
