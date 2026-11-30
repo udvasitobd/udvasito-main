@@ -43,7 +43,7 @@ function ReleaseNotes({ releases }: { releases: Release[] }) {
           </Text>
           <View accessibilityRole="list" className="gap-s2">
             {release[language].map((line, i) => (
-              <View key={`${release.id}.${i}`} className="flex-row gap-s2">
+              <View key={`${release.id}.${i}`} role="listitem" className="flex-row gap-s2">
                 <Text aria-hidden className="min-w-6">
                   {BULLET}
                 </Text>

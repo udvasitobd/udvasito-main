@@ -1407,3 +1407,89 @@ into the shared start-up chunk (~9 KB). specs §1 says all strings are in `en.js
 3. Alternative: raise the budget. Rejected, because the budget protects members on slow phones and data.
 **Result:** 598 KB gzip. Only ~2 KB is left, so P6 should move admin-only icons out of the shared icon file.
 **Decision 2026-11-30 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied
+
+### Q-072 · 2026-11-30 · P6 · Landing and About pages: missing copy
+**Question.** SCR-P01 names the header buttons, the section titles and the footer items but gives no copy for them.
+SCR-P05 lists what About must show (mission, team, the 7 commitments, data credits, reviewer, GitHub, contact) but
+has no text at all. The team members' names are not in the documents (vision §8 gives roles; only member 1 is named).
+**Options and recommendation.**
+1. **Copy tables added to specs SCR-P01 and SCR-P05.** The 7 commitments are PRD §6.4 word for word. The mission
+   uses the vision's one-line pitch and the rules from PRD §3.3. The data credits are the real sources in
+   `data/sources` (both MIT) and the Noto fonts (OFL). Bangla is the standard translation.
+2. **Team by role, not by name**, until the team sends the names each member wants on a public page (a to-do for
+   member 5 in the team list). No phone numbers, ever.
+3. **Hidden until real:** the medical-review line shows only when `settings.medicalReviewer.name` is set; the Live
+   impact block and the dengue strip appear with `features.impactNumbers` / `features.learnPages` (P7); the
+   OpenFreeMap/OpenStreetMap credit appears with the pin map. No dead links, no placeholders (specs §1.9).
+4. **Who sees the landing page:** web visitors who are signed out. A signed-in member goes straight to Home, and the
+   Android app never shows it (SCR-P01 "Native: redirect"). The first-visit consent (G1) still runs when a visitor
+   taps **Need blood** or **Become a donor** — the landing page itself needs no consent, as it collects nothing.
+**Decision 2026-11-30 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied
+
+### Q-073 · 2026-11-30 · P6 · Download page: APK size and date
+**Question.** SCR-P08 shows the APK's "version, size, date" (`download.apkMeta`), but specs §5.2 has settings only
+for the version, the URL and the checksum.
+**Options and recommendation.**
+1. **Recommended:** two new settings, `apkSizeMb` (0–200, 0 = unset) and `apkDate` (`YYYY-MM-DD`, "" = unset),
+   set by an admin with each release, like `apkUrl`. `download.apkMeta` is one sentence, so the line shows once both
+   are set (never half a line). `public.appConfig` returns them, and the reviewer's name for About (Q-072).
+3. **More → "Download / install app"** shows on the web always (the iPhone and computer guides apply there) and in
+   the Android app once `apkUrl` is set (otherwise the page would have nothing for an Android phone).
+2. Alternative: read the size from the file with a HEAD request. Rejected: GitHub Release links redirect and may not
+   send a size across origins, and the date would still be missing.
+**Decision 2026-11-30 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied
+
+### Q-074 · 2026-11-30 · P6 · "A timer-free build" for the usability test
+**Question.** Build prompt P6 item 7 asks for "usability test support: a timer-free build". Nothing else in the
+documents says what that build is: no on-screen timer, or no request timers (waves, the 30-second volunteer
+fallback, auto-close) firing during the test?
+**Options and recommendation.**
+1. **Recommended: no separate build.** The test runs on the live platform in the **Practice area** (D-R4). Practice
+   requests reach only practice donors and never send a real alert, so the request timers disturb nobody, and the times
+   are measured on exactly what the public uses. The note-taker times each run with a phone stopwatch; the app shows
+   no timer and records no timing (no new analytics). Between people an admin taps **Reset practice data**. Protocol,
+   task card and the results table: `docs/usability-test.md`.
+   **One change to the roadmap's task card:** "at CMCH" becomes "at UDVASITO Practice Hospital", because in the
+   Practice area the hospital search shows only the practice hospital (practice and real data never meet). Finding it
+   takes the same steps as finding CMCH.
+2. A build with the request timers switched off. Rejected: it would test something the public never uses, would need
+   new switches touching rule numbers (CLAUDE.md rule 9), and would spend a native build.
+3. An on-screen stopwatch in the app. Rejected: it changes what the person sees and is a visible control nobody else
+   needs (specs §1.9).
+4. Run it on staging with Google sign-in and the real hospital list (task card unchanged). Rejected: every first-timer
+   would need a Google account that has never used staging, and staging has no "reset" for the request limits.
+**Decision 2026-11-30 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied
+
+### Q-075 · 2026-11-30 · P6 · First screen ≤ 3 s (LCP) on Lighthouse Slow 4G with a single-page app
+**Question.** Specs §7.1 asks for the landing page `/` to reach LCP ≤ 3.0 s and Performance ≥ 70 on Lighthouse mobile
+(Slow 4G, 4× CPU), measured on the Cloudflare preview. ADR-001 builds the web app as a single-page app
+(`web.output: "single"`): nothing shows until the whole start-up script has arrived and run. Measured on the preview
+(Lighthouse 12.8.2, mobile, Slow 4G):
+
+| | Before P6: `staging.udvasito.com/sign-in` (1 run; no landing page yet) | After P6, on the preview: landing `/` (2 runs) | About (2 runs) | Sign-in (1 run) |
+|---|---|---|---|---|
+| First paint (FCP) | 10.0 s | **0.8–0.9 s** (the splash, in the HTML itself) | 0.8–1.0 s | 0.9 s |
+| LCP | 10.7 s | **4.1–4.7 s** | 4.2–4.9 s (11.9 s before the fonts waited for it) | 4.7 s |
+| Performance | 45 | **68–69** | 69–73 | 71 |
+| Accessibility · Best practices · CLS | 100 · – · 0 | **100 · 96 · 0.008** | 100 · 96 · 0 | 100 · 96 · 0.002 |
+
+The start-up script is 556 KB gzip (inside the 600 KB budget of specs §7.1).
+
+What is left is the start-up script itself: 556 KB at Lighthouse's 1.6 Mbit/s is about 2.8 s of download before a
+single line runs, then about 1 s of 4× slowed-down CPU. Most of it is the platform, not our screens: Expo Router
+≈ 430 KB, React Native Web ≈ 283 KB, react-dom ≈ 175 KB, Convex ≈ 169 KB (minified, before gzip); UDVASITO's own code
+is about 15 %. No amount of trimming our code reaches 3.0 s.
+**Options and recommendation.**
+1. **Pre-render the public pages** (`web.output: "static"`): the landing, About, Download, Privacy and Terms come as
+   ready HTML, so the hero shows before any script runs (LCP ≈ 1.5 s expected). Needs a new ADR replacing ADR-001's
+   choice (team approval, CLAUDE.md rule 1), making every screen safe to render without a browser, and an `app.config`
+   change — so it waits for the next native build. About 1–2 days.
+2. **Keep the single-page app for T0 and record the miss** in the P6 Definition of Done: the visitor sees the splash
+   in about 1 s and the page in 4–5 s on Lighthouse's Slow 4G; Accessibility stays 100.
+3. Load routes on demand (`asyncRoutes`). Rejected: experimental in Expo Router, changes `app.config`, and cuts only our
+   15 % — the platform code still loads first.
+**Recommendation: 2 now, 1 after judging** (with an ADR the team approves). Also noted: on the `*.workers.dev`
+preview the console shows one refused request to the sign-in service (`get-session`, CORS). That is correct — the
+preview's address is not a trusted origin; `staging.udvasito.com` and `localhost` show no error.
+**Decision 2026-11-30 (developer's standing instruction "do the recommendations"): option 2 applied; option 1 waits
+for the team and a new ADR.** Status: 🟦 applied (option 2) · ⬜ option 1

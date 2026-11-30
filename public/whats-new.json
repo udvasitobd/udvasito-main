@@ -1,6 +1,18 @@
 {
   "releases": [
     {
+      "id": 5,
+      "date": "2026-11-30",
+      "en": [
+        "New in More: “About UDVASITO” — who we are, our 7 Responsible-AI commitments and where our data comes from.",
+        "The website now opens on a page that explains UDVASITO, with “Need blood” and “Become a donor”. Its first screen shows faster, and you can install it like an app: “Install the web app” on the “Download app” page."
+      ],
+      "bn": [
+        "“আরও”-তে নতুন: “উদ্ভাসিত সম্পর্কে” — আমরা কারা, দায়িত্বশীল AI-এর ৭টি অঙ্গীকার আর আমাদের তথ্য কোথা থেকে আসে।",
+        "ওয়েবসাইট এখন খোলে উদ্ভাসিত-এর পরিচয়ের পাতায়, সেখানে আছে “রক্ত দরকার” আর “রক্তদাতা হোন”। এর প্রথম স্ক্রিন আরও দ্রুত দেখা যায়, আর একে অ্যাপের মতো ইনস্টল করা যায়: “অ্যাপ ডাউনলোড” পাতায় “ওয়েব অ্যাপ ইনস্টল করুন”।"
+      ]
+    },
+    {
       "id": 4,
       "date": "2026-11-29",
       "en": [

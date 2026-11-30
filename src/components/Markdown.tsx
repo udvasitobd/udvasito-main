@@ -58,7 +58,7 @@ function BlockView({ block, index }: { block: Block; index: number }) {
       return (
         <View accessibilityRole="list" className="gap-s2">
           {block.items.map((item, i) => (
-            <View key={`${key}.${i}`} className="flex-row gap-s2">
+            <View key={`${key}.${i}`} role="listitem" className="flex-row gap-s2">
               <Text aria-hidden className="min-w-6">
                 {block.ordered ? `${block.start + i}.` : '•'}
               </Text>

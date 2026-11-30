@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { legalReady, type ContentDoc } from '../../src/lib/content';
+import { legalId, legalReady, type ContentDoc } from '../../src/lib/content';
 import { ContentError, legalProblems, markdownToDoc, splitFrontMatter } from './content';
 
 describe('markdownToDoc', () => {
@@ -108,6 +108,9 @@ describe('legalProblems (Q-009: all four legal files or none)', () => {
     expect(legalProblems(all(), '2026-11-28-pilot')).toEqual([]);
     expect(legalReady(all())).toBe(true);
     expect(legalReady({ 'legal/privacy.en': doc(good) })).toBe(false);
+    // The app's generated index maps the same ids to loaders; only the ids count.
+    expect(legalReady(Object.fromEntries(Object.keys(all()).map((id) => [id, () => Promise.resolve(doc())])))).toBe(true);
+    expect(legalId('terms', 'bn')).toBe('legal/terms.bn');
   });
 
   it('a partial set names each missing file', () => {

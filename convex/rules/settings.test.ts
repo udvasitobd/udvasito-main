@@ -15,7 +15,7 @@ import {
 
 describe('settings definitions (specs §5.2)', () => {
   it('has every key of §5.2 (55 rows, grouped rows split → 65 keys)', () => {
-    expect(SETTING_KEYS).toHaveLength(68);
+    expect(SETTING_KEYS).toHaveLength(70);
     for (const key of [
       'minAge', 'maxDonorAge', 'minWeightKg', 'intervalWholeMaleDays', 'intervalWholeOtherDays',
       'intervalPlateletDays', 'intervalPlateletToWholeDays', 'waveSizes', 'waveIntervalMin', 'waveCount',
@@ -28,7 +28,8 @@ describe('settings definitions (specs §5.2)', () => {
       'assistantQuestionsPerDay', 'usageWarnPct', 'usageCriticalPct', 'duplicateWindowHours', 'neighbourKm',
       'realtimeFallbackSec', 'reopenWindowHours', 'purgePersonalFieldsDays', 'aiLogRetentionDays', 'noShowPenalty',
       'moneyWords', 'requestFarmingFlag', 'volunteerDonorSearchesPerHour', 'askDonorPerRequest',
-      'consentVersion', 'minimumAppVersion', 'latestAppVersion', 'apkUrl', 'apkSha256', 'fallbackContactPhone',
+      'consentVersion', 'minimumAppVersion', 'latestAppVersion', 'apkUrl', 'apkSha256', 'apkSizeMb', 'apkDate',
+      'fallbackContactPhone',
       'contactEmail', 'medicalReviewer', 'ai.features', 'ai.models', 'ai.limits', 'usage.limits', 'verification',
       'inPersonVerificationsPerDay', 'emailSignInEnabled', 'demoAreaEnabled', 'practiceAccountsMax', 'pilotDistrictIds',
       'features',
@@ -97,6 +98,10 @@ describe('settings definitions (specs §5.2)', () => {
     ['minimumAppVersion', 'v1'],
     ['apkUrl', 'http://example.com/app.apk'],
     ['apkSha256', 'xyz'],
+    ['apkSizeMb', -1],
+    ['apkSizeMb', 250],
+    ['apkDate', '2026-13-01'],
+    ['apkDate', '1 Dec 2026'],
     ['fallbackContactPhone', '01712345678'],
     ['contactEmail', 'not-an-email'],
     ['features', { pinMap: true }],
@@ -136,7 +141,7 @@ describe('resolveSettings', () => {
     expect(settings.waveCount).toBe(2);
     expect(settings.maxDonorAge).toBe(65);
     expect(invalid).toEqual(['maxDonorAge']);
-    expect(missing).toHaveLength(66);
+    expect(missing).toHaveLength(68);
   });
 
   it('returns copies that callers can mutate safely', () => {

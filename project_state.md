@@ -3,22 +3,47 @@
 > Read this FIRST in every new context window, after CLAUDE.md. Keep it short and current.
 > Update it at the end of every slice. The human guide is `for_me.md`.
 
-Last updated: 2026-11-30 — P5 PR #17 open, in code review (see NOW).
+Last updated: 2026-11-30 — P6 in review (PR #18 into staging, see NOW).
 
-## NOW (2026-11-30) — P5 in review: PR #17 (base `p4/runtime-and-model`, stacked on #16)
-- All slices committed: …809b6db (A10), 9a2866c (Q-071 bundle fix: admin copy in `src/i18n/*.admin.json` loaded by
-  `staffScreen()`/`loadAdminCopy()`; funnel → `src/features/admin/dashboardParts.tsx`), cfec4b0 (notes). CI ✅ run
-  46316142857: 125 test files, bundle 596/600 KB.
-- **Local tests can't run:** Smart App Control blocks the fresh rolldown .node after the 2026-11-30 node_modules
-  incident. The WASM binding (installed by the developer, `--no-save`) can't resolve Windows paths. → **push and let
-  CI run `npm test`**; locally run typecheck + eslint + copy:check (+ bundle with the hold recipe). Never `npm ci` again.
-- Next: /code-review high on #17 → fix → comment on the PR → wait for "merge" (merge #16 first, then retarget #17 to
-  staging). After the merge: convex deploy staging, `migrations:auditWorld` if needed, fingerprint + EAS update,
-  PRD §2.3 test on staging (needs 👉 8 A1). Slice-7 unknown-ID error: ✅ not a bug — on the trusted
-  origin localhost:8081 it shows VAL-27 (8099 is not a trusted origin on dev). Test on port 8081 from now on.
-- Review of #17 fixed (5 important + reset activeClaims). Left for P6 (nits): usage storage counters not lowered by
-  a practice reset (convex/usage.ts running sums); moderation kind filter applied after take(200) (needs an index).
-- P6 note: ~4 KB of budget left → move admin-only icons out of `src/components/icons.ts`.
+## NOW (2026-11-30) — P6 building (developer: "finish all the phases and code-review, merge"; Chrome paused)
+- New session (different Claude account): **Claude in Chrome is unavailable until the developer says so** → verify
+  with curl, Playwright (installed Chrome, `npm run test:e2e`), `npx lighthouse`, GitHub CI. Give the developer
+  detailed manual check steps (for_me.md) for anything only a person can see.
+- Developer pre-approved: build every remaining phase, code-review, then merge each PR (no extra "merge" word needed).
+  STILL ASK before: production deploy, EAS native build (#5 = release APK), new dependency, prod schema change.
+- After #16/#17 merge (2026-11-30): staging Convex deployed (+10 indexes, none deleted), `migrations:auditWorld`
+  on staging = 2 rows. Fingerprint = d48c5a7b (match) → EAS update 61eedb41-c3d5-4db4-addc-dd0a5bdb0fd8 (P4+P5).
+- package-lock.json is dirty from the developer's `npm install --no-save --force` (wasm try) — NEVER stage it.
+- P6 slices: 1 copy tables (landing header/footer, About, download meta — Q-072/073) · 2 landing `/` (web only,
+  signed-in → /home; live numbers + dengue strip hidden until P7 switches) · 3 About + Download (lazy; Android part
+  hidden while `apkUrl` empty; PWA manifest + install button) + More links · 4 axe on public pages + fixes ·
+  5 budget (admin icons out of icons.ts) + Lighthouse on staging · 6 access matrix test (wrapper scan × role
+  matrix) + secrets audit + headers + scrubber · 7 practice e2e (post → match → accept) + CI job gated on secrets ·
+  8 docs/usability-test.md · review → PR → merge → staging deploy.
+- Left for P6 from P5 review (nits): usage storage counters not lowered by a practice reset; moderation kind filter
+  after take(200).
+- **P6 status (2026-11-30):** all slices built, branch pushed through af3236d, **PR #18 into staging** opened; code
+  review done (9 findings, all fixed in "P6: review fixes"): fonts wait capped at 3 s (`loadsSettledWithin`), lazy
+  screen left-and-back keeps waiting, closed legal sheet loads nothing, Android /download → / until the APK link is
+  set, web "/" shows the skeleton (not the landing) while a stored session is checked (`hasStoredSession`), Practice
+  smoke fails (not skips) without the 4 secrets except fork PRs, secrets audit reads quoted/spaced paths + merge
+  commits (`--cc`, `core.quotePath=false`) and ignores digits inside hashes, access-test regex widened. Then CI →
+  merge → `npx convex deploy -y` (staging) → whats-new → fingerprint compare (hold recipe) → EAS update if it matches.
+  - Practice-smoke quiet-hours skip still shows green at night (left as is; for_me 👉17 says so).
+  - First-screen work: splash inline in the HTML (b4cd5d8), fonts after the first paint, and fonts wait for lazy
+    screens/legal texts via `src/lib/pendingLoads.ts` (c402e59; React commits lazy content AFTER the promise settles,
+    so "shown" = the loaded screen's mount effect, `shownBy` in lazyScreens.tsx). e2e test "fonts wait until About is
+    showing" in e2e/smoke.spec.ts.
+  - Lighthouse on the preview (scratchpad lhq-*.json): landing FCP 0.8–0.9 s, LCP 4.1–4.7, Perf 68–69, A11y 100,
+    BP 96; About LCP 4.2–4.9 (was 11.9). The 3 s LCP target is missed structurally (556 KB gzip entry) → **Q-075**:
+    option 2 (keep the SPA for T0) applied; option 1 (static pre-render = new ADR, team approval, app.config change,
+    native build) waits — ASK.
+  - for_me 👉 16 (manual P6 checks), 👉 17 (practice smoke secrets: E2E_PRACTICE_REQUESTER_ID/PIN,
+    E2E_PRACTICE_DONOR_ID/PIN), ⏳ 18 (TalkBack, 200 % text, usability test).
+- **Next after P6:** P7 (Should features, each behind a settings.features switch, OFF until QA): duplicateWarning →
+  sharedLinks → campaignStats → impactNumbers → learnPages → assistant → volunteerPost → slips → repeatRequest /
+  donorHistory / reminders / editProfile / alertLimits → settingsEdit / directoryUi / faqUi / dataImportExport.
+  Read build-prompts P7 + roadmap P7 first and write the plan.
 
 ## P5 plan (sent 2026-11-29; WAIT for the developer's OK before building)
 Branch `p5/admin-practice` from staging AFTER #16 merges. Read: build-prompts §6, roadmap P5, specs §1.9, SCR-O02,

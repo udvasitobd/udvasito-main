@@ -38,7 +38,7 @@ module.exports = defineConfig([
     // Metro does not tree-shake: the lucide barrel ships all ~1,600 icons (icons come from src/components/icons.ts), and
     // the date-fns index ships all ~300 functions (import each from its own path, e.g. 'date-fns/format').
     files: ['app/**/*.{ts,tsx}', 'src/**/*.{ts,tsx}'],
-    ignores: ['src/components/icons.ts'],
+    ignores: ['src/components/icons.ts', 'src/components/lazyIcons.ts'],
     rules: {
       'no-restricted-imports': [
         'error',
@@ -48,6 +48,33 @@ module.exports = defineConfig([
             { name: 'date-fns', message: "Import each function from its own path, e.g. 'date-fns/format'." },
           ],
           patterns: [{ group: ['lucide-react-native/icons'], message: "Import icons from '@/components/icons'." }],
+        },
+      ],
+    },
+  },
+  {
+    // CLAUDE.md rule 11: every public Convex function starts with an auth wrapper from convex/_lib/auth.ts, so only that
+    // file may import the bare builders (convex/access.test.ts checks every public function).
+    files: ['convex/**/*.ts'],
+    ignores: ['convex/_lib/auth.ts', 'convex/rules/**'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            {
+              name: 'convex/server',
+              importNames: ['queryGeneric', 'mutationGeneric', 'actionGeneric'],
+              message: 'Use an auth wrapper from convex/_lib/auth.ts (CLAUDE.md rule 11).',
+            },
+          ],
+          patterns: [
+            {
+              regex: '(^|/)_generated/server$',
+              importNames: ['query', 'mutation', 'action'],
+              message: 'Use an auth wrapper from convex/_lib/auth.ts, or an internal function (CLAUDE.md rule 11).',
+            },
+          ],
         },
       ],
     },

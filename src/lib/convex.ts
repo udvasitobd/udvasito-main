@@ -38,6 +38,19 @@ export const authClient = createAuthClient({
 });
 
 /**
+ * Web: whether this browser keeps a sign-in that has not expired (the cross-domain plugin's store). Only a hint for
+ * what to show while the session is being checked; the server decides whether it is still valid.
+ */
+export function hasStoredSession(): boolean {
+  if (Platform.OS !== 'web') return false;
+  try {
+    return authClient.getCookie().includes('.session_token=');
+  } catch {
+    return false;
+  }
+}
+
+/**
  * One query over HTTPS, signed in as the current session — the real-time fallback (`useLiveQuery`) when the
  * WebSocket is down but plain requests still get through.
  */

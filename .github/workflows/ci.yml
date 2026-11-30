@@ -1,6 +1,7 @@
 # CI (ADR-019, build-prompts P0 item 11): every push and pull request.
 # Type check, lint (incl. the i18n no-literal-string rule), copy keys vs specs, Vitest + convex-test,
-# production dependency audit (specs §7.4), web build + bundle check (specs §7.1 budget; no phone numbers shipped).
+# production dependency audit (specs §7.4), web build + bundle check (specs §7.1 budget; no phone numbers shipped),
+# secrets audit of the whole git history (roadmap P6; the repository is public).
 name: CI
 
 on:
@@ -22,6 +23,9 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v5
+        with:
+          # The whole history, for the secrets audit.
+          fetch-depth: 0
 
       - uses: actions/setup-node@v5
         with:
@@ -42,6 +46,9 @@ jobs:
 
       - name: Tests (rules, convex-test, scripts)
         run: npm test
+
+      - name: Secrets audit (whole git history)
+        run: npx tsx scripts/audit-secrets.ts
 
       - name: Dependency audit (production, high and critical)
         run: npm audit --omit=dev --audit-level=high

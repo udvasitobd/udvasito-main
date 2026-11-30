@@ -357,7 +357,7 @@ Status column (update as you go): ⬜ not started · 🟦 in progress · ✅ don
 
 ---
 
-### P6 — Public pages, hardening, judging-ready · Day 14–15 · Mon 7 – Tue 8 Dec · ⬜
+### P6 — Public pages, hardening, judging-ready · Day 14–15 · Mon 7 – Tue 8 Dec · 🟦 started 2026-11-30, branch `p6/public-hardening` (waiting: final legal texts after DEP-02b, release APK #5, the phone and usability runs; first-screen target Q-075)
 **Goal:** the public face is finished, the app is checked for accessibility, speed and security, and the judging walkthrough is rehearsed.
 
 **In scope**

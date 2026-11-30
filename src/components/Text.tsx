@@ -53,11 +53,15 @@ export function Text({ variant = 'body', tone = 'default', lang, style, classNam
   const language = lang ?? current;
   const loaded = useContext(FontsLoadedContext);
   const t = typography[variant];
-  const heading = variant === 'display' || variant === 'title' || variant === 'heading';
+  // A heading-sized text given another role (e.g. `none` for a big step number) is not a heading and has no level.
+  const heading =
+    (variant === 'display' || variant === 'title' || variant === 'heading') &&
+    Platform.OS === 'web' &&
+    (rest.role === undefined || rest.role === 'heading');
   return (
     <RNText
-      role={heading && Platform.OS === 'web' ? 'heading' : undefined}
-      aria-level={heading && Platform.OS === 'web' ? (variant === 'heading' ? 2 : 1) : undefined}
+      role={heading ? 'heading' : undefined}
+      aria-level={heading ? (variant === 'heading' ? 2 : 1) : undefined}
       lang={Platform.OS === 'web' && lang ? lang : undefined}
       className={cn(className)}
       style={[

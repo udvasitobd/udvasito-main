@@ -7,30 +7,56 @@
  * The admin and volunteer screens also load the admin copy (`admin.*` keys, Q-071) at the same time, so it is not
  * part of the start-up language file either.
  *
- * While a chunk loads, the screen shows the same skeleton as the gates. A chunk that fails (offline) reaches the
- * route's error boundary; the next try (its "Try again") loads the chunk again instead of repeating the failure.
+ * While a chunk loads, the screen shows the same skeleton as the gates, and the web fonts wait until the screen is
+ * showing (src/lib/pendingLoads.ts). A chunk that fails (offline) reaches the route's error boundary; the next try
+ * (its "Try again") loads the chunk again instead of repeating the failure.
  */
-import { lazy, Suspense, type ComponentType, type LazyExoticComponent } from 'react';
+import { lazy, Suspense, useEffect, type ComponentType, type LazyExoticComponent } from 'react';
 
 import { LoadingScreen } from '@/features/account/Gate';
 import { loadAdminCopy } from '@/lib/i18n';
+import { beginLoad } from '@/lib/pendingLoads';
 
 export function lazyScreen<P extends object>(load: () => Promise<ComponentType<P>>): ComponentType<P> {
   let Loaded: LazyExoticComponent<ComponentType<P>>;
+  // Pending from the first ask for the chunk until the screen is on screen — or failed, or was left before then.
+  let loading: (() => void) | undefined;
+  const over = () => {
+    loading?.();
+    loading = undefined;
+  };
+  // How many of this screen are mounted (its skeleton counts), and whether its chunk has arrived: a screen left
+  // before it showed ends the wait when both are true — so a quick leave-and-come-back keeps waiting for the chunk.
+  let mounted = 0;
+  let arrived = false;
   const prepare = () => {
-    Loaded = lazy(() =>
-      load().then(
-        (component) => ({ default: component }),
+    arrived = false;
+    Loaded = lazy(() => {
+      loading = beginLoad();
+      return load().then(
+        (component) => {
+          arrived = true;
+          if (mounted === 0) over();
+          return { default: shownBy(component, over) };
+        },
         (error: unknown) => {
+          over();
           prepare();
           throw error;
         },
-      ),
-    );
+      );
+    });
   };
   prepare();
   function LazyScreen(props: P) {
     const Screen = Loaded;
+    useEffect(() => {
+      mounted += 1;
+      return () => {
+        mounted -= 1;
+        if (mounted === 0 && arrived) over();
+      };
+    }, []);
     return (
       <Suspense fallback={<LoadingScreen />}>
         <Screen {...props} />
@@ -38,6 +64,15 @@ export function lazyScreen<P extends object>(load: () => Promise<ComponentType<P
     );
   }
   return LazyScreen;
+}
+
+/** `Screen`, calling `onShown` once it is on screen (its effects run only after React has shown it). */
+function shownBy<P extends object>(Screen: ComponentType<P>, onShown: () => void): ComponentType<P> {
+  function ShownScreen(props: P) {
+    useEffect(onShown, []);
+    return <Screen {...props} />;
+  }
+  return ShownScreen;
 }
 
 /** An admin or volunteer screen: its code and the admin copy load together. */
@@ -73,3 +108,7 @@ export const ApplyScreen = staffScreen(() => import('@/features/volunteer/ApplyS
 export const AreasScreen = staffScreen(() => import('@/features/volunteer/AreasScreen').then((m) => m.AreasScreen));
 export const MyDataPanel = lazyScreen(() => import('@/features/account/MyData').then((m) => m.MyDataPanel));
 export const AlertGuideScreen = lazyScreen(() => import('@/features/push/AlertGuide').then((m) => m.AlertGuideScreen));
+export const AboutScreen = lazyScreen(() => import('@/features/public/AboutScreen').then((m) => m.AboutScreen));
+export const DownloadScreen = lazyScreen(() =>
+  import('@/features/public/DownloadScreen').then((m) => m.DownloadScreen),
+);
