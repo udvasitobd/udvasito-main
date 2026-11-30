@@ -1,0 +1,59 @@
+/**
+ * The six Noto faces on the web. They are about 1 MB of downloads, so the first screen never waits for them (gate
+ * G2's "max 2 s then system fonts", at 0 s): it shows at once in the system font, the fonts start loading only once it
+ * is on screen — so they do not slow down the code and data that screen needs — and the text switches to Noto when
+ * all six have arrived (`FontsLoadedContext`). Android: appFonts.ts.
+ */
+import { NotoSans_400Regular, NotoSans_600SemiBold, NotoSans_700Bold } from '@expo-google-fonts/noto-sans';
+import {
+  NotoSansBengali_400Regular,
+  NotoSansBengali_600SemiBold,
+  NotoSansBengali_700Bold,
+} from '@expo-google-fonts/noto-sans-bengali';
+import { FontDisplay, loadAsync, type FontResource } from 'expo-font';
+import { useEffect, useState } from 'react';
+
+import { appFontsLoaded } from './fonts';
+
+export const FONT_WAIT_MS: number = 0;
+
+const FILES = {
+  NotoSans_400Regular,
+  NotoSans_600SemiBold,
+  NotoSans_700Bold,
+  NotoSansBengali_400Regular,
+  NotoSansBengali_600SemiBold,
+  NotoSansBengali_700Bold,
+};
+
+const SOURCES: Record<string, FontResource> = Object.fromEntries(
+  Object.entries(FILES).map(([face, uri]) => [face, { uri: uri as FontResource['uri'], display: FontDisplay.SWAP }]),
+);
+
+/** `[loaded, error]`, as `useFonts`; loading starts when `start` turns true (the first screen is showing). */
+export function useAppFonts(start: boolean): [boolean, Error | null] {
+  const [loaded, setLoaded] = useState(() => appFontsLoaded());
+  const [error, setError] = useState<Error | null>(null);
+
+  useEffect(() => {
+    if (!start || loaded) return;
+    let live = true;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    // After the first screen has been painted (the next frame, then one task), so the fonts never hold it up.
+    const frame = requestAnimationFrame(() => {
+      timer = setTimeout(() => {
+        loadAsync(SOURCES).then(
+          () => live && setLoaded(true),
+          (failed: unknown) => live && setError(failed instanceof Error ? failed : new Error(String(failed))),
+        );
+      }, 0);
+    });
+    return () => {
+      live = false;
+      cancelAnimationFrame(frame);
+      clearTimeout(timer);
+    };
+  }, [start, loaded]);
+
+  return [loaded, error];
+}

@@ -99,6 +99,40 @@ test('the web app can be installed: a manifest with icons, linked from the page'
   for (const icon of manifest.icons) expect((await request.get(icon.src)).status(), icon.src).toBe(200);
 });
 
+test('the splash shows first; the first screen does not wait for the fonts, which follow (gate G2)', async ({
+  page,
+  request,
+}) => {
+  // The splash is part of the page itself, so it shows before any of the app's code has downloaded.
+  expect(await (await request.get('/')).text()).toContain('<div id="splash">');
+
+  // Hold the six Noto font files back (expo-font gives up on them after 12 s; this test releases them sooner).
+  let release = () => {};
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const splashWhenFontsAsked: string[] = [];
+  await page.route(/\.ttf$/, async (route) => {
+    splashWhenFontsAsked.push(
+      await page.evaluate(() => (document.getElementById('splash') ? 'splash' : 'first screen')).catch(() => 'unknown'),
+    );
+    await held;
+    await route.continue();
+  });
+
+  await page.goto('/');
+  const heading = page.getByRole('heading', { level: 1 });
+  await expect(heading).toHaveText('One request. The right donor. Minutes, not hours.');
+  await expect(page.locator('#splash')).toHaveCount(0);
+  await expect(heading).not.toHaveCSS('font-family', /NotoSans/);
+  // The fonts are asked for only once the first screen is showing.
+  await expect.poll(() => splashWhenFontsAsked.length).toBeGreaterThanOrEqual(6);
+  expect(new Set(splashWhenFontsAsked)).toEqual(new Set(['first screen']));
+
+  release();
+  await expect(heading).toHaveCSS('font-family', /NotoSans_700Bold/);
+});
+
 test('the language switch changes the text and html lang, and is remembered', async ({ page }) => {
   await page.goto('/sign-in');
   const bangla = page.getByRole('radio', { name: 'বাংলা' });

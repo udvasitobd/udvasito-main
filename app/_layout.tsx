@@ -1,18 +1,12 @@
 /**
  * Root layout — specs §1.2 / §1.5: providers (Convex + Better Auth, i18n, fonts, safe area, toasts), the G2 splash
- * (fonts + i18n, at most 2 s, then system fonts) and the update checks (CMP-UpdateBanner). Gates G1, G3–G7 run in
- * the group layouts (src/features/account/Gate).
+ * (fonts + i18n, at most 2 s, then system fonts; on the web the first screen does not wait for the fonts:
+ * src/lib/appFonts.web.ts) and the update checks (CMP-UpdateBanner). Gates G1, G3–G7 run in the group layouts
+ * (src/features/account/Gate).
  */
 import '../global.css';
 
 import { ConvexBetterAuthProvider } from '@convex-dev/better-auth/react';
-import { NotoSans_400Regular, NotoSans_600SemiBold, NotoSans_700Bold } from '@expo-google-fonts/noto-sans';
-import {
-  NotoSansBengali_400Regular,
-  NotoSansBengali_600SemiBold,
-  NotoSansBengali_700Bold,
-} from '@expo-google-fonts/noto-sans-bengali';
-import { useFonts } from 'expo-font';
 import { Stack, type ErrorBoundaryProps } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
@@ -24,42 +18,38 @@ import { ErrorState, FontsLoadedContext, ToastProvider, UpdateWatcher } from '@/
 import { AppRoot } from '@/components/AppRoot';
 import { LanguageSync } from '@/features/account/LanguageSync';
 import { useCampaignCapture } from '@/lib/campaign';
+import { FONT_WAIT_MS, useAppFonts } from '@/lib/appFonts';
 import { authClient, convex } from '@/lib/convex';
 import { i18n, initI18n } from '@/lib/i18n';
 import { appFontsLoaded } from '@/lib/fonts';
 import { captureInstallOffer } from '@/lib/installPrompt';
 import { initSentry, reportError } from '@/lib/sentry';
+import { hideWebSplash } from '@/lib/webSplash';
 import { colors } from '@/theme/tokens';
 
 initSentry();
 captureInstallOffer();
 void SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
-const FONT_TIMEOUT_MS = 2000;
-
 export default function RootLayout() {
-  const [fontsLoaded, fontError] = useFonts({
-    NotoSans_400Regular,
-    NotoSans_600SemiBold,
-    NotoSans_700Bold,
-    NotoSansBengali_400Regular,
-    NotoSansBengali_600SemiBold,
-    NotoSansBengali_700Bold,
-  });
   const [i18nReady, setI18nReady] = useState(false);
+  const [fontsLoaded, fontError] = useAppFonts(i18nReady);
   useCampaignCapture();
-  const [fontWaitOver, setFontWaitOver] = useState(false);
+  const [fontWaitOver, setFontWaitOver] = useState(FONT_WAIT_MS === 0);
 
   useEffect(() => {
     void initI18n().finally(() => setI18nReady(true));
-    const timer = setTimeout(() => setFontWaitOver(true), FONT_TIMEOUT_MS);
+    if (FONT_WAIT_MS === 0) return;
+    const timer = setTimeout(() => setFontWaitOver(true), FONT_WAIT_MS);
     return () => clearTimeout(timer);
   }, []);
 
   const ready = i18nReady && (fontsLoaded || Boolean(fontError) || fontWaitOver);
 
   useEffect(() => {
-    if (ready) void SplashScreen.hideAsync().catch(() => undefined);
+    if (!ready) return;
+    void SplashScreen.hideAsync().catch(() => undefined);
+    hideWebSplash();
   }, [ready]);
 
   if (!ready) return null;
@@ -90,6 +80,7 @@ export default function RootLayout() {
  */
 export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
   useEffect(() => reportError(error), [error]);
+  useEffect(() => hideWebSplash(), []);
   return (
     <FontsLoadedContext.Provider value={appFontsLoaded()}>
       <SafeAreaProvider>
