@@ -12,7 +12,7 @@ import type { QueryCtx } from './_generated/server';
 import { activeAdmins } from './_lib/admins';
 import { reviewItemText } from './_lib/alertText';
 import { writeAudit } from './_lib/audit';
-import { memberMutation } from './_lib/auth';
+import { memberMutation, type CallerMutationCtx } from './_lib/auth';
 import { addBlock } from './_lib/blocks';
 import { standDown } from './_lib/claims';
 import { refreshDonorLive } from './_lib/donors';
@@ -20,10 +20,11 @@ import { releasePlacesBetween } from './_lib/slots';
 import { appError, validationError } from './_lib/errors';
 import { logEvent } from './_lib/events';
 import { sendAlert } from './_lib/push';
+import { linkedRequest } from './_lib/sharedLinks';
 import { rateLimitedError, rateLimiter } from './_lib/rateLimits';
 import { volunteerProfileOf } from './_lib/volunteers';
-import { reportAutoAction, reportSeverity, type ReportLink } from './rules/reports';
-import { checkReportDetails } from './rules/validation';
+import { reportAutoAction, reportSeverity, type ReportAutoAction, type ReportLink } from './rules/reports';
+import { checkReportDetails, type ReportReason } from './rules/validation';
 
 const reportReason = v.union(v.literal('fake'), v.literal('money'), v.literal('harassment'), v.literal('other'));
 
@@ -103,86 +104,127 @@ export const create = memberMutation({
       : { link: 'none' as const, reporterConfirmed: false };
     if (request && link === 'none') throw appError('ERR_NOT_FOUND');
 
-    const limit = await rateLimiter.limit(ctx, 'reportsPerDay', { key: reporter._id });
-    if (!limit.ok) throw rateLimitedError(limit.retryAfter);
-
-    // Only what actually changed is recorded as the report's automatic action.
-    let autoAction = reportAutoAction({ reason: args.reason, link, reporterConfirmed });
-    if (autoAction === 'account_frozen' && subject.status !== 'active') autoAction = undefined;
-    if (autoAction === 'reveals_frozen' && (!request || request.revealsFrozen)) autoAction = undefined;
-
-    const isDemo = reporter.isDemo;
-    const moderationItemId = await ctx.db.insert('moderationItems', {
-      type: 'report',
-      kind: args.reason,
-      subjectId: subject._id,
-      ...(request ? { requestId: request._id } : {}),
-      severity: reportSeverity(args.reason, autoAction),
-      status: 'open',
-      isDemo,
-    });
-    await ctx.db.insert('reports', {
-      reporterId: reporter._id,
-      subjectId: subject._id,
-      ...(request ? { requestId: request._id } : {}),
-      reason: args.reason,
-      ...(details.value !== undefined ? { details: details.value } : {}),
-      ...(autoAction !== undefined ? { autoAction } : {}),
-      moderationItemId,
-      isDemo,
-    });
-
-    if (autoAction === 'account_frozen') {
-      await ctx.db.patch(subject._id, { status: 'frozen' });
-      // A frozen account can't act: a volunteer goes off duty and lets go of their claims; a donor stops matching.
-      await standDown(ctx, await volunteerProfileOf(ctx, subject._id));
-      await refreshDonorLive(ctx, subject._id);
-      await writeAudit(ctx, {
-        actor: 'system',
-        isDemo,
-        action: 'account_frozen_auto',
-        targetType: 'profile',
-        targetId: subject._id,
-        meta: { moderationItemId },
-      });
-      await logEvent(ctx, { name: 'account_frozen', isDemo, actorRole: 'system' });
-    }
-    if (autoAction === 'reveals_frozen' && request) {
-      await ctx.db.patch(request._id, { revealsFrozen: true });
-      await writeAudit(ctx, {
-        actor: 'system',
-        isDemo,
-        action: 'reveals_frozen_auto',
-        targetType: 'request',
-        targetId: request._id,
-        meta: { moderationItemId },
-      });
-    }
-    if (args.block) {
-      await addBlock(ctx, reporter._id, subject._id);
-      await releasePlacesBetween(ctx, reporter._id, subject._id, reporter.role);
-    }
-
-    // The alert opens the moderation queue (SCR-A02; Q-035, Q-064).
-    for (const admin of await activeAdmins(ctx, isDemo)) {
-      if (admin._id === reporter._id || admin._id === subject._id) continue;
-      await sendAlert(ctx, {
-        recipientId: admin._id,
-        template: 'NTF-17',
-        ...(request ? { requestId: request._id } : {}),
-        ...reviewItemText(args.reason, admin.language),
-        url: '/admin/moderation',
-        androidChannel: 'updates',
-        isDemo,
-      });
-    }
-    await logEvent(ctx, {
-      name: 'report_filed',
-      isDemo,
-      ...(request ? { requestId: request._id } : {}),
-      actorRole: reporter.role,
-      props: { reason: args.reason },
-    });
-    return autoAction !== undefined ? { autoAction } : {};
+    return await fileReport(ctx, { subject, request, link, reporterConfirmed, ...args, details: details.value });
   },
 });
+
+/**
+ * `reports.createForLink` (F-1002, Q-077) — "Report a problem" on a shared link (`/report/<slug>`): a report about the
+ * person who posted the request, filed as `reports.create` does without the "met through the request" condition — so
+ * the automatic freezes apply only when the reporter really did meet them on it. One's own request cannot be reported.
+ */
+export const createForLink = memberMutation({
+  args: { slug: v.string(), reason: reportReason, details: v.optional(v.string()), block: v.boolean() },
+  handler: async (ctx, args) => {
+    const reporter = ctx.caller.profile;
+    const details = checkReportDetails(args.details);
+    if (!details.ok) throw validationError(details.error);
+    const request = await linkedRequest(ctx, args.slug, reporter.isDemo, 'sharedLinks');
+    const subject = await ctx.db.get(request.requesterId);
+    if (!subject || subject._id === reporter._id || subject.isDemo !== reporter.isDemo) throw appError('ERR_NOT_FOUND');
+    const { link, reporterConfirmed } = await linkOf(ctx, request, reporter._id, subject._id);
+    const { reason, block } = args;
+    return await fileReport(ctx, { subject, request, link, reporterConfirmed, reason, block, details: details.value });
+  },
+});
+
+/**
+ * Files a report the caller may make (checked by the caller): the moderation item, the automatic action that actually
+ * changes something, the block, NTF-17 to the admins and `report_filed`. 10 a day per reporter.
+ */
+async function fileReport(
+  ctx: CallerMutationCtx,
+  input: {
+    subject: Doc<'profiles'>;
+    request: Doc<'requests'> | null;
+    link: ReportLink;
+    reporterConfirmed: boolean;
+    reason: ReportReason;
+    details: string | undefined;
+    block: boolean;
+  },
+): Promise<{ autoAction?: ReportAutoAction }> {
+  const reporter = ctx.caller.profile;
+  const { subject, request, link, reporterConfirmed, reason, details } = input;
+  const limit = await rateLimiter.limit(ctx, 'reportsPerDay', { key: reporter._id });
+  if (!limit.ok) throw rateLimitedError(limit.retryAfter);
+
+  // Only what actually changed is recorded as the report's automatic action.
+  let autoAction = reportAutoAction({ reason, link, reporterConfirmed });
+  if (autoAction === 'account_frozen' && subject.status !== 'active') autoAction = undefined;
+  if (autoAction === 'reveals_frozen' && (!request || request.revealsFrozen)) autoAction = undefined;
+
+  const isDemo = reporter.isDemo;
+  const moderationItemId = await ctx.db.insert('moderationItems', {
+    type: 'report',
+    kind: reason,
+    subjectId: subject._id,
+    ...(request ? { requestId: request._id } : {}),
+    severity: reportSeverity(reason, autoAction),
+    status: 'open',
+    isDemo,
+  });
+  await ctx.db.insert('reports', {
+    reporterId: reporter._id,
+    subjectId: subject._id,
+    ...(request ? { requestId: request._id } : {}),
+    reason: reason,
+    ...(details !== undefined ? { details: details } : {}),
+    ...(autoAction !== undefined ? { autoAction } : {}),
+    moderationItemId,
+    isDemo,
+  });
+
+  if (autoAction === 'account_frozen') {
+    await ctx.db.patch(subject._id, { status: 'frozen' });
+    // A frozen account can't act: a volunteer goes off duty and lets go of their claims; a donor stops matching.
+    await standDown(ctx, await volunteerProfileOf(ctx, subject._id));
+    await refreshDonorLive(ctx, subject._id);
+    await writeAudit(ctx, {
+      actor: 'system',
+      isDemo,
+      action: 'account_frozen_auto',
+      targetType: 'profile',
+      targetId: subject._id,
+      meta: { moderationItemId },
+    });
+    await logEvent(ctx, { name: 'account_frozen', isDemo, actorRole: 'system' });
+  }
+  if (autoAction === 'reveals_frozen' && request) {
+    await ctx.db.patch(request._id, { revealsFrozen: true });
+    await writeAudit(ctx, {
+      actor: 'system',
+      isDemo,
+      action: 'reveals_frozen_auto',
+      targetType: 'request',
+      targetId: request._id,
+      meta: { moderationItemId },
+    });
+  }
+  if (input.block) {
+    await addBlock(ctx, reporter._id, subject._id);
+    await releasePlacesBetween(ctx, reporter._id, subject._id, reporter.role);
+  }
+
+  // The alert opens the moderation queue (SCR-A02; Q-035, Q-064).
+  for (const admin of await activeAdmins(ctx, isDemo)) {
+    if (admin._id === reporter._id || admin._id === subject._id) continue;
+    await sendAlert(ctx, {
+      recipientId: admin._id,
+      template: 'NTF-17',
+      ...(request ? { requestId: request._id } : {}),
+      ...reviewItemText(reason, admin.language),
+      url: '/admin/moderation',
+      androidChannel: 'updates',
+      isDemo,
+    });
+  }
+  await logEvent(ctx, {
+    name: 'report_filed',
+    isDemo,
+    ...(request ? { requestId: request._id } : {}),
+    actorRole: reporter.role,
+    props: { reason },
+  });
+  return autoAction !== undefined ? { autoAction } : {};
+}

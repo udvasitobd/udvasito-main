@@ -2,7 +2,7 @@
  * Edge Worker for udvasito.com and staging.udvasito.com (ADR-024).
  *
  * Cloudflare serves the web export (`dist/`) as static assets with `public/_headers` without running this code. The
- * Worker runs for `/api/*` (wrangler.jsonc `run_worker_first`). Measured on staging.udvasito.com 2026-11-28:
+ * Worker runs first for `/api/*` and `/r/*` (wrangler.jsonc `run_worker_first`). Measured on staging.udvasito.com 2026-11-28:
  * Cloudflare's single-page-app fallback answers EVERY other request that matches no file with `index.html` (200), with
  * or without `Sec-Fetch-Mode: navigate` — crawlers and link previews get the app, and a missing file such as
  * `/robots.txt` also gets the app page instead of a 404. Sending those paths through the Worker would make every
@@ -10,12 +10,14 @@
  * that does reach the Worker, and for scripts/serve-dist.ts (local smoke tests):
  * - `/api/auth/*` is passed through to this environment's Convex site, so Google's sign-in screen can show our own
  *   address (spike S3). A static `_redirects` rule cannot proxy to another host, hence this Worker.
- * - an app address such as `/learn/dengue` or `/r/<slug>` gets the app (`index.html`), as a navigation would;
+ * - an app address such as `/learn/dengue` or `/r/<slug>` gets the app (`index.html`), as a navigation would; a
+ *   shared request's page `/r/<slug>` also gets the request's link preview written in (`preview.ts`, Q-077);
  * - everything else is a 404: other `/api/*` paths and missing files (`/_expo/…`, `/robots.txt`), which must never
  *   turn into a 200 HTML page.
  * Cloudflare does not apply `_headers` to Worker responses, so every response here gets the §7.4 security headers.
  * The Worker logs nothing: no request data (cookies, tokens, numbers) leaves this function except to Convex.
  */
+import { withPreview } from './preview';
 import { withSecurityHeaders } from './security-headers';
 
 export type Env = {
@@ -108,7 +110,8 @@ export default {
       const shell = await env.ASSETS.fetch(
         new Request(new URL('/', request.url), { method: request.method, headers: request.headers }),
       );
-      return withSecurityHeaders(shell);
+      const page = request.method === 'GET' ? await withPreview(shell, request.url, env.CONVEX_SITE_URL) : shell;
+      return withSecurityHeaders(page);
     }
     return withSecurityHeaders(notFound());
   },

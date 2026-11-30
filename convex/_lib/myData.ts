@@ -183,7 +183,7 @@ export async function myDataFile(ctx: QueryCtx, profile: Doc<'profiles'>, now: n
                 place: (await requestPlaceNames(ctx, request)).place,
               }
             : null,
-          askedByVolunteer: response.wave === 0,
+          askedByVolunteer: response.viaVolunteerId !== undefined,
           state: response.state,
           notifiedAt: iso(response.notifiedAt),
           openedAt: iso(response.openedAt),
