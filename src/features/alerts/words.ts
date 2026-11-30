@@ -78,3 +78,17 @@ export function trackRecordWords(
     donations: digits(String(record.donations), language),
   });
 }
+
+const MINUTE_MS = 60 * 1000;
+
+/**
+ * "just now", "12 min ago", "3 h ago" (Q-076 `time.*`) — when a request was posted, for the duplicate warning and the
+ * volunteer's merge list; Bangla digits in Bangla. A time in the future (a clock a little ahead) counts as just now.
+ */
+export function timeAgoWords(at: number, now: number, language: Language, t: T): string {
+  const minutes = Math.floor((now - at) / MINUTE_MS);
+  const digits = (n: number) => (language === 'bn' ? toBanglaDigits(String(n)) : String(n));
+  if (minutes < 1) return t('time.justNow');
+  if (minutes < 60) return t('time.minutesAgo', { count: digits(minutes) });
+  return t('time.hoursAgo', { count: digits(Math.floor(minutes / 60)) });
+}

@@ -3,7 +3,9 @@
  * number after **Reveal number** (`volunteers.openCase` 📞, audit-logged) — and the safety card; the claim bar
  * ("I'm on it" / "Release", who has it); the search progress with confirmed donors' first names only; the details;
  * **Find donors** with Ask and the opt-in reveal (F-705, `FindDonors.tsx`) while the request is open; **Report a problem**
- * about the family once the volunteer is on the case. A closed request is read-only. Slip checks are if-time.
+ * about the family once the volunteer is on the case; **Possibly the same patient** with "Move its donors here and close
+ * it" (F-707, Q-076, `requests.merge`) while the request is open. A closed request is read-only. Slip checks are
+ * if-time.
  */
 import { api } from '@convex/_generated/api';
 import type { FunctionReturnType } from 'convex/server';
@@ -12,27 +14,31 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
-import { Button, Chip, ContactCard, SafetyCard, Text, useLanguage, useToast } from '@/components';
+import { Button, Chip, ContactCard, Dialog, SafetyCard, Text, useLanguage, useToast } from '@/components';
 import { Flag, HandHeart, Phone } from '@/components/icons';
+import { timeAgoWords } from '@/features/alerts/words';
 import { Details, Progress, RequestSummary } from '@/features/requests/MyRequestView';
+import { unitsCoveredWords } from '@/features/requests/status';
 import { errorMessage, errorText } from '@/lib/errors';
 
 import { FindDonors } from './FindDonors';
 
 export type VolunteerView = FunctionReturnType<typeof api.volunteers.getRequest>;
 
-/** Runs a mutation with a busy state; a failure shows as a toast in the reader's language. */
+/** Runs a mutation with a busy state; a failure shows as a toast in the reader's language. `go` says if it worked. */
 function useAction<A>(run: (args: A) => Promise<unknown>) {
   const { t } = useTranslation();
   const language = useLanguage();
   const toast = useToast();
   const [busy, setBusy] = useState(false);
-  const go = async (args: A) => {
+  const go = async (args: A): Promise<boolean> => {
     setBusy(true);
     try {
       await run(args);
+      return true;
     } catch (error) {
       toast.show(errorText(errorMessage(error), t, language));
+      return false;
     } finally {
       setBusy(false);
     }
@@ -126,6 +132,68 @@ function ConfirmedDonors({ view }: { view: VolunteerView }) {
   );
 }
 
+type Duplicate = VolunteerView['duplicates'][number];
+
+/**
+ * SCR-V03 "Merge" (F-707, Q-076): open requests on the board that are probably the same patient — posted, family,
+ * patient, ward and bags, so the volunteer can tell — and "Move its donors here and close it" after a confirmation.
+ */
+function Duplicates({ view, now }: { view: VolunteerView; now: number }) {
+  const { t } = useTranslation();
+  const language = useLanguage();
+  const toast = useToast();
+  const merge = useAction(useMutation(api.requests.merge));
+  const [asking, setAsking] = useState<Duplicate | null>(null);
+  if (view.duplicates.length === 0) return null;
+  const confirm = async (duplicate: Duplicate) => {
+    const done = await merge.go({ fromId: duplicate.requestId, intoId: view.request.requestId });
+    setAsking(null);
+    if (done) toast.show(t('volunteer.merged'));
+  };
+  return (
+    <View className="gap-s3">
+      <Text variant="heading" accessibilityRole="header">
+        {t('volunteer.duplicates')}
+      </Text>
+      {view.duplicates.map((duplicate) => {
+        const who = [duplicate.familyFirstName, duplicate.patientName, duplicate.ward].filter(Boolean).join(' · ');
+        return (
+          <View key={duplicate.requestId} className="gap-s3 rounded-md border border-line bg-app p-s4">
+            <View className="gap-s1">
+              <Text variant="bodyStrong">
+                {t('volunteer.postedAt', { time: timeAgoWords(duplicate.createdAt, now, language, t) })}
+              </Text>
+              {who ? <Text>{who}</Text> : null}
+              <Text tone="muted">
+                {unitsCoveredWords(duplicate.unitsConfirmed, duplicate.unitsNeeded, language, t)}
+              </Text>
+            </View>
+            <Button label={t('volunteer.mergeHere')} variant="secondary" onPress={() => setAsking(duplicate)} block />
+          </View>
+        );
+      })}
+      <Dialog
+        open={asking !== null}
+        onClose={() => setAsking(null)}
+        title={t('volunteer.mergeTitle')}
+        footer={
+          <View className="gap-s2">
+            <Button
+              label={t('volunteer.mergeConfirm')}
+              loading={merge.busy}
+              onPress={() => (asking ? void confirm(asking) : undefined)}
+              block
+            />
+            <Button label={t('common.cancel')} variant="ghost" onPress={() => setAsking(null)} block />
+          </View>
+        }
+      >
+        <Text>{t('volunteer.mergeBody')}</Text>
+      </Dialog>
+    </View>
+  );
+}
+
 export function VolunteerRequestView({
   view,
   now,
@@ -147,6 +215,7 @@ export function VolunteerRequestView({
         <Progress view={view} />
         <ConfirmedDonors view={view} />
       </View>
+      {view.request.status !== 'closed' ? <Duplicates view={view} now={now} /> : null}
       {view.request.status !== 'closed' ? <FindDonors view={view} now={now} /> : null}
       <Details request={view.request} />
       {onReport && view.canReport ? (

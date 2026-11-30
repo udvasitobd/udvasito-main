@@ -12,6 +12,7 @@ import {
   groupWords,
   requestLine,
   requestTitle,
+  timeAgoWords,
   timeLeft,
   trackRecordWords,
   unitsWords,
@@ -72,5 +73,25 @@ describe('request words', () => {
     expect(trackRecordWords(record, 'bn', tFor(bnCopy))).toMatch(
       /^অনুরোধকারী: ৩ .+ ২০২৬ থেকে সদস্য · ২টি অনুরোধ · ১টি রক্তদান নিশ্চিত$/,
     );
+  });
+});
+
+describe('timeAgoWords (Q-076)', () => {
+  const at = Date.UTC(2026, 11, 1, 4, 0);
+  const MIN = 60 * 1000;
+
+  it('just now under a minute (and for a clock a little ahead), then minutes, then hours', () => {
+    expect(timeAgoWords(at, at + 59 * 1000, 'en', tFor(en))).toBe('just now');
+    expect(timeAgoWords(at + MIN, at, 'en', tFor(en))).toBe('just now');
+    expect(timeAgoWords(at, at + 12 * MIN, 'en', tFor(en))).toBe('12 min ago');
+    expect(timeAgoWords(at, at + 59 * MIN, 'en', tFor(en))).toBe('59 min ago');
+    expect(timeAgoWords(at, at + 60 * MIN, 'en', tFor(en))).toBe('1 h ago');
+    expect(timeAgoWords(at, at + 23 * 60 * MIN + 59 * MIN, 'en', tFor(en))).toBe('23 h ago');
+  });
+
+  it('Bangla digits in Bangla', () => {
+    expect(timeAgoWords(at, at, 'bn', tFor(bnCopy))).toBe('এইমাত্র');
+    expect(timeAgoWords(at, at + 12 * MIN, 'bn', tFor(bnCopy))).toBe('১২ মিনিট আগে');
+    expect(timeAgoWords(at, at + 3 * 60 * MIN, 'bn', tFor(bnCopy))).toBe('৩ ঘণ্টা আগে');
   });
 });

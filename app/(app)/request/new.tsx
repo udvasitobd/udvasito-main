@@ -17,7 +17,8 @@ import { api } from '@convex/_generated/api';
 import type { Id } from '@convex/_generated/dataModel';
 import type { RequiredIntakeField } from '@convex/rules/intakeParser';
 import { UNITS_MAX, UNITS_MIN } from '@convex/rules/request';
-import { useAction, useQuery } from 'convex/react';
+import { useAction, useConvex, useQuery } from 'convex/react';
+import type { FunctionReturnType } from 'convex/server';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
@@ -32,6 +33,7 @@ import {
   Checkbox,
   ChoiceGroup,
   DateField,
+  Dialog,
   HelplineButton,
   Input,
   ListGroup,
@@ -46,6 +48,7 @@ import {
   WaitingForNetwork,
 } from '@/components';
 import { LoadingScreen } from '@/features/account/Gate';
+import { timeAgoWords } from '@/features/alerts/words';
 import {
   applyIntake,
   fillFromRules,
@@ -94,6 +97,10 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const CLOCK_MS = 30_000;
 /** "Fill the form for me" waits this long for `intake.parse`: its 8 s AI timeout plus the round trip. */
 const INTAKE_WAIT_MS = 10_000;
+/** "This may already be posted" (F-208, Q-076) waits at most this long; posting is never held up longer. */
+const DUPLICATE_WAIT_MS = 3_000;
+
+type DuplicateMatch = NonNullable<FunctionReturnType<typeof api.requests.checkDuplicate>['match']>;
 
 /** What the last "Fill the form for me" could not do. */
 type IntakeNotice = { unavailable: boolean; missing: RequiredIntakeField[]; error: ErrorMessage | null };
@@ -163,6 +170,7 @@ function RequestFormScreen({ initial, phoneVerified }: { initial: RequestForm; p
     };
   }, []);
   const parseText = useAction(api.intake.parse);
+  const convex = useConvex();
   useEffect(() => void loadRulesParser().catch(() => undefined), []);
   const now = useNow(CLOCK_MS);
   const [clientId] = useState(newClientId);
@@ -183,6 +191,9 @@ function RequestFormScreen({ initial, phoneVerified }: { initial: RequestForm; p
   const [moreOpen, setMoreOpen] = useState(false);
   const [posting, setPosting] = useState(false);
   const [serverError, setServerError] = useState<ErrorMessage | null>(null);
+  const [duplicate, setDuplicate] = useState<DuplicateMatch | null>(null);
+  /** The request the person already said is not theirs ("No, post mine") — not asked about again. */
+  const notSame = useRef<string | null>(null);
 
   const upazilas = useQuery(
     api.places.list,
@@ -274,7 +285,27 @@ function RequestFormScreen({ initial, phoneVerified }: { initial: RequestForm; p
   const unitsLatin = t('request.unitsCount', { count: form.units });
   const unitsText = language === 'bn' ? toBanglaDigits(unitsLatin) : unitsLatin;
 
-  const post = async () => {
+  /**
+   * F-208 (Q-076): an open request with the same group at the same place, posted within S-31? Never blocks posting —
+   * offline, on an error or after DUPLICATE_WAIT_MS the answer is "no".
+   */
+  const findDuplicate = async (args: {
+    bloodGroup: RequestForm['bloodGroup'];
+    hospitalId?: string;
+    upazilaId: string;
+  }) => {
+    if (!connected || !args.bloodGroup || args.bloodGroup === 'not_sure') return null;
+    const check = convex.query(api.requests.checkDuplicate, {
+      bloodGroup: args.bloodGroup,
+      ...(args.hospitalId ? { hospitalId: args.hospitalId as Id<'hospitals'> } : {}),
+      upazilaId: args.upazilaId as Id<'places'>,
+    });
+    const reply = await within(check, DUPLICATE_WAIT_MS).catch(() => null);
+    const match = reply?.match;
+    return match && match.slug !== notSame.current ? match : null;
+  };
+
+  const post = async ({ checkDuplicate = true } = {}) => {
     const at = Date.now();
     const found = formErrors(form, at);
     setChecked(true);
@@ -290,6 +321,14 @@ function RequestFormScreen({ initial, phoneVerified }: { initial: RequestForm; p
         language,
         intake ?? undefined,
       );
+      if (checkDuplicate) {
+        const match = await findDuplicate({ bloodGroup: rest.bloodGroup, hospitalId, upazilaId });
+        if (!open.current) return;
+        if (match) {
+          setDuplicate(match);
+          return;
+        }
+      }
       const result = await send('requests.create', clientId, {
         ...rest,
         ...(hospitalId ? { hospitalId: hospitalId as Id<'hospitals'> } : {}),
@@ -378,6 +417,24 @@ function RequestFormScreen({ initial, phoneVerified }: { initial: RequestForm; p
 
   return (
     <Screen title={t('request.new.title')} footer={footer}>
+      {duplicate ? (
+        <DuplicateDialog
+          match={duplicate}
+          group={groupText}
+          now={now}
+          onJoin={() => {
+            setDuplicate(null);
+            if (duplicate.requestId) router.replace({ pathname: '/request/[id]', params: { id: duplicate.requestId } });
+            else router.replace({ pathname: '/r/[slug]', params: { slug: duplicate.slug } });
+          }}
+          onPostMine={() => {
+            notSame.current = duplicate.slug;
+            setDuplicate(null);
+            void post({ checkDuplicate: false });
+          }}
+          onClose={() => setDuplicate(null)}
+        />
+      ) : null}
       <View className="gap-s8 py-s4">
         <QuickIntake
           aiOn={aiOn}
@@ -572,6 +629,47 @@ function RequestFormScreen({ initial, phoneVerified }: { initial: RequestForm; p
         </View>
       </View>
     </Screen>
+  );
+}
+
+/** "This may already be posted" (SCR-M02, F-208): open that request, or post this one. */
+function DuplicateDialog({
+  match,
+  group,
+  now,
+  onJoin,
+  onPostMine,
+  onClose,
+}: {
+  match: DuplicateMatch;
+  group: string;
+  now: number;
+  onJoin: () => void;
+  onPostMine: () => void;
+  onClose: () => void;
+}) {
+  const { t } = useTranslation();
+  const language = useLanguage();
+  return (
+    <Dialog
+      open
+      onClose={onClose}
+      title={t('request.duplicate.title')}
+      footer={
+        <View className="gap-s2">
+          <Button label={t('request.duplicate.join')} onPress={onJoin} block />
+          <Button label={t('request.duplicate.postAnyway')} variant="secondary" onPress={onPostMine} block />
+        </View>
+      }
+    >
+      <Text>
+        {t('request.duplicate.body', {
+          group,
+          hospital: match.hospitalName[language] || match.hospitalName.en,
+          time: timeAgoWords(match.createdAt, now, language, t),
+        })}
+      </Text>
+    </Dialog>
   );
 }
 
