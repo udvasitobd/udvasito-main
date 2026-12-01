@@ -1,8 +1,8 @@
 /**
  * Blood requests — specs §6.2: `create` (SCR-M02, and SCR-V05 for a volunteer), `getForOwner`, `close`, `update`
- * ("Need more bags"), `reopen` and `markDonorNotResponding` (SCR-M03), `listMine` (SCR-M04), `publicView` (SCR-P02),
- * `shareInfo`, `shareCard` and `markShared` (SCR-M05), `familyPosts` and `claimFamilyPost` (a volunteer's post the
- * family takes over, Q-080).
+ * ("Need more bags"), `reopen` and `markDonorNotResponding` (SCR-M03), `listMine` (SCR-M04), `repeatDraft` ("Request
+ * again", Q-082), `publicView` (SCR-P02), `shareInfo`, `shareCard` and `markShared` (SCR-M05), `familyPosts` and
+ * `claimFamilyPost` (a volunteer's post the family takes over, Q-080).
  *
  * The contact number is checked (VAL-03) and stored; it is never put in events, logs or errors (CLAUDE.md rule 3)
  * and is read back only through `_lib/visibility.ts`.
@@ -53,7 +53,7 @@ import {
 } from './_lib/visibility';
 import { claimHolds } from './_lib/claims';
 import { caseRequest, countClaim, onDutyFor, volunteerProfileOf } from './_lib/volunteers';
-import { autoCloseAt, canReopen, reopenUntil } from './rules/lifecycle';
+import { autoCloseAt, canReopen, canRepeat, reopenUntil } from './rules/lifecycle';
 import { duplicateWindowStart, mergeBlocker, newestDuplicate } from './rules/duplicates';
 import { canAttachSlip, checkStoredSlip } from './rules/slips';
 import { canCreateRequest } from './rules/limits';
@@ -295,6 +295,20 @@ async function ownRequest(ctx: QueryCtx, requestId: Id<'requests'>, caller: Owne
   return request;
 }
 
+/**
+ * "Request again" (F-210, Q-082) for this caller: the switch on, an active account, the caller's own request in their
+ * world, and one `canRepeat` allows.
+ */
+function repeatable(request: Doc<'requests'>, caller: Owner, switchOn: boolean): boolean {
+  return (
+    switchOn &&
+    caller.profile.status === 'active' &&
+    request.requesterId === caller.profile._id &&
+    request.isDemo === caller.isDemo &&
+    canRepeat({ ...request, heldByVolunteer: heldByVolunteer(request) })
+  );
+}
+
 /** Who may close a request (specs §6.3 `requests.close`): its family, the volunteer who claimed it, or an admin. */
 async function closableRequest(
   ctx: QueryCtx,
@@ -382,6 +396,7 @@ export const getForOwner = memberQuery({
       if (phone) volunteers.push({ profileId: profile._id, firstName: profile.firstName, phone });
     }
     const progress = progressOf(responses);
+    const features = await getSetting(ctx, 'features');
     // "A volunteer's number will appear in 0:21" — only while one is on duty for this area and nobody has said yes.
     const hotlineWaiting =
       live &&
@@ -421,7 +436,9 @@ export const getForOwner = memberQuery({
       /** Closed as merged (Q-076): "Open that request" — the family's own (SCR-M03) or another's `/r/<slug>`. */
       mergedInto: await mergedIntoFor(ctx, request, caller.profile._id),
       /** The hospital slip (F-209, Q-081): its check and whether one may be added now; null while `slips` is off. */
-      slip: (await getSetting(ctx, 'features')).slips ? ownerSlip(request, caller.profile.status !== 'active') : null,
+      slip: features.slips ? ownerSlip(request, caller.profile.status !== 'active') : null,
+      /** "Request again" on the closed request (F-210, Q-082). */
+      canRepeat: repeatable(request, caller, features.repeatRequest),
     };
   },
 });
@@ -518,10 +535,6 @@ async function mergedIntoFor(ctx: QueryCtx, request: Doc<'requests'>, viewerId: 
   return features.duplicateWarning || features.sharedLinks ? { requestId: null, slug: into.publicSlug } : null;
 }
 
-/**
- * `requests.listMine` (SCR-M04) — the caller's requests, newest first. In `by_requester_status` the statuses sort
- * closed < covered < live, so "active" is the range after `closed` (live first, then covered).
- */
 /** At most this many on SCR-M01's takeover card (Q-080) — a list length, not a rule number. */
 const FAMILY_POSTS = 10;
 
@@ -612,11 +625,17 @@ export const claimFamilyPost = memberMutation({
   },
 });
 
+/**
+ * `requests.listMine` (SCR-M04) — the caller's requests, newest first. In `by_requester_status` the statuses sort
+ * closed < covered < live, so "active" is the range after `closed` (live first, then covered). `canRepeat`: "Request
+ * again" under a closed one (F-210, Q-082).
+ */
 export const listMine = memberQuery({
   args: { status: v.union(v.literal('active'), v.literal('closed')), paginationOpts: paginationOptsValidator },
   handler: async (ctx, { status, paginationOpts }) => {
     const { caller } = ctx;
     const requesterId = caller.profile._id;
+    const repeatOn = (await getSetting(ctx, 'features')).repeatRequest;
     const result = await ctx.db
       .query('requests')
       .withIndex('by_requester_status', (q) =>
@@ -643,9 +662,53 @@ export const listMine = memberQuery({
         createdAt: request._creationTime,
         place: names.place,
         area: names.area,
+        canRepeat: repeatable(request, caller, repeatOn),
       });
     }
     return { ...result, page };
+  },
+});
+
+/**
+ * `requests.repeatDraft` (F-210, US-R15, Q-082) — what "Request again" copies into SCR-M02 (`?repeat=<requestId>`): the
+ * group, whole blood or platelets, dengue, bags, the place and the patient details. Never the contact number (the form
+ * starts with the caller's own; rule 2) nor needed-by (the family chooses it again). A hospital no longer listed leaves
+ * its district and thana under "My place isn't in the list". Null — an empty form — for a bad id, a request that is not
+ * the caller's or cannot be repeated (`canRepeat`), a frozen account, and while `features.repeatRequest` is off.
+ */
+export const repeatDraft = memberQuery({
+  args: { requestId: v.string() },
+  handler: async (ctx, args) => {
+    const { caller } = ctx;
+    const requestId = ctx.db.normalizeId('requests', args.requestId);
+    const request = requestId ? await ctx.db.get(requestId) : null;
+    if (!request || !repeatable(request, caller, (await getSetting(ctx, 'features')).repeatRequest)) return null;
+    const hospital = request.hospitalId ? await ctx.db.get(request.hospitalId) : null;
+    const listed = hospital && hospital.active && hospital.isDemo === request.isDemo ? hospital : null;
+    const upazila = listed ? await ctx.db.get(listed.upazilaId) : null;
+    return {
+      bloodGroup: request.bloodGroup,
+      component: request.component,
+      isDengue: request.isDengue,
+      unitsNeeded: request.unitsNeeded,
+      hospital: listed
+        ? {
+            _id: listed._id,
+            nameEn: listed.nameEn,
+            nameBn: listed.nameBn,
+            divisionId: listed.divisionId,
+            districtId: listed.districtId,
+            upazila: upazila ? { _id: upazila._id, nameEn: upazila.nameEn, nameBn: upazila.nameBn } : null,
+          }
+        : null,
+      divisionId: request.divisionId,
+      districtId: request.districtId,
+      upazilaId: request.upazilaId,
+      placeText: request.placeText ?? null,
+      patientName: request.patientName ?? null,
+      ward: request.ward ?? null,
+      note: request.note ?? null,
+    };
   },
 });
 

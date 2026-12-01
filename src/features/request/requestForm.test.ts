@@ -10,8 +10,12 @@ import {
   formErrors,
   nationalPhone,
   neededByOf,
+  REPEAT_KEPT,
+  repeatFormShown,
+  repeatRequestForm,
   toCreateArgs,
   type ChosenHospital,
+  type RepeatDraft,
   type RequestForm,
 } from './requestForm';
 
@@ -173,5 +177,86 @@ describe('toCreateArgs', () => {
       note: 'Gate 2',
     });
     expect(() => toCreateArgs(complete({ bloodGroup: null }), NOW, 'c', 'en')).toThrow();
+  });
+});
+
+describe('repeatRequestForm (F-210, Q-082)', () => {
+  const DRAFT: RepeatDraft = {
+    bloodGroup: 'O-',
+    component: 'platelets',
+    isDengue: true,
+    unitsNeeded: 3,
+    hospital: null,
+    divisionId: 'div',
+    districtId: 'dist',
+    upazilaId: 'upa',
+    placeText: 'Max Hospital, Mehedibag',
+    patientName: 'Amina Begum',
+    ward: 'Ward 12, bed 4',
+    note: 'Thalassaemia',
+  };
+
+  it('copies the request with my own number as the contact; “Needed by” is chosen again', () => {
+    expect(repeatRequestForm(DRAFT, '+8801712345678')).toEqual({
+      ...emptyRequestForm({ dengue: true, myPhone: '+8801712345678' }),
+      bloodGroup: 'O-',
+      component: 'platelets',
+      isDengue: true,
+      units: 3,
+      hospital: null,
+      notInList: true,
+      divisionId: 'div',
+      districtId: 'dist',
+      upazilaId: 'upa',
+      placeText: 'Max Hospital, Mehedibag',
+      neededBy: null,
+      contactPhone: '01712345678',
+      patientName: 'Amina Begum',
+      ward: 'Ward 12, bed 4',
+      note: 'Thalassaemia',
+    });
+  });
+
+  it('a listed hospital is chosen again; a hospital no longer listed leaves its district and thana to type a place', () => {
+    const listed = repeatRequestForm({ ...DRAFT, hospital: HOSPITAL, placeText: null }, undefined);
+    expect(listed).toMatchObject({ hospital: HOSPITAL, notInList: false, districtId: null, upazilaId: null });
+    expect(listed.placeText).toBe('');
+    expect(listed.contactPhone).toBe('');
+    const gone = repeatRequestForm({ ...DRAFT, placeText: null, patientName: null, ward: null, note: null });
+    expect(gone).toMatchObject({
+      hospital: null,
+      notInList: true,
+      districtId: 'dist',
+      upazilaId: 'upa',
+      placeText: '',
+    });
+    expect([gone.patientName, gone.ward, gone.note]).toEqual(['', '', '']);
+  });
+});
+
+describe('repeatFormShown (Q-082)', () => {
+  it('the copy once it is here; otherwise the empty form', () => {
+    expect(repeatFormShown(null, 'r1|', true)).toEqual({ address: 'r1|', copy: true, edited: false });
+    expect(repeatFormShown(null, 'r1|', false)).toEqual({ address: 'r1|', copy: false, edited: false });
+  });
+
+  it('a copy arriving late replaces the empty form only while nothing was changed', () => {
+    const empty = repeatFormShown(null, 'r1|', false);
+    expect(repeatFormShown(empty, 'r1|', false)).toBe(empty);
+    expect(repeatFormShown(empty, 'r1|', true)).toEqual({ address: 'r1|', copy: true, edited: false });
+    const typed = { ...empty, edited: true };
+    expect(repeatFormShown(typed, 'r1|', true)).toBe(typed);
+  });
+
+  it('a copy that goes away leaves the form up; a new address starts again', () => {
+    const copied = repeatFormShown(null, 'r1|', true);
+    expect(repeatFormShown(copied, 'r1|', false)).toBe(copied);
+    const typed = { ...copied, edited: true };
+    expect(repeatFormShown(typed, 'r2|', false)).toEqual({ address: 'r2|', copy: false, edited: false });
+    expect(repeatFormShown(typed, '|1', false)).toEqual({ address: '|1', copy: false, edited: false });
+  });
+
+  it('keeps the copied group, type, bags and place — never “Needed by” nor the contact', () => {
+    expect([...REPEAT_KEPT].sort()).toEqual(['bloodGroup', 'component', 'place', 'units']);
   });
 });

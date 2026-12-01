@@ -10,7 +10,7 @@ import {
   type FillKey,
   type IntakeFill,
 } from './intakeFill';
-import { emptyRequestForm, type ChosenHospital } from './requestForm';
+import { emptyRequestForm, REPEAT_KEPT, repeatRequestForm, type ChosenHospital } from './requestForm';
 
 const hospital: ChosenHospital = {
   _id: 'h1',
@@ -69,6 +69,37 @@ describe('applyIntake', () => {
     );
     expect(form).toEqual(mine);
     expect(filled).toEqual([]);
+  });
+
+  it('“Request again”: the copied group, type, bags and place stay; “Needed by” and the contact still fill', () => {
+    const copy = repeatRequestForm({
+      bloodGroup: 'O-',
+      component: 'platelets',
+      isDengue: true,
+      unitsNeeded: 3,
+      hospital,
+      divisionId: 'v1',
+      districtId: 'd1',
+      upazilaId: 'u1',
+      placeText: null,
+      patientName: null,
+      ward: null,
+      note: null,
+    });
+    const { form, filled } = apply(
+      {
+        bloodGroup: 'B+',
+        component: 'whole_blood',
+        units: 1,
+        hospital: other,
+        neededBy: { mode: 'today' },
+        contactPhone: '+8801812345678',
+      },
+      new Set(REPEAT_KEPT),
+      copy,
+    );
+    expect(filled).toEqual(['neededBy', 'contactPhone']);
+    expect(form).toEqual({ ...copy, neededBy: 'today', contactPhone: '01812345678' });
   });
 
   it('a value the form already has is not counted again', () => {

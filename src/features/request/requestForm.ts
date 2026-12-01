@@ -19,6 +19,8 @@ import {
 import { dhakaDate } from '@convex/rules/time';
 import { checkPhone, type Checked } from '@convex/rules/validation';
 
+import type { FillKey } from './intakeFill';
+
 export type NeededByMode = 'now' | 'today' | 'tomorrow' | 'pick';
 export const NEEDED_BY_MODES: readonly NeededByMode[] = ['now', 'today', 'tomorrow', 'pick'];
 
@@ -107,6 +109,67 @@ export function emptyRequestForm(options: { dengue: boolean; myPhone?: string })
     ward: '',
     note: '',
   };
+}
+
+/** What `requests.repeatDraft` returns (F-210, Q-082): a closed request's details — never its contact nor needed-by. */
+export type RepeatDraft = {
+  bloodGroup: RequestGroup;
+  component: Component;
+  isDengue: boolean;
+  unitsNeeded: number;
+  /** Still in the list; otherwise null and the district and thana below are kept. */
+  hospital: ChosenHospital | null;
+  divisionId: string;
+  districtId: string;
+  upazilaId: string;
+  placeText: string | null;
+  patientName: string | null;
+  ward: string | null;
+  note: string | null;
+};
+
+/**
+ * "Request again" (F-210, US-R15, Q-082): the form filled from a closed request. The contact is my own number and
+ * "Needed by" is chosen again. Without a listed hospital the place opens as "My place isn't in the list" with the
+ * request's district and thana (and its place name, if it had one typed).
+ */
+export function repeatRequestForm(draft: RepeatDraft, myPhone?: string): RequestForm {
+  const place = draft.hospital
+    ? { hospital: draft.hospital }
+    : {
+        notInList: true,
+        divisionId: draft.divisionId,
+        districtId: draft.districtId,
+        upazilaId: draft.upazilaId,
+        placeText: draft.placeText ?? '',
+      };
+  return {
+    ...emptyRequestForm({ dengue: draft.isDengue, myPhone }),
+    ...place,
+    bloodGroup: draft.bloodGroup,
+    component: draft.component,
+    units: draft.unitsNeeded,
+    patientName: draft.patientName ?? '',
+    ward: draft.ward ?? '',
+    note: draft.note ?? '',
+  };
+}
+
+/** The parts "Request again" copies, kept like a change by hand: "Fill the form for me" never overwrites them. */
+export const REPEAT_KEPT: readonly FillKey[] = ['bloodGroup', 'component', 'units', 'place'];
+
+/** Which form `/request/new` shows, per address (`?repeat=` and `?dengue=`): the copy or the empty form. */
+export type RepeatShown = { address: string; copy: boolean; edited: boolean };
+
+/**
+ * "Request again" (Q-082): the form shows the copy once it is here; offline the empty form shows at once and a copy
+ * that arrives later replaces it only while the person has changed nothing — what they typed is never thrown away. A
+ * new address starts again. The same object comes back when nothing changes.
+ */
+export function repeatFormShown(shown: RepeatShown | null, address: string, copyReady: boolean): RepeatShown {
+  if (shown?.address !== address) return { address, copy: copyReady, edited: false };
+  if (copyReady && !shown.copy && !shown.edited) return { ...shown, copy: true };
+  return shown;
 }
 
 /** Where "Pick date & time" opens: the next full hour after 3 hours from now, in Dhaka. */

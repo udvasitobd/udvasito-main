@@ -7,9 +7,8 @@
  * move up, a covered request searches on) and, once closed, **Reopen request** while S-34 and needed-by allow (Q-032).
  * **Report a problem** under each donor card (SCR-C01). A frozen account sees the request read-only: no actions and
  * no numbers (G6, Q-035). **Share request** (SCR-M05, Q-077) while the request is open and `features.sharedLinks` is
- * on — also step 2 of "No matching donor". The hospital slip panel (Q-081) while `features.slips` is on.
- *
- * Not yet: Request again (if-time).
+ * on — also step 2 of "No matching donor". The hospital slip panel (Q-081) while `features.slips` is on. Once
+ * closed, **Request again** (F-210, Q-082) while `view.canRepeat` → `/request/new?repeat=<id>`.
  */
 import { api } from '@convex/_generated/api';
 import type { Id } from '@convex/_generated/dataModel';
@@ -220,7 +219,22 @@ export default function MyRequest() {
       </View>
     </View>
   );
-  const footer = closed ? reopenable ? <ReopenButton requestId={requestId} /> : undefined : openFooter;
+  const again = view.canRepeat ? (
+    <Button
+      label={t('requests.again')}
+      variant={reopenable ? 'ghost' : 'secondary'}
+      onPress={() => router.push({ pathname: '/request/new', params: { repeat: requestId } })}
+      block
+    />
+  ) : null;
+  const closedFooter =
+    reopenable || again ? (
+      <View className="gap-s2">
+        {reopenable ? <ReopenButton requestId={requestId} /> : null}
+        {again}
+      </View>
+    ) : undefined;
+  const footer = closed ? closedFooter : openFooter;
 
   if (view.readOnly) {
     return (

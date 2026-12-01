@@ -156,11 +156,17 @@ export function RequestFormScreen({
   initial,
   phoneVerified,
   family,
+  kept,
+  onEdit,
 }: {
   initial: RequestForm;
   phoneVerified: boolean;
   /** SCR-V05: a volunteer posting a family's public post (Q-080) — its words. */
   family?: FamilyPostCopy | undefined;
+  /** Parts that came filled and count as the person's own ("Request again", Q-082): the intake keeps them. */
+  kept?: readonly FillKey[] | undefined;
+  /** Any change to the form, by hand or by "Fill the form for me". */
+  onEdit?: (() => void) | undefined;
 }) {
   const forFamily = family !== undefined;
   const { t } = useTranslation();
@@ -186,8 +192,8 @@ export function RequestFormScreen({
   // The latest form, for "Fill the form for me" after its server answer (the person may edit meanwhile). Every
   // change goes through `update` or the fill, which keep it current.
   const formRef = useRef(initial);
-  /** The parts the person changed by hand — the intake never overwrites them. */
-  const touched = useRef(new Set<FillKey>());
+  /** The parts the person changed by hand (or that came as theirs) — the intake never overwrites them. */
+  const touched = useRef(new Set<FillKey>(kept));
   const [aiKeys, setAiKeys] = useState<ReadonlySet<FillKey>>(new Set());
   const [choices, setChoices] = useState<ChosenHospital[]>([]);
   const [filling, setFilling] = useState(false);
@@ -196,7 +202,8 @@ export function RequestFormScreen({
   const aiOn = config?.aiFeatures.intake ?? false;
   const [errors, setErrors] = useState<FormErrors>({});
   const [checked, setChecked] = useState(false);
-  const [moreOpen, setMoreOpen] = useState(false);
+  // Open when the form came filled with patient details ("Request again", Q-082).
+  const [moreOpen, setMoreOpen] = useState(() => Boolean(initial.patientName || initial.ward || initial.note));
   const [posting, setPosting] = useState(false);
   const [serverError, setServerError] = useState<ErrorMessage | null>(null);
   const [duplicate, setDuplicate] = useState<DuplicateMatch | null>(null);
@@ -215,6 +222,7 @@ export function RequestFormScreen({
     formRef.current = change(formRef.current);
     setForm(formRef.current);
     setServerError(null);
+    onEdit?.();
   };
   /** A change by hand to one part: kept from then on, and no longer "AI suggested". */
   const edit = (key: FillKey) => (change: (f: RequestForm) => RequestForm) => {
@@ -242,6 +250,7 @@ export function RequestFormScreen({
         formRef.current = result.form;
         setForm(result.form);
         setServerError(null);
+        if (result.filled.length > 0) onEdit?.();
         for (const key of result.filled) filled.add(key);
         return result.filled;
       };

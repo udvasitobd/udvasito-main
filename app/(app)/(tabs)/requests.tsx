@@ -1,6 +1,7 @@
 /**
  * SCR-M04 · My requests (`/requests`) — Active / Closed (`requests.listMine`, live, newest first), each item opens
- * SCR-M03. More rows load as the list scrolls. "Request again" is if-time (specs SCR-M04) and not built yet.
+ * SCR-M03. More rows load as the list scrolls. A closed request the family may post again (`canRepeat`, F-210, Q-082:
+ * `features.repeatRequest` on) has **Request again** under its card → `/request/new?repeat=<id>`.
  */
 import { api } from '@convex/_generated/api';
 import { usePaginatedQuery } from 'convex/react';
@@ -60,7 +61,23 @@ export default function MyRequests() {
           className="flex-1"
           data={list.results}
           keyExtractor={(item) => item.requestId}
-          renderItem={({ item }) => <RequestCard item={item} />}
+          renderItem={({ item }) =>
+            item.canRepeat ? (
+              <View className="gap-s2">
+                <RequestCard item={item} />
+                <View className="items-end">
+                  <Button
+                    label={t('requests.again')}
+                    variant="secondary"
+                    size="sm"
+                    onPress={() => router.push({ pathname: '/request/new', params: { repeat: item.requestId } })}
+                  />
+                </View>
+              </View>
+            ) : (
+              <RequestCard item={item} />
+            )
+          }
           ItemSeparatorComponent={() => <View className="h-s3" />}
           ListEmptyComponent={Empty}
           onEndReached={() => {

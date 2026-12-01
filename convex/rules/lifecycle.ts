@@ -1,6 +1,7 @@
 /**
- * Request lifecycle rules (PRD §5.6, specs §6.2 / §6.6, Q-032): when an open request closes by itself, and until when
- * the family can reopen a request they closed. Pure: no Convex imports.
+ * Request lifecycle rules (PRD §5.6, specs §6.2 / §6.6, Q-032): when an open request closes by itself, until when
+ * the family can reopen a request they closed, and which closed request "Request again" copies (F-210, Q-082). Pure: no
+ * Convex imports.
  */
 import type { Settings } from './settings';
 
@@ -34,4 +35,23 @@ export function canReopen(
 ): boolean {
   const until = reopenUntil(request, settings);
   return until !== null && now < until;
+}
+
+/**
+ * "Request again" (F-210, US-R15, Q-082): any closed request the family posted themselves — fulfilled, not needed,
+ * expired or merged — however long ago. Not one a moderator removed or hid, and not a volunteer's post the family has
+ * not taken over (`heldByVolunteer`: its number is the family's, so the volunteer posts again from SCR-V05).
+ */
+export function canRepeat(request: {
+  status: string;
+  closeReason?: string;
+  hiddenByModerator?: boolean;
+  heldByVolunteer: boolean;
+}): boolean {
+  return (
+    request.status === 'closed' &&
+    request.closeReason !== 'removed' &&
+    request.hiddenByModerator !== true &&
+    !request.heldByVolunteer
+  );
 }
