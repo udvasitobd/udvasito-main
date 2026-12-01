@@ -1958,3 +1958,19 @@ the hospital has left the list, nor what the form does when the copy can't be re
 **Recommendation:** 1–5 as written.
 
 **Decision 2026-12-01 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied
+
+**Review fixes (PR #25, 2026-12-01) — what the code review changed in the five answers above:**
+1. **Offline (answer 4):** the empty form shows at once; when the copy arrives it **replaces the empty form while the
+   person has changed nothing yet**. Once they changed anything (by hand or with "Fill the form for me") their form
+   stays and the copy is not applied — what they typed is never thrown away (`repeatFormShown` in
+   `src/features/request/requestForm.ts`).
+2. **Another address is another form:** `/request/new?repeat=<other id>` (or `?dengue=1`) opened on top of the same
+   screen starts again with that request's copy.
+3. **"Fill the form for me" keeps the copy:** the copied blood group, component (with the dengue chip), bags and place
+   count as the person's own, so the intake never overwrites them; it still fills "Needed by" and may still suggest a
+   contact number, as on an empty form (`REPEAT_KEPT`).
+4. **Kept as written:** a hospital no longer listed is not typed in as the place name (answer 3) — it left the list for
+   a reason (closed, merged, a duplicate), so the family types where the patient is now. Each "Request again" button
+   sits under its own request card, which a screen reader reads first; no new strings (answer 5).
+
+**Decision 2026-12-01 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied

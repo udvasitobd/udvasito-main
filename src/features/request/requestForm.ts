@@ -19,6 +19,8 @@ import {
 import { dhakaDate } from '@convex/rules/time';
 import { checkPhone, type Checked } from '@convex/rules/validation';
 
+import type { FillKey } from './intakeFill';
+
 export type NeededByMode = 'now' | 'today' | 'tomorrow' | 'pick';
 export const NEEDED_BY_MODES: readonly NeededByMode[] = ['now', 'today', 'tomorrow', 'pick'];
 
@@ -151,6 +153,23 @@ export function repeatRequestForm(draft: RepeatDraft, myPhone?: string): Request
     ward: draft.ward ?? '',
     note: draft.note ?? '',
   };
+}
+
+/** The parts "Request again" copies, kept like a change by hand: "Fill the form for me" never overwrites them. */
+export const REPEAT_KEPT: readonly FillKey[] = ['bloodGroup', 'component', 'units', 'place'];
+
+/** Which form `/request/new` shows, per address (`?repeat=` and `?dengue=`): the copy or the empty form. */
+export type RepeatShown = { address: string; copy: boolean; edited: boolean };
+
+/**
+ * "Request again" (Q-082): the form shows the copy once it is here; offline the empty form shows at once and a copy
+ * that arrives later replaces it only while the person has changed nothing — what they typed is never thrown away. A
+ * new address starts again. The same object comes back when nothing changes.
+ */
+export function repeatFormShown(shown: RepeatShown | null, address: string, copyReady: boolean): RepeatShown {
+  if (shown?.address !== address) return { address, copy: copyReady, edited: false };
+  if (copyReady && !shown.copy && !shown.edited) return { ...shown, copy: true };
+  return shown;
 }
 
 /** Where "Pick date & time" opens: the next full hour after 3 hours from now, in Dhaka. */

@@ -10,6 +10,8 @@ import {
   formErrors,
   nationalPhone,
   neededByOf,
+  REPEAT_KEPT,
+  repeatFormShown,
   repeatRequestForm,
   toCreateArgs,
   type ChosenHospital,
@@ -229,5 +231,32 @@ describe('repeatRequestForm (F-210, Q-082)', () => {
       placeText: '',
     });
     expect([gone.patientName, gone.ward, gone.note]).toEqual(['', '', '']);
+  });
+});
+
+describe('repeatFormShown (Q-082)', () => {
+  it('the copy once it is here; otherwise the empty form', () => {
+    expect(repeatFormShown(null, 'r1|', true)).toEqual({ address: 'r1|', copy: true, edited: false });
+    expect(repeatFormShown(null, 'r1|', false)).toEqual({ address: 'r1|', copy: false, edited: false });
+  });
+
+  it('a copy arriving late replaces the empty form only while nothing was changed', () => {
+    const empty = repeatFormShown(null, 'r1|', false);
+    expect(repeatFormShown(empty, 'r1|', false)).toBe(empty);
+    expect(repeatFormShown(empty, 'r1|', true)).toEqual({ address: 'r1|', copy: true, edited: false });
+    const typed = { ...empty, edited: true };
+    expect(repeatFormShown(typed, 'r1|', true)).toBe(typed);
+  });
+
+  it('a copy that goes away leaves the form up; a new address starts again', () => {
+    const copied = repeatFormShown(null, 'r1|', true);
+    expect(repeatFormShown(copied, 'r1|', false)).toBe(copied);
+    const typed = { ...copied, edited: true };
+    expect(repeatFormShown(typed, 'r2|', false)).toEqual({ address: 'r2|', copy: false, edited: false });
+    expect(repeatFormShown(typed, '|1', false)).toEqual({ address: '|1', copy: false, edited: false });
+  });
+
+  it('keeps the copied group, type, bags and place — never “Needed by” nor the contact', () => {
+    expect([...REPEAT_KEPT].sort()).toEqual(['bloodGroup', 'component', 'place', 'units']);
   });
 });
