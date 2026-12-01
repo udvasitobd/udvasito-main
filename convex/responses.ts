@@ -15,19 +15,21 @@ import { v } from 'convex/values';
 import type { Doc, Id } from './_generated/dataModel';
 import type { QueryCtx } from './_generated/server';
 import { roundKm } from './_lib/alertText';
-import { donorMutation, donorQuery, memberMutation, memberQuery } from './_lib/auth';
+import { donorMutation, donorQuery, memberMutation, memberQuery, type DonorMutationCtx } from './_lib/auth';
 import { blockedEitherWay } from './_lib/blocks';
-import { donorProfileOf, isLiveNow } from './_lib/donors';
+import { donorLive, donorProfileOf, isLiveNow } from './_lib/donors';
 import { followMerges } from './_lib/duplicates';
 import { appError, validationError } from './_lib/errors';
-import { logEvent } from './_lib/events';
+import { logEvent, type EventProps } from './_lib/events';
 import { outcomeTargets, requesterOwesAnswer } from './_lib/outcomes';
 import { trackRecord } from './_lib/requestFacts';
 import { requestPlaceNames, type Named } from './_lib/requestPlace';
 import { getSettings } from './_lib/settings';
+import { linkedPost, ownLinked, publicFacts, type PublicFacts } from './_lib/sharedLinks';
 import { afterConfirmed, replaceDonor, syncCoverage } from './_lib/slots';
 import { requestContactFor } from './_lib/visibility';
 import { scrubText } from '../src/lib/scrub';
+import type { NotLiveReason } from './rules/donor';
 import { computeEligibility, type DonationHistory } from './rules/eligibility';
 import { canChangeOutcome, donationDateFits, hasOutcomeToGive, isFinal, silentNoShow } from './rules/outcomes';
 import { distanceKm } from './rules/places';
@@ -275,70 +277,178 @@ export const accept = donorMutation({
   args: { requestId: v.id('requests'), clientId: v.string(), selfCheck: v.literal(true), callMode },
   handler: async (ctx, args) => {
     const clientId = must(checkClientId(args.clientId));
-    const { donor } = ctx;
-    const profile = ctx.caller.profile;
-    const response = await myResponse(ctx, args.requestId, donor._id);
-    const request = await visibleRequest(ctx, args.requestId, profile.isDemo);
-    // A retry of the same tap returns what the first one decided.
-    if (response.acceptClientId === clientId && (response.state === 'confirmed' || response.state === 'standby')) {
-      return { state: response.state, contactsPaused: request.revealsFrozen };
-    }
-    if (!canAnswer(response.state)) throw appError('ERR_ALREADY_RESPONDED');
-    if (request.status === 'closed') throw appError('ERR_REQUEST_CLOSED');
-    if (await blockedEitherWay(ctx, profile._id, request.requesterId)) throw appError('ERR_BLOCKED');
-
-    const settings = await getSettings(ctx);
-    const now = Date.now();
-    const why = whyNotEligible(
-      {
-        ...historyOf(donor),
-        live: isLiveNow(profile, donor, now, settings),
-        bloodGroup: donor.bloodGroup,
-        plateletOptIn: donor.plateletOptIn,
-        dateOfBirth: profile.dateOfBirth,
-      },
-      request,
-      now,
-      settings,
-    );
-    if (why) throw appError('ERR_NOT_ELIGIBLE', notEligibleParams(why));
-
-    const confirmedSoFar = await ctx.db
-      .query('responses')
-      .withIndex('by_request_state', (q) => q.eq('requestId', request._id).eq('state', 'confirmed'))
-      .collect();
-    const state = slotFor(confirmedSoFar.length, request.unitsNeeded, settings);
-    await ctx.db.patch(response._id, {
-      state,
-      acceptedAt: now,
-      acceptClientId: clientId,
-      callMode: args.callMode,
-      ...(state === 'confirmed' ? { confirmedAt: now } : {}),
-      ...(response.openedAt === undefined ? { openedAt: now } : {}),
-    });
-    await ctx.db.patch(donor._id, { selfCheckAt: now });
-    const base = { isDemo: request.isDemo, requestId: request._id, actorRole: profile.role };
-    await logEvent(ctx, { ...base, name: 'donor_accepted', props: { wave: response.wave } });
-    if (state === 'standby') {
-      await logEvent(ctx, { ...base, name: 'donor_standby' });
-      return { state, contactsPaused: request.revealsFrozen };
-    }
-
-    // Covered: no further waves; the request stays open until the family closes it.
-    const covered = await syncCoverage(ctx, request);
-    await logEvent(ctx, { ...base, name: 'donor_confirmed' });
-    await afterConfirmed(ctx, {
-      request: covered,
-      response,
-      donor: profile,
-      callMode: args.callMode,
-      now,
-      settings,
-      promoted: false,
-    });
-    return { state, contactsPaused: request.revealsFrozen };
+    const response = await myResponse(ctx, args.requestId, ctx.donor._id);
+    const request = await visibleRequest(ctx, args.requestId, ctx.caller.profile.isDemo);
+    return await acceptAnswer(ctx, { response, request, clientId, callMode: args.callMode, viaLink: false });
   },
 });
+
+type CallMode = Doc<'responses'>['callMode'];
+
+/**
+ * The "yes" itself, shared by `accept` and `acceptFromLink`: re-checks the rules, takes a confirmed place or standby
+ * (one transaction — two donors can never take the same place), shares contact details on a confirmed place.
+ */
+async function acceptAnswer(
+  ctx: DonorMutationCtx,
+  input: {
+    response: Doc<'responses'>;
+    request: Doc<'requests'>;
+    clientId: string;
+    callMode: CallMode;
+    viaLink: boolean;
+  },
+): Promise<{ state: 'confirmed' | 'standby'; contactsPaused: boolean }> {
+  const { response, request, clientId, callMode } = input;
+  const { donor } = ctx;
+  const profile = ctx.caller.profile;
+  // A retry of the same tap returns what the first one decided.
+  if (response.acceptClientId === clientId && (response.state === 'confirmed' || response.state === 'standby')) {
+    return { state: response.state, contactsPaused: request.revealsFrozen };
+  }
+  if (!canAnswer(response.state)) throw appError('ERR_ALREADY_RESPONDED');
+  if (request.status === 'closed') throw appError('ERR_REQUEST_CLOSED');
+  if (await blockedEitherWay(ctx, profile._id, request.requesterId)) throw appError('ERR_BLOCKED');
+
+  const settings = await getSettings(ctx);
+  const now = Date.now();
+  const why = whyNotEligible(eligibilityFacts(profile, donor, now, settings), request, now, settings);
+  if (why) throw appError('ERR_NOT_ELIGIBLE', notEligibleParams(why));
+
+  const confirmedSoFar = await ctx.db
+    .query('responses')
+    .withIndex('by_request_state', (q) => q.eq('requestId', request._id).eq('state', 'confirmed'))
+    .collect();
+  const state = slotFor(confirmedSoFar.length, request.unitsNeeded, settings);
+  await ctx.db.patch(response._id, {
+    state,
+    acceptedAt: now,
+    acceptClientId: clientId,
+    callMode,
+    ...(state === 'confirmed' ? { confirmedAt: now } : {}),
+    ...(response.openedAt === undefined ? { openedAt: now } : {}),
+  });
+  await ctx.db.patch(donor._id, { selfCheckAt: now });
+  const base = { isDemo: request.isDemo, requestId: request._id, actorRole: profile.role };
+  const props: EventProps = input.viaLink ? { wave: response.wave, viaLink: true } : { wave: response.wave };
+  await logEvent(ctx, { ...base, name: 'donor_accepted', props });
+  if (state === 'standby') {
+    await logEvent(ctx, { ...base, name: 'donor_standby' });
+    return { state, contactsPaused: request.revealsFrozen };
+  }
+
+  // Covered: no further waves; the request stays open until the family closes it.
+  const covered = await syncCoverage(ctx, request);
+  await logEvent(ctx, { ...base, name: 'donor_confirmed' });
+  await afterConfirmed(ctx, { request: covered, response, donor: profile, callMode, now, settings, promoted: false });
+  return { state, contactsPaused: request.revealsFrozen };
+}
+
+/** What the eligibility rules read about a donor right now. */
+function eligibilityFacts(profile: Doc<'profiles'>, donor: Doc<'donorProfiles'>, now: number, settings: Settings) {
+  return {
+    ...historyOf(donor),
+    live: isLiveNow(profile, donor, now, settings),
+    bloodGroup: donor.bloodGroup,
+    plateletOptIn: donor.plateletOptIn,
+    dateOfBirth: profile.dateOfBirth,
+  };
+}
+
+/** What "I can help" on a shared link (`/help/<slug>`) shows before the self-check (Q-077). */
+export type LinkCheck =
+  | { kind: 'own'; requestId: Id<'requests'> }
+  | { kind: 'closed' }
+  | { kind: 'blocked' }
+  | { kind: 'noDonor'; bloodGroup: Exclude<Doc<'requests'>['bloodGroup'], 'not_sure'> | null }
+  | { kind: 'answered'; requestId: Id<'requests'> }
+  | { kind: 'notEligible'; params: Record<string, string | number>; notLiveReasons: NotLiveReason[] }
+  | { kind: 'ready'; defaultCallMode: CallMode; facts: PublicFacts };
+
+/**
+ * `responses.linkCheck` (F-1002, Q-077) — whether the signed-in member may say "I can help" to the request behind a
+ * shared link, and if not, why: it is their own request (or theirs was merged into it), it is closed, one of them
+ * blocked the other, the group is "Not sure", they are not a donor yet (with the group the request needs, for donor
+ * setup), it already alerted them, or the donation rules say no now. Reads only: the answer row is written by `acceptFromLink`, so a visit never shrinks the next wave.
+ */
+export const linkCheck = memberQuery({
+  args: { slug: v.string() },
+  handler: async (ctx, { slug }): Promise<LinkCheck> => {
+    const profile = ctx.caller.profile;
+    const link = await linkedPost(ctx, slug, profile.isDemo, 'sharedLinks');
+    const own = ownLinked(link, profile._id);
+    if (own) return { kind: 'own', requestId: own };
+    const { request } = link;
+    if (request.status === 'closed') return { kind: 'closed' };
+    if (await blockedEitherWay(ctx, profile._id, request.requesterId)) return { kind: 'blocked' };
+    // "Not sure": no donor can match until the family knows the group (specs `request.notSureNote`) — so nobody is
+    // sent through donor setup for it.
+    if (request.bloodGroup === 'not_sure') {
+      return { kind: 'notEligible', params: notEligibleParams({ reason: 'group' }), notLiveReasons: [] };
+    }
+    const donor = await donorProfileOf(ctx, profile._id);
+    if (!donor) return { kind: 'noDonor', bloodGroup: request.bloodGroup };
+    const answered = await ctx.db
+      .query('responses')
+      .withIndex('by_request_donor', (q) => q.eq('requestId', request._id).eq('donorProfileId', donor._id))
+      .first();
+    // Alerted earlier (any answer or none yet): their alert has it all.
+    if (answered) return { kind: 'answered', requestId: request._id };
+    const settings = await getSettings(ctx);
+    const now = Date.now();
+    const why = whyNotEligible(eligibilityFacts(profile, donor, now, settings), request, now, settings);
+    if (why) {
+      const { notLiveReasons } = await donorLive(ctx, profile, donor, now);
+      return { kind: 'notEligible', params: notEligibleParams(why), notLiveReasons };
+    }
+    return { kind: 'ready', defaultCallMode: donor.callMode, facts: await publicFacts(ctx, request) };
+  },
+});
+
+/**
+ * `responses.acceptFromLink` 🔁 (F-1002, Q-077) — "I can help" from a shared link: the same "yes" as `accept`, for a
+ * donor no wave reached. Their answer joins the request as wave 0 with no volunteer, written in the same transaction
+ * as the "yes", so a refused one leaves nothing behind. A donor the request already alerted answers on that alert.
+ * Their own request (or one theirs was merged into): ERR_FORBIDDEN.
+ */
+export const acceptFromLink = donorMutation({
+  args: { slug: v.string(), clientId: v.string(), selfCheck: v.literal(true), callMode },
+  handler: async (ctx, args) => {
+    const clientId = must(checkClientId(args.clientId));
+    const profile = ctx.caller.profile;
+    const link = await linkedPost(ctx, args.slug, profile.isDemo, 'sharedLinks');
+    if (ownLinked(link, profile._id)) throw appError('ERR_FORBIDDEN');
+    const { request } = link;
+    const alerted = await ctx.db
+      .query('responses')
+      .withIndex('by_request_donor', (q) => q.eq('requestId', request._id).eq('donorProfileId', ctx.donor._id))
+      .first();
+    const response = alerted ?? (await joinFromLink(ctx, request, args.callMode));
+    // `viaLink` only for a donor a link brought (a donor alerted by a wave or a volunteer was reached by that).
+    const viaLink = alerted === null || (alerted.wave === 0 && alerted.viaVolunteerId === undefined);
+    const answer = await acceptAnswer(ctx, { response, request, clientId, callMode: args.callMode, viaLink });
+    return { requestId: request._id, ...answer };
+  },
+});
+
+/** A shared-link donor's answer row: wave 0, no volunteer, opened now (rolled back with the "yes" if it is refused). */
+async function joinFromLink(ctx: DonorMutationCtx, request: Doc<'requests'>, callMode: CallMode) {
+  const now = Date.now();
+  const id = await ctx.db.insert('responses', {
+    requestId: request._id,
+    donorProfileId: ctx.donor._id,
+    donorId: ctx.caller.profile._id,
+    wave: 0,
+    state: 'opened',
+    notifiedAt: now,
+    openedAt: now,
+    callMode,
+    isDemo: request.isDemo,
+  });
+  const response = await ctx.db.get(id);
+  if (!response) throw appError('ERR_NOT_FOUND');
+  return response;
+}
 
 const declineReason = v.union(
   v.literal('busy'),

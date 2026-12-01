@@ -358,9 +358,11 @@ export const getRequest = volunteerQuery({
       const donor = await ctx.db.get(response.donorId);
       if (donor) confirmedDonors.push({ firstName: donor.firstName });
     }
-    // "Candidates already asked" (specs §6.4): donors a volunteer asked (wave 0), first names only, oldest first.
+    // "Candidates already asked" (specs §6.4): donors a volunteer asked, first names only, oldest first. A donor who
+    // answered from a shared link is also wave 0, but no volunteer asked them (Q-077).
     const asked = [];
-    for (const response of responses.filter((r) => r.wave === 0).sort((a, b) => a.notifiedAt - b.notifiedAt)) {
+    const byVolunteer = responses.filter((r) => r.viaVolunteerId !== undefined);
+    for (const response of byVolunteer.sort((a, b) => a.notifiedAt - b.notifiedAt)) {
       const donor = await ctx.db.get(response.donorId);
       if (donor) asked.push({ donorProfileId: response.donorProfileId, firstName: donor.firstName });
     }

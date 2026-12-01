@@ -208,7 +208,7 @@ export default defineSchema({
     requestId: v.id("requests"),
     donorProfileId: v.id("donorProfiles"),
     donorId: v.id("profiles"),
-    wave: v.number(),                             // 0 = asked by a volunteer
+    wave: v.number(),                             // 0 = asked by a volunteer (viaVolunteerId) or from a shared link (Q-077)
     viaVolunteerId: v.optional(v.id("profiles")),
     mergedFromId: v.optional(v.id("requests")),  // the request this answer was given to, before a merge (Q-076)
     state: v.union(v.literal("notified"), v.literal("opened"), v.literal("accepted"), v.literal("confirmed"),

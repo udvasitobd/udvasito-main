@@ -62,3 +62,4 @@ export { default as ExternalLink } from 'lucide-react-native/icons/external-link
 export { default as Gauge } from 'lucide-react-native/icons/gauge';
 export { default as Mic } from 'lucide-react-native/icons/mic';
 export { default as Users } from 'lucide-react-native/icons/users';
+export { default as Share2 } from 'lucide-react-native/icons/share-2';

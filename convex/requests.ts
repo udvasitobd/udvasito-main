@@ -1,6 +1,7 @@
 /**
  * Blood requests — specs §6.2: `create` (SCR-M02), `getForOwner`, `close`, `update` ("Need more bags"), `reopen` and
- * `markDonorNotResponding` (SCR-M03), `listMine` (SCR-M04).
+ * `markDonorNotResponding` (SCR-M03), `listMine` (SCR-M04), `publicView` (SCR-P02), `shareInfo`, `shareCard` and
+ * `markShared` (SCR-M05).
  *
  * The contact number is checked (VAL-03) and stored; it is never put in events, logs or errors (CLAUDE.md rule 3)
  * and is read back only through `_lib/visibility.ts`.
@@ -10,12 +11,13 @@ import { v } from 'convex/values';
 
 import { internal } from './_generated/api';
 import type { Doc, Id } from './_generated/dataModel';
-import type { MutationCtx, QueryCtx } from './_generated/server';
+import { internalQuery, type MutationCtx, type QueryCtx } from './_generated/server';
 import { roundKm } from './_lib/alertText';
 import {
   assertSameArea,
   getAuthUserId,
   hasRole,
+  memberAction,
   memberMutation,
   memberQuery,
   publicQuery,
@@ -23,6 +25,7 @@ import {
   volunteerMutation,
 } from './_lib/auth';
 import { bloodBanksNear } from './_lib/bloodBanks';
+import { cloudinaryConfig, ensureCard } from './_lib/cloudinary';
 import { duplicateFacts, followMerges, mergeRequests, openRequestsAlike } from './_lib/duplicates';
 import { appError, validationError } from './_lib/errors';
 import { logEvent } from './_lib/events';
@@ -33,6 +36,8 @@ import { progressOf, requestBasics } from './_lib/requestFacts';
 import { closeRequest, neededByMoved } from './_lib/requestLifecycle';
 import { requestPlaceNames } from './_lib/requestPlace';
 import { getSetting, getSettings } from './_lib/settings';
+import { findLinkedRequest, linkedPost, ownLinked, publicFacts, siteUrl, type PublicFacts } from './_lib/sharedLinks';
+import { cardLines, shareLink, shareText } from './_lib/shareText';
 import { moreBagsNeeded, promoteStandby, replaceDonor, syncCoverage } from './_lib/slots';
 import {
   confirmedDonorPhoneFor,
@@ -539,46 +544,131 @@ export const merge = volunteerMutation({
 export const publicView = publicQuery({
   args: { slug: v.string() },
   handler: async (ctx, { slug }) => {
-    const features = await getSetting(ctx, 'features');
-    if (!features.duplicateWarning && !features.sharedLinks) throw appError('ERR_NOT_FOUND');
-    const isDemo = await viewerIsPractice(ctx);
-    const posted = await ctx.db
-      .query('requests')
-      .withIndex('by_publicSlug', (q) => q.eq('publicSlug', slug))
-      .unique();
-    const request = posted ? await followMerges(ctx, posted) : null;
-    if (!request || request.isDemo !== isDemo || request.hiddenByModerator) throw appError('ERR_NOT_FOUND');
-    const [hospital, thana] = await Promise.all([
-      request.hospitalId ? ctx.db.get(request.hospitalId) : null,
-      ctx.db.get(request.upazilaId),
-    ]);
+    const viewer = await publicViewer(ctx);
+    const link = await linkedPost(ctx, slug, viewer.practice, 'any');
+    const { sharedLinks } = await getSetting(ctx, 'features');
+    // `sharedLinks`: whether "I can help" and the report link show (F-1002, Q-077). `ownRequestId`: the viewer's own
+    // request behind the link — they get "Your request" instead (nobody answers or reports their own request).
     return {
-      slug: request.publicSlug,
-      bloodGroup: request.bloodGroup,
-      component: request.component,
-      isDengue: request.isDengue,
-      unitsNeeded: request.unitsNeeded,
-      unitsConfirmed: request.unitsConfirmed,
-      hospitalName: hospital ? { en: hospital.nameEn, bn: hospital.nameBn } : null,
-      areaName: { en: thana?.nameEn ?? '', bn: thana?.nameBn ?? '' },
-      neededBy: request.neededBy,
-      status: request.status,
-      lang: request.lang,
-      practice: request.isDemo,
+      ...(await publicFacts(ctx, link.request)),
+      sharedLinks,
+      ownRequestId: ownLinked(link, viewer.profileId),
     };
   },
 });
 
-/** Whether the viewer of a public page is a practice account (signed in, practice area on); visitors are not. */
-async function viewerIsPractice(ctx: QueryCtx): Promise<boolean> {
+/**
+ * For `GET /public/request/<slug>` (the link preview, Q-077 #6): a real request's public facts while
+ * `features.sharedLinks` is on — never a practice, hidden or unknown one (null → 404). Internal: only the route reads it.
+ */
+export const linkPreview = internalQuery({
+  args: { slug: v.string() },
+  handler: async (ctx, { slug }): Promise<PublicFacts | null> => {
+    const request = await findLinkedRequest(ctx, slug, false, 'sharedLinks');
+    return request ? await publicFacts(ctx, request) : null;
+  },
+});
+
+/**
+ * The viewer of a public page: their profile when signed in, and whether they see practice requests (a practice account
+ * while the practice area is on). Visitors see real ones.
+ */
+async function publicViewer(ctx: QueryCtx): Promise<{ profileId: Id<'profiles'> | null; practice: boolean }> {
   const authUserId = await getAuthUserId(ctx);
-  if (!authUserId) return false;
+  if (!authUserId) return { profileId: null, practice: false };
   const profile = await ctx.db
     .query('profiles')
     .withIndex('by_authUserId', (q) => q.eq('authUserId', authUserId))
     .unique();
-  if (await practiceAccountOff(ctx, authUserId, profile)) return false;
-  return profile?.isDemo ?? false;
+  const practice = (await practiceAccountOff(ctx, authUserId, profile)) ? false : (profile?.isDemo ?? false);
+  return { profileId: profile?._id ?? null, practice };
+}
+
+/**
+ * `requests.shareInfo` (SCR-M05, F-1005, Q-077) — what the owner shares, at once: the link `/r/<slug>` and the text
+ * (`share.template`) while the request still asks for help (`live`). `covered`: every bag is arranged, so there is
+ * nothing to ask for; `closed`: closed. **Never a phone number**: "Add my number" is added by the app. The picture
+ * comes from `shareCard` (slower). Not found while `features.sharedLinks` is off, or for someone else's request.
+ */
+export const shareInfo = memberQuery({
+  args: { requestId: v.id('requests'), lang },
+  handler: async (
+    ctx,
+    { requestId, lang: language },
+  ): Promise<{ state: 'live'; text: string; link: string } | { state: 'covered' | 'closed' }> => {
+    const request = await ownSharedRequest(ctx, requestId, ctx.caller.profile._id);
+    if (request.status !== 'live') return { state: request.status };
+    const facts = await publicFacts(ctx, request);
+    const link = shareLink(siteUrl(), facts.slug);
+    return { state: 'live', text: shareText(facts, link, language), link };
+  },
+});
+
+/**
+ * `requests.shareCard` (SCR-M05, F-1002, F-1005, Q-077) — the appeal card for the owner's request while it asks for
+ * help: a signed Cloudinary URL, or null when Cloudinary is not set up or fails (the text and link still work).
+ * Covered or closed: ERR_REQUEST_CLOSED.
+ */
+export const shareCard = memberAction({
+  args: { requestId: v.id('requests'), lang },
+  handler: async (ctx, { requestId, lang: language }): Promise<{ imageUrl: string | null }> => {
+    const facts: PublicFacts = await ctx.runQuery(internal.requests.shareFacts, {
+      requestId,
+      profileId: ctx.caller.profile._id,
+    });
+    const config = cloudinaryConfig();
+    const link = shareLink(siteUrl(), facts.slug);
+    const imageUrl = config
+      ? await ensureCard(config, cardLines(facts, link, language), siteUrl(), fetch, Date.now())
+      : null;
+    return { imageUrl };
+  },
+});
+
+/** For `shareCard`: the caller's own request that still asks for help, as public facts. */
+export const shareFacts = internalQuery({
+  args: { requestId: v.id('requests'), profileId: v.id('profiles') },
+  handler: async (ctx, { requestId, profileId }): Promise<PublicFacts> => {
+    const request = await sharedRequest(ctx, requestId, profileId);
+    return await publicFacts(ctx, request);
+  },
+});
+
+/** `requests.markShared` (SCR-M05, Q-077) — the owner shared or copied: event `request_shared{how, withNumber}`. */
+export const markShared = memberMutation({
+  args: {
+    requestId: v.id('requests'),
+    how: v.union(v.literal('share'), v.literal('copyLink'), v.literal('copyText')),
+    withNumber: v.boolean(),
+  },
+  handler: async (ctx, { requestId, how, withNumber }) => {
+    const request = await sharedRequest(ctx, requestId, ctx.caller.profile._id);
+    await logEvent(ctx, {
+      name: 'request_shared',
+      isDemo: request.isDemo,
+      requestId,
+      actorRole: ctx.caller.role,
+      props: { how, withNumber },
+    });
+    return null;
+  },
+});
+
+/** The caller's own request while `features.sharedLinks` is on and no moderator hid it; else not found. */
+async function ownSharedRequest(ctx: QueryCtx, requestId: Id<'requests'>, profileId: Id<'profiles'>) {
+  const { sharedLinks } = await getSetting(ctx, 'features');
+  const request = await ctx.db.get(requestId);
+  if (!sharedLinks || !request || request.requesterId !== profileId || request.hiddenByModerator) {
+    throw appError('ERR_NOT_FOUND');
+  }
+  return request;
+}
+
+/** `ownSharedRequest`, only while it still asks for help: covered or closed → ERR_REQUEST_CLOSED. */
+async function sharedRequest(ctx: QueryCtx, requestId: Id<'requests'>, profileId: Id<'profiles'>) {
+  const request = await ownSharedRequest(ctx, requestId, profileId);
+  if (request.status !== 'live') throw appError('ERR_REQUEST_CLOSED');
+  return request;
 }
 
 /**

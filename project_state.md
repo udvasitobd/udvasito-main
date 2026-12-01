@@ -3,7 +3,7 @@
 > Read this FIRST in every new context window, after CLAUDE.md. Keep it short and current.
 > Update it at the end of every slice. The human guide is `for_me.md`.
 
-Last updated: 2026-11-30 — P6 merged into staging (PR #18); P7 building on `p7/should-features`.
+Last updated: 2026-12-01 — P7 #1 merged (PR #19); P7 #2 code-reviewed + fixed (PR #20, ca60c81), merging next.
 
 ## NOW (2026-12-01) — P7 building (branch `p7/should-features`; Chrome still paused)
 - Developer: build every phase, code-review, merge (pre-approved). STILL ASK: prod deploy, EAS native build, new
@@ -17,8 +17,21 @@ Last updated: 2026-11-30 — P6 merged into staging (PR #18); P7 building on `p7
 - #1 done: 4cc821f (server: checkDuplicate, publicView, requests.merge, _lib/duplicates.ts, rules/duplicates.ts),
   c6db07e (screens: DuplicateDialog in request/new, /r/[slug] SharedRequestScreen, merged banner, volunteer
   Duplicates + merge dialog, alerts redirect to merged-into). for_me 👉 19 = manual check.
+- **PR #19 MERGED 2026-12-01** (2bd6968) after code review (8 findings fixed in 903888d: blocked/frozen/own-request
+  donors stay on `from` + NTF-09, NTF-19 thana-only for `from` without a hospital, "no" outranks unanswered,
+  `responses.mergedFromId` keeps donors in view of the merged family, push-open after merge, `by_dup_area`).
+  Staging Convex deployed (+1 index by_dup_area, none deleted). No EAS update (feature off). #2 sharedLinks on
+  branch `p7/shared-links` from staging.
 - publicView answers while duplicateWarning OR sharedLinks is on; sharedLinks adds "I can help", report link,
   Worker OG preview and the Cloudinary appeal card (strict transformations, folders staging/ and prod/).
+- #2 PR #20 (`p7/shared-links`): d51d324 server, 0fa5a79 app, ca60c81 review fixes (8): `fromLink` reports never
+  auto-freeze; `_lib/sharedLinks.ownLinked(link, profileId)` = own request of either merge family → linkCheck
+  'own', acceptFromLink FORBIDDEN, createForLink NOT_FOUND, publicView `ownRequestId` (screen shows Your request);
+  merged link report subject = poster; not_sure → notEligible group + no "I can help"; `requests.shareInfo` query
+  (text + link at once, `{state:'live',text,link}|{state:'covered'|'closed'}`), `shareCard` → `{imageUrl}` only;
+  covered: no Share, shareCard/markShared ERR_REQUEST_CLOSED, preview "All bags arranged" no image; preview image
+  via `cloudinary.drawnCard` HEAD ≤ PREVIEW_CHECK_MS 1500; viaLink only when no alert or wave 0 w/o volunteer.
+  for_me 👉 20 = manual check (flip ⏳→👉 after merge).
 
 ## NOW (2026-11-30) — P6 building (developer: "finish all the phases and code-review, merge"; Chrome paused)
 - New session (different Claude account): **Claude in Chrome is unavailable until the developer says so** → verify

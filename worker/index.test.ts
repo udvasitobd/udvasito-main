@@ -150,6 +150,25 @@ describe('worker.fetch', () => {
     expect(assets).not.toHaveBeenCalled();
   });
 
+  it('writes a shared request’s link preview into its page (GET only), with the security headers', async () => {
+    const page = '<html lang="en"><head><title>UDVASITO</title></head><body></body></html>';
+    const assets = vi.fn(async () => new Response(page, { headers: { 'Content-Type': 'text/html; charset=utf-8' } }));
+    const upstream = vi.fn(async () =>
+      Response.json({ title: 'B+ Whole blood needed · Panchlaish', description: '2 bags', imageUrl: null, lang: 'bn' }),
+    );
+    vi.stubGlobal('fetch', upstream);
+    const env: Env = { CONVEX_SITE_URL: CONVEX, ASSETS: { fetch: assets } };
+    const response = await worker.fetch(new Request('https://udvasito.com/r/abcd2345ef'), env);
+    const html = await response.text();
+    expect(html).toContain('<title>B+ Whole blood needed · Panchlaish</title>');
+    expect(html).toContain('<html lang="bn">');
+    expect(response.headers.get('content-security-policy')).toContain("script-src 'self'");
+    expect(String((upstream.mock.calls[0] as unknown as [URL])[0])).toBe(`${CONVEX}/public/request/abcd2345ef`);
+
+    await worker.fetch(new Request('https://udvasito.com/r/abcd2345ef', { method: 'HEAD' }), env);
+    expect(upstream).toHaveBeenCalledTimes(1);
+  });
+
   it('answers 404 when the assets binding is missing', async () => {
     const response = await worker.fetch(new Request('https://udvasito.com/learn/dengue'), { CONVEX_SITE_URL: CONVEX });
     expect(response.status).toBe(404);

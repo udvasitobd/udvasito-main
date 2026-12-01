@@ -1573,3 +1573,101 @@ NTF-19 opens `/request/{id}` (each family its own request; the merged one shows 
   anyway (3 s, item 1 above). The product rule — the window — is S-31 in `settings`. Same treatment as Q-037's
   "last 7 days" (a named, documented constant).
 - **Specs §6.9** now lists `requests_merged`.
+
+### Q-077 · 2026-12-01 · P7 · Shared links and the appeal card (F-1002, F-1005): the "I can help" path, the card, missing copy
+**Question.** Specs gives SCR-P02 ("I can help → consent → sign-in → donor setup (pre-filled group) → eligibility
+check → accept"; report link), SCR-M05 (card, editable text, `share.addMyNumber`, Share / Copy link / Copy text),
+`requests.shareCard {requestId, lang, includeMyNumber}` and `GET /r/:slug` (Open Graph tags + a meta refresh to the app
+route), but not: how someone who was never alerted answers, what a link report is about, how the card is drawn, how the
+owner's number gets into the text without the server returning it, the Bangla OG title, or copy for the share screen.
+**Options and recommendation.**
+1. **"I can help" from a link** (SCR-P02, shown while the request is live): opens `/help/<slug>`, an app route, so the
+   usual gates run with `?next=` (consent → sign-in → onboarding). `responses.linkCheck {slug}` (member, read-only)
+   says what happens next: my own request → it opens; closed → `publicRequest.closed`; blocked either way →
+   `errors.ERR_BLOCKED`; not a donor → donor setup with the request's exact group pre-filled (`?group=`, never "Any" or
+   "Not sure") and `?next=/help/<slug>`; already answered (alerted earlier, or said yes) → my alert `/alerts/<id>`; not
+   eligible → the reason in `errors.ERR_NOT_ELIGIBLE` words (a profile that is not live shows the "not receiving
+   requests" banner with its fix) and **Share request**; else the card with **I can help** → the same sheet as an alert
+   (self-check, call mode). `responses.acceptFromLink {slug, clientId, selfCheck, callMode}` writes the answer only
+   when the donor confirms — no row for someone who only looked, so an abandoned link never shrinks the next wave —
+   and runs exactly `responses.accept`'s checks (closed, blocked, eligibility, slots, contact sharing). The answer is a
+   `wave: 0` response with no volunteer; "asked by a volunteer" now reads `viaVolunteerId` (no schema change). Distance
+   is not checked: the donor chose this request. Event `donor_accepted` with `{wave: 0, viaLink: true}`.
+2. **Report link:** `/report/<slug>` (signed in) opens the usual report sheet about the person who posted it;
+   `reports.createForLink {slug, reason, details?, block}` files it like `reports.create` but without the "met through
+   the request" condition — and so without automatic freezes unless the reporter really did meet them on it (confirmed
+   donor). My own request cannot be reported. Same 10-a-day limit.
+3. **The card** (1200 × 630, also the link preview `og:image`): a signed Cloudinary URL — red band with the white
+   logo, then group + component, bags, hospital (else the thana; never typed text, P-12), the area, "Needed by …"
+   (absolute time) and the short link; Noto Sans Bengali Bold for both languages. No phone, ever. The base picture
+   (`public/share-card-base.svg`) and the font are uploaded once, by the first share, with overwrite off; if Cloudinary
+   is not set up or fails, the screen shows the text only (template-only fallback). Signed URLs only, so turning on
+   Cloudinary's "strict transformations" stops anyone else using our quota.
+4. **"Add my number"** (off by default): the app adds `share.myNumber` with the owner's own number (from their profile)
+   to the text on the phone; `shareCard` never returns a number (CLAUDE.md rule 2), so its `includeMyNumber` argument
+   is dropped. The text is editable; `requests.markShared {requestId, how, withNumber}` logs `request_shared` when the
+   owner shares or copies.
+5. **AI polish of the text** (F-1005, PRD §6) has no prompt in specs §6.10: it comes later with the FAQ assistant
+   (P7 #6), which builds the same daily cap and fallback. Until then the fixed template is the text — the AC's "AI off"
+   path. US-R11's AI criterion stays open.
+6. **Link previews:** the Cloudflare Worker serves `/r/<slug>` itself: it fetches the app page and
+   `GET <convex-site>/public/request/<slug>?lang=` (title, description, card URL; 404 while `sharedLinks` is off or the
+   request is practice/hidden) and writes them into the page's `og:` and `twitter:` tags. No meta refresh: the page
+   *is* the app route (a refresh to itself would loop). Any failure serves the page unchanged.
+7. **Where the owner shares from:** **Share request** on SCR-M03 while the request is open, and step 2 of "No matching
+   donor" (`request.noDonors.step2`), both only while `sharedLinks` is on. SCR-M05 moves the request route to
+   `/request/[id]/index` + `/request/[id]/share`.
+8. **Group words in shared text:** as alerts ("A−", `blood.any`); a "Not sure" request leaves the group out.
+9. **New copy** (standard Bangla, member 3 reviews):
+
+| Key | English | বাংলা |
+|---|---|---|
+| `publicRequest.ogTitle` | {{group}} {{component}} needed · {{hospital}} | {{group}} {{component}} প্রয়োজন · {{hospital}} |
+| `share.myNumber` | Contact: {{phone}} | যোগাযোগ: {{phone}} |
+| `share.cardAlt` | Picture of your request to share | শেয়ার করার জন্য আপনার অনুরোধের ছবি |
+| `share.cardFailed` | The picture couldn't be made. You can still share the text and the link. | ছবিটি তৈরি করা যায়নি। আপনি তবুও লেখা ও লিংক শেয়ার করতে পারেন। |
+| `share.textLabel` | Text to share | শেয়ার করার লেখা |
+| `share.share` | Share | শেয়ার করুন |
+| `share.copyLink` | Copy link | লিংক কপি করুন |
+| `share.copyText` | Copy text | লেখা কপি করুন |
+
+**Recommendation: all nine as written.**
+**Decision 2026-12-01 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied
+**Addendum 2026-12-01 (while building; small choices inside the decision above, no new rule or copy):**
+- **Practice:** shared text and the card of a practice request start with "PRACTICE · " (`common.demo`), so a
+  practice share can never pass for a real appeal (CLAUDE.md rule 6). The link preview (`GET /public/request/<slug>`)
+  answers 404 for practice requests, so the Worker serves the page without `og:` tags.
+- **"I can help" from a link** calls `responses.acceptFromLink` directly, not through the outbox (its kinds are the
+  three core ones; the screen behind it needs the connection anyway). The sheet's one `clientId` keeps a retry from
+  answering twice.
+- **Donor setup from a link:** the request's group (`?group=`) is pre-selected before a practice account's group
+  (Q-060); the person can change it. `?next=` goes through `safeNext` and back to `/help/<slug>` — also via
+  "verify your number".
+- **"Add my number"** shows only when the profile has a number; it is written as `01712-345678` (the contact card's
+  form, Western digits even in Bangla text) so phone apps recognise it. Only `{how, withNumber}` reaches the server.
+- **Share** uses the phone's share sheet (Web Share on the web); a browser without it copies the text instead, counted
+  as `copyText`. A picture that fails to load in the app shows `share.cardFailed`, like a missing one.
+- **The edited text** belongs to the language it was made in: switching the app's language starts from the new
+  language's text.
+- **Routes:** `/request/[id]` is now `app/(app)/request/[id]/index.tsx`, next to `share.tsx`; the URL is unchanged. A
+  frozen account cannot open `/request/<id>/share` (G6 allows only `/request/<id>`), and the button is not shown to it.
+**Review fixes 2026-12-01 (PR #20 code review; small choices inside the decision above, no new rule or copy):**
+- **A report from a link** never freezes anyone by itself (`fromLink` in `rules/reports.ts`): a stranger who only saw
+  the link did not meet the family. The usual automatic action stays for a reporter who really answered the request
+  (a confirmed donor), as item 2 says. The team still reviews every report.
+- **A merged link** (Q-076: the family's request was merged into another family's) reports the person who **posted**
+  it; when both requests are the same family's, the one people answered. The family's own link — either request of a
+  merge — shows **Your request** (`home.myRequest`, to My request) instead of "I can help" and "Report a problem";
+  `/report/<slug>` opens My request, and the server refuses both (`ERR_FORBIDDEN` / `ERR_NOT_FOUND`).
+- **"Not sure" requests** show no "I can help" (no donor can match until the family knows the group,
+  `request.notSureNote`); the server answers "not eligible" with the group reason if someone opens `/help/<slug>`.
+- **The share screen** shows the text and the link at once (`requests.shareInfo`, a query); the picture
+  (`requests.shareCard`) follows when Cloudinary has drawn it.
+- **All bags arranged** (`covered`): nothing left to ask for, so **Share request** is hidden, the share screen says
+  `requestStatus.covered`, `shareCard` and `markShared` refuse (`ERR_REQUEST_CLOSED`), and the link preview's
+  description is `requestStatus.covered` ("All bags arranged") with no picture — never "1 bag needed".
+- **The link preview's picture** is included only after one quick check (≤ 1.5 s, no upload) that Cloudinary shows
+  it: WhatsApp and Facebook keep the first preview they get, so a broken picture would stay. The picture exists once
+  the family has opened the share screen in that language.
+- **`viaLink`** on `donor_accepted` is set only for an answer that came from the link (no alert, or a link answer
+  before); a donor who was alerted and then opened the link counts as their wave.

@@ -15,7 +15,8 @@
     "not_found_handling": "single-page-application",
     "binding": "ASSETS",
     // These paths always run worker/index.ts first; real files and navigations are free static-asset requests.
-    "run_worker_first": ["/api/*"],
+    // `/r/*`: a shared request's page gets its link preview (worker/preview.ts, Q-077).
+    "run_worker_first": ["/api/*", "/r/*"],
   },
   // Workers Logs / traces OFF: sign-in URLs (one-time tokens) pass through this Worker, and request logs would keep
   // visitor addresses — personal data we never store (CLAUDE.md rule 3). Set here so every deploy enforces it.

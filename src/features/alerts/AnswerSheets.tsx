@@ -8,9 +8,12 @@
  *
  * Both answers go through the outbox (F-207, specs SCR-D04 "offline → accept goes to the outbox with state line"): with
  * no connection the sheet shows "Waiting for network" and the answer is sent when the connection returns. A sheet
- * closed meanwhile hands the answer to the outbox runner, which reports it.
+ * closed meanwhile hands the answer to the outbox runner, which reports it. "I can help" from a shared link
+ * (`LinkAcceptSheet`, Q-077) is the same sheet sent straight to `responses.acceptFromLink`.
  */
+import { api } from '@convex/_generated/api';
 import type { Id } from '@convex/_generated/dataModel';
+import { useMutation } from 'convex/react';
 import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
@@ -38,11 +41,75 @@ function useStillOpen(open: boolean, release: (id: string) => void, id: string) 
 }
 
 export function AcceptSheet({ open, onClose, requestId, defaultCallMode }: SheetProps & { defaultCallMode: CallMode }) {
-  const { t } = useTranslation();
-  const language = useLanguage();
   const { send, release } = useOutboxSend();
   const [clientId] = useState(newClientId);
   const stillOpen = useStillOpen(open, release, clientId);
+  return (
+    <AcceptForm
+      open={open}
+      onClose={onClose}
+      defaultCallMode={defaultCallMode}
+      stillOpen={stillOpen}
+      submit={async (callMode) => {
+        await send('responses.accept', clientId, { requestId, clientId, selfCheck: true, callMode });
+        if (stillOpen.current) onClose();
+      }}
+    />
+  );
+}
+
+const keep = () => undefined;
+
+/**
+ * "I can help" from a shared link (`/help/<slug>`, Q-077): the same self-check and call mode, sent straight to
+ * `responses.acceptFromLink` (the screen behind needs the connection anyway). One clientId per sheet, so a retry
+ * cannot answer twice. `onAccepted` gets the request's id — the alert screen (SCR-D04) takes over from there.
+ */
+export function LinkAcceptSheet({
+  open,
+  onClose,
+  slug,
+  defaultCallMode,
+  onAccepted,
+}: {
+  open: boolean;
+  onClose: () => void;
+  slug: string;
+  defaultCallMode: CallMode;
+  onAccepted: (requestId: Id<'requests'>) => void;
+}) {
+  const accept = useMutation(api.responses.acceptFromLink);
+  const [clientId] = useState(newClientId);
+  const stillOpen = useStillOpen(open, keep, clientId);
+  return (
+    <AcceptForm
+      open={open}
+      onClose={onClose}
+      defaultCallMode={defaultCallMode}
+      stillOpen={stillOpen}
+      submit={async (callMode) => {
+        const answer = await accept({ slug, clientId, selfCheck: true, callMode });
+        if (stillOpen.current) onAccepted(answer.requestId);
+      }}
+    />
+  );
+}
+
+function AcceptForm({
+  open,
+  onClose,
+  defaultCallMode,
+  stillOpen,
+  submit,
+}: {
+  open: boolean;
+  onClose: () => void;
+  defaultCallMode: CallMode;
+  stillOpen: { current: boolean };
+  submit: (callMode: CallMode) => Promise<void>;
+}) {
+  const { t } = useTranslation();
+  const language = useLanguage();
   const [selfCheck, setSelfCheck] = useState(false);
   const [callMode, setCallMode] = useState<CallMode>(defaultCallMode);
   const [busy, setBusy] = useState(false);
@@ -52,8 +119,7 @@ export function AcceptSheet({ open, onClose, requestId, defaultCallMode }: Sheet
     setBusy(true);
     setFailure(null);
     try {
-      await send('responses.accept', clientId, { requestId, clientId, selfCheck: true, callMode });
-      if (stillOpen.current) onClose();
+      await submit(callMode);
     } catch (error) {
       if (stillOpen.current) setFailure(errorText(errorMessage(error), t, language));
     } finally {

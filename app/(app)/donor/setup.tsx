@@ -3,11 +3,14 @@
  * are kept on the device between steps (`features/donor/draft.ts`). The same screen updates an existing donor
  * profile (to add the blood group later, move, or record a new donation). The server re-checks everything
  * (`donors.upsert`); the profile is live only with a verified phone (specs §5.4).
+ * From "I can help" on a shared link (Q-077): `?group=` starts the form with the request's group (one of the eight,
+ * never "Any" or "Not sure"; the person can change it) and `?next=` is where Finish goes instead of the Donate tab.
  */
 import { api } from '@convex/_generated/api';
 import type { Id } from '@convex/_generated/dataModel';
+import { BLOOD_GROUPS } from '@convex/rules/compatibility';
 import { useMutation, useQuery } from 'convex/react';
-import { router, type Href } from 'expo-router';
+import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
@@ -52,6 +55,7 @@ import { useEnablePush } from '@/features/push/usePush';
 import { useAppConfig } from '@/lib/appConfig';
 import { todayInDhaka } from '@/lib/dates';
 import { errorMessage } from '@/lib/errors';
+import { safeNext } from '@/lib/gates';
 import { intlLocale } from '@/lib/language';
 import { canVerify } from '@/lib/verification';
 
@@ -110,6 +114,9 @@ function Progress({ step }: { step: Step }) {
 export default function DonorSetup() {
   const me = useQuery(api.profiles.me);
   const mine = useQuery(api.donors.getMine);
+  const params = useLocalSearchParams<{ group?: string; next?: string }>();
+  const linkGroup = BLOOD_GROUPS.find((group) => group === params.group) ?? null;
+  const next = safeNext(params.next, '/donor');
   const profileId = me?.profile?._id;
   // Q-060: a practice account's group, set by a super-admin, starts the form; the person can change it.
   const practiceGroup = me?.profile?.practiceDonorGroup ?? null;
@@ -118,7 +125,8 @@ export default function DonorSetup() {
   useEffect(() => {
     if (!profileId || mine === undefined || initial) return;
     let alive = true;
-    const empty = practiceGroup ? { ...EMPTY_FORM, bloodGroup: practiceGroup } : EMPTY_FORM;
+    const startGroup = linkGroup ?? practiceGroup;
+    const empty = startGroup ? { ...EMPTY_FORM, bloodGroup: startGroup } : EMPTY_FORM;
     void readDraft(profileId).then((draft) => {
       if (!alive) return;
       setInitial(draft ?? { step: 1, form: mine ? formFromDonor(mine.donor) : empty });
@@ -126,20 +134,23 @@ export default function DonorSetup() {
     return () => {
       alive = false;
     };
-  }, [profileId, mine, initial, practiceGroup]);
+  }, [profileId, mine, initial, practiceGroup, linkGroup]);
 
   if (!profileId || !initial || !me?.profile) return <LoadingScreen />;
-  return <SetupSteps profileId={profileId} initial={initial} phoneVerified={me.profile.phoneVerified} />;
+  return <SetupSteps profileId={profileId} initial={initial} phoneVerified={me.profile.phoneVerified} next={next} />;
 }
 
 function SetupSteps({
   profileId,
   initial,
   phoneVerified,
+  next,
 }: {
   profileId: string;
   initial: { step: Step; form: SetupForm };
   phoneVerified: boolean;
+  /** Where Finish goes: the Donate tab, or back to "I can help" on a shared link. */
+  next: string;
 }) {
   const { t } = useTranslation();
   const language = useLanguage();
@@ -223,7 +234,9 @@ function SetupSteps({
 
   const verifyNow = async () => {
     await saveDraft(profileId, step, form);
-    router.replace(`/verify-phone?next=${encodeURIComponent(SELF_HREF)}` as Href);
+    // Back here after verifying — still with "where Finish goes".
+    const self = next === '/donor' ? SELF_HREF : `${SELF_HREF}?next=${encodeURIComponent(next)}`;
+    router.replace(`/verify-phone?next=${encodeURIComponent(self)}` as Href);
   };
 
   const finish = async () => {
@@ -252,7 +265,7 @@ function SetupSteps({
       finished.current = true;
       await forgetDraft(profileId);
       toast.show(t('donor.setup.done'));
-      router.replace('/donor');
+      router.replace(next as Href);
       // The first contextual moment to ask for notifications (SCR-D02 states); refused → the alert guide (SCR-D07).
       void enablePush().then((state) => {
         if (state === 'ask' || state === 'blocked') router.push('/donor/alert-guide');

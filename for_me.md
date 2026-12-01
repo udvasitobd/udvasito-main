@@ -106,7 +106,7 @@ From the QA checklist (specs §7.9), on the POCO M2:
 3. **The usability test** (5 first-timers, a stopwatch): everything is in `docs/usability-test.md` — the script, the
    task card and the results table.
 
-### 👉 19. Check P7 feature 1 — "This may already be posted" and merging (about 20 minutes, after Claude says P7 part 1 is merged)
+### 👉 19. Check P7 feature 1 — "This may already be posted" and merging (about 20 minutes — ready now: merged into the test website on 1 Dec)
 **What it is:** when a family posts a blood request and an open request with the **same blood group at the same
 hospital** was posted in the last 24 hours, the app asks first: _"This may already be posted"_. Volunteers can also
 **merge** two requests for the same patient, so donors gather on one request instead of two.
@@ -147,11 +147,13 @@ second Chrome profile; it must be on Google's test-user list, see 👉 8 A2)
 1. On the iQOO (team Gmail) → **Volunteer** tab → **Open requests** → tap one of the two B+ requests.
 2. ✔ A section **"Possibly the same patient"** shows the other B+ request: _"Posted 3 min ago"_, the family's first
    name and how many bags are arranged.
+   (Without a hospital, two requests count as "possibly the same" only in the **same thana**.)
 3. Tap **"Move its donors here and close it"** → ✔ a box **"Merge these requests?"** → **Merge**.
    ✔ A short message **"Requests merged."** and the section disappears.
 4. On the computer: **Requests** tab → open the request that was **closed**.
    ✔ A note: **"Joined with another request for the same patient. Donors who said yes now help there."** with a button
-   **"Open that request"** that opens the one that stayed open.
+   **"Open that request"** that opens the one that stayed open. If a donor had said **yes** to the closed request,
+   ✔ that donor is still listed there, with the number you were shown, until the usual time runs out.
 5. ✔ The account that posted the requests gets a notification: **"Another request for your patient was joined to
    yours"** (if both requests were posted by the same account, only this one).
 6. On the iQOO: **Admin** tab → **Audit log** ✔ a row **"Requests merged"** with who did it and when.
@@ -159,6 +161,85 @@ second Chrome profile; it must be on Google's test-user list, see 👉 8 A2)
 **E. Switch it off again (until member 3's full check)** — same as A2, with `"enabled": false` and the reason
 `"QA finished"`. Then tell Claude in the chat: **"duplicate check done"** — or what looked wrong (a photo helps; never
 a photo that shows someone's phone number).
+
+### ⏳ 20. Check P7 feature 2 — sharing a request and "I can help" from a link (about 30 minutes — after Claude merges it into the test website)
+**What it is:** a family can **share** their request (WhatsApp, Facebook, Messenger…) as a picture plus a short text
+with a link. Anyone who opens the link sees the request (no names, no phone numbers) and can tap **"I can help"** — even
+someone the app never alerted. They can also **report** a link that looks fake.
+Like every P7 feature it is **switched off** until member 3 checks it, so you switch it on — on the **test** server only.
+You need: a computer (Chrome), your iQOO phone, and a second Google account (a helper's, or a second Chrome profile —
+it must be on Google's test-user list, see 👉 8 A2).
+
+**A. Two switches (5 minutes, once)**
+1. **Cloudinary safety switch** (stops strangers from using our free picture credits):
+   open **https://console.cloudinary.com** → sign in with **Google** (team Gmail) → the **gear ⚙ Settings** (bottom
+   left) → **Security** → find **"Strict transformations"** → switch it **on** (Enabled) → **Save** at the bottom.
+   (If a name is slightly different, look for "Strict transformations" on the Security page. Change nothing else.)
+2. **The feature switch** — open **https://dashboard.convex.dev** → project **udvasito-staging** → deployment menu at
+   the top → **Production** (`outstanding-grasshopper-711`, the **test** database) → **Functions** → **admin/ops** →
+   **setFeature** → **Run function**. Replace the box with:
+   ```
+   {"feature": "sharedLinks", "enabled": true, "reason": "QA on the test website"}
+   ```
+   → **Run**. ✔ The answer lists all switches with `"sharedLinks": true`.
+
+**B. Share your request (computer, signed in on staging.udvasito.com)**
+1. **Need blood** → post a request (any group, a hospital, 1 bag) → it opens (**Your request**).
+   ✔ Under "All bags arranged — close request" there is a new button **"Share request"**.
+2. Tap it → **"Share your request"** opens.
+   ✔ The text and the link are there at once; after a few seconds a **picture** appears: a red band with the logo,
+   the blood group, the bags, the hospital, "Needed by …" and a short link — **no name, no phone number**.
+   (If instead you see "The picture couldn't be made…", tell Claude — the text and link must still work.)
+3. ✔ The box **"Text to share"** reads like _"URGENT: 1 bag B+ Whole blood needed at …, … by …. If you can donate, tap:
+   https://staging.udvasito.com/r/…"_. You can type in it.
+4. Switch **"Add my number to the shared text"** on ✔ a line _"Contact: 01…"_ appears under it (your own number). Off
+   again ✔ it goes away.
+5. **Copy link** ✔ "Copied". **Copy text** ✔ "Copied" — paste into Notepad to see it. **Share** ✔ the Windows share box
+   opens (or "Copied" on a browser without one).
+6. Switch to **বাংলা** ✔ the text and the picture are in Bangla.
+
+**C. The link, as other people see it**
+1. Paste the copied link into **WhatsApp or Messenger** (a chat with yourself) ✔ after a moment a **preview** shows the
+   picture and a title like _"B+ Whole blood needed · Chattogram Medical College Hospital"_. (WhatsApp remembers previews, so
+   if you pasted the link before switching the feature on — or before the picture appeared in B2 — try a new request.)
+   **Without Chrome or a phone:** in PowerShell, `curl.exe -s https://staging.udvasito.com/r/<the code after /r/> |
+   findstr "og:"` ✔ prints lines with `og:title`, `og:description` and `og:image`.
+2. Open the link in an **Incognito window** (signed out) ✔ the request page with **"I can help"** and **"Report a
+   problem"**. Tap **"I can help"** ✔ the welcome / sign-in pages come first (that is right).
+
+**D. "I can help" from a link (second account)**
+1. Sign in with the second account → open the link → **"I can help"**.
+   - If that account is **not a donor yet**: ✔ "Become a donor" opens with the request's **blood group already
+     chosen** → finish the steps → ✔ you come back to the "I can help" page by yourself.
+2. ✔ The request card and the button **"I can help"** → tap it → the same box as an alert: tick the self-check, choose
+   how to call → **Confirm** ✔ the request opens (as under **Requests for you**), as if you had been alerted.
+3. On the computer (the family's account) → **Your request** ✔ the helper is listed under **"Help is on the way"**.
+4. Open the link again with the second account → **"I can help"** ✔ it goes straight to the same request (no second
+   answer). Open the link with the **family's own** account ✔ the link page shows a **"Your request"** button instead
+   of "I can help" and "Report a problem" (nobody helps or reports their own request).
+5. A request posted with blood group **"Not sure"** ✔ its link page has **no "I can help"** (no donor can match until
+   the family knows the group) — "Report a problem" is still there.
+
+**E. "Report a problem" from a link (second account)**
+1. On the link page → **"Report a problem"** → pick **"Fake request"** → **Send** ✔ "Thank you. Our team will review this quickly."
+   and you are back on the link page.
+2. On the iQOO (team account) → **Admin** → **Moderation** ✔ the report is there.
+
+**F. "No matching donor" (computer)** — post a request for a group nobody has on the test server (for example
+**AB−**) ✔ the box **"No matching donor is available yet"** now has a step **"Share your request on Facebook and
+WhatsApp"** with a **Share request** button.
+
+**G. All bags arranged, then close it** → when the helper's bag is confirmed and all bags are arranged ✔ the **Share
+request** button disappears (nothing left to ask for), and a new link preview says **"All bags arranged"** without a
+picture. Then tap **"No longer needed"** (or close the request) ✔ the link page says the request is closed (no "I can
+help").
+
+**H. On the phone (after Claude sends the app update — Claude will say when)** — repeat B2–B5 in the app ✔ **Share**
+opens Android's share list (WhatsApp, Messenger…).
+
+**I. Switch it off again** — same as A2, with `"enabled": false` and the reason `"QA finished"`. (Leave the Cloudinary
+switch on.) Then tell Claude in the chat: **"sharing check done"** — or what looked wrong (a photo helps; never a photo
+that shows someone's phone number).
 
 ### ✅ 15. Test tool decision (30 Nov) — tests now run on GitHub
 You ran the command, thank you. Windows still can't run that test tool on your PC, so GitHub runs every test after

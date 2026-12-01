@@ -10,7 +10,7 @@ describe('blockByDefault (SCR-C01)', () => {
 });
 
 describe('reportAutoAction (PRD §5.8)', () => {
-  const links: ReportLink[] = ['requester', 'donor', 'volunteer', 'none'];
+  const links: ReportLink[] = ['requester', 'fromLink', 'donor', 'volunteer', 'none'];
 
   it('"Asked for money" freezes the account of anyone met through the request', () => {
     expect(reportAutoAction({ reason: 'money', link: 'requester', reporterConfirmed: false })).toBe('account_frozen');
@@ -34,6 +34,14 @@ describe('reportAutoAction (PRD §5.8)', () => {
     }
     for (const reason of REPORT_REASONS) {
       expect(reportAutoAction({ reason, link: 'none', reporterConfirmed: true })).toBeUndefined();
+    }
+  });
+
+  it('someone who answered from a shared link freezes nothing on their own (Q-077: anyone can answer a link)', () => {
+    for (const reason of REPORT_REASONS) {
+      for (const reporterConfirmed of [true, false]) {
+        expect(reportAutoAction({ reason, link: 'fromLink', reporterConfirmed })).toBeUndefined();
+      }
     }
   });
 });

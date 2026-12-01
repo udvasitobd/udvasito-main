@@ -4,7 +4,7 @@
  * helpline, the search timeline with counts,
  * the **No donors yet** panel (F-504) and the collapsible details. Each confirmed donor has a "Donor not responding"
  * link; a donor marked so stays listed, with their number, in case they call. Pure: the route
- * (`app/(app)/request/[id].tsx`) loads the data and owns the actions.
+ * (`app/(app)/request/[id]/index.tsx`) loads the data and owns the actions.
  */
 import type { api } from '@convex/_generated/api';
 import type { FunctionReturnType } from 'convex/server';
@@ -26,7 +26,7 @@ import {
   UnitsBar,
   useLanguage,
 } from '@/components';
-import { BadgeCheck, ChevronDown, ChevronUp, Droplet, Flag, Phone, TriangleAlert } from '@/components/icons';
+import { BadgeCheck, ChevronDown, ChevronUp, Droplet, Flag, Phone, Share2, TriangleAlert } from '@/components/icons';
 import { telUrl } from '@/features/alerts/links';
 import { componentWords, deadlineWords, distanceWords, groupWords } from '@/features/alerts/words';
 import { useAppConfig } from '@/lib/appConfig';
@@ -202,16 +202,19 @@ function Step({ n, text, children }: { n: number; text: string; children: ReactN
 
 /**
  * SCR-M03 item 6 (F-504): no donor matched at publish, so the requester hears it at once, with what else to try.
- * Each step appears only when it can be done: the helpline once a number is set, blood banks when the district has
- * any. "Share your request" (step 2) waits for the share card (if-time, specs SCR-M05) — no dead advice (§1.9).
+ * Each step appears only when it can be done, numbered in order: the helpline once a number is set, "Share your
+ * request" (SCR-M05) while `features.sharedLinks` is on and the owner can act (`onShare`), blood banks when the
+ * district has any — no dead advice (§1.9).
  */
-function NoDonors({ view }: { view: OwnerView }) {
+function NoDonors({ view, onShare }: { view: OwnerView; onShare?: () => void }) {
   const { t } = useTranslation();
   const config = useAppConfig();
   if (!view.noDonors.show) return null;
   const helpline = Boolean(config?.helplineAvailable);
   const banks = view.noDonors.bloodBanks;
-  const anything = helpline || banks.length > 0;
+  const anything = helpline || Boolean(onShare) || banks.length > 0;
+  const shareStep = helpline ? 2 : 1;
+  const banksStep = shareStep + (onShare ? 1 : 0);
   return (
     <View className="gap-s4">
       <Banner
@@ -224,8 +227,13 @@ function NoDonors({ view }: { view: OwnerView }) {
           <HelplineButton labelKey="request.fallbackTitle" variant="primary" />
         </Step>
       ) : null}
+      {onShare ? (
+        <Step n={shareStep} text={t('request.noDonors.step2')}>
+          <Button label={t('request.share')} icon={Share2} variant="secondary" onPress={onShare} block />
+        </Step>
+      ) : null}
       {banks.length > 0 ? (
-        <Step n={helpline ? 2 : 1} text={t('request.noDonors.step3')}>
+        <Step n={banksStep} text={t('request.noDonors.step3')}>
           {banks.map((bank) => (
             <BloodBankRow key={bank.hospitalId} bank={bank} />
           ))}
@@ -334,6 +342,7 @@ export function MyRequestView({
   now,
   onNotResponding,
   onReport,
+  onShare,
 }: {
   view: OwnerView;
   now: number;
@@ -341,6 +350,8 @@ export function MyRequestView({
   onNotResponding?: (donor: OwnerDonor) => void;
   /** Opens the report sheet about that donor or volunteer (SCR-C01). */
   onReport?: (person: ReportTarget) => void;
+  /** Opens "Share your request" (SCR-M05) — only while the request is open and `features.sharedLinks` is on. */
+  onShare?: () => void;
 }) {
   const { request } = view;
   return (
@@ -350,7 +361,7 @@ export function MyRequestView({
       <HelpComing view={view} {...(onNotResponding ? { onNotResponding } : {})} {...(onReport ? { onReport } : {})} />
       <VolunteerHelp view={view} {...(onReport ? { onReport } : {})} />
       <Progress view={view} />
-      <NoDonors view={view} />
+      <NoDonors view={view} {...(onShare ? { onShare } : {})} />
       <Details request={request} />
     </View>
   );

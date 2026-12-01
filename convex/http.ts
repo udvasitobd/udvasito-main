@@ -1,13 +1,17 @@
 /**
  * HTTP endpoints on the Convex site URL — specs §6.5. P0: Better Auth routes, `/health`, `/public/helpline`;
- * P1: `/telegram/webhook`; P5: `/public/stats`. The WhatsApp webhook and `/slip/:id` arrive with their phases.
+ * P1: `/telegram/webhook`; P5: `/public/stats`; P7: `/public/request/<slug>`. The WhatsApp webhook and `/slip/:id` arrive
+ * with their phases.
  */
 import { httpRouter } from 'convex/server';
 
 import { internal } from './_generated/api';
 import { httpAction } from './_generated/server';
+import { cloudinaryConfig, drawnCard, PREVIEW_CHECK_MS } from './_lib/cloudinary';
 import { networkKey } from './_lib/network';
 import { rateLimiter, retryAfterMinutes } from './_lib/rateLimits';
+import { siteUrl } from './_lib/sharedLinks';
+import { cardLines, previewText, shareLink } from './_lib/shareText';
 import { parseUpdate, sameSecret, sendReply } from './_lib/telegram';
 import { authComponent, createAuth } from './auth';
 
@@ -65,6 +69,34 @@ http.route({
     const stats = await ctx.runQuery(internal.stats.publicSnapshot, {});
     if (!stats) return json({ error: 'ERR_NOT_FOUND' }, 503, { ...cors, 'Cache-Control': 'no-store' });
     return json(stats, 200, { ...cors, 'Cache-Control': 'public, max-age=300' });
+  }),
+});
+
+/**
+ * The link preview of a shared request (`/r/<slug>`, Q-077 #6): Facebook and WhatsApp run no JavaScript, so the
+ * Cloudflare Worker writes this into the page's `og:` and `twitter:` tags. Public facts only — never a name or a number.
+ * `?lang=en|bn`, else the language the request was posted in. 404 while `features.sharedLinks` is off, or for a
+ * practice, hidden or unknown request. The card only while the request asks for help, and only once Cloudinary shows
+ * it (one quick check, no upload): apps keep the first preview they get, so never a broken picture.
+ */
+http.route({
+  pathPrefix: '/public/request/',
+  method: 'GET',
+  handler: httpAction(async (ctx, request) => {
+    const url = new URL(request.url);
+    const slug = url.pathname.slice('/public/request/'.length);
+    const notFound = () => json({ error: 'ERR_NOT_FOUND' }, 404, { 'Cache-Control': 'no-store' });
+    if (!/^[a-z0-9]{1,32}$/.test(slug)) return notFound();
+    const facts = await ctx.runQuery(internal.requests.linkPreview, { slug });
+    if (!facts) return notFound();
+    const asked = url.searchParams.get('lang');
+    const lang = asked === 'en' || asked === 'bn' ? asked : facts.lang;
+    const config = cloudinaryConfig();
+    const imageUrl =
+      config && facts.status === 'live'
+        ? await drawnCard(config, cardLines(facts, shareLink(siteUrl(), facts.slug), lang), fetch, PREVIEW_CHECK_MS)
+        : null;
+    return json({ ...previewText(facts, lang), imageUrl, lang }, 200, { 'Cache-Control': 'public, max-age=300' });
   }),
 });
 

@@ -6,10 +6,12 @@
  * was alerted to it or was the volunteer shown to the family (`requester`), the reporter posted it and the subject was
  * alerted to it (`donor`), or the reporter posted it and the subject was the volunteer shown (`volunteer`, V09,
  * Q-045). Only a linked report freezes anything, so nobody can freeze a stranger's account by typing an id.
+ * Someone who answered the request from a shared link (`fromLink`, Q-077) met its poster too, but chose the request
+ * themselves — anyone can — so their report goes to the moderators and freezes nothing on its own.
  */
 import type { ReportReason } from './validation';
 
-export type ReportLink = 'requester' | 'donor' | 'volunteer' | 'none';
+export type ReportLink = 'requester' | 'fromLink' | 'donor' | 'volunteer' | 'none';
 export type ReportAutoAction = 'account_frozen' | 'reveals_frozen';
 export type ReportSeverity = 'high' | 'medium' | 'low';
 
@@ -27,7 +29,7 @@ export function reportAutoAction(input: {
   link: ReportLink;
   reporterConfirmed: boolean;
 }): ReportAutoAction | undefined {
-  if (input.link === 'none') return undefined;
+  if (input.link === 'none' || input.link === 'fromLink') return undefined;
   if (input.reason === 'money') return 'account_frozen';
   if (input.reason === 'fake' && input.link === 'requester' && input.reporterConfirmed) return 'reveals_frozen';
   return undefined;
