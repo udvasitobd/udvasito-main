@@ -414,6 +414,75 @@ same as A, with `"enabled": false` and the reason `"QA finished"` ✔ the **"Pos
 the Volunteer tab (and `sharedLinks` off too, if you switched it on for E). Then tell Claude: **"family post check done"** — or what looked wrong (a photo helps; cover any
 phone number).
 
+### 👉 24. Check P7 feature 8 — hospital slip photos and "Slip checks" (about 25 minutes — ready now: merged into the test website on 1 Dec)
+**What it is:** a family can add a photo of the hospital's blood request slip to their request. A volunteer looks at
+the photo inside the app (never as a link anyone could open) and taps **"Looks genuine — verify"** — the request then
+shows a **"Hospital slip verified"** badge, and donors trust it more. If the photo is not clear, the volunteer taps
+**"Can't verify"** and writes why; the family sees the reason and can send a new photo. The photo is deleted a few
+days after the request closes.
+Like every P7 feature it is **switched off** until member 3 checks it — switch it on on the **test** server only.
+You need: the computer (Chrome, **team** account — an admin, so it has the **Volunteer** tab) and the **POCO** (a
+helper's account, as in 👉 23). **Never use a real patient's slip.** Write on a sheet of paper:
+`TEST SLIP — UDVASITO — O+ 1 bag` and use a photo of that.
+
+**A. The feature switch (2 minutes)** — the same as 👉 21 A (**dashboard.convex.dev** → **udvasito-staging** →
+**Production** → **Functions** → **admin/ops** → **setFeature** → **Run function**), with:
+```
+{"feature": "slips", "enabled": true, "reason": "QA on the test website"}
+```
+→ **Run**. ✔ The answer lists all switches with `"slips": true`.
+
+**B. The family adds the photo (the POCO's Chrome, staging.udvasito.com, the helper's account)** — the installed test
+app gets this screen with the next app update (Claude will say when; then also do G).
+1. Post a test request (any blood group, 1 bag) from the **Requests** tab, or use an open one of the helper's.
+2. On the request's page, under **"No donors yet"** (if it shows) ✔ a box **"Attach hospital slip (gets a "verified"
+   badge)"** with _"Only volunteers see the photo. It is deleted after the request closes."_ and one button
+   **"Choose a photo"** (on the website; the app also has **"Take a photo"**).
+3. **"Choose a photo"** ✔ Chrome offers **Camera** or **Files** → **Camera** → photograph the TEST SLIP paper → ✔.
+4. ✔ After a few seconds the box says **"Slip sent — a volunteer will check it."** and the buttons are gone.
+   (No internet? ✔ _"The slip was not sent. Please try again."_ — try it with the phone in flight mode if you like.)
+
+**C. The volunteer checks it (computer, staging.udvasito.com, team account)**
+1. **Volunteer** tab ✔ on the board, the request has a small chip **"Slip to check"**, and below the board a row
+   **"Slip checks"** with the number **1** on it → tap it.
+2. ✔ The list shows the request: blood group, component, bags, the hospital, when it is needed and **when the photo
+   came** — no name and no phone number. Tap it ✔ it opens below: a grey box first, then the photo with the words
+   **"UDVASITO — for verification only"** written across it, and a button **"Zoom in"**.
+3. **"Zoom in"** ✔ the photo gets twice as big and you can scroll it sideways; the button now says **"Fit to
+   screen"**. ✔ There is no download or share button, and the page address does not change — the photo is never a
+   link.
+4. Tap **"Can't verify"** ✔ a sheet asks for a reason, with _"The family sees this reason."_ Type
+   `Test: the hospital stamp is not visible` → confirm ✔ the message **"Slip checked"** and the list is empty:
+   **"No slips waiting."**
+5. On the POCO ✔ the box now says **"A volunteer couldn't verify the slip: Test: the hospital stamp is not
+   visible"**, with the two buttons again. Send the photo again (**"Choose a photo"** this time).
+6. Computer → **Slip checks** ✔ the request is back → open it → **"Looks genuine — verify"** ✔ **"Slip checked"**.
+7. On the POCO ✔ the slip box is gone and the request shows the badge **"Hospital slip verified"**.
+8. Switch to **বাংলা** ✔ the row says **"স্লিপ যাচাই"** and the watermark **"উদ্ভাসিত — শুধু যাচাইয়ের জন্য"**.
+   Switch back to English.
+
+**D. Who must NOT see the photo (2 minutes, no phone needed)** — in PowerShell, ask the server for a slip without
+signing in:
+`curl.exe -s -o NUL -w "%{http_code}" "https://outstanding-grasshopper-711.eu-west-1.convex.site/slip/anything"`
+✔ prints `401` (not signed in → no photo). A signed-in person who is not the family, a volunteer for that area or an
+admin gets `404` — the server never even says whether a slip exists.
+
+**E. The record (computer)** — **Admin** tab → **Audit log** ✔ rows **"Slip photo viewed"** (each time you opened
+the photo) and **"Slip checked"** (twice).
+
+**F. Without Chrome or a phone (quick check that the website is up to date)** — in PowerShell:
+`curl.exe -s -o NUL -w "%{http_code}" "https://staging.udvasito.com/volunteer/slips"` ✔ prints `200` (the page itself
+needs sign-in, so the real check is B–E).
+
+**G. Later, in the test app (after the next app update, 3 minutes)** — on the POCO's test app, a new test request →
+**"Take a photo"** → the first time Android asks for the camera: tap **"Don't allow"** ✔ the gallery opens instead
+(nothing breaks) → pick any photo of the TEST SLIP paper ✔ **"Slip sent — a volunteer will check it."**
+
+**H. Tidy up and switch it off** — on the POCO, close the test request (**"No longer needed"** → **Confirm**); its
+photo is deleted automatically within 7 days. Then the same as A, with `"enabled": false` and the reason
+`"QA finished"` ✔ the **"Slip checks"** row disappears from the Volunteer tab and the slip box from the request page.
+Then tell Claude: **"slip check done"** — or what looked wrong (a photo helps; cover any phone number).
+
 ### ✅ 15. Test tool decision (30 Nov) — tests now run on GitHub
 You ran the command, thank you. Windows still can't run that test tool on your PC, so GitHub runs every test after
 each push instead (about 2 minutes). Nothing else is needed from you. Please keep Smart App Control on.

@@ -80,6 +80,24 @@ Last updated: 2026-12-01 — P7 #1–#3 merged into staging (PR #19–#21); #4 i
   purge closes them); merge suggestions null familyFirstName while held; a volunteer's retry after the takeover →
   `handedOver: true` → SCR-V03. Lockfile: cross-spawn bumped (npm audit critical, 357eb27) — re-run the fingerprint
   compare before the next `eas update`. Web shell 612400 B (2000 B left). for_me 👉 23.
+- #8 slips MERGED into staging (PR #24, 6eedfdb; staging Convex deployed, no index change), Q-081 + review addendum
+  (1–7): server 4711684 — `convex/rules/slips.ts` (pure: slipResize 1600 px, SLIP_JPEG_QUALITY 0.7, checkSlipPick
+  VAL-12, checkStoredSlip ≤500 KB JPEG/PNG/WebP, canAttachSlip = open && !verified && slipStatus none|rejected),
+  `_lib/slips.ts` (ownerSlip null when read-only/closed/verified; volunteerSlip canReview = active && !hidden &&
+  no self-verification; deleteStoredFile), `requests.generateSlipUploadUrl` (rate `slipUploadsPerDay`) /
+  `attachSlip` (not allowed → delete upload, return null), `convex/slips.ts` queue (board districts, admins all;
+  frozen → []) / review / internal openForView (family → file; else 403 frozen / 404 non-volunteer BEFORE lookup;
+  caseRequest failure → 404; audit slip_viewed), http `GET /slip/<id>` Bearer, no-store. Retention: S-26 photo
+  delete after close; `sweepUploads` every upload ≥1 day old by `_creationTime` cursor, 100/batch, reschedules
+  itself; purge resets slipStatus. Client b7fff1d — SlipPanel (lazy via `lazyPart`, only when `view.slip`),
+  photo.ts, SlipChecksScreen (SCR-V04), SlipReview (keyed by request), V03 section, board chip. for_me 👉 24.
+  - **CSP:** connect-src has NO `blob:` → web code must never `fetch(blob:)`. expo-image-manipulator on web:
+    `saveAsync({base64:true})` returns base64 without the data: prefix (+ a blob: uri to revoke) → atob → Blob.
+    renderAsync on web loads via `new Image()` (EXIF applied by the browser); native: render once first to get the
+    oriented width/height, then resize. ImageRef extends SharedRef → `release()` in finally.
+  - **Metro `__common`:** modules shared by ≥2 async chunks land in `__common`, loaded at start-up. `lazyPart`
+    (src/features/lazyScreens) keeps a part's chunk separate. Web shell now **611846 B of 614400 (2554 B left)**
+    = html+scripts 592646 (entry 580080, __common 6676) + bn chunk 19200 (node zlib level 9).
 
 ## NOW (2026-11-30) — P6 building (developer: "finish all the phases and code-review, merge"; Chrome paused)
 - New session (different Claude account): **Claude in Chrome is unavailable until the developer says so** → verify
