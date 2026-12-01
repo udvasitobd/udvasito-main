@@ -54,9 +54,8 @@ Last updated: 2026-12-01 — P7 #1–#3 merged into staging (PR #19–#21); #4 i
   Convex deploy); newerImpact (slow old answer never wins); hidden tab skips + catches up on visibilitychange; clock
   via useNow(60 s); `landing.impactCount_one/_other` with `{{count}}`; failed chunk retried on next draw.
   **PR #22 MERGED 2026-12-01** (76e3b93); staging Convex deployed (no index change).
-  **WEB SHELL BUDGET: 614169 B of 614400 (231 B left)** with ImpactNumbers lazy (measure with node zlib — Python's
-  gzip gives ~3 KB more and is NOT what the check uses). The next feature adding start-up copy
-  or eager code WILL go over. Metro puts modules shared by ≥2 lazy chunks into `__common` (loaded at start), so moving
+  **WEB SHELL BUDGET: 610667 B of 614400 (3733 B left)** after `CURRENT_RELEASE_ID` became a number (P7 #7, -3502 B;
+  measure with node zlib — Python's gzip gives ~3 KB more and is NOT what the check uses). Every start-up byte counts. Metro puts modules shared by ≥2 lazy chunks into `__common` (loaded at start), so moving
   a helper out of a lazy-only module saves nothing (tried with AreaPicker/namesOf: +162 B, reverted). Measure with
   scratchpad sz.mjs (html+scripts) + largest en/bn chunk; attr.mjs/attr2.mjs attribute entry bytes from a
   `--source-maps` export (hold zz-preview). Biggest project files in entry: MyRequestView, request/new, PlacePicker,
@@ -537,7 +536,9 @@ across regions and Free plan has no metered billing → kept ADR T-2 (EU-Dublin)
 - Root ErrorBoundary renders OUTSIDE RootLayout's providers → it now reads font state itself (src/lib/fonts.ts
   appFontsLoaded via expo-font isLoaded). Without it the iQOO system font mis-measured bold text ("Try again" off-centre).
 - UPDATE BAR (CMP-UpdateBanner, specs §1.3.5, Q-028, 2026-11-28): every release people will notice ADDS an entry to
-  public/whats-new.json (id = previous + 1, date, en + bn with the same number of lines; whatsNew.test.ts checks it).
+  public/whats-new.json (id = previous + 1, date, en + bn with the same number of lines; whatsNew.test.ts checks it)
+  AND raises `CURRENT_RELEASE_ID` in src/lib/updateStore.ts to that id in the same commit (a number since 2026-12-01 so
+  the notes stay out of the start-up shell; updateStore.test.ts fails until they match).
   Web: bar when the live /whats-new.json id > the bundled id (checked on open + visibilitychange + focus; Update now =
   reload). Android: bar when expo-updates finds an update (ON_LOAD at start + AppState 'active'; Update now = fetch if
   needed + reloadAsync with a white reload screen) or latestAppVersion > app version with apkUrl set (opens apkUrl).
