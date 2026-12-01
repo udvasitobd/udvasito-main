@@ -22,7 +22,17 @@ type Target =
   | { type: 'request'; requestId: Id<'requests'>; bloodGroup: Doc<'requests'>['bloodGroup'] | null }
   | { type: 'item'; itemId: Id<'moderationItems'>; kind: Doc<'moderationItems'>['kind'] | null }
   | { type: 'setting'; key: string }
+  | { type: 'drive'; code: string; change: DriveChange }
   | { type: 'other' };
+
+/** `campaign_saved` keeps the drive's code and what changed (Q-078): the row says which drive, even after a rename. */
+const DRIVE_CHANGES = ['created', 'renamed', 'ended', 'reopened'] as const;
+type DriveChange = (typeof DRIVE_CHANGES)[number];
+function driveOf(row: Row): Target {
+  const meta = row.meta as Record<string, unknown> | undefined;
+  const change = DRIVE_CHANGES.find((c) => c === meta?.change);
+  return typeof meta?.code === 'string' && change ? { type: 'drive', code: meta.code, change } : { type: 'other' };
+}
 
 /** `role_changed` / `status_changed` keep the before and after as short codes; `usage_recorded` as numbers. */
 const CHANGES: ReadonlySet<string> = new Set(['role_changed', 'status_changed', 'usage_recorded']);
@@ -51,6 +61,8 @@ async function targetOf(ctx: QueryCtx, row: Row): Promise<Target> {
     }
     case 'setting':
       return { type: 'setting', key: row.targetId };
+    case 'campaign':
+      return driveOf(row);
     default:
       return { type: 'other' };
   }

@@ -173,6 +173,7 @@ describe('profiles.completeOnboarding', () => {
   });
 
   it('keeps a campaign code only for an open drive, in any case, and counts the sign-up (Q-078)', async () => {
+    vi.useFakeTimers();
     const t = makeT();
     const [open, ended] = await t.run(async (ctx) => [
       await ctx.db.insert('campaigns', { code: 'CU-DRIVE-1', name: 'Campus drive', active: true }),
@@ -203,6 +204,7 @@ describe('profiles.completeOnboarding', () => {
     const twice = await signIn(t, 'g@example.com');
     await twice.as.mutation(api.profiles.completeOnboarding, form({ campaignCode: 'CU-DRIVE-1' }));
     await twice.as.mutation(api.profiles.completeOnboarding, form({ campaignCode: 'CU-DRIVE-1' }));
+    await t.finishAllScheduledFunctions(() => vi.runAllTimers());
 
     const drives = await t.run(async (ctx) => [await ctx.db.get(open), await ctx.db.get(ended)]);
     expect(drives.map((row) => row?.signups)).toEqual([3, 4]);

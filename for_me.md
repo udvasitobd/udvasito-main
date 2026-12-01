@@ -290,7 +290,8 @@ menu at the top → **Production** (`outstanding-grasshopper-711`, the **test** 
 2. **End drive** → a box asks _"End this drive? …"_ → **End drive** ✔ "Drive saved", a grey **Ended** label, the
    message _"This drive has ended…"_, and **no QR code** (and no share or download buttons).
 3. **Reopen drive** ✔ the QR code and the buttons come back.
-4. **Admin** tab → **Audit log** ✔ rows **"Campus drive saved"** for the start, the rename, the end and the reopen.
+4. **Admin** tab → **Audit log** ✔ rows **"Campus drive saved"**, each with **"Drive TEST-DEC · started"**,
+   **"· renamed"**, **"· ended"** and **"· reopened"** in the "About" column.
 
 **F. As a volunteer (optional, if a volunteer account is handy)** → the **Volunteer** tab ✔ a row **"Campus drives"**
 under "Verify someone in person" → only the **open** drives, without "New drive", "Edit drive" or "End drive".
@@ -299,8 +300,9 @@ under "Verify someone in person" → only the **open** drives, without "New driv
 `curl.exe -s -o NUL -w "%{http_code}" "https://staging.udvasito.com/volunteer/drives"` ✔ prints `200` (the page
 itself needs sign-in, so the real check is B–E).
 
-**H. Switch it off again** — same as A, with `"enabled": false` and the reason `"QA finished"` ✔ the "Campus drives"
-rows disappear. Then tell Claude: **"drives check done"** — or what looked wrong (a photo helps).
+**H. End the test drive, then switch it off again** — first **End drive** on TEST-DEC (an open drive keeps counting
+sign-ups even while the switch is off). Then the same as A, with `"enabled": false` and the reason `"QA finished"`
+✔ the "Campus drives" rows disappear. Then tell Claude: **"drives check done"** — or what looked wrong (a photo helps).
 
 ### ✅ 15. Test tool decision (30 Nov) — tests now run on GitHub
 You ran the command, thank you. Windows still can't run that test tool on your PC, so GitHub runs every test after

@@ -213,7 +213,8 @@ export const completeOnboarding = signedInMutation({
       ...(campaignCode !== undefined ? { campaignCode } : {}),
       ...area,
     });
-    if (counted) await ctx.db.patch(counted._id, { signups: (counted.signups ?? 0) + 1 });
+    // Counted just after, apart from this sign-up (many students at one stall add to the same drive row).
+    if (counted) await ctx.scheduler.runAfter(0, internal.campaigns.countSignup, { campaignId: counted._id });
     // The device records when the box was ticked; a clock ahead of the server never stores a future time.
     const acceptedAt = Math.min(args.consentAcceptedAt, now);
     await ctx.db.insert('consents', {

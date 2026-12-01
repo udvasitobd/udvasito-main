@@ -967,6 +967,11 @@ Same intake + form as SCR-M02 with: required paste box, contact number taken fro
 | `admin.drives.endConfirm` | End this drive? People who sign up from its QR code later are not counted for it. | এই ক্যাম্পেইন শেষ করবেন? পরে এর QR কোড থেকে নিবন্ধন করলে তা এই ক্যাম্পেইনে গণনা হবে না। |
 | `admin.drives.reopen` | Reopen drive | ক্যাম্পেইন আবার চালু করুন |
 | `admin.drives.saved` | Drive saved | ক্যাম্পেইন সংরক্ষিত হয়েছে |
+| `admin.target.drive` | Drive {{code}} · {{change}} | ক্যাম্পেইন {{code}} · {{change}} |
+| `admin.driveChange.created` | started | শুরু হয়েছে |
+| `admin.driveChange.renamed` | renamed | নাম বদলানো হয়েছে |
+| `admin.driveChange.ended` | ended | শেষ হয়েছে |
+| `admin.driveChange.reopened` | reopened | আবার চালু হয়েছে |
 
 #### SCR-V08 · Drive QR code · `/volunteer/drives/[code]` (if-time, Q-078)
 **Who:** as SCR-V07.

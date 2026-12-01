@@ -13,6 +13,7 @@ import { insertProfile, makeT, signIn, type T } from './test.setup';
 
 afterEach(() => {
   vi.unstubAllEnvs();
+  vi.useRealTimers();
 });
 
 async function failure(promise: Promise<unknown>) {
@@ -221,6 +222,18 @@ describe('campaigns.update / setActive', () => {
     await admin.as.mutation(api.campaigns.setActive, { campaignId, active: true });
     const changes = (await auditsOf(t)).map((row) => (row.meta as { change: string }).change);
     expect(changes.filter((change) => change === 'ended' || change === 'reopened')).toEqual(['ended', 'reopened']);
+    // The audit log (SCR-A06) says which drive and what changed.
+    const { page } = await admin.as.query(api.admin.audit.list, {
+      action: 'campaign_saved',
+      paginationOpts: { numItems: 10, cursor: null },
+    });
+    expect(page.map((row) => row.target)).toEqual(
+      expect.arrayContaining([
+        { type: 'drive', code: 'CU-ART', change: 'created' },
+        { type: 'drive', code: 'CU-SCI', change: 'ended' },
+        { type: 'drive', code: 'CU-SCI', change: 'reopened' },
+      ]),
+    );
   });
 
   it('answers "not found" for an unknown code', async () => {
@@ -231,6 +244,7 @@ describe('campaigns.update / setActive', () => {
 
 describe('campaigns — sign-ups', () => {
   it('counts a real adult who signs up with the drive’s link while it is open', async () => {
+    vi.useFakeTimers();
     const { t, admin, volunteer } = await setup();
     await admin.as.mutation(api.campaigns.create, { code: 'CU-SCI', name: 'Science faculty' });
     const form = {
@@ -243,12 +257,16 @@ describe('campaigns — sign-ups', () => {
     };
     const first = await signIn(t, 'student1@example.com');
     await first.as.mutation(api.profiles.completeOnboarding, { ...form, campaignCode: 'cu-sci' });
+    // Counted just after the sign-up, apart from it.
+    expect((await volunteer.as.query(api.campaigns.get, { code: 'CU-SCI' })).signups).toBe(0);
+    await t.finishAllScheduledFunctions(() => vi.runAllTimers());
     expect((await volunteer.as.query(api.campaigns.get, { code: 'CU-SCI' })).signups).toBe(1);
 
     const [drive] = await admin.as.query(api.campaigns.list, {});
     await admin.as.mutation(api.campaigns.setActive, { campaignId: drive!._id, active: false });
     const late = await signIn(t, 'student2@example.com');
     await late.as.mutation(api.profiles.completeOnboarding, { ...form, phone: '01812345678', campaignCode: 'CU-SCI' });
+    await t.finishAllScheduledFunctions(() => vi.runAllTimers());
     expect((await admin.as.query(api.campaigns.get, { code: 'CU-SCI' })).signups).toBe(1);
   });
 });

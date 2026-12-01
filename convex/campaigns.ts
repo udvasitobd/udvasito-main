@@ -1,7 +1,8 @@
 /**
  * Campus drives (F-708, US-V07, Q-078; SCR-V07, SCR-V08): admins start, rename, end and reopen a drive; approved
  * volunteers show its QR code (`<site>/?c=<CODE>`, drawn in the app) at their stall. `profiles.completeOnboarding`
- * counts a real adult sign-up with an open drive's code (`signups`).
+ * keeps an open drive's code on a real adult's profile and `countSignup` adds one to the drive's `signups` just after.
+ * Counting goes on while the switch is off (as the dashboard's 30-day list does); ending a drive stops it.
  *
  * - Only while `features.campaignStats` is on, and never in the Practice area: drives are real (posters, real
  *   sign-ups), so every function answers "not found" there (CLAUDE.md rule 6).
@@ -11,7 +12,7 @@
 import { v } from 'convex/values';
 
 import type { Doc, Id } from './_generated/dataModel';
-import type { QueryCtx } from './_generated/server';
+import { internalMutation, type QueryCtx } from './_generated/server';
 import { writeAudit } from './_lib/audit';
 import { adminMutation, volunteerQuery, type Caller } from './_lib/auth';
 import { appError, validationError } from './_lib/errors';
@@ -156,3 +157,17 @@ async function audit(
     meta: { code, change },
   });
 }
+
+/**
+ * One more sign-up for a drive (Q-078), scheduled by `profiles.completeOnboarding` once the profile is saved. Every
+ * student at a stall adds to this one row: done apart from onboarding, a clash between two of them retries only this
+ * small write, never someone's sign-up.
+ */
+export const countSignup = internalMutation({
+  args: { campaignId: v.id('campaigns') },
+  handler: async (ctx, { campaignId }) => {
+    const drive = await ctx.db.get(campaignId);
+    if (drive) await ctx.db.patch(campaignId, { signups: (drive.signups ?? 0) + 1 });
+    return null;
+  },
+});

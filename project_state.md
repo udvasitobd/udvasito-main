@@ -36,11 +36,14 @@ Last updated: 2026-12-01 — P7 #1 (PR #19) and #2 (PR #20, b10b03b) merged into
   step 20 H waits for the next app update — batch it with later P7 features, whats-new entry first).
 - #3 campaignStats on branch `p7/campaigns` (from staging): cc9ed36 server (convex/campaigns.ts list/get/create/
   update/setActive — volunteerQuery/adminMutation, NOT_FOUND while switch off or practice; VAL-28 drive code
-  2–32 A–Z0–9-, VAL-29 name ≤60; `campaigns.signups` + `by_active`; completeOnboarding counts `?c=` once, open
+  3–32 A–Z0–9_-, VAL-29 name ≤60; `campaigns.signups` + `by_active`; completeOnboarding counts `?c=` once, open
   drive only; src/lib/qr.ts own QR encoder byte/ECC-M v1–9), 451f20f app (SCR-V07 DrivesScreen + DriveSheet,
   SCR-V08 DriveScreen: QR ≥240 dp whole dp/module, black on white; Share/Copy/web Download SVG only while open;
   admin Edit/End(dialog)/Reopen; entry rows in Volunteer tools + Admin tools when switch on and not practice).
-  Q-078 + addendum. for_me 👉 21 = manual check. Next: PR → review → merge → convex deploy → #4 impactNumbers.
+  Q-078 + addendum. for_me 👉 21 = manual check. PR #21; review (4 nits) fixed: the count is a scheduled
+  `internal.campaigns.countSignup` (no clash inside onboarding), counting goes on while the switch is off (end a
+  drive to stop it), audit target `{type:'drive', code, change}` → "Drive CODE · ended". Next: #4 impactNumbers
+  (drafts in scratchpad p7-4/ + q079.md).
 
 ## NOW (2026-11-30) — P6 building (developer: "finish all the phases and code-review, merge"; Chrome paused)
 - New session (different Claude account): **Claude in Chrome is unavailable until the developer says so** → verify
