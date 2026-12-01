@@ -150,6 +150,9 @@ export const SlipChecksScreen = staffScreen(() =>
 export const SlipReview = lazyPart(() => import('@/features/volunteer/SlipReview').then((m) => m.SlipReview));
 export const MyDataPanel = lazyScreen(() => import('@/features/account/MyData').then((m) => m.MyDataPanel));
 export const AlertGuideScreen = lazyScreen(() => import('@/features/push/AlertGuide').then((m) => m.AlertGuideScreen));
+export const DonorHistoryScreen = lazyScreen(() =>
+  import('@/features/donor/DonorHistoryScreen').then((m) => m.DonorHistoryScreen),
+);
 export const AboutScreen = lazyScreen(() => import('@/features/public/AboutScreen').then((m) => m.AboutScreen));
 export const DownloadScreen = lazyScreen(() =>
   import('@/features/public/DownloadScreen').then((m) => m.DownloadScreen),
