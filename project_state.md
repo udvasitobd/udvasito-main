@@ -60,6 +60,20 @@ Last updated: 2026-12-01 — P7 #1–#3 merged into staging (PR #19–#21); #4 i
   scratchpad sz.mjs (html+scripts) + largest en/bn chunk; attr.mjs/attr2.mjs attribute entry bytes from a
   `--source-maps` export (hold zz-preview). Biggest project files in entry: MyRequestView, request/new, PlacePicker,
   donor/setup, Landing, alerts/[requestId] (all emergency/onboarding path — not lazy); UpdateBanner 2.6 KB.
+- #5 learnPages and #6 assistant wait for content (DEP-03 dengue page + data/faq.csv, medically reviewed) — skipped
+  for now, built after #7–#10 if the content arrives.
+- #7 volunteerPost on branch `p7/volunteer-post` (from staging 6da045e), Q-080 (decision as recommended):
+  server — `requests.create` source `volunteer_paste` (volunteer+ and switch on, else ERR_FORBIDDEN; volunteer limits
+  via canCreateRequest; `createdByVolunteerId`; contactPhoneVerified false), `requests.familyPosts` (index
+  `by_contactPhone` [isDemo, contactPhone, status], live+covered, ≤10) and `requests.claimFamilyPost` (caller's
+  verified phone == contactPhone → requesterId = caller, contactPhoneVerified true, `_lib/visibility.handOverReveals`
+  moves active reveals, audit `family_post_claimed`, event). `_lib/requestFacts` volunteerPosted / heldByVolunteer:
+  while held, the contact card name is `volunteerPost.family` (firstName null) and no trackRecord. App — SCR-V05
+  `/volunteer/post` (VolunteerPostScreen, staffScreen lazy) = `RequestFormScreen` (moved out of request/new.tsx) with
+  `family` prop (admin copy passed in as strings — Q-071 guard: no admin-key text outside features/admin|volunteer,
+  comments included); QuickIntake `familyLabel` (paste box only, filled as 'paste'); Post only after a fill;
+  VolunteerPostNote on alert, SCR-M03, board, SCR-V03, /r/<slug>; Home FamilyPostCard (item 6a) when switch on +
+  phone verified. Tests convex/volunteerPost.test.ts (10). Web shell 612354 B (+1687; 2046 B left). for_me 👉 23.
 
 ## NOW (2026-11-30) — P6 building (developer: "finish all the phases and code-review, merge"; Chrome paused)
 - New session (different Claude account): **Claude in Chrome is unavailable until the developer says so** → verify

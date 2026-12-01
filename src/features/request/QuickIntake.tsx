@@ -5,6 +5,9 @@
  * The AI notice shows only while the AI helper is on (`aiFeatures.intake`); when it is off the button still fills
  * the form from the rules parser, with no AI wording (Q-052). What the fill found is reported by the screen below
  * the button (`notice`). The text stays in the box whatever happens ("Your text is saved").
+ *
+ * `familyLabel` (SCR-V05, Q-080): only the box for the family's public post, under that label, always open, with
+ * "Only use posts the family made public." under it — no voice. It is filled as a paste.
  */
 import { checkIntakeText } from '@convex/rules/request';
 import { useRef, useState, type ReactNode } from 'react';
@@ -26,11 +29,13 @@ export function QuickIntake({
   busy,
   notice,
   onFill,
+  familyLabel,
 }: {
   aiOn: boolean;
   busy: boolean;
   notice: ReactNode;
   onFill: (text: string, source: IntakeSource) => void;
+  familyLabel?: string | undefined;
 }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
@@ -69,8 +74,40 @@ export function QuickIntake({
       setError(checked.error.messageKey);
       return;
     }
-    onFill(checked.value, source);
+    onFill(checked.value, familyLabel === undefined ? source : 'paste');
   };
+
+  const box = (
+    <View className="gap-s3">
+      <Input
+        label={familyLabel ?? t('request.writeLabel')}
+        helper={t(familyLabel === undefined ? 'request.writePlaceholder' : 'volunteerPost.sourceNote')}
+        value={text}
+        onChangeText={change}
+        multiline
+        numberOfLines={familyLabel === undefined ? 4 : 6}
+        textAlignVertical="top"
+        autoCorrect={false}
+        error={error ? t(error) : undefined}
+      />
+      {aiOn ? (
+        <Text variant="small" tone="muted">
+          {t('request.aiNotice')}
+        </Text>
+      ) : null}
+      <Button
+        label={t('request.fillForm')}
+        icon={aiOn ? Sparkles : undefined}
+        block
+        loading={busy}
+        disabled={busy}
+        onPress={fill}
+      />
+      {notice}
+    </View>
+  );
+
+  if (familyLabel !== undefined) return <View className="rounded-md border border-line bg-surface p-s4">{box}</View>;
 
   return (
     <View className="gap-s4 rounded-md border border-line bg-surface p-s4">
@@ -103,35 +140,7 @@ export function QuickIntake({
         accessibilityState={{ expanded: open }}
         onPress={() => setOpen((o) => !o)}
       />
-      {open ? (
-        <View className="gap-s3">
-          <Input
-            label={t('request.writeLabel')}
-            helper={t('request.writePlaceholder')}
-            value={text}
-            onChangeText={change}
-            multiline
-            numberOfLines={4}
-            textAlignVertical="top"
-            autoCorrect={false}
-            error={error ? t(error) : undefined}
-          />
-          {aiOn ? (
-            <Text variant="small" tone="muted">
-              {t('request.aiNotice')}
-            </Text>
-          ) : null}
-          <Button
-            label={t('request.fillForm')}
-            icon={aiOn ? Sparkles : undefined}
-            block
-            loading={busy}
-            disabled={busy}
-            onPress={fill}
-          />
-          {notice}
-        </View>
-      ) : null}
+      {open ? box : null}
     </View>
   );
 }

@@ -180,8 +180,11 @@ export function firstErrorField(errors: FormErrors): FormField | null {
 
 const optional = (text: string) => (text.trim() === '' ? undefined : text.trim());
 
-/** How the request was written: the form alone, or "Tell us quickly" (spoken, written or pasted) — `requests.source`. */
-export type RequestSource = 'form' | 'voice' | 'text' | 'paste';
+/**
+ * How the request was written: the form alone, or "Tell us quickly" (spoken, written or pasted) — `requests.source`.
+ * `volunteer_paste`: a volunteer posting a family's public post (SCR-V05, Q-080).
+ */
+export type RequestSource = 'form' | 'voice' | 'text' | 'paste' | 'volunteer_paste';
 
 /**
  * `requests.create` arguments (ids are strings here; the screen casts them). Call only when `formErrors` is empty.

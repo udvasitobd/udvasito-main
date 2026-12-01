@@ -34,6 +34,7 @@ import { toBanglaDigits } from '@/lib/dates';
 import { colors } from '@/theme/tokens';
 
 import { statusChip, timelineStates } from './status';
+import { VolunteerPostNote } from './VolunteerPostNote';
 
 export type OwnerView = FunctionReturnType<typeof api.requests.getForOwner>;
 export type OwnerDonor = OwnerView['confirmedDonors'][number];
@@ -389,6 +390,7 @@ export function RequestSummary({ request, now }: { request: RequestFacts; now: n
           {request.verified ? <Chip label={t('alert.verified')} tone="success" icon={BadgeCheck} /> : null}
           {request.phoneVerified ? null : <Chip label={t('alert.unverified')} tone="warning" icon={TriangleAlert} />}
         </View>
+        {request.volunteerPosted ? <VolunteerPostNote /> : null}
         <View className="gap-s1">
           <Text variant="heading">{place}</Text>
           {request.place[language] && request.area[language] !== place ? (

@@ -66,7 +66,7 @@ function RequesterCard({ view }: { view: VolunteerView }) {
     );
   return (
     <ContactCard
-      name={requester.firstName}
+      name={requester.firstName ?? t('volunteerPost.family')}
       role={t('contact.role.requester')}
       phone={requester.phone}
       {...(requester.paused && !closed ? { note: t('request.revealsFrozen') } : {})}

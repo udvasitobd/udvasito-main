@@ -52,7 +52,7 @@ function Confirmed({ view }: { view: DonorView }) {
       {requester?.phone ? <SafetyCard /> : null}
       {requester ? (
         <ContactCard
-          name={requester.firstName}
+          name={requester.firstName ?? t('volunteerPost.family')}
           role={t('contact.role.requester')}
           phone={requester.phone}
           {...(view.contactsPaused ? { note: t('request.revealsFrozen') } : {})}
