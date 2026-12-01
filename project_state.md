@@ -3,7 +3,7 @@
 > Read this FIRST in every new context window, after CLAUDE.md. Keep it short and current.
 > Update it at the end of every slice. The human guide is `for_me.md`.
 
-Last updated: 2026-12-01 — P7 #1 merged (PR #19); P7 #2 code-reviewed + fixed (PR #20, ca60c81), merging next.
+Last updated: 2026-12-01 — P7 #1 (PR #19) and #2 (PR #20, b10b03b) merged into staging; #3 campaignStats next.
 
 ## NOW (2026-12-01) — P7 building (branch `p7/should-features`; Chrome still paused)
 - Developer: build every phase, code-review, merge (pre-approved). STILL ASK: prod deploy, EAS native build, new
@@ -31,7 +31,9 @@ Last updated: 2026-12-01 — P7 #1 merged (PR #19); P7 #2 code-reviewed + fixed 
   (text + link at once, `{state:'live',text,link}|{state:'covered'|'closed'}`), `shareCard` → `{imageUrl}` only;
   covered: no Share, shareCard/markShared ERR_REQUEST_CLOSED, preview "All bags arranged" no image; preview image
   via `cloudinary.drawnCard` HEAD ≤ PREVIEW_CHECK_MS 1500; viaLink only when no alert or wave 0 w/o volunteer.
-  for_me 👉 20 = manual check (flip ⏳→👉 after merge).
+  for_me 👉 20 = manual check. **PR #20 MERGED 2026-12-01** (b10b03b); staging Convex deployed (no index deleted);
+  curl: `/public/request/<unknown>` 404, `/r/<x>` 200 with the default og tags. No EAS update yet (feature off;
+  step 20 H waits for the next app update — batch it with later P7 features, whats-new entry first).
 
 ## NOW (2026-11-30) — P6 building (developer: "finish all the phases and code-review, merge"; Chrome paused)
 - New session (different Claude account): **Claude in Chrome is unavailable until the developer says so** → verify

@@ -162,7 +162,7 @@ second Chrome profile; it must be on Google's test-user list, see 👉 8 A2)
 `"QA finished"`. Then tell Claude in the chat: **"duplicate check done"** — or what looked wrong (a photo helps; never
 a photo that shows someone's phone number).
 
-### ⏳ 20. Check P7 feature 2 — sharing a request and "I can help" from a link (about 30 minutes — after Claude merges it into the test website)
+### 👉 20. Check P7 feature 2 — sharing a request and "I can help" from a link (about 30 minutes — ready now: merged into the test website on 1 Dec)
 **What it is:** a family can **share** their request (WhatsApp, Facebook, Messenger…) as a picture plus a short text
 with a link. Anyone who opens the link sees the request (no names, no phone numbers) and can tap **"I can help"** — even
 someone the app never alerted. They can also **report** a link that looks fake.
