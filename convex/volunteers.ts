@@ -28,6 +28,7 @@ import { sendAlert } from './_lib/push';
 import { rateLimitedError, rateLimiter } from './_lib/rateLimits';
 import { heldByVolunteer, progressOf, requestBasics, searchStart, volunteerPosted } from './_lib/requestFacts';
 import { requestPlaceNames, type Named } from './_lib/requestPlace';
+import { volunteerSlip } from './_lib/slips';
 import { getSettings } from './_lib/settings';
 import { caseContactFor, revealCaseContact, revealPhone } from './_lib/visibility';
 import {
@@ -266,7 +267,7 @@ export const board = volunteerQuery({
     const { profile, isDemo } = ctx.caller;
     const volunteer = await volunteerProfileOf(ctx, profile._id);
     if (volunteer?.status !== 'approved') throw appError('ERR_FORBIDDEN');
-    const { waveCount } = await getSettings(ctx);
+    const { waveCount, features } = await getSettings(ctx);
     const rows: { row: BoardRow; request: Doc<'requests'>; names: { place: Named; area: Named } }[] = [];
     for (const districtId of await boardDistricts(ctx, volunteer)) {
       for (const status of ['live', 'covered'] as const) {
@@ -325,7 +326,8 @@ export const board = volunteerQuery({
         verified: request.verifiedBadge,
         phoneVerified: request.contactPhoneVerified,
         volunteerPosted: volunteerPosted(request),
-        slipPending: request.slipStatus === 'pending',
+        /** A slip photo waiting for a volunteer's check (while `features.slips` is on, Q-081). */
+        slipPending: features.slips && request.slipStatus === 'pending',
       });
     }
     return { page, isDone: end >= rows.length, continueCursor: String(Math.min(end, rows.length)) };
@@ -411,6 +413,10 @@ export const getRequest = volunteerQuery({
       canReport: requester !== null && requester._id !== caller.profile._id && (claim.state === 'mine' || opened),
       /** "Possibly the same patient" (F-707, Q-076): requests that may be merged into this one; empty while off. */
       duplicates: canMerge ? await mergeCandidates(ctx, request, settings) : [],
+      /** The hospital slip to check (item 5, Q-081): null without one, or while `slips` is off. */
+      slip: settings.features.slips
+        ? volunteerSlip(request, caller.profile._id, caller.profile.status === 'active')
+        : null,
     };
   },
 });

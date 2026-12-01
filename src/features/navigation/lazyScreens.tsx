@@ -13,6 +13,7 @@
  */
 import { lazy, Suspense, useEffect, type ComponentType, type LazyExoticComponent } from 'react';
 
+import { SkeletonCard } from '@/components';
 import { LoadingScreen } from '@/features/account/Gate';
 import { loadAdminCopy } from '@/lib/i18n';
 import { beginLoad } from '@/lib/pendingLoads';
@@ -75,6 +76,37 @@ function shownBy<P extends object>(Screen: ComponentType<P>, onShown: () => void
   return ShownScreen;
 }
 
+/**
+ * A piece that two lazy screens show, as its own web chunk: Metro moves code that two lazy chunks both import into
+ * `__common`, which loads at start-up. Only the screens' own code (and the admin copy) are needed by the time it
+ * shows, so it loads on its own with a skeleton; a chunk that fails reaches the route's error boundary, and the next
+ * try loads it again.
+ */
+function lazyPart<P extends object>(load: () => Promise<ComponentType<P>>): ComponentType<P> {
+  let Loaded: LazyExoticComponent<ComponentType<P>>;
+  const prepare = () => {
+    Loaded = lazy(() =>
+      load().then(
+        (component) => ({ default: component }),
+        (error: unknown) => {
+          prepare();
+          throw error;
+        },
+      ),
+    );
+  };
+  prepare();
+  function LazyPart(props: P) {
+    const Part = Loaded;
+    return (
+      <Suspense fallback={<SkeletonCard />}>
+        <Part {...props} />
+      </Suspense>
+    );
+  }
+  return LazyPart;
+}
+
 /** An admin or volunteer screen: its code and the admin copy load together. */
 function staffScreen<P extends object>(load: () => Promise<ComponentType<P>>): ComponentType<P> {
   return lazyScreen(() => Promise.all([load(), loadAdminCopy()]).then(([component]) => component));
@@ -111,6 +143,11 @@ export const DriveScreen = staffScreen(() => import('@/features/volunteer/DriveS
 export const VolunteerPostScreen = staffScreen(() =>
   import('@/features/volunteer/VolunteerPostScreen').then((m) => m.VolunteerPostScreen),
 );
+export const SlipChecksScreen = staffScreen(() =>
+  import('@/features/volunteer/SlipChecksScreen').then((m) => m.SlipChecksScreen),
+);
+/** The slip check, in Slip checks (SCR-V04) and a volunteer's request view (SCR-V03). */
+export const SlipReview = lazyPart(() => import('@/features/volunteer/SlipReview').then((m) => m.SlipReview));
 export const MyDataPanel = lazyScreen(() => import('@/features/account/MyData').then((m) => m.MyDataPanel));
 export const AlertGuideScreen = lazyScreen(() => import('@/features/push/AlertGuide').then((m) => m.AlertGuideScreen));
 export const AboutScreen = lazyScreen(() => import('@/features/public/AboutScreen').then((m) => m.AboutScreen));

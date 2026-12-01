@@ -33,6 +33,7 @@ import { appError, validationError } from './_lib/errors';
 import { logEvent } from './_lib/events';
 import { checkPlaceChain } from './_lib/places';
 import { practiceAccountOff } from './_lib/practice';
+import { rateLimitedError, rateLimiter } from './_lib/rateLimits';
 import { randomBytes } from './_lib/random';
 import { heldByVolunteer, progressOf, requestBasics } from './_lib/requestFacts';
 import { closeRequest, neededByMoved } from './_lib/requestLifecycle';
@@ -40,6 +41,7 @@ import { requestPlaceNames } from './_lib/requestPlace';
 import { getSetting, getSettings } from './_lib/settings';
 import { findLinkedRequest, linkedPost, ownLinked, publicFacts, siteUrl, type PublicFacts } from './_lib/sharedLinks';
 import { cardLines, shareLink, shareText } from './_lib/shareText';
+import { deleteStoredFile, ownerSlip } from './_lib/slips';
 import { moreBagsNeeded, promoteStandby, releasePlacesOnTakeover, replaceDonor, syncCoverage } from './_lib/slots';
 import {
   confirmedDonorPhoneFor,
@@ -53,6 +55,7 @@ import { claimHolds } from './_lib/claims';
 import { caseRequest, countClaim, onDutyFor, volunteerProfileOf } from './_lib/volunteers';
 import { autoCloseAt, canReopen, reopenUntil } from './rules/lifecycle';
 import { duplicateWindowStart, mergeBlocker, newestDuplicate } from './rules/duplicates';
+import { canAttachSlip, checkStoredSlip } from './rules/slips';
 import { canCreateRequest } from './rules/limits';
 import { distanceKm, insideBangladesh } from './rules/places';
 import {
@@ -417,7 +420,74 @@ export const getForOwner = memberQuery({
       readOnly: caller.profile.status !== 'active',
       /** Closed as merged (Q-076): "Open that request" — the family's own (SCR-M03) or another's `/r/<slug>`. */
       mergedInto: await mergedIntoFor(ctx, request, caller.profile._id),
+      /** The hospital slip (F-209, Q-081): its check and whether one may be added now; null while `slips` is off. */
+      slip: (await getSetting(ctx, 'features')).slips ? ownerSlip(request, caller.profile.status !== 'active') : null,
     };
+  },
+});
+
+/**
+ * `requests.generateSlipUploadUrl` (F-209, US-R13, Q-081): a one-time address the app sends the shrunk slip photo to
+ * (VAL-12), for the family's open request that is not verified yet and has no slip waiting for a check. 10 a day per
+ * person (`slipUploadsPerDay`). Not found while `features.slips` is off.
+ */
+export const generateSlipUploadUrl = memberMutation({
+  args: { requestId: v.id('requests') },
+  handler: async (ctx, { requestId }) => {
+    const { caller } = ctx;
+    const request = await ownRequest(ctx, requestId, caller);
+    if (!(await getSetting(ctx, 'features')).slips) throw appError('ERR_NOT_FOUND');
+    if (request.status === 'closed') throw appError('ERR_REQUEST_CLOSED');
+    if (!canAttachSlip(request)) throw appError('ERR_NOT_FOUND');
+    const limit = await rateLimiter.limit(ctx, 'slipUploadsPerDay', { key: caller.profile._id });
+    if (!limit.ok) throw rateLimitedError(limit.retryAfter);
+    return { uploadUrl: await ctx.storage.generateUploadUrl() };
+  },
+});
+
+/**
+ * `requests.attachSlip` (F-209, US-R13, Q-081): keeps the uploaded photo as the request's slip, waiting for a
+ * volunteer's check (`slipStatus: pending`); a new photo after "Can't verify" replaces the one before, which is
+ * deleted. The stored file is checked again (VAL-12: JPEG/PNG/WebP, at most 500 KB). While a slip waits for a check,
+ * or once the request is verified, the upload is deleted and nothing changes. A file another request or an export
+ * keeps is never taken. An error undoes everything here, so a refused upload (a wrong file, a closed request) is left
+ * to `retention.sweepUploads`, which deletes it a day later.
+ */
+export const attachSlip = memberMutation({
+  args: { requestId: v.id('requests'), storageId: v.id('_storage') },
+  handler: async (ctx, { requestId, storageId }) => {
+    const { caller } = ctx;
+    const request = await ownRequest(ctx, requestId, caller);
+    if (!(await getSetting(ctx, 'features')).slips) throw appError('ERR_NOT_FOUND');
+    if (request.slipFileId === storageId) return null; // sent again after a lost answer
+    const file = await ctx.db.system.get(storageId);
+    if (!file) throw appError('ERR_NOT_FOUND');
+    const [keptBy, exported] = await Promise.all([
+      ctx.db
+        .query('requests')
+        .withIndex('by_slipFileId', (q) => q.eq('slipFileId', storageId))
+        .first(),
+      ctx.db
+        .query('exports')
+        .withIndex('by_fileId', (q) => q.eq('fileId', storageId))
+        .first(),
+    ]);
+    if (keptBy || exported) throw appError('ERR_NOT_FOUND');
+    if (request.status === 'closed') throw appError('ERR_REQUEST_CLOSED');
+    if (!canAttachSlip(request)) {
+      await ctx.storage.delete(storageId);
+      return null;
+    }
+    const checked = checkStoredSlip(file);
+    if (!checked.ok) throw validationError(checked.error);
+    if (request.slipFileId) await deleteStoredFile(ctx, request.slipFileId);
+    await ctx.db.patch(request._id, {
+      slipFileId: storageId,
+      slipStatus: 'pending',
+      slipReviewedBy: undefined,
+      slipReviewReason: undefined,
+    });
+    return null;
   },
 });
 

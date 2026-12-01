@@ -4,8 +4,9 @@
  * ("I'm on it" / "Release", who has it); the search progress with confirmed donors' first names only; the details;
  * **Find donors** with Ask and the opt-in reveal (F-705, `FindDonors.tsx`) while the request is open; **Report a problem**
  * about the family once the volunteer is on the case; **Possibly the same patient** with "Move its donors here and close
- * it" (F-707, Q-076, `requests.merge`) while the request is open. A closed request is read-only. Slip checks are
- * if-time.
+ * it" (F-707, Q-076, `requests.merge`) while the request is open; the hospital slip (Q-081, while `features.slips` is
+ * on): its state, and the check (`SlipReview`) while it waits and this volunteer may do it. A closed request is
+ * read-only.
  */
 import { api } from '@convex/_generated/api';
 import type { FunctionReturnType } from 'convex/server';
@@ -14,9 +15,10 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
-import { Button, Chip, ContactCard, Dialog, SafetyCard, Text, useLanguage, useToast } from '@/components';
+import { Banner, Button, Chip, ContactCard, Dialog, SafetyCard, Text, useLanguage, useToast } from '@/components';
 import { Flag, HandHeart, Phone } from '@/components/icons';
 import { timeAgoWords } from '@/features/alerts/words';
+import { SlipReview } from '@/features/navigation/lazyScreens';
 import { Details, Progress, RequestSummary } from '@/features/requests/MyRequestView';
 import { unitsCoveredWords } from '@/features/requests/status';
 import { errorMessage, errorText } from '@/lib/errors';
@@ -194,6 +196,26 @@ function Duplicates({ view, now }: { view: VolunteerView; now: number }) {
   );
 }
 
+/** SCR-V03 item 5: the slip's state; while it waits, the check — never on the volunteer's own request. */
+function Slip({ view }: { view: VolunteerView }) {
+  const { t } = useTranslation();
+  const { slip } = view;
+  if (!slip) return null;
+  return (
+    <View className="gap-s3">
+      <Text variant="heading" accessibilityRole="header">
+        {t('slips.title')}
+      </Text>
+      {slip.status === 'approved' ? <Banner kind="success" text={t('alert.verified')} /> : null}
+      {slip.status === 'rejected' ? (
+        <Banner kind="warning" text={t('slips.rejected', { reason: slip.reason ?? '' })} />
+      ) : null}
+      {slip.status === 'pending' && !slip.canReview ? <Banner kind="info" text={t('admin.slips.pendingChip')} /> : null}
+      {slip.canReview ? <SlipReview key={view.request.requestId} requestId={view.request.requestId} /> : null}
+    </View>
+  );
+}
+
 export function VolunteerRequestView({
   view,
   now,
@@ -217,6 +239,7 @@ export function VolunteerRequestView({
       </View>
       {view.request.status !== 'closed' ? <Duplicates view={view} now={now} /> : null}
       {view.request.status !== 'closed' ? <FindDonors view={view} now={now} /> : null}
+      <Slip view={view} />
       <Details request={view.request} />
       {onReport && view.canReport ? (
         <Button label={t('report.title')} icon={Flag} variant="ghost" onPress={onReport} block />

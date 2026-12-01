@@ -7,9 +7,9 @@
  * move up, a covered request searches on) and, once closed, **Reopen request** while S-34 and needed-by allow (Q-032).
  * **Report a problem** under each donor card (SCR-C01). A frozen account sees the request read-only: no actions and
  * no numbers (G6, Q-035). **Share request** (SCR-M05, Q-077) while the request is open and `features.sharedLinks` is
- * on — also step 2 of "No matching donor".
+ * on — also step 2 of "No matching donor". The hospital slip panel (Q-081) while `features.slips` is on.
  *
- * Not yet: Request again, hospital slip (if-time).
+ * Not yet: Request again (if-time).
  */
 import { api } from '@convex/_generated/api';
 import type { Id } from '@convex/_generated/dataModel';

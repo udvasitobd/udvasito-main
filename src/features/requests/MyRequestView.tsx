@@ -9,7 +9,7 @@
 import type { api } from '@convex/_generated/api';
 import type { FunctionReturnType } from 'convex/server';
 import { router } from 'expo-router';
-import { useState, type ReactNode } from 'react';
+import { lazy, Suspense, useState, type ReactNode } from 'react';
 import { Linking, Pressable, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
@@ -338,6 +338,24 @@ function OpenMerged({ to }: { to: NonNullable<OwnerView['mergedInto']> }) {
   return <Button label={t('request.openMerged')} variant="secondary" onPress={open} block />;
 }
 
+/**
+ * The hospital slip panel (F-209, US-R13, Q-081) is its own web chunk, fetched only for a request with a slip to add
+ * or one waiting for a check, so the start-up shell stays inside the specs §7.1 budget. A chunk that fails to load
+ * (offline, when a photo couldn't be sent anyway) shows nothing, and the next draw asks for it again.
+ */
+let SlipPanel = slipChunk();
+function slipChunk() {
+  return lazy(() =>
+    import('@/features/slips/SlipPanel').then(
+      (m) => ({ default: m.SlipPanel }),
+      () => {
+        SlipPanel = slipChunk();
+        return { default: () => null };
+      },
+    ),
+  );
+}
+
 export function MyRequestView({
   view,
   now,
@@ -363,6 +381,11 @@ export function MyRequestView({
       <VolunteerHelp view={view} {...(onReport ? { onReport } : {})} />
       <Progress view={view} />
       <NoDonors view={view} {...(onShare ? { onShare } : {})} />
+      {view.slip ? (
+        <Suspense fallback={null}>
+          <SlipPanel view={view} />
+        </Suspense>
+      ) : null}
       <Details request={request} />
     </View>
   );
