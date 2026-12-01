@@ -304,6 +304,47 @@ itself needs sign-in, so the real check is B–E).
 sign-ups even while the switch is off). Then the same as A, with `"enabled": false` and the reason `"QA finished"`
 ✔ the "Campus drives" rows disappear. Then tell Claude: **"drives check done"** — or what looked wrong (a photo helps).
 
+### 👉 22. Check P7 feature 4 — live numbers on the home page (about 10 minutes — ready after Claude says "impact merged")
+**What it is:** the public home page of the website shows a **"Live impact"** block: how many donors are active, how
+many requests were helped, how many donations were confirmed, and the donors for each blood group. The numbers never
+include the Practice area and are refreshed every 5 minutes. Website only — the phone app has no visitor home page.
+Like every P7 feature it is **switched off** until member 3 checks it — switch it on on the **test** server only.
+You need: the computer and Chrome. No sign-in is needed.
+_On the test website the numbers include made-up test donors — that is expected. The real website will count only real
+people._
+
+**A. The feature switch (2 minutes)** — the same as 👉 21 A (**dashboard.convex.dev** → **udvasito-staging** →
+**Production** → **Functions** → **admin/ops** → **setFeature** → **Run function**), with:
+```
+{"feature": "impactNumbers", "enabled": true, "reason": "QA on the test website"}
+```
+→ **Run**. ✔ The answer lists all switches with `"impactNumbers": true`.
+
+**B. The numbers themselves, without Chrome (1 minute)** — in PowerShell:
+`curl.exe -s "https://outstanding-grasshopper-711.eu-west-1.convex.site/public/stats"`
+✔ one line like `{"donorsByGroup":{"A+":…,"O-":…},"donorsLive":…,"requestsHelped":…,"donationsConfirmed":…,"updatedAt":…}`.
+Write down **donorsLive**, **requestsHelped** and **donationsConfirmed**. (It prints `{"error":"ERR_NOT_FOUND"}` only
+in the first 5 minutes of a brand-new server — then wait 5 minutes and try again.)
+
+**C. The home page (computer)**
+1. Open a **private window** (**Ctrl + Shift + N**) → **https://staging.udvasito.com**.
+2. ✔ The top of the page (the big sentence and the **Need blood** / **Become a donor** buttons) shows at once, as before.
+3. Scroll down to **"How it works"**. A moment later, under it ✔ a block **"Live impact"** with three large red
+   numbers — **Active donors**, **Requests helped**, **Donations confirmed** — the same numbers as in B (if they differ
+   by a little, the server updated in between: reload and compare again).
+4. ✔ Under them **"Donors by blood group"**: eight boxes **A+, A−, B+, B−, AB+, AB−, O+, O−**, each with **"… donors"**.
+5. ✔ At the bottom of the block, in small grey text: **"Updated every 5 minutes · last update 7:35 am"** (a time from
+   the last few minutes, Bangladesh time).
+6. Switch to **বাংলা** (top right) ✔ **"সরাসরি প্রভাব"**, the numbers in Bangla digits (১২৩), **"… জন রক্তদাতা"**.
+
+**D. Phone size (computer, 1 minute)** — press **F12**, then **Ctrl + Shift + M** (phone view), choose a phone such as
+**Pixel 7** at the top ✔ the three numbers are one under another, the blood-group boxes four in a row, nothing is cut
+off. Press **F12** again to close.
+
+**E. Switch it off again** — the same as A, with `"enabled": false` and the reason `"QA finished"` → reload the page ✔
+the **"Live impact"** block is gone and everything else looks the same. Then tell Claude: **"impact check done"** — or
+what looked wrong (a photo helps).
+
 ### ✅ 15. Test tool decision (30 Nov) — tests now run on GitHub
 You ran the command, thank you. Windows still can't run that test tool on your PC, so GitHub runs every test after
 each push instead (about 2 minutes). Nothing else is needed from you. Please keep Smart App Control on.
