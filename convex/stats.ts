@@ -208,6 +208,15 @@ async function putSnapshot(ctx: MutationCtx, key: 'admin' | 'public', data: unkn
   else await ctx.db.insert('statsSnapshots', { key, data, computedAt: now });
 }
 
+/**
+ * Nothing new since the last full run, so the public numbers still stand: they were checked now. The landing page says
+ * "Updated every 5 minutes · last update …" (Q-079), so its time is this run's, not the last full run's.
+ */
+async function markPublicChecked(ctx: MutationCtx, now: number) {
+  const row = await snapshotRow(ctx, 'public');
+  if (row) await ctx.db.patch(row._id, { data: { ...(row.data as PublicStats), updatedAt: now }, computedAt: now });
+}
+
 /** Every 5 minutes (crons.ts); `force` from "Recompute" on the dashboard. */
 export const computeSnapshots = internalMutation({
   args: { force: v.optional(v.boolean()) },
@@ -227,7 +236,10 @@ export const computeSnapshots = internalMutation({
       lastEventAt > previous.meta.lastEventAt ||
       now - row!.computedAt >= FULL_EVERY_MS ||
       previous.meta.throughDay < lastFinished;
-    if (!due) return null;
+    if (!due) {
+      await markPublicChecked(ctx, now);
+      return null;
+    }
 
     const settings = await getSettings(ctx);
     const pilot = settings.pilotDistrictIds;

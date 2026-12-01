@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { fetchImpact, parseImpact } from './impact';
+import { fetchImpact, newerImpact, parseImpact } from './impact';
 
 const GROUPS = { 'A+': 4, 'A-': 0, 'B+': 7, 'B-': 1, 'AB+': 2, 'AB-': 0, 'O+': 9, 'O-': 1 };
 const GOOD = {
@@ -42,10 +42,10 @@ describe('fetchImpact', () => {
   const answer = (status: number, body: unknown) =>
     vi.fn(async () => new Response(JSON.stringify(body), { status })) as unknown as typeof fetch;
 
-  it('asks the public stats endpoint and returns its numbers', async () => {
+  it('asks the public stats endpoint, past the browser’s own copy, and returns its numbers', async () => {
     const fetcher = answer(200, GOOD);
     await expect(fetchImpact('https://site.example', fetcher)).resolves.toEqual(GOOD);
-    expect(fetcher).toHaveBeenCalledWith('https://site.example/public/stats');
+    expect(fetcher).toHaveBeenCalledWith('https://site.example/public/stats', { cache: 'no-cache' });
   });
 
   it('returns null before the first stats run (503)', async () => {
@@ -62,5 +62,22 @@ describe('fetchImpact', () => {
   it('returns null for a body that is not JSON', async () => {
     const html = vi.fn(async () => new Response('<html>', { status: 200 })) as unknown as typeof fetch;
     await expect(fetchImpact('https://site.example', html)).resolves.toBeNull();
+  });
+});
+
+describe('newerImpact', () => {
+  const later = { ...GOOD, donorsLive: 25, updatedAt: GOOD.updatedAt + 300_000 };
+
+  it('takes the first answer', () => {
+    expect(newerImpact(null, GOOD)).toBe(GOOD);
+  });
+
+  it('takes a newer answer, or the same snapshot again', () => {
+    expect(newerImpact(GOOD, later)).toBe(later);
+    expect(newerImpact(GOOD, { ...GOOD })).toEqual(GOOD);
+  });
+
+  it('keeps the newer numbers when a slow, older answer lands after them', () => {
+    expect(newerImpact(later, GOOD)).toBe(later);
   });
 });

@@ -13,7 +13,10 @@ export type ImpactNumbers = {
   updatedAt: number;
 };
 
-/** The snapshot is rebuilt every 5 minutes (crons.ts) and cached as long: asking more often gets the same numbers. */
+/**
+ * The stats job's period (specs §6.6 "every 5 min", crons.ts), which the block states ("Updated every 5 minutes"):
+ * asking more often gets the same numbers. A fixed job period, not a `settings` rule.
+ */
 export const IMPACT_REFRESH_MS = 5 * 60 * 1000;
 
 const isCount = (value: unknown): value is number =>
@@ -36,10 +39,19 @@ export function parseImpact(body: unknown): ImpactNumbers | null {
   return { donorsByGroup: byGroup, donorsLive, requestsHelped, donationsConfirmed, updatedAt };
 }
 
-/** One request to `<siteUrl>/public/stats`; null on 503 (no run yet), any other failure, offline or a bad answer. */
+/** The newer of two answers: a slow reply that lands after a newer one never replaces it. */
+export function newerImpact(last: ImpactNumbers | null, next: ImpactNumbers): ImpactNumbers {
+  return last && last.updatedAt > next.updatedAt ? last : next;
+}
+
+/**
+ * One request to `<siteUrl>/public/stats`; null on 503 (no run yet), any other failure, offline or a bad answer. The
+ * endpoint's 5-minute cache header is for shared caches: the browser asks the server each time (`no-cache`), or a
+ * refresh could get its own copy back, up to one more period old.
+ */
 export async function fetchImpact(siteUrl: string, fetcher: typeof fetch = fetch): Promise<ImpactNumbers | null> {
   try {
-    const res = await fetcher(`${siteUrl}/public/stats`);
+    const res = await fetcher(`${siteUrl}/public/stats`, { cache: 'no-cache' });
     return res.ok ? parseImpact(await res.json()) : null;
   } catch {
     return null;

@@ -354,7 +354,7 @@ describe('stats.computeSnapshots', () => {
     expect(admin.speed.month.firstWaveSec).toBeNull();
   });
 
-  it('a run with nothing new only samples the volunteers; a new event or an hour brings a full run', async () => {
+  it('a run with nothing new only samples the volunteers and marks the public numbers checked; a new event or an hour brings a full run', async () => {
     const { t, where, adminId } = await setup();
     await volunteerRow(t, where, false, true);
     await run(t);
@@ -363,6 +363,8 @@ describe('stats.computeSnapshots', () => {
     vi.setSystemTime(T0 + 5 * MIN);
     await run(t);
     expect((await snapshot(t, 'admin'))!.computedAt).toBe(first);
+    // The same numbers, checked now: the landing page's "last update" is this run (Q-079 review).
+    expect(near((await snapshot(t, 'public'))!.data.updatedAt, T0 + 5 * MIN)).toBe(true);
     const sample = await t.run((ctx) =>
       ctx.db
         .query('dailyRollups')

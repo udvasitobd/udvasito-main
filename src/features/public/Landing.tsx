@@ -39,14 +39,21 @@ const STEPS: { key: 'landing.how1' | 'landing.how2' | 'landing.how3' | 'landing.
 
 /**
  * Its own web chunk, fetched only while the switch is on, so the start-up shell stays inside the specs §7.1 budget. A
- * chunk that fails to load (offline) means no block — never an error on the landing page.
+ * chunk that fails to load (offline) means no block — never an error on the landing page — and the page asks for it
+ * again the next time it draws.
  */
-const ImpactNumbers = lazy(() =>
-  import('@/features/public/ImpactNumbers').then(
-    (m) => ({ default: m.ImpactNumbers }),
-    () => ({ default: () => null }),
-  ),
-);
+let ImpactNumbers = impactChunk();
+function impactChunk() {
+  return lazy(() =>
+    import('@/features/public/ImpactNumbers').then(
+      (m) => ({ default: m.ImpactNumbers }),
+      () => {
+        ImpactNumbers = impactChunk();
+        return { default: () => null };
+      },
+    ),
+  );
+}
 
 /** PRD §6.4 commitments 1, 2 and 6; all seven are on About. */
 const AI_POINTS = ['about.ai1', 'about.ai2', 'about.ai6'] as const;

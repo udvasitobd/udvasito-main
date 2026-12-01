@@ -1188,7 +1188,7 @@ List; editor: question EN/BN, answer EN/BN (VAL-24), tags; status Draft → Appr
 | `landing.impactHelped` | Requests helped | সাহায্য পাওয়া অনুরোধ |
 | `landing.impactDonations` | Donations confirmed | নিশ্চিত রক্তদান |
 | `landing.impactByGroup` | Donors by blood group | রক্তের গ্রুপ অনুযায়ী রক্তদাতা |
-| `landing.impactCount` | {{n}} donors | {{n}} জন রক্তদাতা |
+| `landing.impactCount_one` / `_other` | {{count}} donor / {{count}} donors | {{count}} জন রক্তদাতা |
 | `landing.impactUpdated` | Updated every 5 minutes · last update {{time}} | প্রতি ৫ মিনিটে হালনাগাদ হয় · সর্বশেষ হালনাগাদ {{time}} |
 
 #### SCR-P02 · Shared request · `/r/[slug]` (if-time)
