@@ -1,7 +1,8 @@
 /**
  * SCR-D01 · Donate tab. No donor profile → the intro and "Become a donor". With a profile → the status card
  * (Available / Paused / Not available — Paused opens the pause sheet, and tapping it again changes the date —
- * eligibility, why requests are not arriving yet), Requests for you (with the number waiting for an answer), alert
+ * eligibility, why requests are not arriving yet, and "Still available to donate?" with a one-tap "Yes" while
+ * `features.reminders` is on, Q-084), Requests for you (with the number waiting for an answer), alert
  * health ("Alerts may not reach you" + Fix → the alert guide), the alert guide itself, donation history (while
  * `features.donorHistory` is on, Q-083) and a way back into donor setup. Sections whose features are not built yet
  * stay hidden (specs §1.9): alert & privacy settings and "Hide my donor profile" join with their screens.
@@ -104,21 +105,40 @@ export default function DonateTab() {
         store.setQuery(
           api.donors.getMine,
           {},
-          { ...current, donor: { ...current.donor, availability, pausedUntil: until } },
+          { ...current, askStillAvailable: false, donor: { ...current.donor, availability, pausedUntil: until } },
         );
       }
     },
   );
+  // "Yes, still available": the question goes at once and comes back if the server refuses.
+  const confirmStillAvailable = useMutation(api.donors.confirmStillAvailable).withOptimisticUpdate((store) => {
+    const current = store.getQuery(api.donors.getMine, {});
+    if (current) store.setQuery(api.donors.getMine, {}, { ...current, askStillAvailable: false });
+  });
+
+  const fail = (error: unknown) => {
+    const message = errorMessage(error);
+    const text = t(message.key, message.params ?? {});
+    setFailure(text);
+    toast.show(text);
+  };
 
   const change = async (availability: Availability, pausedUntil?: string) => {
     setFailure(null);
     try {
       await setAvailability(pausedUntil === undefined ? { availability } : { availability, pausedUntil });
     } catch (error) {
-      const message = errorMessage(error);
-      const text = t(message.key, message.params ?? {});
-      setFailure(text);
-      toast.show(text);
+      fail(error);
+    }
+  };
+
+  const stillAvailable = async () => {
+    setFailure(null);
+    try {
+      await confirmStillAvailable({});
+      toast.show(t('donor.stillAvailable.done'));
+    } catch (error) {
+      fail(error);
     }
   };
 
@@ -161,6 +181,21 @@ export default function DonateTab() {
         ) : null}
         {failure ? <Banner kind="error" text={failure} /> : null}
         <EligibilityLine eligibleFrom={mine.eligibleFrom} />
+        {mine.askStillAvailable && availability === 'available' ? (
+          <Banner
+            kind="info"
+            title={t('donor.stillAvailable.title')}
+            text={t('donor.stillAvailable.body')}
+            action={
+              <Button
+                label={t('donor.stillAvailable.yes')}
+                variant="secondary"
+                size="sm"
+                onPress={() => void stillAvailable()}
+              />
+            }
+          />
+        ) : null}
       </View>
       {pausing ? (
         <PauseSheet
