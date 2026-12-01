@@ -1,6 +1,6 @@
 /**
- * Donors — specs §6.3 `donors.getMine`, `donors.upsert`, `donors.setAvailability` (SCR-D01, SCR-D02, stories D01, D05)
- * and the hourly job that ends pauses (§6.6, NTF-13).
+ * Donors — specs §6.3 `donors.getMine`, `donors.upsert`, `donors.setAvailability`, `donors.confirmStillAvailable`
+ * (SCR-D01, SCR-D02, stories D01, D05, D11) and the hourly job that ends pauses (§6.6, NTF-13).
  *
  * A donor profile is saved even when it cannot be live yet ("I don't know my group", phone not verified); `live`
  * follows `convex/rules/donor.ts` and only live donors are ever matched. Setting up again (to add the group, move,
@@ -31,6 +31,7 @@ import {
   newestFirst,
 } from './rules/donationHistory';
 import { computeEligibility, type DonationHistory } from './rules/eligibility';
+import { askStillAvailable } from './rules/reminders';
 import { dhakaDate } from './rules/time';
 import {
   checkDonorChecklist,
@@ -68,17 +69,22 @@ function ownDonor(donor: Doc<'donorProfiles'>) {
   };
 }
 
-/** SCR-D01: the caller's donor profile with eligibility and why it is not live; null before donor setup. */
+/**
+ * SCR-D01: the caller's donor profile with eligibility and why it is not live; null before donor setup.
+ * `askStillAvailable`: the status card asks "Still available to donate?" (F-505, Q-084; only while `reminders` is on).
+ */
 export const getMine = memberQuery({
   args: {},
   handler: async (ctx) => {
     const donor = await donorProfileOf(ctx, ctx.caller.profile._id);
     if (!donor) return null;
     const state = await donorLive(ctx, ctx.caller.profile, donor);
+    const { features, availabilityNudgeDays } = await getSettings(ctx);
     return {
       donor: ownDonor(donor),
       eligibleFrom: donor.eligibleFrom,
       eligibleFromPlatelets: donor.eligibleFromPlatelets,
+      askStillAvailable: features.reminders && askStillAvailable(donor, Date.now(), availabilityNudgeDays),
       ...state,
     };
   },
@@ -264,7 +270,12 @@ export const setAvailability = donorMutation({
       pausedUntil = pauseEndsAt(until, await getSettings(ctx));
     }
     if (donor.availability === args.availability && donor.pausedUntil === pausedUntil) return null;
-    await ctx.db.patch(donor._id, { availability: args.availability, pausedUntil, availabilityConfirmedAt: now });
+    await ctx.db.patch(donor._id, {
+      availability: args.availability,
+      pausedUntil,
+      availabilityConfirmedAt: now,
+      availabilityNudgedAt: undefined,
+    });
     await logEvent(ctx, {
       name: 'availability_changed',
       isDemo: donor.isDemo,
@@ -275,12 +286,26 @@ export const setAvailability = donorMutation({
   },
 });
 
+/**
+ * SCR-D01 "Yes, still available" (F-505, US-D11, Q-084): the donor confirms their availability as it is — the
+ * "Still available to donate?" question and NTF-12 wait another S-28 days. `ERR_NOT_FOUND` while `reminders` is off.
+ */
+export const confirmStillAvailable = donorMutation({
+  args: {},
+  handler: async (ctx) => {
+    if (!(await getSetting(ctx, 'features')).reminders) throw appError('ERR_NOT_FOUND');
+    await ctx.db.patch(ctx.donor._id, { availabilityConfirmedAt: Date.now(), availabilityNudgedAt: undefined });
+    return null;
+  },
+});
+
 /** Pauses ended per run of the hourly job; more go to a follow-up run at once. */
 const PAUSES_PER_RUN = 100;
 
 /**
  * Hourly cron (specs §6.6): pauses whose end has come → available again, with NTF-13 "Your pause has ended". Real and
- * practice donors alike, each alert in the donor's own area.
+ * practice donors alike, each alert in the donor's own area. The day the pause ends counts as the donor's latest
+ * answer for "Still available?" (`availabilityConfirmedAt`, Q-084).
  */
 export const endPauses = internalMutation({
   args: {},
@@ -291,7 +316,12 @@ export const endPauses = internalMutation({
       .withIndex('by_pause', (q) => q.eq('availability', 'paused').lte('pausedUntil', now))
       .take(PAUSES_PER_RUN);
     for (const donor of due) {
-      await ctx.db.patch(donor._id, { availability: 'available', pausedUntil: undefined });
+      // The donor chose this day themselves: "Still available?" waits S-28 days from here (Q-084).
+      await ctx.db.patch(donor._id, {
+        availability: 'available',
+        pausedUntil: undefined,
+        availabilityConfirmedAt: now,
+      });
       await logEvent(ctx, {
         name: 'availability_changed',
         isDemo: donor.isDemo,

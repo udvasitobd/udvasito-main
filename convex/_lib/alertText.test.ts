@@ -13,10 +13,12 @@ import {
   noDonorYetText,
   noLongerNeededText,
   nowConfirmedText,
+  eligibleAgainText,
   pauseEndedText,
   requestsMergedText,
   reviewItemText,
   statusNoticeText,
+  stillAvailableText,
   stillComingText,
   volunteerReviewText,
 } from './alertText';
@@ -171,6 +173,30 @@ describe('NTF-13 — "Your pause has ended" (specs §6.8)', () => {
   it("in the donor's language", () => {
     expect(pauseEndedText('en')).toEqual({ title: 'Your pause has ended', body: "You'll receive requests again." });
     expect(pauseEndedText('bn')).toEqual({ title: 'আপনার বিরতি শেষ', body: 'আবার অনুরোধ পাবেন।' });
+  });
+});
+
+describe('NTF-11 and NTF-12 — helpful reminders (specs §6.8, Q-084)', () => {
+  it('“You can donate again from today” in the donor’s language', () => {
+    expect(eligibleAgainText('en')).toEqual({
+      title: 'You can donate again from today',
+      body: 'Thank you for staying ready.',
+    });
+    expect(eligibleAgainText('bn')).toEqual({
+      title: 'আজ থেকে আবার রক্ত দিতে পারবেন',
+      body: 'প্রস্তুত থাকার জন্য ধন্যবাদ।',
+    });
+  });
+
+  it('“Still available to donate?” in the donor’s language', () => {
+    expect(stillAvailableText('en')).toEqual({
+      title: 'Still available to donate?',
+      body: 'Tap to confirm in one second.',
+    });
+    expect(stillAvailableText('bn')).toEqual({
+      title: 'এখনো রক্ত দিতে প্রস্তুত?',
+      body: 'এক সেকেন্ডে নিশ্চিত করতে ট্যাপ করুন।',
+    });
   });
 });
 
