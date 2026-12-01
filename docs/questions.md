@@ -1744,3 +1744,36 @@ library), how sign-ups per drive are counted, the Practice area, validation and 
 **Addendum 2026-12-01 (building SCR-V08):** an ended drive shows only the banner and the count — no QR code, and so no Share link, Copy link or Download QR code either (a shared link would bring sign-ups that are not counted for it; the spec already hides the QR code). **Reopen drive** brings all of them back. The QR code is drawn at a whole number of dp per module, 240–270 dp, black on white in light and dark mode. Status: 🟦 applied (standing instruction "do the recommendations").
 
 **Addendum 2026-12-01 (code review of PR #21):** (a) the sign-up is counted by a small job that runs just after onboarding (`campaigns.countSignup`), not inside it — many students finishing at one stall add to the same drive row, and a clash then retries only the count, never a sign-up. (b) Counting does not depend on the switch: `features.campaignStats` hides the drive screens, but an open drive keeps counting (as the dashboard's 30-day list always has); **End drive** stops counting. (c) The audit log names the drive and the change: `admin.target.drive` "Drive {{code}} · {{change}}" / "ক্যাম্পেইন {{code}} · {{change}}" with `admin.driveChange.created` "started" / "শুরু হয়েছে", `renamed` "renamed" / "নাম বদলানো হয়েছে", `ended` "ended" / "শেষ হয়েছে", `reopened` "reopened" / "আবার চালু হয়েছে" (added to the SCR-V07 copy table). Status: 🟦 applied
+
+
+### Q-079 · 2026-12-01 · P7 · Live impact numbers on the landing page (F-1001, US-P01): what shows, when, missing copy
+**Question.** SCR-P01 (4) says: "Live impact (from `/public/stats`, practice area excluded): donors by group, requests
+helped, donations confirmed — 'Updated every 5 minutes'", shown with `features.impactNumbers`; the hero never waits
+for it. `GET /public/stats` (P5) already returns `{donorsByGroup, donorsLive, requestsHelped, donationsConfirmed,
+updatedAt}`, cached 5 minutes, and answers 503 before the stats job's first run. Not specified: the layout, what
+shows before the first run or when the fetch fails, refreshing, and the copy (the section has no copy table).
+**Options and recommendation.**
+1. **Where and when:** web landing only (native has no landing). The numbers are fetched once the page shows and
+   again every 5 minutes while it stays open — only while `features.impactNumbers` is on. The hero, the buttons and
+   "How it works" never wait for them.
+2. **No numbers, no block:** while loading, when the endpoint answers 503 (no run yet), offline, on an error or an
+   answer of the wrong shape, the block is not shown at all — no spinner that never ends, no made-up numbers. Zero is
+   a real number and is shown.
+3. **Layout:** under "How it works": the title, three large numbers — **Active donors** (`donorsLive`: verified phone,
+   consent, group known, not hidden), **Requests helped**, **Donations confirmed** — then **Donors by blood group**,
+   the eight groups A+ … O− each with "{{n}} donors" under it (read out as "A+, 4 donors"), and the line "Updated every 5 minutes · last update {{time}}". Bangla
+   digits in Bangla. Each number is read out with its label as one item.
+4. **Copy:**
+
+| Key | English | বাংলা |
+|---|---|---|
+| `landing.impactTitle` | Live impact | সরাসরি প্রভাব |
+| `landing.impactDonors` | Active donors | সক্রিয় রক্তদাতা |
+| `landing.impactHelped` | Requests helped | সাহায্য পাওয়া অনুরোধ |
+| `landing.impactDonations` | Donations confirmed | নিশ্চিত রক্তদান |
+| `landing.impactByGroup` | Donors by blood group | রক্তের গ্রুপ অনুযায়ী রক্তদাতা |
+| `landing.impactCount` | {{n}} donors | {{n}} জন রক্তদাতা |
+| `landing.impactUpdated` | Updated every 5 minutes · last update {{time}} | প্রতি ৫ মিনিটে হালনাগাদ হয় · সর্বশেষ হালনাগাদ {{time}} |
+
+**Recommendation: all four as written.**
+**Decision 2026-12-01 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied
