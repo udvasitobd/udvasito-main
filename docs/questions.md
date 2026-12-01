@@ -1929,3 +1929,32 @@ volunteer sees only what the check needs, and nothing is kept longer than S-26.
    limit applies to its real longest side.
 
 **Decision 2026-12-01 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied
+
+### Q-082 · 2026-12-01 · P7 · "Request again" (F-210, US-R15): which closed requests, what is copied, a hospital no longer listed, offline
+
+**Question:** specs give SCR-M04 `requests.again` → `/request/new?repeat=<id>`, SCR-M03 "closed — read-only + reopen +
+Request again" and SCR-M02 "`repeat=<requestId>` pre-fills from an old request", and US-R15 "copies its details; I only
+adjust date and units" — but not which closed requests may be repeated, which details are copied, what happens when
+the hospital has left the list, nor what the form does when the copy can't be read.
+
+**Options:**
+1. **Which requests:** any closed request the family posted themselves — fulfilled, not needed, expired or merged —
+   however long ago; not one a moderator removed or hid, and not a volunteer's post the family has not taken over (its
+   number is the family's: the volunteer posts again from SCR-V05). Not for a frozen account (read-only, G6), not
+   across practice and real, nothing while `features.repeatRequest` is off (`canRepeat` on `requests.listMine` and
+   `requests.getForOwner`; `rules/lifecycle.ts canRepeat`).
+2. **What is copied** (`requests.repeatDraft`): blood group, component, the dengue chip, the number of bags, the
+   hospital or the typed place (district, thana, place name), patient name, ward and note. **Never the contact
+   number** — the form uses my own, as a new request always does (rule 2) — and **never "Needed by"**, which is chosen
+   again (US-R15). **More details** opens when patient details were copied.
+3. **A hospital no longer listed** (switched off or moved): the place opens as "My place isn't in the list" with the
+   request's district and thana; the place name is typed again.
+4. **When the copy can't be read** (someone else's request, a bad link, switched off): an empty form, as **Request
+   blood** — no error on the emergency path. Offline: the empty form at once; a copy arriving later never replaces what
+   was typed.
+5. **Copy:** only `requests.again` "Request again" / "আবার অনুরোধ করুন" (specs SCR-M04), on SCR-M04 under each closed card
+   that may be repeated and in SCR-M03's closed footer (under **Reopen request** while that is offered). No new strings.
+
+**Recommendation:** 1–5 as written.
+
+**Decision 2026-12-01 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied

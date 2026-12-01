@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { autoCloseAt, canReopen, reopenUntil } from './lifecycle';
+import { autoCloseAt, canReopen, canRepeat, reopenUntil } from './lifecycle';
 import { defaultSettings } from './settings';
 
 const S = defaultSettings();
@@ -47,5 +47,29 @@ describe('reopenUntil / canReopen (S-34, Q-032)', () => {
     expect(reopenUntil({ status: 'closed', closedAt: NOW, neededBy: NOW + HOUR }, S)).toBeNull();
     expect(canReopen(closed({ status: 'covered' }), NOW, S)).toBe(false);
     expect(canReopen(closed(), NOW, { reopenWindowHours: 0 })).toBe(false);
+  });
+});
+
+describe('canRepeat (F-210, Q-082)', () => {
+  const closed = (overrides: Partial<Parameters<typeof canRepeat>[0]> = {}) => ({
+    status: 'closed',
+    closeReason: 'expired',
+    heldByVolunteer: false,
+    ...overrides,
+  });
+
+  it('any closed request the family posted, however it closed', () => {
+    for (const closeReason of ['fulfilled', 'not_needed', 'expired', 'merged'])
+      expect(canRepeat(closed({ closeReason }))).toBe(true);
+    expect(canRepeat(closed({ closeReason: undefined }))).toBe(true);
+    expect(canRepeat(closed({ hiddenByModerator: false }))).toBe(true);
+  });
+
+  it('never an open request, one a moderator removed or hid, nor a volunteer’s post not taken over', () => {
+    expect(canRepeat(closed({ status: 'live' }))).toBe(false);
+    expect(canRepeat(closed({ status: 'covered' }))).toBe(false);
+    expect(canRepeat(closed({ closeReason: 'removed' }))).toBe(false);
+    expect(canRepeat(closed({ hiddenByModerator: true }))).toBe(false);
+    expect(canRepeat(closed({ heldByVolunteer: true }))).toBe(false);
   });
 });
