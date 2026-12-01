@@ -293,6 +293,8 @@ Judges and users see the **live production platform**. These rules apply to ever
 | SCR-V04 | `/volunteer/slips` | Slip check queue | V | if-time | F-706, V05 |
 | SCR-V05 | `/volunteer/post` | Post on behalf of a family from a public post | V | if-time | F-211, V04 |
 | SCR-V06 | `/volunteer/verify` | Verify a person's number in person (volunteers and admins) | V | core | F-103, D-R1 |
+| SCR-V07 | `/volunteer/drives` | Campus drives: list, start, end (volunteers and admins; Q-078) | V | if-time | F-708, V07 |
+| SCR-V08 | `/volunteer/drives/[code]` | A drive's QR code, link and sign-ups (Q-078) | V | if-time | F-708, V07 |
 | SCR-A01 | `/admin` | Dashboard | A | core | F-901 |
 | SCR-A02 | `/admin/moderation` | Moderation queue | A | core | F-803 |
 | SCR-A03 | `/admin/moderation/[id]` | Moderation item detail + decision | A | core | F-803 |
@@ -888,7 +890,7 @@ Rows: Settings · Can I donate? (if-time) · Learn about donating · Dengue & pl
 **Layout:**
 1. **Duty card:** big switch `volunteer.onDuty` + "since hh:mm" + areas summary + Edit areas; reminder text `volunteer.dutyNote`.
 2. **Board** (F-703): filters (group, component, status: Unclaimed / Mine / All, hospital search); list sorted by (urgency now first) then minutes without a confirmed donor desc. Item: group, component, units `x/y`, hospital, area, minutes waiting, wave `n/3`, claim chip ("Unclaimed" / "Nusrat is on it"), "Not sure" badge, verified/unverified chip, slip pending chip.
-3. Links: **Verify someone in person** (→ SCR-V06) · Slip checks (if-time, count) · Post for a family (if-time).
+3. Links: **Verify someone in person** (→ SCR-V06) · Slip checks (if-time, count) · Post for a family (if-time) · **Campus drives** (→ SCR-V07, while `campaignStats` is on — Q-078).
 **Copy:** `volunteer.title` "Volunteer" / "স্বেচ্ছাসেবক"; `volunteer.onDuty` "I'm on duty" / "আমি ডিউটিতে আছি"; `volunteer.dutyNote` "While on duty, families in your areas may see your number after 30 seconds without a donor." / "ডিউটিতে থাকাকালীন, ৩০ সেকেন্ডে কোনো রক্তদাতা না পেলে আপনার এলাকার পরিবারগুলো আপনার নম্বর দেখতে পারে।"; `volunteer.board` "Open requests" / "খোলা অনুরোধ"; `volunteer.waiting` "Waiting {{min}} min" / "{{min}} মিনিট ধরে অপেক্ষায়"; `volunteer.unclaimed` "Unclaimed" / "কেউ দায়িত্ব নেননি"; `volunteer.claimedBy` "{{name}} is on it" / "{{name}} দেখছেন"; `volunteer.filterMine` "Mine" / "আমার"; `volunteer.filterAll` "All" / "সব"; `volunteer.allGroups` "All groups" / "সব গ্রুপ"; `volunteer.allComponents` "All types" / "সব ধরন"; `volunteer.showMore` "Show more" / "আরও দেখুন"; `volunteer.boardEmpty` "No open requests in your areas. Thank you for being on duty." / "আপনার এলাকায় কোনো খোলা অনুরোধ নেই। ডিউটিতে থাকার জন্য ধন্যবাদ।"; `volunteer.dutySince` "On duty since {{time}}" / "{{time}} থেকে ডিউটিতে আছেন"; `volunteer.editAreas` "Edit areas" / "এলাকা বদলান" (Q-044)
 **States:** pending application → status card only; board loading skeleton; empty; error; real-time updates.
 **Events:** `volunteer_duty_changed{onDuty}`.
@@ -933,6 +935,49 @@ Queue of requests with `slipStatus = pending` (oldest first). Detail: image (zoo
 #### SCR-V05 · Post for a family · `/volunteer/post` (if-time)
 Same intake + form as SCR-M02 with: required paste box, contact number taken from the post (editable, VAL-03), label `volunteerPost.label` "Posted by a volunteer from a public post" / "স্বেচ্ছাসেবক কর্তৃক একটি প্রকাশ্য পোস্ট থেকে প্রকাশিত", and `volunteerPost.sourceNote` "Only use posts the family made public." / "শুধু পরিবারের প্রকাশ্য করা পোস্ট ব্যবহার করুন।" Request created with `source: "volunteer_paste"`, `createdByVolunteerId`, `contactPhoneVerified: false`.
 
+#### SCR-V07 · Campus drives · `/volunteer/drives` (if-time, Q-078)
+**Who:** approved volunteers and admins (G7), only while `features.campaignStats` is on and never in the Practice area (otherwise "not found"). Volunteers reach it from SCR-V02's links, admins also from the dashboard's tools.
+**Layout:** (1) title + `admin.drives.body`; (2) admins: **New drive** → a sheet with the name (VAL-29, `admin.drives.nameHint`), the institution (optional, VAL-22) and the code (VAL-28, upper-cased as typed, `admin.drives.codeHint`) and **Start drive** → SCR-V08; (3) one row per drive: name, institution, code, `admin.drives.signups`, a status chip (Open / Ended) → SCR-V08. Volunteers see the open drives; admins also the ended ones, after the open ones. Newest first.
+**States:** loading skeleton; empty → `admin.drives.empty` (admins also `admin.drives.emptyAdmin`); error with retry; live counts.
+**Copy (Q-078):**
+| Key | English | বাংলা |
+|---|---|---|
+| `admin.drives.title` | Campus drives | ক্যাম্পাস ক্যাম্পেইন |
+| `admin.drives.body` | Show a drive's QR code at your stall. Everyone who signs up from it is counted for the drive. | আপনার স্টলে ক্যাম্পেইনের QR কোড দেখান। এটি থেকে যাঁরা নিবন্ধন করবেন, তাঁরা এই ক্যাম্পেইনে গণনা হবেন। |
+| `admin.drives.empty` | No campus drive is open right now. | এই মুহূর্তে কোনো ক্যাম্পাস ক্যাম্পেইন চালু নেই। |
+| `admin.drives.emptyAdmin` | Start a drive to get its QR code. | QR কোড পেতে একটি ক্যাম্পেইন শুরু করুন। |
+| `admin.drives.signups` | {{n}} signed up | {{n}} জন নিবন্ধন করেছেন |
+| `admin.drives.statusOpen` | Open | চালু |
+| `admin.drives.statusEnded` | Ended | শেষ |
+| `admin.drives.scanHint` | Scan with a phone camera to sign up as a blood donor. | রক্তদাতা হিসেবে নিবন্ধন করতে ফোনের ক্যামেরা দিয়ে স্ক্যান করুন। |
+| `admin.drives.qrAlt` | QR code that opens {{link}} | {{link}} খোলার QR কোড |
+| `admin.drives.shareText` | Become a blood donor with UDVASITO — {{name}}: {{link}} | উদ্ভাসিত-এর সাথে রক্তদাতা হোন — {{name}}: {{link}} |
+| `admin.drives.shareLink` | Share link | লিংক শেয়ার করুন |
+| `admin.drives.download` | Download QR code | QR কোড ডাউনলোড করুন |
+| `admin.drives.ended` | This drive has ended. Sign-ups are no longer counted for it. | এই ক্যাম্পেইন শেষ হয়েছে। এর জন্য আর নিবন্ধন গণনা করা হয় না। |
+| `admin.drives.new` | New drive | নতুন ক্যাম্পেইন |
+| `admin.drives.edit` | Edit drive | ক্যাম্পেইন সম্পাদনা |
+| `admin.drives.name` | Drive name | ক্যাম্পেইনের নাম |
+| `admin.drives.nameHint` | For example: CU Science Faculty, December | যেমন: চবি বিজ্ঞান অনুষদ, ডিসেম্বর |
+| `admin.drives.institution` | Institution (optional) | প্রতিষ্ঠান (ঐচ্ছিক) |
+| `admin.drives.code` | Code in the link | লিংকের কোড |
+| `admin.drives.codeHint` | Letters, digits, - or _, for example CU-SCI-DEC. It can't be changed later. | অক্ষর, সংখ্যা, - বা _, যেমন CU-SCI-DEC। পরে বদলানো যাবে না। |
+| `admin.drives.start` | Start drive | ক্যাম্পেইন শুরু করুন |
+| `admin.drives.end` | End drive | ক্যাম্পেইন শেষ করুন |
+| `admin.drives.endConfirm` | End this drive? People who sign up from its QR code later are not counted for it. | এই ক্যাম্পেইন শেষ করবেন? পরে এর QR কোড থেকে নিবন্ধন করলে তা এই ক্যাম্পেইনে গণনা হবে না। |
+| `admin.drives.reopen` | Reopen drive | ক্যাম্পেইন আবার চালু করুন |
+| `admin.drives.saved` | Drive saved | ক্যাম্পেইন সংরক্ষিত হয়েছে |
+| `admin.target.drive` | Drive {{code}} · {{change}} | ক্যাম্পেইন {{code}} · {{change}} |
+| `admin.driveChange.created` | started | শুরু হয়েছে |
+| `admin.driveChange.renamed` | renamed | নাম বদলানো হয়েছে |
+| `admin.driveChange.ended` | ended | শেষ হয়েছে |
+| `admin.driveChange.reopened` | reopened | আবার চালু হয়েছে |
+
+#### SCR-V08 · Drive QR code · `/volunteer/drives/[code]` (if-time, Q-078)
+**Who:** as SCR-V07.
+**Layout:** (1) name, institution, status chip; (2) an open drive: a large QR code (dark on white with its quiet zone, at least 240 dp, label `admin.drives.qrAlt`) of `<site>/?c=<CODE>`, then `admin.drives.scanHint` and the link as text; an ended drive: the `admin.drives.ended` banner and no QR code; (3) `admin.drives.signups` (live); (4) an open drive: **Share link** (`admin.drives.shareText`), **Copy link** (`share.copyLink`), on the web **Download QR code** (an SVG file to print on posters) — an ended drive has none of them (Q-078 addendum); (5) admins: **Edit drive** (name and institution — the code is fixed), **End drive** (confirm `admin.drives.endConfirm`) or **Reopen drive**; toast `admin.drives.saved`.
+**Notes:** the QR code is drawn in the app (`src/lib/qr.ts`, byte mode, error correction M) — no outside service sees the link. Sign-ups are counted as Q-078 item 4 says.
+
 ### 3.6 Admin (desktop-first two-column layout ≥ 1024 px; stacked on mobile)
 
 Admin screens are **English and Bangla** like the rest of the app. Every admin action that touches personal data, roles, settings or moderation writes an audit entry (§5, `auditLog`).
@@ -974,7 +1019,7 @@ Profile (name, age — not full DOB, role, status, language, joined, phone **hid
 
 #### SCR-A06 · Audit log · `/admin/audit`
 Paginated table (50 per page): time, actor (name + role), action, target, reason. Filters: actor, action, date range. Read-only; export = super-admin only (if-time).
-**Action names (Q-064):** `audit.consent_accepted` "Consent given" / "সম্মতি দেওয়া হয়েছে"; `audit.contact_revealed` "Contact number shown" / "যোগাযোগ নম্বর দেখানো হয়েছে"; `audit.volunteer_case_opened` "Volunteer opened a case" / "স্বেচ্ছাসেবক একটি কেস খুলেছেন"; `audit.volunteer_optin_revealed` "Volunteer viewed a donor's number" / "স্বেচ্ছাসেবক একজন রক্তদাতার নম্বর দেখেছেন"; `audit.admin_phone_revealed` "Admin viewed a number" / "অ্যাডমিন একটি নম্বর দেখেছেন"; `audit.volunteer_donor_search` "Volunteer searched donors" / "স্বেচ্ছাসেবক রক্তদাতা খুঁজেছেন"; `audit.slip_viewed` "Slip photo viewed" / "স্লিপের ছবি দেখা হয়েছে"; `audit.slip_reviewed` "Slip checked" / "স্লিপ যাচাই করা হয়েছে"; `audit.role_changed` "Role changed" / "ভূমিকা পরিবর্তন"; `audit.status_changed` "Account status changed" / "অ্যাকাউন্টের অবস্থা পরিবর্তন"; `audit.volunteer_reviewed` "Volunteer application decided" / "স্বেচ্ছাসেবক আবেদনের সিদ্ধান্ত"; `audit.moderation_decided` "Moderation decision" / "মডারেশনের সিদ্ধান্ত"; `audit.setting_changed` "Setting changed" / "সেটিং পরিবর্তন"; `audit.ai_feature_changed` "AI feature switched on or off" / "AI ফিচার চালু বা বন্ধ করা হয়েছে"; `audit.export_created` "Data exported" / "তথ্য রপ্তানি"; `audit.data_imported` "Data imported" / "তথ্য আমদানি"; `audit.demo_reset` "Practice data reset" / "অনুশীলনের তথ্য রিসেট"; `audit.demo_account_created` "Practice account created" / "অনুশীলন অ্যাকাউন্ট তৈরি"; `audit.demo_pin_reset` "Practice PIN reset" / "অনুশীলন পিন রিসেট"; `audit.phone_verified_in_person` "Number verified in person" / "সরাসরি নম্বর যাচাই"; `audit.phone_verification_failed_in_person` "In-person verification failed" / "সরাসরি যাচাই ব্যর্থ"; `audit.phone_verification_revoked` "Number verification undone" / "নম্বর যাচাই বাতিল"; `audit.deletion_requested` "Account deletion asked" / "অ্যাকাউন্ট মুছে ফেলার অনুরোধ"; `audit.deletion_completed` "Account deleted" / "অ্যাকাউন্ট মুছে ফেলা হয়েছে"; `audit.account_frozen_auto` "Account frozen automatically" / "অ্যাকাউন্ট স্বয়ংক্রিয়ভাবে স্থগিত"; `audit.reveals_frozen_auto` "Contact details paused automatically" / "যোগাযোগের তথ্য স্বয়ংক্রিয়ভাবে স্থগিত"; `audit.requests_merged` "Requests merged" / "অনুরোধ একত্র করা হয়েছে" (Q-076).
+**Action names (Q-064):** `audit.consent_accepted` "Consent given" / "সম্মতি দেওয়া হয়েছে"; `audit.contact_revealed` "Contact number shown" / "যোগাযোগ নম্বর দেখানো হয়েছে"; `audit.volunteer_case_opened` "Volunteer opened a case" / "স্বেচ্ছাসেবক একটি কেস খুলেছেন"; `audit.volunteer_optin_revealed` "Volunteer viewed a donor's number" / "স্বেচ্ছাসেবক একজন রক্তদাতার নম্বর দেখেছেন"; `audit.admin_phone_revealed` "Admin viewed a number" / "অ্যাডমিন একটি নম্বর দেখেছেন"; `audit.volunteer_donor_search` "Volunteer searched donors" / "স্বেচ্ছাসেবক রক্তদাতা খুঁজেছেন"; `audit.slip_viewed` "Slip photo viewed" / "স্লিপের ছবি দেখা হয়েছে"; `audit.slip_reviewed` "Slip checked" / "স্লিপ যাচাই করা হয়েছে"; `audit.role_changed` "Role changed" / "ভূমিকা পরিবর্তন"; `audit.status_changed` "Account status changed" / "অ্যাকাউন্টের অবস্থা পরিবর্তন"; `audit.volunteer_reviewed` "Volunteer application decided" / "স্বেচ্ছাসেবক আবেদনের সিদ্ধান্ত"; `audit.moderation_decided` "Moderation decision" / "মডারেশনের সিদ্ধান্ত"; `audit.setting_changed` "Setting changed" / "সেটিং পরিবর্তন"; `audit.ai_feature_changed` "AI feature switched on or off" / "AI ফিচার চালু বা বন্ধ করা হয়েছে"; `audit.export_created` "Data exported" / "তথ্য রপ্তানি"; `audit.data_imported` "Data imported" / "তথ্য আমদানি"; `audit.demo_reset` "Practice data reset" / "অনুশীলনের তথ্য রিসেট"; `audit.demo_account_created` "Practice account created" / "অনুশীলন অ্যাকাউন্ট তৈরি"; `audit.demo_pin_reset` "Practice PIN reset" / "অনুশীলন পিন রিসেট"; `audit.phone_verified_in_person` "Number verified in person" / "সরাসরি নম্বর যাচাই"; `audit.phone_verification_failed_in_person` "In-person verification failed" / "সরাসরি যাচাই ব্যর্থ"; `audit.phone_verification_revoked` "Number verification undone" / "নম্বর যাচাই বাতিল"; `audit.deletion_requested` "Account deletion asked" / "অ্যাকাউন্ট মুছে ফেলার অনুরোধ"; `audit.deletion_completed` "Account deleted" / "অ্যাকাউন্ট মুছে ফেলা হয়েছে"; `audit.account_frozen_auto` "Account frozen automatically" / "অ্যাকাউন্ট স্বয়ংক্রিয়ভাবে স্থগিত"; `audit.reveals_frozen_auto` "Contact details paused automatically" / "যোগাযোগের তথ্য স্বয়ংক্রিয়ভাবে স্থগিত"; `audit.requests_merged` "Requests merged" / "অনুরোধ একত্র করা হয়েছে" (Q-076); `audit.campaign_saved` "Campus drive saved" / "ক্যাম্পাস ক্যাম্পেইন সংরক্ষিত" (Q-078).
 **Copy (Q-065):** `admin.readOnlyNote` "Read-only. Entries can’t be changed or deleted." / "শুধু দেখার জন্য। কোনো এন্ট্রি বদলানো বা মোছা যায় না।"; `admin.auditAction` "Action" / "কাজ"; `admin.allActions` "All actions" / "সব কাজ"; `admin.auditFromDate` "From" / "যে তারিখ থেকে"; `admin.auditToDate` "To" / "যে তারিখ পর্যন্ত"; `admin.auditRangeError` "The end date can’t be before the start date." / "শেষের তারিখ শুরুর তারিখের আগে হতে পারে না।"; `admin.auditOnlyBy` "Only actions by {{name}}" / "শুধু {{name}}-এর কাজ"; `admin.auditEveryone` "Show everyone’s" / "সবার কাজ দেখুন"; `admin.auditFilterBy` "Show only actions by {{name}}" / "শুধু {{name}}-এর কাজ দেখুন"; `admin.auditEmpty` "Nothing in the audit log matches these filters." / "এই ফিল্টারে অডিট লগে কিছু নেই।"; `admin.showMore` "Show more" / "আরও দেখুন"; `admin.colTime` "Time" / "সময়"; `admin.colActor` "By" / "যিনি করেছেন"; `admin.colTarget` "About" / "বিষয়"; `admin.colReason` "Reason" / "কারণ"; `admin.target.request` "Request · {{group}}" / "অনুরোধ · {{group}}"; `admin.target.requestOnly` "A request" / "একটি অনুরোধ"; `admin.target.item` "Moderation item · {{kind}}" / "পর্যালোচনার বিষয় · {{kind}}"; `admin.target.setting` "Setting · {{key}}" / "সেটিং · {{key}}"; `admin.deletedAccount` "A deleted account" / "একটি মুছে ফেলা অ্যাকাউন্ট"; `admin.change` "{{from}} → {{to}}" / "{{from}} → {{to}}"; `admin.auditForPerson` "Their actions in the audit log" / "অডিট লগে তাঁদের কাজ".
 **Notes (Q-065):** each admin sees only their own world (every audit row carries `isDemo`; an operator’s practice-account actions and setting changes are real). On a phone the table becomes one card per entry. Tapping a name shows only that person’s actions; SCR-A05 links here the same way. Dates are Asia/Dhaka days. Export is not shown until it exists.
 
@@ -1243,6 +1288,8 @@ Android: big **Download APK** button (`settings.apkUrl`, version, size, date) + 
 | VAL-25 | Delete confirmation | Must equal `DELETE` or `মুছুন` | "Type the word exactly to confirm." / "নিশ্চিত করতে শব্দটি হুবহু লিখুন।" |
 | VAL-26 | In-person verification code | 6 characters from `ABCDEFGHJKLMNPQRSTUVWXYZ23456789` (no 0/O/1/I); case-insensitive input | "Enter the 6-character code from their screen." / "তাঁর স্ক্রিনে দেখানো ৬ অক্ষরের কোডটি লিখুন।" |
 | VAL-27 | Practice sign-in | ID `^P-\d{2}$`; PIN exactly 6 digits (Bangla digits accepted) | "Check the Practice ID and PIN on your card." / "আপনার কার্ডে থাকা অনুশীলন আইডি ও পিন দেখে নিন।" |
+| VAL-28 | Campus drive code (Q-078) | 3–32 characters: letters, digits, `-` or `_`; saved in capitals; unique; fixed once the drive is made | invalid → "Use 3 to 32 letters, digits, - or _." / "৩ থেকে ৩২টি অক্ষর, সংখ্যা, - বা _ ব্যবহার করুন।" · taken → "Another drive already uses this code." / "এই কোড অন্য একটি ক্যাম্পেইনে ব্যবহার করা হয়েছে।" |
+| VAL-29 | Campus drive name (Q-078) | Required; trimmed 2–60 characters | "Enter a name of 2 to 60 characters." / "২ থেকে ৬০ অক্ষরের একটি নাম লিখুন।" |
 
 **Form-level summary** (shown on submit when ≥ 1 error): "Please fix {{count}} thing(s) above." / "উপরের {{count}}টি বিষয় ঠিক করুন।"
 
@@ -1561,8 +1608,10 @@ export default defineSchema({
     .searchIndex("search_en", { searchField: "questionEn", filterFields: ["status"] })
     .searchIndex("search_bn", { searchField: "questionBn", filterFields: ["status"] }),
 
-  campaigns: defineTable({ code: v.string(), name: v.string(), institution: v.optional(v.string()), active: v.boolean() })
-    .index("by_code", ["code"]),
+  campaigns: defineTable({ code: v.string(), name: v.string(), institution: v.optional(v.string()), active: v.boolean(),
+    signups: v.optional(v.number()),              // real adult sign-ups while open (Q-078); code in capitals (VAL-28)
+  }).index("by_code", ["code"])
+    .index("by_active", ["active"]),              // SCR-V07 (Q-078)
 
   invitations: defineTable({                      // A07 import — invited, never matchable until they sign up
     phone: v.string(), name: v.string(), bloodGroup: v.optional(bloodGroup),
@@ -1700,7 +1749,7 @@ practiceAccounts 1─0..1 profiles (authUserId, made at onboarding)
 | Function | Type | Args | Returns | Who | Errors | Side effects |
 |---|---|---|---|---|---|---|
 | `profiles.me` | query | — | `{profile (incl. own phone; practice accounts: `practiceId`, `practiceDonorGroup` until a donor profile exists — Q-060), donor?: summary, volunteer?: summary, needsConsent: bool, flags}` | signed in | `ERR_UNAUTHENTICATED` (also a practice account while the practice area is off — Q-059) | — |
-| `profiles.completeOnboarding` | mutation | `{name, dateOfBirth, phone, language, consentVersion, consentAcceptedAt, campaignCode?}` | `{result: "ok" \| "underage"}` | signed in, no complete profile | `ERR_VALIDATION`, `ERR_RATE_LIMITED` (S-25) | Creates/updates profile; `consents` row; underage → `status: underage_blocked`; event `profile_completed`; audit `consent_accepted` |
+| `profiles.completeOnboarding` | mutation | `{name, dateOfBirth, phone, language, consentVersion, consentAcceptedAt, campaignCode?}` | `{result: "ok" \| "underage"}` | signed in, no complete profile | `ERR_VALIDATION`, `ERR_RATE_LIMITED` (S-25) | Creates/updates profile; `consents` row; underage → `status: underage_blocked`; event `profile_completed`; audit `consent_accepted`; an open drive's code (any case) on a real adult account → kept and `campaigns.signups` + 1 (Q-078) |
 | `profiles.updateLanguage` | mutation | `{language}` | `null` | member | — | — |
 | `profiles.updateProfile` | mutation | `{name?, phone?}` | `null` | member | `ERR_VALIDATION` | Phone change → `phoneVerified=false`, donor `live` recomputed |
 | `profiles.requestDeletion` | mutation | `{confirmWord}` | `{deleteBy}` | member | `ERR_VALIDATION` (VAL-25), `ERR_LAST_ADMIN` (the last active real admin — Q-051) | `status: deletion_pending`; purge scheduled at +S-27 days; audit |
@@ -1735,8 +1784,9 @@ practiceAccounts 1─0..1 profiles (authUserId, made at onboarding)
 | `requests.markDonorNotResponding` | mutation | `{requestId, responseId}` | `null` | owner | `ERR_NOT_FOUND` | Response → `not_responding` (kept visible); donor `noShowAt` += now; promote standby or run next wave now; event |
 | `requests.generateSlipUploadUrl` | mutation | `{requestId}` | `{uploadUrl}` | owner | — | (if-time) |
 | `requests.attachSlip` | mutation | `{requestId, storageId}` | `null` | owner | `ERR_VALIDATION` | `slipStatus: pending` (if-time) |
-| `requests.publicView` | query | `{slug}` | `{bloodGroup, component, isDengue, unitsNeeded, unitsConfirmed, hospitalName, areaName, neededBy, status, lang}` — **no people data** | public | `ERR_NOT_FOUND` | — |
-| `requests.shareCard` | action | `{requestId, lang}` | `{imageUrl: string \| null, text, link}` | owner | `ERR_NOT_FOUND` | Signed Cloudinary URL of the appeal card (no phone, ever); `imageUrl` null when Cloudinary is not set up or fails (template-only). `includeMyNumber` dropped: the app adds `share.myNumber` itself (Q-077) |
+| `requests.publicView` | query | `{slug}` | `{slug, bloodGroup, component, isDengue, unitsNeeded, unitsConfirmed, hospitalName, areaName, districtName, neededBy, status, lang, practice, sharedLinks, ownRequestId}` — **no people data**; `ownRequestId`: the viewer's own request behind the link, else null (Q-076, Q-077) | public | `ERR_NOT_FOUND` | — |
+| `requests.shareInfo` | query | `{requestId, lang}` | `{state: "live", text, link}` \| `{state: "covered" \| "closed"}` — never a phone number (Q-077 review) | owner | `ERR_NOT_FOUND` (`sharedLinks` off, not their own) | — |
+| `requests.shareCard` | action | `{requestId, lang}` | `{imageUrl: string \| null}` (the text and link come from `requests.shareInfo`) | owner | `ERR_NOT_FOUND`, `ERR_REQUEST_CLOSED` (covered or closed) | Signed Cloudinary URL of the appeal card (no phone, ever); `imageUrl` null when Cloudinary is not set up or fails (template-only). `includeMyNumber` dropped: the app adds `share.myNumber` itself (Q-077) |
 | `requests.markShared` | mutation | `{requestId, how: "share"\|"copyLink"\|"copyText", withNumber: bool}` | `null` | owner | `ERR_NOT_FOUND` | Event `request_shared{how, withNumber}` (Q-077) |
 | `requests.merge` | mutation | `{fromId, intoId}` | `null` | volunteer | — | (if-time) responses moved, `from` closed `merged` |
 
@@ -1783,6 +1833,11 @@ practiceAccounts 1─0..1 profiles (authUserId, made at onboarding)
 | `push.sendTest` | mutation | — | `null` | member | `ERR_RATE_LIMITED` (3/h) | NTF-18 (channel `updates`, opens `/donor/alert-guide`) |
 | `push.status` | query | `{endpoint?}` | `{registered}` | member | — | SCR-D01 point 3 / SCR-D07: with `endpoint`, whether that browser is the caller's; without, whether the account has an Android token (Q-055) |
 | `notifications.markOpened` | mutation | `{notificationId}` | `null` | recipient | — | `openedAt` |
+| `campaigns.list` | query | — | `[{_id, code, name, institution?, active, signups, link}]` — volunteers: the open drives; admins: all, open first; newest first (Q-078) | volunteer | `ERR_NOT_FOUND` (`campaignStats` off, practice account) | — |
+| `campaigns.get` | query | `{code}` (any case) | one drive, as in `list` (an ended one too) | volunteer | `ERR_NOT_FOUND` | — |
+| `campaigns.create` | mutation | `{code, name, institution?}` | `{code}` | admin | `ERR_VALIDATION` (VAL-28, VAL-29, VAL-22), `ERR_NOT_FOUND` | audit `campaign_saved {code, change: "created"}` |
+| `campaigns.update` | mutation | `{campaignId, name, institution?}` | `null` | admin | `ERR_VALIDATION`, `ERR_NOT_FOUND` | audit `campaign_saved {change: "renamed"}` when something changed |
+| `campaigns.setActive` | mutation | `{campaignId, active}` | `null` | admin | `ERR_NOT_FOUND` | audit `campaign_saved {change: "ended" \| "reopened"}` when it changed |
 | `admin.dashboard` (`admin.dashboard.get`, Q-063) | query | — | admin `statsSnapshots` (or `null` before the first run) | admin | `ERR_FORBIDDEN` | — |
 | `admin.recomputeStats` (`admin.dashboard.recompute`, Q-063) | mutation | — | `null` | admin | — | schedules stats job |
 | `admin.moderation.list` / `get` / `decide` | query / query / mutation | `{status, kind?}` / `{itemId}` / `{itemId, decision, reason, suspendDays?, lift?}` (Q-064) | — | admin | `ERR_VALIDATION`, `ERR_FORBIDDEN` (item about yourself), `ERR_LAST_ADMIN` | Apply decision; NTF-14 to subject; audit `moderation_decided` (+ `status_changed`) |
@@ -1908,7 +1963,7 @@ AI problems are **never** thrown as errors; `intake.parse` and `assistant.ask` r
 | NTF-19 | Requester whose request was merged — into: requester of the request it joined (Q-076) | `Your request was joined with another` / `আপনার অনুরোধটি আরেকটির সঙ্গে যুক্ত হয়েছে` — into: `Another request for your patient was joined to yours` / `আপনার রোগীর আরেকটি অনুরোধ আপনারটির সঙ্গে যুক্ত হয়েছে` | `A volunteer found another {{group}} request at {{hospital}} for the same patient. Donors are now gathered there.` / `একজন স্বেচ্ছাসেবক একই রোগীর জন্য {{hospital}}-এ {{group}} গ্রুপের আরেকটি অনুরোধ পেয়েছেন। রক্তদাতাদের এখন সেখানে একত্র করা হয়েছে।` — into: `Donors who answered it now help your {{group}} request at {{hospital}}.` / `সেখানে সাড়া দেওয়া রক্তদাতারা এখন {{hospital}}-এ আপনার {{group}} অনুরোধে সাহায্য করছেন।` | `/request/{id}` |
 
 ### 6.9 Audit actions (`auditLog.action`)
-`consent_accepted`, `contact_revealed`, `volunteer_case_opened`, `volunteer_optin_revealed`, `admin_phone_revealed`, `volunteer_donor_search`, `slip_viewed`, `slip_reviewed`, `role_changed`, `status_changed`, `volunteer_reviewed`, `moderation_decided`, `setting_changed`, `ai_feature_changed`, `usage_recorded`, `export_created`, `data_imported`, `demo_reset`, `demo_account_created`, `demo_pin_reset`, `demo_account_removed`, `demo_hospital_placed`, `phone_verified_in_person`, `phone_verification_failed_in_person`, `phone_verification_revoked`, `deletion_requested`, `deletion_completed`, `account_frozen_auto`, `reveals_frozen_auto`, `requests_merged` (Q-076).
+`consent_accepted`, `contact_revealed`, `volunteer_case_opened`, `volunteer_optin_revealed`, `admin_phone_revealed`, `volunteer_donor_search`, `slip_viewed`, `slip_reviewed`, `role_changed`, `status_changed`, `volunteer_reviewed`, `moderation_decided`, `setting_changed`, `ai_feature_changed`, `usage_recorded`, `export_created`, `data_imported`, `demo_reset`, `demo_account_created`, `demo_pin_reset`, `demo_account_removed`, `demo_hospital_placed`, `phone_verified_in_person`, `phone_verification_failed_in_person`, `phone_verification_revoked`, `deletion_requested`, `deletion_completed`, `account_frozen_auto`, `reveals_frozen_auto`, `requests_merged` (Q-076), `campaign_saved` (Q-078).
 
 ### 6.10 Rules engine contracts (`convex/rules/*`, pure TypeScript, 100 % unit-tested)
 | Module | Signature | Notes |

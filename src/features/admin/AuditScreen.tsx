@@ -271,6 +271,13 @@ function changeWords(row: AuditRow, code: string, t: TFunction): string {
   return code;
 }
 
+const DRIVE_CHANGE = {
+  created: 'admin.driveChange.created',
+  renamed: 'admin.driveChange.renamed',
+  ended: 'admin.driveChange.ended',
+  reopened: 'admin.driveChange.reopened',
+} as const;
+
 function targetWords(row: AuditRow, t: TFunction): string {
   const target = row.target;
   switch (target.type) {
@@ -284,6 +291,8 @@ function targetWords(row: AuditRow, t: TFunction): string {
       return target.kind ? t('admin.target.item', { kind: t(kindKey(target.kind)) }) : t('admin.modItem');
     case 'setting':
       return t('admin.target.setting', { key: target.key });
+    case 'drive':
+      return t('admin.target.drive', { code: target.code, change: t(DRIVE_CHANGE[target.change]) });
     case 'other':
       return '';
   }

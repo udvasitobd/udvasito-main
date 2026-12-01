@@ -241,6 +241,69 @@ opens Android's share list (WhatsApp, Messenger…).
 switch on.) Then tell Claude in the chat: **"sharing check done"** — or what looked wrong (a photo helps; never a photo
 that shows someone's phone number).
 
+### 👉 21. Check P7 feature 3 — campus drives with a QR code (about 25 minutes — ready after Claude says "drives merged")
+**What it is:** at a university stall, a volunteer shows a **QR code**. Students scan it with their phone camera, sign
+up as donors, and every sign-up is **counted for that drive**. Admins start a drive (name, institution, a short code
+like `CU-SCI-DEC`), print or show its QR code, and end it afterwards. Volunteers see the open drives.
+Like every P7 feature it is **switched off** until member 3 checks it — switch it on on the **test** server only.
+You need: the computer (Chrome, signed in with the **team** account, which is an admin), your iQOO phone, and **one
+Google account that has never signed up on the test website** (a helper's — it must be on Google's test-user list, see
+👉 8 A2). Only brand-new sign-ups are counted, so an account that already finished sign-up will not change the number.
+
+**A. The feature switch (2 minutes)** — **https://dashboard.convex.dev** → project **udvasito-staging** → deployment
+menu at the top → **Production** (`outstanding-grasshopper-711`, the **test** database) → **Functions** →
+**admin/ops** → **setFeature** → **Run function**. Replace the box with:
+```
+{"feature": "campaignStats", "enabled": true, "reason": "QA on the test website"}
+```
+→ **Run**. ✔ The answer lists all switches with `"campaignStats": true`.
+
+**B. Start a drive (computer, staging.udvasito.com, team account)**
+1. **Admin** tab → scroll to the **Admin tools** card ✔ a new row **"Campus drives"** (with a small QR icon) → tap it.
+2. ✔ The page **"Campus drives"**: a short explanation, a **New drive** button, and _"No campus drive is open right
+   now."_ + _"Start a drive to get its QR code."_
+3. **New drive** → a panel opens. Type the name **Test drive December**, institution **Chittagong University**, and in
+   **"Code in the link"** type `test-dec` ✔ it turns into capitals **TEST-DEC** while you type.
+4. Try a wrong code first: clear it and type `ab` → **Start drive** ✔ a red message under the code (too short). Type
+   `TEST-DEC` again → **Start drive** ✔ "Drive saved" and the drive's page opens.
+
+**C. The drive's page (computer)**
+1. ✔ The name, "Chittagong University", a green **Open** label, a large **QR code** (black on white), _"Scan with a
+   phone camera to sign up as a blood donor."_, the link **https://staging.udvasito.com/?c=TEST-DEC**, and
+   **"0 signed up"**.
+2. **Copy link** ✔ "Copied" (paste in Notepad to see it). **Share link** ✔ the Windows share box (or "Copied").
+3. **Download QR code** ✔ a file **udvasito-test-dec.svg** is saved → open it (double-click; it opens in Chrome or
+   Edge) ✔ the same QR code, big and sharp — this is the file to print on posters.
+4. Go back → **New drive** again with code `test-dec` ✔ the code is **already taken** (red message). Close the panel.
+5. Switch to **বাংলা** ✔ the drive pages are in Bangla ("ক্যাম্পাস ক্যাম্পেইন").
+
+**D. Scan and sign up (the helper's phone + the computer side by side)**
+1. Keep the drive's page open on the computer. On the helper's phone, open the **camera** (or Google Lens) and point it
+   at the QR code on the screen ✔ a link **staging.udvasito.com/?c=TEST-DEC** appears → tap it.
+2. On the phone: sign in with the **new** Google account → finish the sign-up (18+ date of birth, consent, profile).
+3. On the computer ✔ **"1 signed up"** appears by itself, without reloading (it can take a few seconds).
+4. Sign out on the phone and sign in again ✔ still **1** (one person counts once).
+
+**E. Edit, end and reopen (computer)**
+1. **Edit drive** → change the name to **Test drive Dec 2026** → **Save** ✔ "Drive saved", the new name shows. (The code
+   cannot be changed — the panel does not show it.)
+2. **End drive** → a box asks _"End this drive? …"_ → **End drive** ✔ "Drive saved", a grey **Ended** label, the
+   message _"This drive has ended…"_, and **no QR code** (and no share or download buttons).
+3. **Reopen drive** ✔ the QR code and the buttons come back.
+4. **Admin** tab → **Audit log** ✔ rows **"Campus drive saved"**, each with **"Drive TEST-DEC · started"**,
+   **"· renamed"**, **"· ended"** and **"· reopened"** in the "About" column.
+
+**F. As a volunteer (optional, if a volunteer account is handy)** → the **Volunteer** tab ✔ a row **"Campus drives"**
+under "Verify someone in person" → only the **open** drives, without "New drive", "Edit drive" or "End drive".
+
+**G. Without Chrome or a phone (quick check that the website is up to date)** — in PowerShell:
+`curl.exe -s -o NUL -w "%{http_code}" "https://staging.udvasito.com/volunteer/drives"` ✔ prints `200` (the page
+itself needs sign-in, so the real check is B–E).
+
+**H. End the test drive, then switch it off again** — first **End drive** on TEST-DEC (an open drive keeps counting
+sign-ups even while the switch is off). Then the same as A, with `"enabled": false` and the reason `"QA finished"`
+✔ the "Campus drives" rows disappear. Then tell Claude: **"drives check done"** — or what looked wrong (a photo helps).
+
 ### ✅ 15. Test tool decision (30 Nov) — tests now run on GitHub
 You ran the command, thank you. Windows still can't run that test tool on your PC, so GitHub runs every test after
 each push instead (about 2 minutes). Nothing else is needed from you. Please keep Smart App Control on.

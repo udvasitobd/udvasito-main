@@ -216,6 +216,19 @@ describe('practice accounts in the app', () => {
     expect(mine.profile).toMatchObject({ isDemo: false, practiceId: null, practiceDonorGroup: null });
   });
 
+  it('never keeps or counts a campus drive code for a practice account (Q-078)', async () => {
+    const t = makeT();
+    const driveId = await t.run((ctx) =>
+      ctx.db.insert('campaigns', { code: 'CU-SCI', name: 'Science faculty', active: true, signups: 0 }),
+    );
+    const { as } = await practiceAccount(t);
+    await as.mutation(api.profiles.completeOnboarding, { ...onboarding, campaignCode: 'CU-SCI' });
+    const me = await as.query(api.profiles.me, {});
+    const profile = await t.run((ctx) => ctx.db.get(me.profile!._id));
+    expect(profile?.campaignCode).toBeUndefined();
+    expect((await t.run((ctx) => ctx.db.get(driveId)))?.signups).toBe(0);
+  });
+
   it('approves a practice volunteer at once, without alerting the admins', async () => {
     const { t, where } = await setupMatching();
     const admin = await signIn(t, 'admin@example.com');

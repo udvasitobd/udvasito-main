@@ -315,8 +315,10 @@ export default defineSchema({
     .searchIndex("search_en", { searchField: "questionEn", filterFields: ["status"] })
     .searchIndex("search_bn", { searchField: "questionBn", filterFields: ["status"] }),
 
-  campaigns: defineTable({ code: v.string(), name: v.string(), institution: v.optional(v.string()), active: v.boolean() })
-    .index("by_code", ["code"]),
+  campaigns: defineTable({ code: v.string(), name: v.string(), institution: v.optional(v.string()), active: v.boolean(),
+    signups: v.optional(v.number()),              // real adult sign-ups while open (Q-078); code in capitals (VAL-28)
+  }).index("by_code", ["code"])
+    .index("by_active", ["active"]),              // SCR-V07 (Q-078)
 
   invitations: defineTable({                      // A07 import — invited, never matchable until they sign up
     phone: v.string(), name: v.string(), bloodGroup: v.optional(bloodGroup),

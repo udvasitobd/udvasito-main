@@ -6,6 +6,8 @@ import {
   checkDateOfBirth,
   checkDeleteWord,
   checkDonorChecklist,
+  checkDriveCode,
+  checkDriveName,
   checkLastDonation,
   checkMotivation,
   checkName,
@@ -19,6 +21,7 @@ import {
   checkVerificationCode,
   checkVolunteerAreas,
   firstNameOf,
+  normaliseDriveCode,
 } from './validation';
 
 describe('VAL-01 name', () => {
@@ -234,5 +237,35 @@ describe('VAL-16 volunteer application', () => {
         error: { field: 'motivation', messageKey: 'validation.VAL-16.motivation' },
       });
     }
+  });
+});
+
+describe('VAL-28 campus drive code (Q-078)', () => {
+  it('keeps 3–32 letters, digits, - and _, in capitals', () => {
+    expect(checkDriveCode('  cu-sci_dec ')).toEqual({ ok: true, value: 'CU-SCI_DEC' });
+    expect(checkDriveCode('AB1')).toEqual({ ok: true, value: 'AB1' });
+    expect(checkDriveCode('A'.repeat(32))).toMatchObject({ ok: true });
+    expect(normaliseDriveCode(' cu-1 ')).toBe('CU-1');
+  });
+  it.each(['', 'AB', 'A'.repeat(33), 'CU SCI', 'CU/SCI', 'চবি-১', 'CU.SCI'])('refuses %j', (input) => {
+    expect(checkDriveCode(input)).toEqual({
+      ok: false,
+      error: { field: 'code', messageKey: 'validation.VAL-28.invalid' },
+    });
+  });
+});
+
+describe('VAL-29 campus drive name (Q-078)', () => {
+  it('tidies spaces and keeps 2–60 characters, Bangla too', () => {
+    expect(checkDriveName('  CU   Science Faculty ')).toEqual({ ok: true, value: 'CU Science Faculty' });
+    expect(checkDriveName('চবি বিজ্ঞান অনুষদ')).toMatchObject({ ok: true });
+    expect(checkDriveName('ab')).toMatchObject({ ok: true });
+    expect(checkDriveName('x'.repeat(60))).toMatchObject({ ok: true });
+  });
+  it.each(['', ' a ', 'x'.repeat(61)])('refuses %j', (input) => {
+    expect(checkDriveName(input)).toEqual({
+      ok: false,
+      error: { field: 'name', messageKey: 'validation.VAL-29.invalid' },
+    });
   });
 });

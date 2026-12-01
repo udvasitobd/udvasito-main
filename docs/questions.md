@@ -1671,3 +1671,76 @@ owner's number gets into the text without the server returning it, the Bangla OG
   the family has opened the share screen in that language.
 - **`viaLink`** on `donor_accepted` is set only for an answer that came from the link (no alert, or a link answer
   before); a donor who was alerted and then opened the link counts as their wave.
+
+### Q-078 · 2026-12-01 · P7 · Campus QR codes and sign-ups per drive (F-708, US-V07): who makes drives, the QR screen, counting, missing copy
+**Question.** Specs has the `campaigns` table (`{code, name, institution?, active}`, index `by_code`), the `?c=<code>`
+capture (P1: kept on the profile only when it names an active campaign), the switch `features.campaignStats` and the
+dashboard's 30-day "code · n" list. US-V07 asks for "a QR code / link with a campaign code" and sign-ups per
+campaign. Not specified: who makes a campaign and where, the QR screen, how the QR code is drawn (ADRs name no
+library), how sign-ups per drive are counted, the Practice area, validation and copy.
+**Options and recommendation.**
+1. **Who:** admins start a drive (code, name, institution), rename it, end it and reopen it. A drive is never deleted
+   (profiles keep its code), and its code is fixed once made (posters are printed with it). Approved volunteers see the
+   open drives and show or share the QR code at their stall. Every change writes audit `campaign_saved
+   {code, change: created | renamed | ended | reopened}`.
+2. **Screens:** SCR-V07 `/volunteer/drives` (the list; admins: **New drive**) and SCR-V08 `/volunteer/drives/[code]`
+   (a large QR code of `<site>/?c=<CODE>`, the link, "{{n}} signed up" live, **Share link**, **Copy link**, and on the
+   web **Download QR code**, an SVG for posters; admins: **Edit**, **End drive** / **Reopen drive**). An ended drive
+   shows `admin.drives.ended` and no QR code. They are reached from the Volunteer screen's links (next to "Verify
+   someone in person") and the dashboard's tools. Only while `campaignStats` is on; otherwise the links are hidden
+   and the routes are "not found".
+3. **The QR code is drawn by our own code** (`src/lib/qr.ts`: byte mode, error correction M, versions 1–9 — the
+   longest link is 56 characters, version 4–5), one SVG path with `react-native-svg`, already in the app. No new
+   dependency and no outside QR service (it would see every drive link). Tested against matrices from a reference
+   encoder.
+4. **Counting:** a new optional counter `campaigns.signups` goes up by one when a **real adult** finishes onboarding
+   with an **open** drive's code. Not counted: under-18s (no code is kept), practice accounts (their code is not kept),
+   ended drives. Codes are saved in capitals and matched in any case (`?c=cu-sci-dec` counts). The drive screen shows
+   the total since the drive started; the dashboard's 30-day list stays as it is. An account deleted later still
+   counts (the sign-up happened).
+5. **Practice area:** drives are real (posters, real sign-ups), so a practice account sees no link and the functions
+   answer "not found" (CLAUDE.md rule 6). Practice accounts are never admins (Q-060).
+6. **Validation:** VAL-28 code — 3–32 letters, digits, `-` or `_`, saved in capitals, unique; VAL-29 name — 2–60
+   characters; the institution follows VAL-22.
+7. **Functions:** `campaigns.list` and `campaigns.get {code}` (volunteer; volunteers list the open drives, admins all
+   of them, open first; `get` also shows an ended drive, with the banner), `campaigns.create {code, name,
+   institution?}`, `campaigns.update {campaignId, name, institution?}`, `campaigns.setActive {campaignId, active}`
+   (admin). Schema (additive): `signups` optional and index `by_active`.
+8. **New copy** (standard Bangla, member 3 reviews; the admin and volunteer copy bundle, Q-071). "Drive" is
+   "ক্যাম্পেইন", as in "রক্তদান ক্যাম্পেইন":
+
+| Key | English | বাংলা |
+|---|---|---|
+| `admin.drives.title` | Campus drives | ক্যাম্পাস ক্যাম্পেইন |
+| `admin.drives.body` | Show a drive's QR code at your stall. Everyone who signs up from it is counted for the drive. | আপনার স্টলে ক্যাম্পেইনের QR কোড দেখান। এটি থেকে যাঁরা নিবন্ধন করবেন, তাঁরা এই ক্যাম্পেইনে গণনা হবেন। |
+| `admin.drives.empty` | No campus drive is open right now. | এই মুহূর্তে কোনো ক্যাম্পাস ক্যাম্পেইন চালু নেই। |
+| `admin.drives.emptyAdmin` | Start a drive to get its QR code. | QR কোড পেতে একটি ক্যাম্পেইন শুরু করুন। |
+| `admin.drives.signups` | {{n}} signed up | {{n}} জন নিবন্ধন করেছেন |
+| `admin.drives.statusOpen` | Open | চালু |
+| `admin.drives.statusEnded` | Ended | শেষ |
+| `admin.drives.scanHint` | Scan with a phone camera to sign up as a blood donor. | রক্তদাতা হিসেবে নিবন্ধন করতে ফোনের ক্যামেরা দিয়ে স্ক্যান করুন। |
+| `admin.drives.qrAlt` | QR code that opens {{link}} | {{link}} খোলার QR কোড |
+| `admin.drives.shareText` | Become a blood donor with UDVASITO — {{name}}: {{link}} | উদ্ভাসিত-এর সাথে রক্তদাতা হোন — {{name}}: {{link}} |
+| `admin.drives.shareLink` | Share link | লিংক শেয়ার করুন |
+| `admin.drives.download` | Download QR code | QR কোড ডাউনলোড করুন |
+| `admin.drives.ended` | This drive has ended. Sign-ups are no longer counted for it. | এই ক্যাম্পেইন শেষ হয়েছে। এর জন্য আর নিবন্ধন গণনা করা হয় না। |
+| `admin.drives.new` | New drive | নতুন ক্যাম্পেইন |
+| `admin.drives.edit` | Edit drive | ক্যাম্পেইন সম্পাদনা |
+| `admin.drives.name` | Drive name | ক্যাম্পেইনের নাম |
+| `admin.drives.nameHint` | For example: CU Science Faculty, December | যেমন: চবি বিজ্ঞান অনুষদ, ডিসেম্বর |
+| `admin.drives.institution` | Institution (optional) | প্রতিষ্ঠান (ঐচ্ছিক) |
+| `admin.drives.code` | Code in the link | লিংকের কোড |
+| `admin.drives.codeHint` | Letters, digits, - or _, for example CU-SCI-DEC. It can't be changed later. | অক্ষর, সংখ্যা, - বা _, যেমন CU-SCI-DEC। পরে বদলানো যাবে না। |
+| `admin.drives.start` | Start drive | ক্যাম্পেইন শুরু করুন |
+| `admin.drives.end` | End drive | ক্যাম্পেইন শেষ করুন |
+| `admin.drives.endConfirm` | End this drive? People who sign up from its QR code later are not counted for it. | এই ক্যাম্পেইন শেষ করবেন? পরে এর QR কোড থেকে নিবন্ধন করলে তা এই ক্যাম্পেইনে গণনা হবে না। |
+| `admin.drives.reopen` | Reopen drive | ক্যাম্পেইন আবার চালু করুন |
+| `admin.drives.saved` | Drive saved | ক্যাম্পেইন সংরক্ষিত হয়েছে |
+| `audit.campaign_saved` | Campus drive saved | ক্যাম্পাস ক্যাম্পেইন সংরক্ষিত |
+
+**Recommendation: all eight as written.**
+**Decision 2026-12-01 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied
+
+**Addendum 2026-12-01 (building SCR-V08):** an ended drive shows only the banner and the count — no QR code, and so no Share link, Copy link or Download QR code either (a shared link would bring sign-ups that are not counted for it; the spec already hides the QR code). **Reopen drive** brings all of them back. The QR code is drawn at a whole number of dp per module, 240–270 dp, black on white in light and dark mode. Status: 🟦 applied (standing instruction "do the recommendations").
+
+**Addendum 2026-12-01 (code review of PR #21):** (a) the sign-up is counted by a small job that runs just after onboarding (`campaigns.countSignup`), not inside it — many students finishing at one stall add to the same drive row, and a clash then retries only the count, never a sign-up. (b) Counting does not depend on the switch: `features.campaignStats` hides the drive screens, but an open drive keeps counting (as the dashboard's 30-day list always has); **End drive** stops counting. (c) The audit log names the drive and the change: `admin.target.drive` "Drive {{code}} · {{change}}" / "ক্যাম্পেইন {{code}} · {{change}}" with `admin.driveChange.created` "started" / "শুরু হয়েছে", `renamed` "renamed" / "নাম বদলানো হয়েছে", `ended` "ended" / "শেষ হয়েছে", `reopened` "reopened" / "আবার চালু হয়েছে" (added to the SCR-V07 copy table). Status: 🟦 applied

@@ -27,7 +27,14 @@ import { getSettings } from './_lib/settings';
 import { ownPhone } from './_lib/visibility';
 import { deletionDueAt, EXPORT_LINK_MS } from './rules/myData';
 import { dhakaDate } from './rules/time';
-import { checkDateOfBirth, checkDeleteWord, checkName, checkPhone, firstNameOf } from './rules/validation';
+import {
+  checkDateOfBirth,
+  checkDeleteWord,
+  checkName,
+  checkPhone,
+  firstNameOf,
+  normaliseDriveCode,
+} from './rules/validation';
 import { lang } from './schema';
 
 /** The donor group on the caller's practice account row (Q-060), if any. */
@@ -119,7 +126,8 @@ const CAMPAIGN_CODE = /^[A-Za-z0-9_-]{1,32}$/;
  * - Already onboarded → the stored result, nothing changes (a double tap or a retry after a lost reply is harmless).
  * - Under 18 → `status: "underage_blocked"`. Only the date of birth is kept, as the reason for the block; the name and
  *   number of a child are not stored and no consent is recorded (a minor cannot give it) — Q-013.
- * - The campaign code is kept only when it names an active campaign.
+ * - A campus drive's code (`?c=`, any case) is kept — and the drive's `signups` counted — only for a real account
+ *   while the drive is open (Q-078): never for a practice account or an under-18.
  * - S-25: a network creates at most `signupsPerDevicePerHour` profiles an hour → `ERR_RATE_LIMITED {minutes}`.
  * - Practice account (D-R4, Q-059): the server sets `isDemo` and `practiceId` from its `practiceAccounts` row, never
  *   from the client. S-25 does not apply: a super-admin made the account, and judges share the venue's network
@@ -176,15 +184,16 @@ export const completeOnboarding = signedInMutation({
     // The welcome screen showed an older notice than the one in force → read and accept again.
     if (args.consentVersion !== settings.consentVersion) throw appError('ERR_CONSENT_REQUIRED');
 
-    let campaignCode: string | undefined;
     const code = args.campaignCode?.trim();
-    if (code && CAMPAIGN_CODE.test(code)) {
-      const campaign = await ctx.db
-        .query('campaigns')
-        .withIndex('by_code', (q) => q.eq('code', code))
-        .unique();
-      if (campaign?.active) campaignCode = campaign.code;
-    }
+    const campaign =
+      !isDemo && code && CAMPAIGN_CODE.test(code)
+        ? await ctx.db
+            .query('campaigns')
+            .withIndex('by_code', (q) => q.eq('code', normaliseDriveCode(code)))
+            .unique()
+        : null;
+    const counted = campaign?.active ? campaign : null;
+    const campaignCode = counted?.code;
 
     // S-25 last: a form error never uses up one of the network's sign-ups.
     await signupLimit();
@@ -204,6 +213,8 @@ export const completeOnboarding = signedInMutation({
       ...(campaignCode !== undefined ? { campaignCode } : {}),
       ...area,
     });
+    // Counted just after, apart from this sign-up (many students at one stall add to the same drive row).
+    if (counted) await ctx.scheduler.runAfter(0, internal.campaigns.countSignup, { campaignId: counted._id });
     // The device records when the box was ticked; a clock ahead of the server never stores a future time.
     const acceptedAt = Math.min(args.consentAcceptedAt, now);
     await ctx.db.insert('consents', {

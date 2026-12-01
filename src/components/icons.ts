@@ -63,3 +63,4 @@ export { default as Gauge } from 'lucide-react-native/icons/gauge';
 export { default as Mic } from 'lucide-react-native/icons/mic';
 export { default as Users } from 'lucide-react-native/icons/users';
 export { default as Share2 } from 'lucide-react-native/icons/share-2';
+export { default as QrCode } from 'lucide-react-native/icons/qr-code';
