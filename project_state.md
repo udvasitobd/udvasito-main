@@ -98,6 +98,14 @@ Last updated: 2026-12-01 — P7 #1–#3 merged into staging (PR #19–#21); #4 i
   - **Metro `__common`:** modules shared by ≥2 async chunks land in `__common`, loaded at start-up. `lazyPart`
     (src/features/lazyScreens) keeps a part's chunk separate. Web shell now **611846 B of 614400 (2554 B left)**
     = html+scripts 592646 (entry 580080, __common 6676) + bn chunk 19200 (node zlib level 9).
+- #9 repeatRequest MERGED into staging (PR #25, c7f086f; staging Convex deployed, no schema change), Q-082 + review
+  addendum (1–4): server c53e990 — `requests.repeatDraft` (memberQuery; null unless the caller's own closed request,
+  active account, switch on, not hidden/removed, not a volunteer-held post; copies group/component/dengue/units/
+  hospital-if-active else district+thana, placeText, patient, ward, note — never contact or neededBy), `canRepeat` on
+  listMine/getForOwner. Client 1fced4c + fixes 1cde2f3 — `?repeat=` on `/request/new` (never lazy), `REPEAT_KEPT`
+  (group, component, units, place → `touched` so the intake never overwrites them), `repeatFormShown` (per address
+  `repeat|dengue`; offline the empty form at once, a late copy replaces it only while unedited). for_me 👉 25.
+  Web shell 612525 B of 614400 (1875 B left).
 
 ## NOW (2026-11-30) — P6 building (developer: "finish all the phases and code-review, merge"; Chrome paused)
 - New session (different Claude account): **Claude in Chrome is unavailable until the developer says so** → verify

@@ -483,6 +483,56 @@ photo is deleted automatically within 7 days. Then the same as A, with `"enabled
 `"QA finished"` ✔ the **"Slip checks"** row disappears from the Volunteer tab and the slip box from the request page.
 Then tell Claude: **"slip check done"** — or what looked wrong (a photo helps; cover any phone number).
 
+### 👉 25. Check P7 feature 9 — "Request again" (about 15 minutes — ready now: merged into the test website on 1 Dec)
+**What it is:** a family whose patient needs blood again (thalassaemia, dialysis, a second operation) does not have to
+type everything again. On a **closed** request of their own there is a button **"Request again"**: it opens
+**"Request blood"** already filled with the same blood group, type, bags, hospital and patient details. The contact is
+always their own number now, and **"When is it needed?"** is empty — they choose it again.
+Like every P7 feature it is **switched off** until member 3 checks it — switch it on on the **test** server only.
+You need: the computer (Chrome, **team** account) and the **POCO** (a helper's account, as in 👉 23).
+
+**A. The feature switch (2 minutes)** — the same as 👉 21 A (**dashboard.convex.dev** → **udvasito-staging** →
+**Production** → **Functions** → **admin/ops** → **setFeature** → **Run function**), with:
+```
+{"feature": "repeatRequest", "enabled": true, "reason": "QA on the test website"}
+```
+→ **Run**. ✔ The answer lists all switches with `"repeatRequest": true`.
+
+**B. A request to copy (the POCO's Chrome, staging.udvasito.com, the helper's account)** — the installed test app gets
+the button with the next app update (Claude will say when).
+1. **Requests** tab → **"Request blood"** → blood group **O−**, **2** bags, pick a hospital, **"When is it needed?"**
+   any time, open **"More details (optional)"** and type the patient name `Test Patient` → post it.
+2. On the request's page ✔ there is **no** "Request again" button yet (the request is still open).
+3. Close it: **"No longer needed"** → **Confirm** ✔ the page says the request is closed.
+
+**C. Request again from the request's page**
+1. ✔ At the bottom of the page there is a button **"Request again"** → tap it.
+2. ✔ **"Request blood"** opens with **O−**, **2** bags, the same hospital, and **"More details (optional)"** already
+   open with `Test Patient`. ✔ **"When is it needed?"** has nothing chosen. ✔ The contact number is the helper's own
+   number.
+3. Choose **"When is it needed?"** and post it ✔ a new request appears. Close it again (as in B3).
+
+**D. Request again from the list** — **Requests** tab → **"Closed"** ✔ each of the helper's closed requests has a
+**"Request again"** button. Tap one ✔ the same filled form as in C2. Go back without posting.
+
+**E. "Fill the form for me" keeps the copy** — on the filled form from D, type into the paste box at the top
+`Need A+ blood 3 bags at Chevron today` → **"Fill the form for me"** ✔ the blood group stays **O−**, the bags stay
+**2** and the hospital stays the same; only **"When is it needed?"** gets filled. Go back without posting.
+
+**F. Someone else gets an empty form (computer, staging.udvasito.com, team account)** — copy the address of the
+helper's form from the POCO (it ends with `/request/new?repeat=` and a code) and open it on the computer ✔ **"Request
+blood"** opens **empty** — the team account cannot copy someone else's request. Go back without posting.
+
+**G. Bangla** — on the POCO switch to **বাংলা** ✔ the button says **"আবার অনুরোধ করুন"**. Switch back to English.
+
+**H. Without Chrome or a phone (quick check that the website is up to date)** — in PowerShell:
+`curl.exe -s -o NUL -w "%{http_code}" "https://staging.udvasito.com/request/new?repeat=test"` ✔ prints `200` (the
+page itself needs sign-in, so the real check is B–G).
+
+**I. Tidy up and switch it off** — the same as A, with `"enabled": false` and the reason `"QA finished"` ✔ the
+**"Request again"** buttons disappear. Then tell Claude: **"request again check done"** — or what looked wrong (a
+photo helps; cover any phone number).
+
 ### ✅ 15. Test tool decision (30 Nov) — tests now run on GitHub
 You ran the command, thank you. Windows still can't run that test tool on your PC, so GitHub runs every test after
 each push instead (about 2 minutes). Nothing else is needed from you. Please keep Smart App Control on.
