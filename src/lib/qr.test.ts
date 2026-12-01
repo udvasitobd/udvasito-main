@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { encodeQr, qrCapacity, qrPath, QR_MAX_VERSION, type QrMatrix } from './qr';
+import { encodeQr, qrCapacity, qrPath, qrSvg, QR_MAX_VERSION, type QrMatrix } from './qr';
 
 /** Rows as hex, dark = 1, most significant bit = leftmost module. */
 const FIXTURES: { text: string; version: number; mask: number; rows: string[] }[] = [
@@ -537,5 +537,21 @@ describe('qrPath', () => {
     expect(qrPath(matrix)).toBe('M4 4h2v1h-2zM5 5h2v1h-2z');
     expect(qrPath(matrix, 0)).toBe('M0 0h2v1h-2zM1 1h2v1h-2z');
     expect(qrPath([[false, false]])).toBe('');
+  });
+});
+
+describe('qrSvg', () => {
+  it('is a white square with the quiet zone and the dark modules, scaled for printing', () => {
+    const matrix = [
+      [true, false],
+      [false, true],
+    ];
+    expect(qrSvg(matrix, 1, 5)).toBe(
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 4 4" width="20" height="20" shape-rendering="crispEdges">' +
+        '<rect width="4" height="4" fill="#FFFFFF"/><path d="M1 1h1v1h-1zM2 2h1v1h-1z" fill="#000000"/></svg>',
+    );
+    const drive = encodeQr('https://udvasito.com/?c=CU-SCI');
+    expect(qrSvg(drive)).toContain(`viewBox="0 0 ${drive.length + 8} ${drive.length + 8}"`);
+    expect(qrSvg(drive)).toContain(`width="${(drive.length + 8) * 10}"`);
   });
 });

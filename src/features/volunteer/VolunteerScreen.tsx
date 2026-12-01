@@ -6,12 +6,12 @@
 import { api } from '@convex/_generated/api';
 import { useQuery } from 'convex/react';
 import type { FunctionReturnType } from 'convex/server';
-import { router } from 'expo-router';
+import { router, type Href } from 'expo-router';
 import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { Banner, Button, Chip, ListGroup, ListRow, Screen, SkeletonCard, Text, useLanguage } from '@/components';
-import { BadgeCheck, HandHeart } from '@/components/icons';
+import { BadgeCheck, HandHeart, QrCode } from '@/components/icons';
 import { areaLabel } from '@/features/admin/words';
 import { useAppConfig } from '@/lib/appConfig';
 
@@ -22,6 +22,8 @@ export function VolunteerScreen() {
   const { t } = useTranslation();
   const config = useAppConfig();
   const mine = useQuery(api.volunteers.getMine);
+  // Campus drives are real only (Q-078): never offered in the Practice area.
+  const practice = useQuery(api.profiles.me)?.profile?.isDemo !== false;
 
   if (mine === undefined) {
     return (
@@ -50,15 +52,22 @@ export function VolunteerScreen() {
     <Screen root title={t('volunteer.title')}>
       <DutyCard mine={mine} />
       <Board />
-      {config?.verification.inPerson ? (
-        <ListGroup>
+      <ListGroup>
+        {config?.verification.inPerson ? (
           <ListRow
             label={t('verifyInPerson.title')}
             icon={BadgeCheck}
             onPress={() => router.push('/volunteer/verify')}
           />
-        </ListGroup>
-      ) : null}
+        ) : null}
+        {config?.features.campaignStats && !practice ? (
+          <ListRow
+            label={t('admin.drives.title')}
+            icon={QrCode}
+            onPress={() => router.push('/volunteer/drives' as Href)}
+          />
+        ) : null}
+      </ListGroup>
     </Screen>
   );
 }

@@ -381,3 +381,17 @@ export function qrPath(matrix: QrMatrix, quiet = 4): string {
   });
   return parts.join('');
 }
+
+/**
+ * A printable SVG file of the code (SCR-V08 "Download QR code"): black on white with the quiet zone, `scale` pixels
+ * per module, so it prints sharp on a poster at any size.
+ */
+export function qrSvg(matrix: QrMatrix, quiet = 4, scale = 10): string {
+  const size = matrix.length + 2 * quiet;
+  const pixels = size * scale;
+  return (
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" width="${pixels}" height="${pixels}" ` +
+    `shape-rendering="crispEdges"><rect width="${size}" height="${size}" fill="#FFFFFF"/>` +
+    `<path d="${qrPath(matrix, quiet)}" fill="#000000"/></svg>`
+  );
+}

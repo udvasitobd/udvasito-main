@@ -1740,3 +1740,5 @@ library), how sign-ups per drive are counted, the Practice area, validation and 
 
 **Recommendation: all eight as written.**
 **Decision 2026-12-01 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied
+
+**Addendum 2026-12-01 (building SCR-V08):** an ended drive shows only the banner and the count — no QR code, and so no Share link, Copy link or Download QR code either (a shared link would bring sign-ups that are not counted for it; the spec already hides the QR code). **Reopen drive** brings all of them back. The QR code is drawn at a whole number of dp per module, 240–270 dp, black on white in light and dark mode. Status: 🟦 applied (standing instruction "do the recommendations").

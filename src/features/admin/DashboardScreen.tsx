@@ -33,6 +33,7 @@ import {
   Gauge,
   History,
   Minus,
+  QrCode,
   ShieldAlert,
   ShieldCheck,
   SlidersHorizontal,
@@ -41,6 +42,7 @@ import {
   Users,
   X,
 } from '@/components/icons';
+import { useAppConfig } from '@/lib/appConfig';
 import { formatCalendarDate, formatDhakaDeadline, toBanglaDigits } from '@/lib/dates';
 import { errorMessage } from '@/lib/errors';
 import { useNow } from '@/lib/useNow';
@@ -568,6 +570,9 @@ function Alerts({ stats }: { stats: Stats }) {
 /** The other admin screens; Moderation carries the waiting count (as of the snapshot). */
 function Tools({ moderationOpen }: { moderationOpen: number }) {
   const { t } = useTranslation();
+  const config = useAppConfig();
+  // Campus drives are real only (Q-078): never offered in the Practice area.
+  const practice = useQuery(api.profiles.me)?.profile?.isDemo !== false;
   return (
     <Card title={t('admin.tools')}>
       <ListGroup>
@@ -582,6 +587,13 @@ function Tools({ moderationOpen }: { moderationOpen: number }) {
         <ListRow label={t('admin.auditTrail')} icon={History} onPress={() => router.push('/admin/audit')} />
         <ListRow label={t('admin.ai')} icon={Sparkles} onPress={() => router.push('/admin/ai')} />
         <ListRow label={t('admin.usage')} icon={Gauge} onPress={() => router.push('/admin/usage')} />
+        {config?.features.campaignStats && !practice ? (
+          <ListRow
+            label={t('admin.drives.title')}
+            icon={QrCode}
+            onPress={() => router.push('/volunteer/drives' as Href)}
+          />
+        ) : null}
         <ListRow label={t('admin.demo')} icon={FlaskConical} onPress={() => router.push('/admin/demo' as Href)} />
         <ListRow
           label={t('admin.settings')}
