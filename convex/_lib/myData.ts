@@ -193,6 +193,7 @@ export async function myDataFile(ctx: QueryCtx, profile: Doc<'profiles'>, now: n
           callMode: response.callMode,
           stillComingAnswer: response.stillComingAnswer ?? null,
           outcome: response.outcomeDonor ?? null,
+          donatedOn: response.donatedOn ?? null,
         };
       }),
     ),

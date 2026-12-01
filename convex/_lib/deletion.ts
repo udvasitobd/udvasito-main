@@ -11,14 +11,16 @@
  * `purgeAccount` — S-27 days later (the daily retention job), unless they cancelled: the profile, donor and volunteer
  * profiles, phone checks, their blocks, push tokens and devices, notifications, download files, any invitation for
  * their number and the sign-in itself are deleted; their requests lose every personal field (patient name, ward,
- * note, number, slip photo). Kept, holding ids only: responses (anonymous counts, PRD §5.9), contact reveals, consents
- * and the audit log (12 months, PRD §5.9), reports (moderation). Other people's rows that point at the person stay and
+ * note, number, slip photo). Kept, holding ids only: responses (anonymous counts, PRD §5.9; the day of a donation,
+ * `donatedOn`, removed — Q-083), contact reveals, consents and the audit log (12 months, PRD §5.9), reports
+ * (moderation). Other people's rows that point at the person stay and
  * read a missing profile as "nobody".
  */
 import { components } from '../_generated/api';
 import type { Doc } from '../_generated/dataModel';
 import type { ActionCtx, MutationCtx } from '../_generated/server';
 import { withdrawResponse } from '../responses';
+import { DONATION_STATES } from '../rules/donationHistory';
 import { standDown } from './claims';
 import { donorProfileOf, refreshDonorLive } from './donors';
 import { pushNotifications } from './push';
@@ -113,6 +115,14 @@ export async function purgeAccount(ctx: MutationCtx, profile: Doc<'profiles'>, n
       personalDataPurgedAt: request.personalDataPurgedAt ?? now,
     });
   }
+
+  // The day of a donation is health data: it goes with the person, the answer stays as a count (Q-083).
+  for (const state of DONATION_STATES)
+    for (const row of await ctx.db
+      .query('responses')
+      .withIndex('by_donor_state', (q) => q.eq('donorId', profile._id).eq('state', state))
+      .collect())
+      if (row.donatedOn !== undefined) await ctx.db.patch(row._id, { donatedOn: undefined });
 
   const donor = await donorProfileOf(ctx, profile._id);
   if (donor) await ctx.db.delete(donor._id);

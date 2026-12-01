@@ -1974,3 +1974,57 @@ the hospital has left the list, nor what the form does when the copy can't be re
    sits under its own request card, which a screen reader reads first; no new strings (answer 5).
 
 **Decision 2026-12-01 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied
+
+### Q-083 · 2026-12-01 · P7 · Donation history and milestones (F-506, US-D12): which donations, the date, place and group, badges, missing copy
+
+**Question:** specs SCR-D06 give "List of donor-confirmed donations (date, hospital, group, component) · total · badges
+(1, 5, 10, 25) · next eligible date" and only the empty text; `donors.history` returns `[{date, hospitalName, group,
+component}]`. Not decided: which answers count, which date (the donor may say they gave a day or two before they
+answered), the place of a request whose hospital is not in the list, the group of a request for "Any group", who may
+read it, where the screen is reached from, and the words for the title, the total and the badges.
+
+**Options:**
+1. **Which donations:** every answer where the donor said **"Yes, I donated"** (`responses.outcomeDonor = donated`,
+   SCR-D04 / NTF-08) — on any request, also one closed, merged or removed later. Changing the answer (inside the change
+   window) takes it off the list. A donation before UDVASITO (the "last donation" in donor setup) is not listed — it was
+   not confirmed through a request — but still counts for the next eligible date. Newest first.
+2. **Date:** the day the donor said they gave (the date they chose, else the day they answered). It is kept from now on
+   in a new optional field `responses.donatedOn` (YYYY-MM-DD, Dhaka; additive — no production data yet), set by
+   `responses.recordOutcome` and removed when the answer changes; an older answer uses the day it was given.
+3. **Hospital:** what donors saw on the request (`_lib/requestPlace.ts`): the listed hospital's name, else the place as
+   typed (scrubbed, as everywhere), else the thana. Never the patient, ward or any number.
+4. **Group:** the donor's own group — the blood they gave. While the donor's group is "I don't know", the request's
+   group when it named one, else no group. **Component:** the request's.
+5. **Badges:** 1, 5, 10 and 25 (PRD F-506) as a constant in `convex/rules/donationHistory.ts`. They are milestones, not
+   a matching rule, limit or timer, so no new settings row. Each badge says **Earned** or how many donations are still
+   to go, in words beside an icon — never colour alone.
+6. **Next eligible date:** the same line as on the Donate tab (`donor.eligibleNow` / `donor.eligibleAgain`).
+7. **Who:** only the donor themselves (a member with a donor profile); a frozen account can still read it (read-only,
+   G6); practice and real never mix. `donors.history` returns `null` — the screen says "not found" — while
+   `features.donorHistory` is off or for someone without a donor profile.
+8. **Where:** a row **Donation history** in the Donate tab's list (SCR-D01 link list) while the switch is on; route
+   `/donor/history`, loaded on demand.
+9. **Copy** (new, in a table under SCR-D06): `donorHistory.title` "Donation history" / "রক্তদানের ইতিহাস";
+   `donorHistory.total_one` / `_other` "{{count}} confirmed donation" / "{{count}} confirmed donations" /
+   "{{count}}টি নিশ্চিত রক্তদান"; `donorHistory.badges` "Milestones" / "মাইলফলক"; `donorHistory.badge_one` / `_other`
+   "First donation" / "{{count}} donations" / "প্রথম রক্তদান" / "{{count}}টি রক্তদান"; `donorHistory.earned` "Earned" /
+   "অর্জিত"; `donorHistory.toGo_one` / `_other` "{{count}} more donation to go" / "{{count}} more donations to go" /
+   "আর {{count}}টি রক্তদান বাকি". The empty text stays as in specs (`donorHistory.empty`).
+
+**Recommendation:** 1–9 as written.
+
+**Review fixes (PR #26, 2026-12-02) — what the code review changed in the nine answers above:**
+1. **Deleting the account (answer 2):** the purge removes `donatedOn` from the person's answers; the answer itself stays
+   as an anonymous count, as before (PRD §5.9, `convex/_lib/deletion.ts`).
+2. **Merged requests (answer 1):** when a merge removes a donor's answer, their final answer ("Yes, I donated" and its
+   day) moves to their answer that stays, when that one has none yet — the donation stays in their history
+   (`convex/_lib/duplicates.ts`).
+3. **A request a moderator hid (answer 3):** stays in the list (the donation happened), with its listed hospital or the
+   thana — never the place typed on it (`historyPlace`).
+4. **Kept as written:** the same answer again changes nothing (PRD §5.5); a donor who chose the wrong day changes the
+   answer and gives it again with the right day within the change window (S-18) — the rest period keeps the later of
+   the two days, the safer one. The badges 1, 5, 10 and 25 are milestones shown to the donor, not a rule number (they
+   change nothing about who is asked, when or how often), so they stay a constant (answer 5); the team can ask for a
+   settings row later.
+
+**Decision 2026-12-01 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied

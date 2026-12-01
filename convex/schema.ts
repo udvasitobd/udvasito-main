@@ -226,6 +226,7 @@ export default defineSchema({
     stillComingAnsweredAt: v.optional(v.number()),
     outcomeDonor: v.optional(v.union(v.literal("donated"), v.literal("did_not_donate"), v.literal("not_yet"))),
     outcomeDonorAt: v.optional(v.number()),
+    donatedOn: v.optional(v.string()),            // the day the donor gave, YYYY-MM-DD Dhaka (Q-083)
     outcomeRequester: v.optional(v.union(v.literal("donated"), v.literal("did_not_donate"), v.literal("not_yet"))),
     outcomeRequesterAt: v.optional(v.number()),
     isDemo: v.boolean(),

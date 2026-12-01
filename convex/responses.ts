@@ -751,7 +751,8 @@ export const recordOutcome = memberMutation({
         throw appError('ERR_VALIDATION');
     }
     const firstDonation = donated !== undefined && !(await donationConfirmedBefore(ctx, request._id));
-    await ctx.db.patch(response._id, { outcomeDonor: args.outcome, outcomeDonorAt: now });
+    // `donatedOn` goes with the answer: kept for "Yes, I donated", removed by any other answer (Q-083).
+    await ctx.db.patch(response._id, { outcomeDonor: args.outcome, outcomeDonorAt: now, donatedOn: donated });
     if (donated !== undefined) {
       await startRestPeriod(ctx, donor, donated, request.component, settings);
       if (firstDonation) await countSilentNoShows(ctx, request, response._id, now, settings);

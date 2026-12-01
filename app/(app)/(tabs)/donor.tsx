@@ -2,9 +2,9 @@
  * SCR-D01 · Donate tab. No donor profile → the intro and "Become a donor". With a profile → the status card
  * (Available / Paused / Not available — Paused opens the pause sheet, and tapping it again changes the date —
  * eligibility, why requests are not arriving yet), Requests for you (with the number waiting for an answer), alert
- * health ("Alerts may not reach you" + Fix → the alert guide), the alert guide itself and a way back into donor setup. Sections whose features are not
- * built yet stay hidden (specs §1.9): alert & privacy settings, donation history and "Hide my donor profile" join with
- * their screens.
+ * health ("Alerts may not reach you" + Fix → the alert guide), the alert guide itself, donation history (while
+ * `features.donorHistory` is on, Q-083) and a way back into donor setup. Sections whose features are not built yet
+ * stay hidden (specs §1.9): alert & privacy settings and "Hide my donor profile" join with their screens.
  */
 import { api } from '@convex/_generated/api';
 import { dhakaDate, dhakaMidnight } from '@convex/rules/time';
@@ -26,11 +26,12 @@ import {
   useLanguage,
   useToast,
 } from '@/components';
-import { Bell, BellRing, Check, Droplet, Pencil } from '@/components/icons';
+import { Bell, BellRing, Check, Droplet, History, Pencil } from '@/components/icons';
 import { availabilityText, EligibilityLine, NotLiveBanner, type Availability } from '@/features/donor/DonorStatus';
 import { PauseSheet } from '@/features/donor/PauseSheet';
 import { needsHomeScreen, pushAvailable } from '@/features/push/device';
 import { useDeviceRegistered, usePushPermission } from '@/features/push/usePush';
+import { useAppConfig } from '@/lib/appConfig';
 import { errorMessage } from '@/lib/errors';
 import { colors } from '@/theme/tokens';
 
@@ -90,6 +91,7 @@ export default function DonateTab() {
   const toast = useToast();
   const mine = useQuery(api.donors.getMine);
   const inbox = useQuery(api.responses.inbox);
+  const historyOn = useAppConfig()?.features.donorHistory === true;
   const [failure, setFailure] = useState<string | null>(null);
   const [pausing, setPausing] = useState(false);
   // Optimistic: the control moves at once and moves back if the server refuses (SCR-D01 states). A pause shows its
@@ -178,6 +180,9 @@ export default function DonateTab() {
         />
         {pushAvailable || needsHomeScreen() ? (
           <ListRow label={t('alertGuide.title')} icon={BellRing} onPress={() => router.push('/donor/alert-guide')} />
+        ) : null}
+        {historyOn ? (
+          <ListRow label={t('donorHistory.title')} icon={History} onPress={() => router.push('/donor/history')} />
         ) : null}
         <ListRow label={t('donor.edit')} icon={Pencil} onPress={() => router.push('/donor/setup')} />
       </ListGroup>

@@ -18,8 +18,18 @@ import { appError, validationError } from './_lib/errors';
 import { logEvent } from './_lib/events';
 import { checkPlaceChain } from './_lib/places';
 import { sendAlert } from './_lib/push';
-import { getSettings } from './_lib/settings';
+import { requestPlaceNames } from './_lib/requestPlace';
+import { getSetting, getSettings } from './_lib/settings';
 import { pauseEndsAt } from './rules/availability';
+import {
+  DONATION_STATES,
+  donatedGroup,
+  donationDay,
+  donationMilestones,
+  historyPlace,
+  isDonation,
+  newestFirst,
+} from './rules/donationHistory';
 import { computeEligibility, type DonationHistory } from './rules/eligibility';
 import { dhakaDate } from './rules/time';
 import {
@@ -70,6 +80,59 @@ export const getMine = memberQuery({
       eligibleFrom: donor.eligibleFrom,
       eligibleFromPlatelets: donor.eligibleFromPlatelets,
       ...state,
+    };
+  },
+});
+
+/** The answers that can hold "Yes, I donated": given while confirmed, kept when the donor was later marked or withdrew. */
+
+/**
+ * SCR-D06 (F-506, US-D12, Q-083): the donor's own confirmed donations, newest first, with the milestone badges and the
+ * next eligible date. Only the donor themselves; a frozen account can still read it; practice and real never mix. Null
+ * while `features.donorHistory` is off or before donor setup. Never a phone number, patient or ward.
+ */
+export const history = memberQuery({
+  args: {},
+  handler: async (ctx) => {
+    if (!(await getSetting(ctx, 'features')).donorHistory) return null;
+    const { profile } = ctx.caller;
+    const donor = await donorProfileOf(ctx, profile._id);
+    if (!donor) return null;
+    const answers = (
+      await Promise.all(
+        DONATION_STATES.map((state) =>
+          ctx.db
+            .query('responses')
+            .withIndex('by_donor_state', (q) => q.eq('donorId', profile._id).eq('state', state))
+            .collect(),
+        ),
+      )
+    )
+      .flat()
+      .filter((response) => isDonation(response.outcomeDonor) && response.isDemo === profile.isDemo);
+    const rows = await Promise.all(
+      answers.map(async (response) => {
+        const request = await ctx.db.get(response.requestId);
+        if (!request || request.isDemo !== profile.isDemo) return null;
+        const answeredAt = response.outcomeDonorAt ?? response._creationTime;
+        return {
+          responseId: response._id,
+          date: donationDay(response.donatedOn, answeredAt),
+          answeredAt,
+          place: historyPlace(await requestPlaceNames(ctx, request), request),
+          group: donatedGroup(donor.bloodGroup, request.bloodGroup),
+          component: request.component,
+        };
+      }),
+    );
+    const donations = newestFirst(rows.filter((row) => row !== null)).map(
+      ({ responseId, date, place, group, component }) => ({ responseId, date, place, group, component }),
+    );
+    return {
+      donations,
+      total: donations.length,
+      milestones: donationMilestones(donations.length),
+      eligibleFrom: donor.eligibleFrom,
     };
   },
 });
