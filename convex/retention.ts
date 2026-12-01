@@ -2,7 +2,8 @@
  * Retention (specs §6.6 daily 03:00 Asia/Dhaka, PRD §5.9) — the deletion part (P3, Q-049): accounts whose deletion
  * fell due (S-27) are purged (`_lib/deletion.ts`). Each purge is also planned at the moment the person asked; the
  * daily run is the safety net (and follows a changed S-27). AI log rows older than S-36 days go too (PRD §6.2 rule 5,
- * P4). Slips (S-26), personal fields (S-35) and event roll-ups join this job with their features.
+ * P4). Hospital slip photos go at most S-26 days after their request closed, and uploads no request kept are deleted
+ * (P7, Q-081). Personal fields (S-35) and event roll-ups join this job with their features.
  */
 import { v } from 'convex/values';
 
@@ -11,11 +12,21 @@ import { internalMutation } from './_generated/server';
 import { writeAudit } from './_lib/audit';
 import { purgeAccount } from './_lib/deletion';
 import { getSettings } from './_lib/settings';
+import { deleteStoredFile } from './_lib/slips';
 import { deletionDue } from './rules/myData';
+import { slipDeleteCutoff } from './rules/slips';
 import { DAY_MS } from './rules/time';
 
 /** AI log rows deleted per transaction; the job repeats itself until none is older than S-36 days. */
 const AI_LOG_BATCH = 200;
+/** Slip photos deleted per transaction; the job repeats itself until none is due. */
+const SLIP_BATCH = 100;
+/**
+ * Uploads at least a day old (an upload is kept by `requests.attachSlip` within seconds) and at most a week old (older
+ * ones were looked at by earlier runs) are checked once more each day.
+ */
+const UPLOAD_MIN_AGE_MS = DAY_MS;
+const UPLOAD_MAX_AGE_MS = 7 * DAY_MS;
 
 /** Every account whose deletion is due gets its own purge run (one transaction each). */
 export const daily = internalMutation({
@@ -33,6 +44,74 @@ export const daily = internalMutation({
       await ctx.scheduler.runAfter(0, internal.retention.purge, { profileId: profile._id, requestedAt });
     }
     await ctx.scheduler.runAfter(0, internal.retention.purgeAiLog, {});
+    await ctx.scheduler.runAfter(0, internal.retention.deleteSlips, {});
+    await ctx.scheduler.runAfter(0, internal.retention.sweepUploads, {});
+    return null;
+  },
+});
+
+/**
+ * S-26 (Q-081): the slip photo of every request closed long enough ago that the next daily run would be past
+ * `slipDeleteMaxDaysAfterClose` days (`slipDeleteCutoff`) is deleted — also while `features.slips` is off. The request
+ * keeps its verified badge; the slip is `none` again. Practice requests too.
+ */
+export const deleteSlips = internalMutation({
+  args: {},
+  handler: async (ctx) => {
+    const { slipDeleteMaxDaysAfterClose } = await getSettings(ctx);
+    const cutoff = slipDeleteCutoff(Date.now(), slipDeleteMaxDaysAfterClose);
+    const due = [];
+    for (const isDemo of [false, true]) {
+      for (const slipStatus of ['pending', 'approved', 'rejected'] as const) {
+        const closed = await ctx.db
+          .query('requests')
+          .withIndex('by_slip', (q) => q.eq('isDemo', isDemo).eq('slipStatus', slipStatus).eq('status', 'closed'))
+          .collect();
+        due.push(...closed.filter((request) => (request.closedAt ?? 0) <= cutoff));
+      }
+    }
+    for (const request of due.slice(0, SLIP_BATCH)) {
+      if (request.slipFileId) await deleteStoredFile(ctx, request.slipFileId);
+      await ctx.db.patch(request._id, {
+        slipFileId: undefined,
+        slipStatus: 'none',
+        slipReviewedBy: undefined,
+        slipReviewReason: undefined,
+      });
+    }
+    if (due.length > SLIP_BATCH) await ctx.scheduler.runAfter(0, internal.retention.deleteSlips, {});
+    return null;
+  },
+});
+
+/**
+ * Uploads nothing kept (Q-081): a slip photo whose `attachSlip` never arrived, or an export whose row was never
+ * written. A stored file is kept by a request's slip (`slipFileId`) or by an export (`exports.fileId`); a new kind of
+ * stored file must be added here before it ships, or this job deletes it.
+ */
+export const sweepUploads = internalMutation({
+  args: {},
+  handler: async (ctx) => {
+    const now = Date.now();
+    const files = await ctx.db.system
+      .query('_storage')
+      .withIndex('by_creation_time', (q) =>
+        q.gt('_creationTime', now - UPLOAD_MAX_AGE_MS).lte('_creationTime', now - UPLOAD_MIN_AGE_MS),
+      )
+      .collect();
+    for (const file of files) {
+      const [slip, exported] = await Promise.all([
+        ctx.db
+          .query('requests')
+          .withIndex('by_slipFileId', (q) => q.eq('slipFileId', file._id))
+          .first(),
+        ctx.db
+          .query('exports')
+          .withIndex('by_fileId', (q) => q.eq('fileId', file._id))
+          .first(),
+      ]);
+      if (!slip && !exported) await ctx.storage.delete(file._id);
+    }
     return null;
   },
 });

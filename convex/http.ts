@@ -1,13 +1,14 @@
 /**
  * HTTP endpoints on the Convex site URL — specs §6.5. P0: Better Auth routes, `/health`, `/public/helpline`;
- * P1: `/telegram/webhook`; P5: `/public/stats`; P7: `/public/request/<slug>`. The WhatsApp webhook and `/slip/:id` arrive
- * with their phases.
+ * P1: `/telegram/webhook`; P5: `/public/stats`; P7: `/public/request/<slug>`, `/slip/<requestId>`. The WhatsApp webhook
+ * arrives with its phase.
  */
 import { httpRouter } from 'convex/server';
 
 import { internal } from './_generated/api';
 import { httpAction } from './_generated/server';
 import { cloudinaryConfig, drawnCard, PREVIEW_CHECK_MS } from './_lib/cloudinary';
+import { readAppError } from './_lib/errors';
 import { networkKey } from './_lib/network';
 import { rateLimiter, retryAfterMinutes } from './_lib/rateLimits';
 import { siteUrl } from './_lib/sharedLinks';
@@ -97,6 +98,63 @@ http.route({
         ? await drawnCard(config, cardLines(facts, shareLink(siteUrl(), facts.slug), lang), fetch, PREVIEW_CHECK_MS)
         : null;
     return json({ ...previewText(facts, lang), imageUrl, lang }, 200, { 'Cache-Control': 'public, max-age=300' });
+  }),
+});
+
+/**
+ * A hospital slip photo (specs §6.5, Q-081) — never a public link. The app sends the signed-in person's token
+ * (`Authorization: Bearer`); `slips.openForView` decides who may see it (the family; a volunteer whose board covers the
+ * request; an admin) and audits every view but the family's. 401 without a valid sign-in, 403 for a frozen, blocked
+ * or suspended account, 404 for anything else — a request without a slip, someone else's, or while `features.slips` is off. Never cached.
+ */
+http.route({
+  pathPrefix: '/slip/',
+  method: 'OPTIONS',
+  handler: httpAction(async () => {
+    return new Response(null, {
+      status: 204,
+      headers: {
+        'Access-Control-Allow-Origin': allowedOrigin(),
+        'Access-Control-Allow-Methods': 'GET',
+        'Access-Control-Allow-Headers': 'Authorization',
+        'Access-Control-Max-Age': '600',
+        Vary: 'Origin',
+      },
+    });
+  }),
+});
+
+http.route({
+  pathPrefix: '/slip/',
+  method: 'GET',
+  handler: httpAction(async (ctx, request) => {
+    const headers = { 'Access-Control-Allow-Origin': allowedOrigin(), Vary: 'Origin', 'Cache-Control': 'no-store' };
+    const requestId = new URL(request.url).pathname.slice('/slip/'.length);
+    let fileId;
+    try {
+      ({ fileId } = await ctx.runMutation(internal.slips.openForView, { requestId }));
+    } catch (error) {
+      const code = readAppError(error)?.code;
+      if (!code) throw error;
+      const status =
+        code === 'ERR_UNAUTHENTICATED' || code === 'ERR_CONSENT_REQUIRED'
+          ? 401
+          : code === 'ERR_FROZEN' || code === 'ERR_UNDERAGE' || code === 'ERR_FORBIDDEN'
+            ? 403
+            : 404;
+      return json({ error: code }, status, headers);
+    }
+    const photo = await ctx.storage.get(fileId);
+    if (!photo) return json({ error: 'ERR_NOT_FOUND' }, 404, headers);
+    return new Response(photo, {
+      status: 200,
+      headers: {
+        ...headers,
+        'Content-Type': photo.type || 'image/jpeg',
+        'Content-Disposition': 'inline',
+        'X-Content-Type-Options': 'nosniff',
+      },
+    });
   }),
 });
 

@@ -203,7 +203,9 @@ export default defineSchema({
     .index("by_publicSlug", ["publicSlug"])
     .index("by_dup", ["isDemo", "status", "bloodGroup", "hospitalId"])
     .index("by_dup_area", ["isDemo", "status", "bloodGroup", "hospitalId", "upazilaId"])   // no hospital: one thana (Q-076)
-    .index("by_closedAt", ["closedAt"]),
+    .index("by_closedAt", ["closedAt"])
+    .index("by_slip", ["isDemo", "slipStatus", "status", "districtId"])   // slip checks (SCR-V04) and S-26 deletion (Q-081)
+    .index("by_slipFileId", ["slipFileId"]),   // an upload no request kept is deleted (Q-081)
 
   responses: defineTable({
     requestId: v.id("requests"),
@@ -358,5 +360,6 @@ export default defineSchema({
   exports: defineTable({
     kind: v.union(v.literal("my_data"), v.literal("anon_stats"), v.literal("personal_data"), v.literal("daily_backup")),
     requestedBy: v.optional(v.id("profiles")), fileId: v.id("_storage"), expiresAt: v.number(),
-  }).index("by_requestedBy", ["requestedBy"]),
+  }).index("by_requestedBy", ["requestedBy"])
+    .index("by_fileId", ["fileId"]),   // an upload no request kept is deleted; exports are kept (Q-081)
 });
