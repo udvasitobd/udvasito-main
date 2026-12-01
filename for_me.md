@@ -304,7 +304,7 @@ itself needs sign-in, so the real check is B–E).
 sign-ups even while the switch is off). Then the same as A, with `"enabled": false` and the reason `"QA finished"`
 ✔ the "Campus drives" rows disappear. Then tell Claude: **"drives check done"** — or what looked wrong (a photo helps).
 
-### 👉 22. Check P7 feature 4 — live numbers on the home page (about 10 minutes — ready after Claude says "impact merged")
+### 👉 22. Check P7 feature 4 — live numbers on the home page (about 10 minutes — ready now: merged into the test website on 1 Dec)
 **What it is:** the public home page of the website shows a **"Live impact"** block: how many donors are active, how
 many requests were helped, how many donations were confirmed, and the donors for each blood group. The numbers never
 include the Practice area and are refreshed every 5 minutes. Website only — the phone app has no visitor home page.
@@ -334,7 +334,7 @@ in the first 5 minutes of a brand-new server — then wait 5 minutes and try aga
    by a little, the server updated in between: reload and compare again).
 4. ✔ Under them **"Donors by blood group"**: eight boxes **A+, A−, B+, B−, AB+, AB−, O+, O−**, each with **"… donors"**.
 5. ✔ At the bottom of the block, in small grey text: **"Updated every 5 minutes · last update 7:35 am"** (a time from
-   the last few minutes, Bangladesh time).
+   the last 5 minutes, Bangladesh time). A group with exactly one donor says **"1 donor"**, not "1 donors".
 6. Switch to **বাংলা** (top right) ✔ **"সরাসরি প্রভাব"**, the numbers in Bangla digits (১২৩), **"… জন রক্তদাতা"**.
 
 **D. Phone size (computer, 1 minute)** — press **F12**, then **Ctrl + Shift + M** (phone view), choose a phone such as

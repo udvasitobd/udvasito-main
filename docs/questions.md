@@ -1777,3 +1777,5 @@ shows before the first run or when the fetch fails, refreshing, and the copy (th
 
 **Recommendation: all four as written.**
 **Decision 2026-12-01 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied
+
+**Addendum 2026-12-01 (code review of PR #22):** (a) "last update" is the time the stats job last checked the numbers. A 5-minute run with nothing new keeps the numbers and stamps the time, so the line never says more than 5 minutes ago while the job runs. (b) The page always asks the server (the 5-minute cache header is for shared caches only). It asks nothing while the tab is hidden and catches up once the tab is shown. (c) The count is a plural key (`landing.impactCount_one` / `_other`, "1 donor"), as in the table above. Status: 🟦 applied

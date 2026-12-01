@@ -53,6 +53,7 @@ Last updated: 2026-12-01 — P7 #1–#3 merged into staging (PR #19–#21); #4 i
   fetch `cache:'no-cache'`; idle stats run stamps public `updatedAt`=now (convex/stats.ts markPublicChecked → needs
   Convex deploy); newerImpact (slow old answer never wins); hidden tab skips + catches up on visibilitychange; clock
   via useNow(60 s); `landing.impactCount_one/_other` with `{{count}}`; failed chunk retried on next draw.
+  **PR #22 MERGED 2026-12-01** (76e3b93); staging Convex deployed (no index change).
   **WEB SHELL BUDGET: 614169 B of 614400 (231 B left)** with ImpactNumbers lazy (measure with node zlib — Python's
   gzip gives ~3 KB more and is NOT what the check uses). The next feature adding start-up copy
   or eager code WILL go over. Metro puts modules shared by ≥2 lazy chunks into `__common` (loaded at start), so moving
