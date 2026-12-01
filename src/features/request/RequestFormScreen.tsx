@@ -196,7 +196,8 @@ export function RequestFormScreen({
   const aiOn = config?.aiFeatures.intake ?? false;
   const [errors, setErrors] = useState<FormErrors>({});
   const [checked, setChecked] = useState(false);
-  const [moreOpen, setMoreOpen] = useState(false);
+  // Open when the form came filled with patient details ("Request again", Q-082).
+  const [moreOpen, setMoreOpen] = useState(() => Boolean(initial.patientName || initial.ward || initial.note));
   const [posting, setPosting] = useState(false);
   const [serverError, setServerError] = useState<ErrorMessage | null>(null);
   const [duplicate, setDuplicate] = useState<DuplicateMatch | null>(null);

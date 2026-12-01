@@ -109,6 +109,50 @@ export function emptyRequestForm(options: { dengue: boolean; myPhone?: string })
   };
 }
 
+/** What `requests.repeatDraft` returns (F-210, Q-082): a closed request's details — never its contact nor needed-by. */
+export type RepeatDraft = {
+  bloodGroup: RequestGroup;
+  component: Component;
+  isDengue: boolean;
+  unitsNeeded: number;
+  /** Still in the list; otherwise null and the district and thana below are kept. */
+  hospital: ChosenHospital | null;
+  divisionId: string;
+  districtId: string;
+  upazilaId: string;
+  placeText: string | null;
+  patientName: string | null;
+  ward: string | null;
+  note: string | null;
+};
+
+/**
+ * "Request again" (F-210, US-R15, Q-082): the form filled from a closed request. The contact is my own number and
+ * "Needed by" is chosen again. Without a listed hospital the place opens as "My place isn't in the list" with the
+ * request's district and thana (and its place name, if it had one typed).
+ */
+export function repeatRequestForm(draft: RepeatDraft, myPhone?: string): RequestForm {
+  const place = draft.hospital
+    ? { hospital: draft.hospital }
+    : {
+        notInList: true,
+        divisionId: draft.divisionId,
+        districtId: draft.districtId,
+        upazilaId: draft.upazilaId,
+        placeText: draft.placeText ?? '',
+      };
+  return {
+    ...emptyRequestForm({ dengue: draft.isDengue, myPhone }),
+    ...place,
+    bloodGroup: draft.bloodGroup,
+    component: draft.component,
+    units: draft.unitsNeeded,
+    patientName: draft.patientName ?? '',
+    ward: draft.ward ?? '',
+    note: draft.note ?? '',
+  };
+}
+
 /** Where "Pick date & time" opens: the next full hour after 3 hours from now, in Dhaka. */
 export function defaultPick(now: number): { pickDate: string; pickTime: string } {
   const HOUR = 60 * 60 * 1000;

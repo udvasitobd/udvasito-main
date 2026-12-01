@@ -10,8 +10,10 @@ import {
   formErrors,
   nationalPhone,
   neededByOf,
+  repeatRequestForm,
   toCreateArgs,
   type ChosenHospital,
+  type RepeatDraft,
   type RequestForm,
 } from './requestForm';
 
@@ -173,5 +175,59 @@ describe('toCreateArgs', () => {
       note: 'Gate 2',
     });
     expect(() => toCreateArgs(complete({ bloodGroup: null }), NOW, 'c', 'en')).toThrow();
+  });
+});
+
+describe('repeatRequestForm (F-210, Q-082)', () => {
+  const DRAFT: RepeatDraft = {
+    bloodGroup: 'O-',
+    component: 'platelets',
+    isDengue: true,
+    unitsNeeded: 3,
+    hospital: null,
+    divisionId: 'div',
+    districtId: 'dist',
+    upazilaId: 'upa',
+    placeText: 'Max Hospital, Mehedibag',
+    patientName: 'Amina Begum',
+    ward: 'Ward 12, bed 4',
+    note: 'Thalassaemia',
+  };
+
+  it('copies the request with my own number as the contact; “Needed by” is chosen again', () => {
+    expect(repeatRequestForm(DRAFT, '+8801712345678')).toEqual({
+      ...emptyRequestForm({ dengue: true, myPhone: '+8801712345678' }),
+      bloodGroup: 'O-',
+      component: 'platelets',
+      isDengue: true,
+      units: 3,
+      hospital: null,
+      notInList: true,
+      divisionId: 'div',
+      districtId: 'dist',
+      upazilaId: 'upa',
+      placeText: 'Max Hospital, Mehedibag',
+      neededBy: null,
+      contactPhone: '01712345678',
+      patientName: 'Amina Begum',
+      ward: 'Ward 12, bed 4',
+      note: 'Thalassaemia',
+    });
+  });
+
+  it('a listed hospital is chosen again; a hospital no longer listed leaves its district and thana to type a place', () => {
+    const listed = repeatRequestForm({ ...DRAFT, hospital: HOSPITAL, placeText: null }, undefined);
+    expect(listed).toMatchObject({ hospital: HOSPITAL, notInList: false, districtId: null, upazilaId: null });
+    expect(listed.placeText).toBe('');
+    expect(listed.contactPhone).toBe('');
+    const gone = repeatRequestForm({ ...DRAFT, placeText: null, patientName: null, ward: null, note: null });
+    expect(gone).toMatchObject({
+      hospital: null,
+      notInList: true,
+      districtId: 'dist',
+      upazilaId: 'upa',
+      placeText: '',
+    });
+    expect([gone.patientName, gone.ward, gone.note]).toEqual(['', '', '']);
   });
 });
