@@ -809,6 +809,21 @@ Four steps with a progress indicator "Step x of 4"; Back keeps entries; data sav
 #### SCR-D06 · Donation history · `/donor/history` (if-time)
 List of donor-confirmed donations (date, hospital, group, component) · total · badges (1, 5, 10, 25) · next eligible date. Empty: "Your confirmed donations will appear here." / "আপনার নিশ্চিত রক্তদান এখানে দেখাবে।"
 
+**Copy (Q-083):**
+| Key | English | বাংলা |
+|---|---|---|
+| `donorHistory.title` | Donation history | রক্তদানের ইতিহাস |
+| `donorHistory.total_one` / `_other` | {{count}} confirmed donation / {{count}} confirmed donations | {{count}}টি নিশ্চিত রক্তদান |
+| `donorHistory.badges` | Milestones | মাইলফলক |
+| `donorHistory.badge_one` / `_other` | First donation / {{count}} donations | প্রথম রক্তদান / {{count}}টি রক্তদান |
+| `donorHistory.earned` | Earned | অর্জিত |
+| `donorHistory.toGo_one` / `_other` | {{count}} more donation to go / {{count}} more donations to go | আর {{count}}টি রক্তদান বাকি |
+
+**Rules (Q-083):** a donation is an answer "Yes, I donated" (`outcomeDonor = donated`), newest first, dated by
+`responses.donatedOn` (else the day of the answer); the place as donors saw it (hospital, typed place or thana); the
+donor's own group (the request's while the donor's is unknown); badges 1/5/10/25 from `convex/rules/donationHistory.ts`.
+Reached from the Donate tab while `features.donorHistory` is on.
+
 #### SCR-D07 · Make sure alerts reach you · `/donor/alert-guide`
 **Layout:** status checks with ✅/⚠: Notifications allowed · Push token registered · (Android) Battery optimisation guide for the detected brand (Xiaomi/Redmi/POCO, Samsung, Oppo/Realme, Vivo, Tecno/Infinix, Other) with 2–4 short steps each and an "Open settings" button (`Linking.openSettings()`), · "Send me a test alert" button (`push.sendTest`, rate-limited 3/hour).
 **Copy:** `alertGuide.title` "Make sure alerts reach you" / "অ্যালার্ট যেন আপনার কাছে পৌঁছায়"; `alertGuide.notifications` "Notifications allowed" / "নোটিফিকেশন অনুমোদিত"; `alertGuide.battery` "Battery saver won't block UDVASITO" / "ব্যাটারি সেভার উদ্ভাসিতকে আটকাবে না"; `alertGuide.test` "Send me a test alert" / "আমাকে একটি পরীক্ষামূলক অ্যালার্ট পাঠান"; `alertGuide.testSent` "Test alert sent. Did it arrive?" / "পরীক্ষামূলক অ্যালার্ট পাঠানো হয়েছে। পেয়েছেন কি?"; iPhone note `alertGuide.ios` "On iPhone, alerts work only after you add UDVASITO to your Home Screen (Share → Add to Home Screen)." / "আইফোনে, উদ্ভাসিত হোম স্ক্রিনে যোগ করার পরই অ্যালার্ট কাজ করবে (Share → Add to Home Screen)।"
@@ -1562,6 +1577,7 @@ export default defineSchema({
     stillComingAnsweredAt: v.optional(v.number()),
     outcomeDonor: v.optional(v.union(v.literal("donated"), v.literal("did_not_donate"), v.literal("not_yet"))),
     outcomeDonorAt: v.optional(v.number()),
+    donatedOn: v.optional(v.string()),            // the day the donor gave, YYYY-MM-DD Dhaka (Q-083)
     outcomeRequester: v.optional(v.union(v.literal("donated"), v.literal("did_not_donate"), v.literal("not_yet"))),
     outcomeRequesterAt: v.optional(v.number()),
     isDemo: v.boolean(),
@@ -1842,7 +1858,7 @@ practiceAccounts 1─0..1 profiles (authUserId, made at onboarding)
 | `donors.setAvailability` | mutation | `{availability, pausedUntil?}` (`pausedUntil` = the last day, "YYYY-MM-DD", required for `paused`; the pause ends that morning when the quiet hours S-21 end — Q-034) | `null` | donor | `ERR_VALIDATION` (VAL-20) | `availabilityConfirmedAt`; event `availability_changed` |
 | `donors.updateSettings` | mutation | partial `{plateletOptIn, callMode, volunteersMayCall, verifiedRequestsOnly, alertCapPerDay, quietStart, quietEnd, urgentOverride, hidden, travelRange, divisionId, districtId, upazilaId, gender, lastDonationDate, lastDonationType}` | `null` | donor | `ERR_VALIDATION` | `live`/eligibility recomputed |
 | `donors.confirmStillAvailable` | mutation | — | `null` | donor | — | `availabilityConfirmedAt = now` |
-| `donors.history` | query | — | `[{date, hospitalName, group, component}]` | donor | — | (if-time) |
+| `donors.history` | query | — | `{donations: [{responseId, date, place: {en, bn}, group, component}], total, milestones: [{count, earned, left}], eligibleFrom}` or `null` (switch off, no donor profile; Q-083) | donor | — | (if-time) |
 | `responses.inbox` | query | — | `{needsAnswer[], saidYes[], earlier[]}` | donor | — | — |
 | `responses.getForDonor` 📞 | query | `{requestId}` | `{request (no phone/patient unless confirmed), myResponse, requester?: {firstName, phone}, patientName?, ward?, hospital: {name, lat, lng}, trackRecord}` | donor with a response | `ERR_NOT_FOUND` | — |
 | `responses.markOpened` | mutation | `{requestId, notificationId?}` | `null` | donor | — | `opened` + notification.openedAt; event `notification_opened` |

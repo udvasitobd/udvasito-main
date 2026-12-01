@@ -90,6 +90,7 @@ import type * as rules_aiQuota from "../rules/aiQuota.js";
 import type * as rules_availability from "../rules/availability.js";
 import type * as rules_board from "../rules/board.js";
 import type * as rules_compatibility from "../rules/compatibility.js";
+import type * as rules_donationHistory from "../rules/donationHistory.js";
 import type * as rules_donor from "../rules/donor.js";
 import type * as rules_donorSearch from "../rules/donorSearch.js";
 import type * as rules_duplicates from "../rules/duplicates.js";
@@ -222,6 +223,7 @@ declare const fullApi: ApiFromModules<{
   "rules/availability": typeof rules_availability;
   "rules/board": typeof rules_board;
   "rules/compatibility": typeof rules_compatibility;
+  "rules/donationHistory": typeof rules_donationHistory;
   "rules/donor": typeof rules_donor;
   "rules/donorSearch": typeof rules_donorSearch;
   "rules/duplicates": typeof rules_duplicates;
