@@ -7,7 +7,7 @@ import { httpRouter } from 'convex/server';
 
 import { internal } from './_generated/api';
 import { httpAction } from './_generated/server';
-import { cardUrl, cloudinaryConfig } from './_lib/cloudinary';
+import { cloudinaryConfig, drawnCard, PREVIEW_CHECK_MS } from './_lib/cloudinary';
 import { networkKey } from './_lib/network';
 import { rateLimiter, retryAfterMinutes } from './_lib/rateLimits';
 import { siteUrl } from './_lib/sharedLinks';
@@ -76,7 +76,8 @@ http.route({
  * The link preview of a shared request (`/r/<slug>`, Q-077 #6): Facebook and WhatsApp run no JavaScript, so the
  * Cloudflare Worker writes this into the page's `og:` and `twitter:` tags. Public facts only — never a name or a number.
  * `?lang=en|bn`, else the language the request was posted in. 404 while `features.sharedLinks` is off, or for a
- * practice, hidden or unknown request. The card is a signed URL (no call to Cloudinary here); none once closed.
+ * practice, hidden or unknown request. The card only while the request asks for help, and only once Cloudinary shows
+ * it (one quick check, no upload): apps keep the first preview they get, so never a broken picture.
  */
 http.route({
   pathPrefix: '/public/request/',
@@ -92,8 +93,8 @@ http.route({
     const lang = asked === 'en' || asked === 'bn' ? asked : facts.lang;
     const config = cloudinaryConfig();
     const imageUrl =
-      config && facts.status !== 'closed'
-        ? await cardUrl(config, cardLines(facts, shareLink(siteUrl(), facts.slug), lang))
+      config && facts.status === 'live'
+        ? await drawnCard(config, cardLines(facts, shareLink(siteUrl(), facts.slug), lang), fetch, PREVIEW_CHECK_MS)
         : null;
     return json({ ...previewText(facts, lang), imageUrl, lang }, 200, { 'Cache-Control': 'public, max-age=300' });
   }),

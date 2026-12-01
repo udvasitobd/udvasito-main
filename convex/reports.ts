@@ -20,7 +20,7 @@ import { releasePlacesBetween } from './_lib/slots';
 import { appError, validationError } from './_lib/errors';
 import { logEvent } from './_lib/events';
 import { sendAlert } from './_lib/push';
-import { linkedRequest } from './_lib/sharedLinks';
+import { linkedPost, ownLinked } from './_lib/sharedLinks';
 import { rateLimitedError, rateLimiter } from './_lib/rateLimits';
 import { volunteerProfileOf } from './_lib/volunteers';
 import { reportAutoAction, reportSeverity, type ReportAutoAction, type ReportLink } from './rules/reports';
@@ -46,9 +46,15 @@ async function linkOf(
       .withIndex('by_request_donor', (q) => q.eq('requestId', request._id).eq('donorProfileId', donor._id))
       .first();
   };
+  // Answered from a shared link (wave 0, no volunteer — Q-077): met through it, but chose it themselves.
+  let fromLink: { link: ReportLink; reporterConfirmed: boolean } | null = null;
   if (request.requesterId === subjectId) {
     const response = await responseOf(reporterId);
-    if (response) return { link: 'requester', reporterConfirmed: response.state === 'confirmed' };
+    const reporterConfirmed = response?.state === 'confirmed';
+    if (response && (response.wave !== 0 || response.viaVolunteerId !== undefined)) {
+      return { link: 'requester', reporterConfirmed };
+    }
+    if (response) fromLink = { link: 'fromLink', reporterConfirmed };
   }
   if (request.requesterId === reporterId && (await responseOf(subjectId))) {
     return { link: 'donor', reporterConfirmed: false };
@@ -78,7 +84,7 @@ async function linkOf(
     ).some((r) => r.subjectId === subjectId && r.reason === 'volunteer_case');
     if (claimer?.profileId === reporterId || opened) return { link: 'requester', reporterConfirmed: false };
   }
-  return { link: 'none', reporterConfirmed: false };
+  return fromLink ?? { link: 'none', reporterConfirmed: false };
 }
 
 export const create = memberMutation({
@@ -111,7 +117,9 @@ export const create = memberMutation({
 /**
  * `reports.createForLink` (F-1002, Q-077) — "Report a problem" on a shared link (`/report/<slug>`): a report about the
  * person who posted the request, filed as `reports.create` does without the "met through the request" condition — so
- * the automatic freezes apply only when the reporter really did meet them on it. One's own request cannot be reported.
+ * the automatic freezes apply only when the reporter really did meet them on it (alerted, not just answered the link).
+ * One's own request (or one theirs was merged into) cannot be reported. A link whose request was merged into someone else's is about the person who
+ * posted (and shared) it, not the other requester.
  */
 export const createForLink = memberMutation({
   args: { slug: v.string(), reason: reportReason, details: v.optional(v.string()), block: v.boolean() },
@@ -119,9 +127,13 @@ export const createForLink = memberMutation({
     const reporter = ctx.caller.profile;
     const details = checkReportDetails(args.details);
     if (!details.ok) throw validationError(details.error);
-    const request = await linkedRequest(ctx, args.slug, reporter.isDemo, 'sharedLinks');
+    const linked = await linkedPost(ctx, args.slug, reporter.isDemo, 'sharedLinks');
+    if (ownLinked(linked, reporter._id)) throw appError('ERR_NOT_FOUND');
+    const { posted, request: shown } = linked;
+    // Merged into the same person's other request: that one, where people answered; else the one they posted.
+    const request = posted.requesterId === shown.requesterId ? shown : posted;
     const subject = await ctx.db.get(request.requesterId);
-    if (!subject || subject._id === reporter._id || subject.isDemo !== reporter.isDemo) throw appError('ERR_NOT_FOUND');
+    if (!subject || subject.isDemo !== reporter.isDemo) throw appError('ERR_NOT_FOUND');
     const { link, reporterConfirmed } = await linkOf(ctx, request, reporter._id, subject._id);
     const { reason, block } = args;
     return await fileReport(ctx, { subject, request, link, reporterConfirmed, reason, block, details: details.value });

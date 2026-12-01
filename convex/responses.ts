@@ -25,7 +25,7 @@ import { outcomeTargets, requesterOwesAnswer } from './_lib/outcomes';
 import { trackRecord } from './_lib/requestFacts';
 import { requestPlaceNames, type Named } from './_lib/requestPlace';
 import { getSettings } from './_lib/settings';
-import { linkedRequest, publicFacts, type PublicFacts } from './_lib/sharedLinks';
+import { linkedPost, ownLinked, publicFacts, type PublicFacts } from './_lib/sharedLinks';
 import { afterConfirmed, replaceDonor, syncCoverage } from './_lib/slots';
 import { requestContactFor } from './_lib/visibility';
 import { scrubText } from '../src/lib/scrub';
@@ -367,23 +367,27 @@ export type LinkCheck =
 
 /**
  * `responses.linkCheck` (F-1002, Q-077) — whether the signed-in member may say "I can help" to the request behind a
- * shared link, and if not, why: it is their own request, it is closed, one of them blocked the other, they are not a
- * donor yet (with the group the request needs, for donor setup), it already alerted them, or the donation rules say
- * no now. Reads only: the answer row is written by `acceptFromLink`, so a visit never shrinks the next wave.
+ * shared link, and if not, why: it is their own request (or theirs was merged into it), it is closed, one of them
+ * blocked the other, the group is "Not sure", they are not a donor yet (with the group the request needs, for donor
+ * setup), it already alerted them, or the donation rules say no now. Reads only: the answer row is written by `acceptFromLink`, so a visit never shrinks the next wave.
  */
 export const linkCheck = memberQuery({
   args: { slug: v.string() },
   handler: async (ctx, { slug }): Promise<LinkCheck> => {
     const profile = ctx.caller.profile;
-    const request = await linkedRequest(ctx, slug, profile.isDemo, 'sharedLinks');
-    if (request.requesterId === profile._id) return { kind: 'own', requestId: request._id };
+    const link = await linkedPost(ctx, slug, profile.isDemo, 'sharedLinks');
+    const own = ownLinked(link, profile._id);
+    if (own) return { kind: 'own', requestId: own };
+    const { request } = link;
     if (request.status === 'closed') return { kind: 'closed' };
     if (await blockedEitherWay(ctx, profile._id, request.requesterId)) return { kind: 'blocked' };
-    const donor = await donorProfileOf(ctx, profile._id);
-    if (!donor) {
-      const bloodGroup = request.bloodGroup === 'not_sure' ? null : request.bloodGroup;
-      return { kind: 'noDonor', bloodGroup };
+    // "Not sure": no donor can match until the family knows the group (specs `request.notSureNote`) — so nobody is
+    // sent through donor setup for it.
+    if (request.bloodGroup === 'not_sure') {
+      return { kind: 'notEligible', params: notEligibleParams({ reason: 'group' }), notLiveReasons: [] };
     }
+    const donor = await donorProfileOf(ctx, profile._id);
+    if (!donor) return { kind: 'noDonor', bloodGroup: request.bloodGroup };
     const answered = await ctx.db
       .query('responses')
       .withIndex('by_request_donor', (q) => q.eq('requestId', request._id).eq('donorProfileId', donor._id))
@@ -405,21 +409,24 @@ export const linkCheck = memberQuery({
  * `responses.acceptFromLink` 🔁 (F-1002, Q-077) — "I can help" from a shared link: the same "yes" as `accept`, for a
  * donor no wave reached. Their answer joins the request as wave 0 with no volunteer, written in the same transaction
  * as the "yes", so a refused one leaves nothing behind. A donor the request already alerted answers on that alert.
- * Their own request: ERR_FORBIDDEN.
+ * Their own request (or one theirs was merged into): ERR_FORBIDDEN.
  */
 export const acceptFromLink = donorMutation({
   args: { slug: v.string(), clientId: v.string(), selfCheck: v.literal(true), callMode },
   handler: async (ctx, args) => {
     const clientId = must(checkClientId(args.clientId));
     const profile = ctx.caller.profile;
-    const request = await linkedRequest(ctx, args.slug, profile.isDemo, 'sharedLinks');
-    if (request.requesterId === profile._id) throw appError('ERR_FORBIDDEN');
+    const link = await linkedPost(ctx, args.slug, profile.isDemo, 'sharedLinks');
+    if (ownLinked(link, profile._id)) throw appError('ERR_FORBIDDEN');
+    const { request } = link;
     const alerted = await ctx.db
       .query('responses')
       .withIndex('by_request_donor', (q) => q.eq('requestId', request._id).eq('donorProfileId', ctx.donor._id))
       .first();
     const response = alerted ?? (await joinFromLink(ctx, request, args.callMode));
-    const answer = await acceptAnswer(ctx, { response, request, clientId, callMode: args.callMode, viaLink: true });
+    // `viaLink` only for a donor a link brought (a donor alerted by a wave or a volunteer was reached by that).
+    const viaLink = alerted === null || (alerted.wave === 0 && alerted.viaVolunteerId === undefined);
+    const answer = await acceptAnswer(ctx, { response, request, clientId, callMode: args.callMode, viaLink });
     return { requestId: request._id, ...answer };
   },
 });

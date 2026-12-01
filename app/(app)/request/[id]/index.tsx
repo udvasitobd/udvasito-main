@@ -194,8 +194,9 @@ export default function MyRequest() {
   const closed = view.request.status === 'closed';
   const covered = view.request.status === 'covered';
   const reopenable = closed && view.reopenUntil !== null && now < view.reopenUntil;
+  // Only while it still asks for help: a covered request has every bag arranged (nothing to ask the public for).
   const share =
-    sharedLinks && !closed
+    sharedLinks && view.request.status === 'live'
       ? () => router.push({ pathname: '/request/[id]/share', params: { id: requestId } })
       : undefined;
   const openFooter = (

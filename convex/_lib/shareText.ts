@@ -70,7 +70,10 @@ export function shareText(facts: PublicFacts, link: string, language: Language):
   );
 }
 
-/** The link preview (`og:title`, `og:description`): what is needed where, then the bags and the time — or "closed". */
+/**
+ * The link preview (`og:title`, `og:description`): what is needed where, then the bags and the time — or that every
+ * bag is arranged, or that it is closed.
+ */
 export function previewText(facts: PublicFacts, language: Language): { title: string; description: string } {
   const words = shareWords(facts, language);
   const title = tidy(
@@ -81,6 +84,7 @@ export function previewText(facts: PublicFacts, language: Language): { title: st
     }),
   );
   if (facts.status === 'closed') return { title, description: copyText('publicRequest.closed', language) };
+  if (facts.status === 'covered') return { title, description: copyText('requestStatus.covered', language) };
   const neededBy = fill(copyText('alert.neededBy', language), { time: words.time });
   return { title, description: `${bagsText(bagsWanted(facts), language)} · ${words.area} · ${neededBy}` };
 }

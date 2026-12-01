@@ -86,7 +86,7 @@ describe('shared request words (SCR-M05, Q-077)', () => {
     expect(text).toContain('চট্টগ্রাম মেডিকেল কলেজ হাসপাতাল, Panchlaish-এ');
   });
 
-  it('describes the link preview: bags · area · needed by, or "no longer active" once closed', () => {
+  it('describes the link preview: bags · area · needed by — or all bags arranged, or "no longer active"', () => {
     expect(previewText(facts(), 'en')).toEqual({
       title: 'B+ Whole blood needed · Chittagong Medical College Hospital',
       description: '2 bags · Panchlaish · Needed by 28 Nov 2026, 4:00 PM',
@@ -97,6 +97,9 @@ describe('shared request words (SCR-M05, Q-077)', () => {
     expect(previewText(facts({ status: 'closed' }), 'en').description).toBe(
       'This request is no longer active. Thank you for caring.',
     );
+    // Covered: nothing to ask for — never "1 bag".
+    expect(previewText(facts({ status: 'covered' }), 'en').description).toBe('All bags arranged');
+    expect(previewText(facts({ status: 'covered' }), 'bn').description).toBe('সব ব্যাগের ব্যবস্থা হয়েছে');
   });
 
   it('gives the card its lines, top to bottom', () => {

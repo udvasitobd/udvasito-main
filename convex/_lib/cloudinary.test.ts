@@ -6,6 +6,7 @@ import {
   cardUrl,
   cloudinaryConfig,
   deliverySignature,
+  drawnCard,
   ensureCard,
   layerText,
   uploadSignature,
@@ -166,5 +167,28 @@ describe('ensureCard', () => {
 
     const offline = fakeCloudinary({ head: [], throws: true });
     expect(await ensureCard(config, lines, SITE, offline.fetcher, NOW)).toBeNull();
+  });
+});
+
+describe('drawnCard (the link preview)', () => {
+  it('the card when Cloudinary shows it — one HEAD, never an upload', async () => {
+    const { calls, fetcher } = fakeCloudinary({ head: [200] });
+    expect(await drawnCard(config, lines, fetcher, 1500)).toBe(await cardUrl(config, lines));
+    expect(calls.map((c) => c.method)).toEqual(['HEAD']);
+  });
+
+  it('no picture when it is not drawn, Cloudinary is unreachable, or too slow', async () => {
+    const missing = fakeCloudinary({ head: [404] });
+    expect(await drawnCard(config, lines, missing.fetcher, 1500)).toBeNull();
+    expect(missing.calls.map((c) => c.method)).toEqual(['HEAD']);
+    const offline = fakeCloudinary({ head: [], throws: true });
+    expect(await drawnCard(config, lines, offline.fetcher, 1500)).toBeNull();
+    const slow = vi.fn(
+      (_input: RequestInfo | URL, init?: RequestInit) =>
+        new Promise<Response>((_resolve, reject) => {
+          init?.signal?.addEventListener('abort', () => reject(new Error('aborted')));
+        }),
+    ) as unknown as typeof fetch;
+    expect(await drawnCard(config, lines, slow, 5)).toBeNull();
   });
 });

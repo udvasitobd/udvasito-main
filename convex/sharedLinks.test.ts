@@ -1,7 +1,8 @@
 /**
- * Shared links (F-1002, Q-077): "I can help" from `/r/<slug>` (`responses.linkCheck`, `responses.acceptFromLink`) and
- * "Report a problem" there (`reports.createForLink`) — access, the `sharedLinks` switch, practice-area isolation, and
- * that a donor who only looked leaves nothing behind.
+ * Shared links (F-1002, Q-077): "I can help" from `/r/<slug>` (`responses.linkCheck`, `responses.acceptFromLink`),
+ * "Report a problem" there (`reports.createForLink`), the owner's share screen (`requests.shareInfo`, `shareCard`,
+ * `markShared`), the page itself (`requests.publicView`) and the link preview — access, the `sharedLinks` switch,
+ * practice-area isolation, merged requests, and that a donor who only looked leaves nothing behind.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -73,6 +74,16 @@ async function shared(t: T, where: MatchPlaces, overrides: Record<string, unknow
   const { requestId, as } = await postRequest(t, where, overrides);
   const request = await t.run((ctx) => ctx.db.get(requestId));
   return { requestId, slug: request!.publicSlug, requesterId: request!.requesterId, owner: as };
+}
+
+/** Family X's shared request, merged into family Y's (the link now shows Y's). */
+async function mergedLink(t: T, where: MatchPlaces) {
+  const into = await shared(t, where, { unitsNeeded: 3 });
+  const from = await shared(t, where);
+  await t.run((ctx) =>
+    ctx.db.patch(from.requestId, { status: 'closed', closeReason: 'merged', mergedIntoId: into.requestId }),
+  );
+  return { slug: from.slug, posted: from, into };
 }
 
 let taps = 0;
@@ -151,11 +162,31 @@ describe('responses.linkCheck (F-1002)', () => {
     expect(await alertedDonor.as.query(api.responses.linkCheck, { slug })).toEqual({ kind: 'closed' });
   });
 
-  it('a "Not sure" request asks a new donor for no group', async () => {
+  it('a "Not sure" request sends nobody through donor setup: no donor can match it yet', async () => {
     const { t, where } = await setupMatching();
     const { slug } = await shared(t, where, { bloodGroup: 'not_sure' });
     const notDonor = await signedInMember(t);
-    expect(await notDonor.as.query(api.responses.linkCheck, { slug })).toEqual({ kind: 'noDonor', bloodGroup: null });
+    const helper = await signedInDonor(t, where);
+    for (const who of [notDonor, helper]) {
+      expect(await who.as.query(api.responses.linkCheck, { slug })).toMatchObject({
+        kind: 'notEligible',
+        params: { reason: 'group' },
+      });
+    }
+  });
+
+  it('a link to a request merged into another family’s: its poster gets their own request', async () => {
+    const { t, where } = await setupMatching();
+    const { slug, posted, into } = await mergedLink(t, where);
+    expect(await posted.owner.query(api.responses.linkCheck, { slug })).toEqual({
+      kind: 'own',
+      requestId: posted.requestId,
+    });
+    expect(await into.owner.query(api.responses.linkCheck, { slug })).toEqual({
+      kind: 'own',
+      requestId: into.requestId,
+    });
+    expect(await codeOf(posted.owner.mutation(api.responses.acceptFromLink, acceptArgs(slug)))).toBe('ERR_FORBIDDEN');
   });
 
   it('practice and real links never meet (CLAUDE.md rule 6)', async () => {
@@ -243,6 +274,11 @@ describe('responses.acceptFromLink (F-1002)', () => {
     const after = (await responsesOf(t, requestId)).filter((r) => r.donorProfileId === alertedDonor.donorProfileId);
     expect(after).toHaveLength(1);
     expect(after[0]).toMatchObject({ wave: 1, state: 'confirmed' });
+    // `viaLink` counts only the donors a link brought: the alerted one was reached by their alert.
+    expect((await eventsOf(t, requestId, 'donor_accepted')).map((e) => e.props)).toEqual([
+      { wave: 0, viaLink: true },
+      { wave: 1 },
+    ]);
   });
 
   it('a practice donor cannot answer a real link', async () => {
@@ -292,6 +328,29 @@ describe('reports.createForLink (F-1002)', () => {
     expect((await t.run((ctx) => ctx.db.get(requesterId)))!.status).toBe('frozen');
   });
 
+  it('someone who answered the link freezes nothing on their own — anyone can answer a link (Q-077)', async () => {
+    const { t, where } = await setupMatching();
+    const { slug, requesterId } = await shared(t, where);
+    const joiner = await signedInDonor(t, where);
+    await joiner.as.mutation(api.responses.acceptFromLink, acceptArgs(slug));
+    expect(await joiner.as.mutation(api.reports.createForLink, { ...reportArgs(slug), reason: 'fake' })).toEqual({});
+    expect(await joiner.as.mutation(api.reports.createForLink, reportArgs(slug))).toEqual({});
+    const reports = await t.run((ctx) => ctx.db.query('reports').collect());
+    expect(reports.map((r) => r.autoAction)).toEqual([undefined, undefined]);
+    expect((await t.run((ctx) => ctx.db.get(requesterId)))!.status).toBe('active');
+  });
+
+  it('a merged link is about the family who posted it; the other family cannot report it', async () => {
+    const { t, where } = await setupMatching();
+    const { slug, posted, into } = await mergedLink(t, where);
+    const visitor = await signedInMember(t);
+    await visitor.as.mutation(api.reports.createForLink, reportArgs(slug));
+    const report = await t.run((ctx) => ctx.db.query('reports').first());
+    expect(report).toMatchObject({ subjectId: posted.requesterId, requestId: posted.requestId });
+    expect(await codeOf(posted.owner.mutation(api.reports.createForLink, reportArgs(slug)))).toBe('ERR_NOT_FOUND');
+    expect(await codeOf(into.owner.mutation(api.reports.createForLink, reportArgs(slug)))).toBe('ERR_NOT_FOUND');
+  });
+
   it('a practice account cannot report a real link', async () => {
     const { t, where } = await setupMatching();
     await setSetting(t, 'demoAreaEnabled', true);
@@ -301,7 +360,27 @@ describe('reports.createForLink (F-1002)', () => {
   });
 });
 
-describe('requests.shareCard and requests.markShared (SCR-M05, F-1005)', () => {
+describe('requests.publicView — the family’s own link (Q-077)', () => {
+  it('tells the family it is their request; nobody else', async () => {
+    const { t, where } = await setupMatching();
+    const { slug, requestId, owner } = await shared(t, where);
+    expect((await owner.query(api.requests.publicView, { slug })).ownRequestId).toBe(requestId);
+    expect((await t.query(api.requests.publicView, { slug })).ownRequestId).toBeNull();
+    const visitor = await signedInMember(t);
+    expect((await visitor.as.query(api.requests.publicView, { slug })).ownRequestId).toBeNull();
+  });
+
+  it('a merged link: each family gets their own request', async () => {
+    const { t, where } = await setupMatching();
+    const { slug, posted, into } = await mergedLink(t, where);
+    const view = await posted.owner.query(api.requests.publicView, { slug });
+    expect(view.unitsNeeded).toBe(3);
+    expect(view.ownRequestId).toBe(posted.requestId);
+    expect((await into.owner.query(api.requests.publicView, { slug })).ownRequestId).toBe(into.requestId);
+  });
+});
+
+describe('requests.shareInfo, requests.shareCard and requests.markShared (SCR-M05, F-1005)', () => {
   afterEach(() => {
     vi.unstubAllEnvs();
     vi.unstubAllGlobals();
@@ -318,41 +397,59 @@ describe('requests.shareCard and requests.markShared (SCR-M05, F-1005)', () => {
   };
   const markArgs = (requestId: Id<'requests'>) => ({ requestId, how: 'copyText' as const, withNumber: true });
 
-  it('only for the owner, only with the switch, only while the request is open', async () => {
+  it('only for the owner, only with the switch, only while the request asks for help', async () => {
     noCloudinary();
     const { t, where } = await setupMatching();
     const { requestId, owner } = await shared(t, where);
     const stranger = await signedInMember(t);
+    const infoArgs = { requestId, lang: 'en' as const };
+    expect(await codeOf(t.query(api.requests.shareInfo, infoArgs))).toBe('ERR_UNAUTHENTICATED');
     expect(await codeOf(t.action(api.requests.shareCard, { requestId, lang: 'en' }))).toBe('ERR_UNAUTHENTICATED');
     expect(await codeOf(t.mutation(api.requests.markShared, markArgs(requestId)))).toBe('ERR_UNAUTHENTICATED');
+    expect(await codeOf(stranger.as.query(api.requests.shareInfo, infoArgs))).toBe('ERR_NOT_FOUND');
     expect(await codeOf(stranger.as.action(api.requests.shareCard, { requestId, lang: 'en' }))).toBe('ERR_NOT_FOUND');
     expect(await codeOf(stranger.as.mutation(api.requests.markShared, markArgs(requestId)))).toBe('ERR_NOT_FOUND');
 
     await switchOn(t, 'duplicateWarning');
+    expect(await codeOf(owner.query(api.requests.shareInfo, infoArgs))).toBe('ERR_NOT_FOUND');
     expect(await codeOf(owner.action(api.requests.shareCard, { requestId, lang: 'en' }))).toBe('ERR_NOT_FOUND');
     expect(await codeOf(owner.mutation(api.requests.markShared, markArgs(requestId)))).toBe('ERR_NOT_FOUND');
 
     await switchOn(t, 'sharedLinks');
+    await t.run((ctx) => ctx.db.patch(requestId, { hiddenByModerator: true }));
+    expect(await codeOf(owner.query(api.requests.shareInfo, infoArgs))).toBe('ERR_NOT_FOUND');
+    await t.run((ctx) => ctx.db.patch(requestId, { hiddenByModerator: false }));
+
+    // Every bag arranged: nothing to ask the public for.
+    await t.run((ctx) => ctx.db.patch(requestId, { status: 'covered' }));
+    expect(await owner.query(api.requests.shareInfo, infoArgs)).toEqual({ state: 'covered' });
+    expect(await codeOf(owner.action(api.requests.shareCard, { requestId, lang: 'en' }))).toBe('ERR_REQUEST_CLOSED');
+    expect(await codeOf(owner.mutation(api.requests.markShared, markArgs(requestId)))).toBe('ERR_REQUEST_CLOSED');
+
+    await t.run((ctx) => ctx.db.patch(requestId, { status: 'live' }));
     await owner.mutation(api.requests.close, { requestId, reason: 'not_needed' });
+    expect(await owner.query(api.requests.shareInfo, infoArgs)).toEqual({ state: 'closed' });
     expect(await codeOf(owner.action(api.requests.shareCard, { requestId, lang: 'en' }))).toBe('ERR_REQUEST_CLOSED');
     expect(await codeOf(owner.mutation(api.requests.markShared, markArgs(requestId)))).toBe('ERR_REQUEST_CLOSED');
   });
 
-  it('without Cloudinary: the text and the link, no picture — and never a name or a number', async () => {
+  it('shareInfo: the text and the link at once — never a name or a number', async () => {
     noCloudinary();
     const { t, where } = await setupMatching();
     const { requestId, slug, owner } = await shared(t, where);
-    const english = await owner.action(api.requests.shareCard, { requestId, lang: 'en' });
-    expect(english.imageUrl).toBeNull();
+    const english = await owner.query(api.requests.shareInfo, { requestId, lang: 'en' });
+    if (english.state !== 'live') throw new Error('expected a live request');
     expect(english.link).toBe(`https://staging.udvasito.com/r/${slug}`);
     expect(english.text).toMatch(/^URGENT: 2 bag B\+ Whole blood needed at /);
     expect(english.text.endsWith(english.link)).toBe(true);
-    const bangla = await owner.action(api.requests.shareCard, { requestId, lang: 'bn' });
+    const bangla = await owner.query(api.requests.shareInfo, { requestId, lang: 'bn' });
+    if (bangla.state !== 'live') throw new Error('expected a live request');
     expect(bangla.text).toMatch(/^জরুরি: /);
     for (const answer of [english, bangla]) {
       const all = JSON.stringify(answer);
       for (const secret of ['Amina', 'Karim', '1812345678', 'Max Hospital']) expect(all).not.toContain(secret);
     }
+    expect(await owner.action(api.requests.shareCard, { requestId, lang: 'en' })).toEqual({ imageUrl: null });
   });
 
   it('with Cloudinary: a signed card, its base picture and font uploaded by the first share; a failure is text only', async () => {
@@ -385,9 +482,7 @@ describe('requests.shareCard and requests.markShared (SCR-M05, F-1005)', () => {
       'fetch',
       vi.fn(async () => new Response(null, { status: 500 })),
     );
-    const failed = await owner.action(api.requests.shareCard, { requestId, lang: 'bn' });
-    expect(failed.imageUrl).toBeNull();
-    expect(failed.text).toMatch(/^জরুরি: /);
+    expect(await owner.action(api.requests.shareCard, { requestId, lang: 'bn' })).toEqual({ imageUrl: null });
   });
 
   it('markShared logs how it was shared — nothing else', async () => {
@@ -407,6 +502,7 @@ describe('requests.shareCard and requests.markShared (SCR-M05, F-1005)', () => {
 describe('GET /public/request/<slug> (link preview, Q-077 #6)', () => {
   afterEach(() => {
     vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
   });
   type Preview = { title: string; description: string; imageUrl: string | null; lang: string };
   const get = (t: T, path: string) => t.fetch(path, { method: 'GET' });
@@ -450,17 +546,41 @@ describe('GET /public/request/<slug> (link preview, Q-077 #6)', () => {
     }
   });
 
-  it('with Cloudinary set up: the signed card while open, none once closed', async () => {
+  it('with Cloudinary set up: the card only once Cloudinary shows it, only while the request asks for help', async () => {
     vi.stubEnv('SITE_URL', 'https://staging.udvasito.com');
     vi.stubEnv('CLOUDINARY_CLOUD_NAME', 'test-cloud');
     vi.stubEnv('CLOUDINARY_API_KEY', '123456');
     vi.stubEnv('CLOUDINARY_API_SECRET', 'test-secret');
+    const methods: string[] = [];
+    let status = 200;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (_url: RequestInfo | URL, init?: RequestInit) => {
+        methods.push(init?.method ?? 'GET');
+        return new Response(null, { status });
+      }),
+    );
     const { t, where } = await setupMatching();
     const { slug, requestId, owner } = await shared(t, where);
     const open = (await (await get(t, `/public/request/${slug}`)).json()) as Preview;
     expect(open.imageUrl).toMatch(/^https:\/\/res\.cloudinary\.com\/test-cloud\/image\/upload\/s--/);
     expect(open.imageUrl).toContain('staging.udvasito.com%252Fr%252F');
     expect(open.imageUrl).not.toContain('test-secret');
+    expect(methods).toEqual(['HEAD']);
+
+    // Not drawn yet (the base picture or font missing): no picture — the preview never uploads.
+    status = 404;
+    expect(((await (await get(t, `/public/request/${slug}`)).json()) as Preview).imageUrl).toBeNull();
+    expect(methods).toEqual(['HEAD', 'HEAD']);
+    status = 200;
+
+    await t.run((ctx) => ctx.db.patch(requestId, { status: 'covered' }));
+    const covered = (await (await get(t, `/public/request/${slug}`)).json()) as Preview;
+    expect(covered.imageUrl).toBeNull();
+    expect(covered.description).toBe('All bags arranged');
+    expect(methods).toHaveLength(2);
+    await t.run((ctx) => ctx.db.patch(requestId, { status: 'live' }));
+
     await owner.mutation(api.requests.close, { requestId, reason: 'not_needed' });
     const closed = (await (await get(t, `/public/request/${slug}`)).json()) as Preview;
     expect(closed.imageUrl).toBeNull();

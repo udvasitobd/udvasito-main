@@ -2,11 +2,11 @@
  * "Report a problem" on a shared link · `/report/<slug>` (SCR-P02 → SCR-C01, F-1002, Q-077): the request (no names, no
  * numbers) and the report form (`ReportSheet`'s), filed about the person who posted it by `reports.createForLink`.
  * Signed in (the usual gates with `?next=`). The thanks returns to the shared request; an unknown link — or
- * `features.sharedLinks` off — is "not found".
+ * `features.sharedLinks` off — is "not found"; the viewer's own request opens My request (nobody reports their own).
  */
 import { api } from '@convex/_generated/api';
 import { useMutation } from 'convex/react';
-import { router, useLocalSearchParams, type Href } from 'expo-router';
+import { Redirect, router, useLocalSearchParams, type Href } from 'expo-router';
 import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
@@ -36,6 +36,7 @@ export function ReportLinkScreen() {
     );
   }
   if (!view.sharedLinks) return <NotFound />;
+  if (view.ownRequestId) return <Redirect href={`/request/${view.ownRequestId}` as Href} />;
   return (
     <Screen
       title={t('report.title')}

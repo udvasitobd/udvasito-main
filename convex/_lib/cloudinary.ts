@@ -28,6 +28,8 @@ export const CARD_FONT_SOURCE =
   'https://cdn.jsdelivr.net/npm/@expo-google-fonts/noto-sans-bengali@0.4.4/700Bold/NotoSansBengali_700Bold.ttf';
 /** A technical limit for one call to Cloudinary, not a product rule: the screen waits this long at most per step. */
 const CALL_TIMEOUT_MS = 8000;
+/** A technical limit, not a product rule: the link preview's one check, well inside the Worker's own 2.5 s wait. */
+export const PREVIEW_CHECK_MS = 1500;
 
 const toHex = (bytes: Uint8Array) => Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
 
@@ -114,9 +116,14 @@ export async function uploadSignature(params: Record<string, string>, apiSecret:
 
 type Fetch = typeof fetch;
 
-async function timed(fetcher: Fetch, url: string, init: RequestInit): Promise<Response | null> {
+async function timed(
+  fetcher: Fetch,
+  url: string,
+  init: RequestInit,
+  timeoutMs = CALL_TIMEOUT_MS,
+): Promise<Response | null> {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), CALL_TIMEOUT_MS);
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     return await fetcher(url, { ...init, signal: controller.signal });
   } catch {
@@ -187,4 +194,19 @@ export async function ensureCard(
   if (await drawn()) return url;
   if (!(await uploadCardAssets(config, siteUrl, fetcher, now))) return null;
   return (await drawn()) ? url : null;
+}
+
+/**
+ * The card for these lines only if Cloudinary can show it now (one HEAD, `timeoutMs` at most; it draws a new card on
+ * that request when the base picture and the font are there) — for the link preview, which must answer fast and never
+ * uploads. Otherwise null: a preview without a picture beats a broken one that apps remember.
+ */
+export async function drawnCard(
+  config: CloudinaryConfig,
+  lines: CardLines,
+  fetcher: Fetch,
+  timeoutMs: number,
+): Promise<string | null> {
+  const url = await cardUrl(config, lines);
+  return (await timed(fetcher, url, { method: 'HEAD' }, timeoutMs))?.ok ? url : null;
 }
