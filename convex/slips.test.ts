@@ -414,6 +414,22 @@ describe('the volunteer view (volunteers.getRequest)', () => {
     await setSlips(t, false);
     expect((await volunteer.as.query(api.volunteers.getRequest, { requestId })).slip).toBeNull();
   });
+
+  it('the board marks a request whose slip waits for a check, only while the switch is on', async () => {
+    const { t, family, requestId, volunteer } = await scene();
+    const board = async () =>
+      (
+        await volunteer.as.query(api.volunteers.board, {
+          filters: { claim: 'all', group: null, component: null, text: '' },
+          paginationOpts: { numItems: 20, cursor: null },
+        })
+      ).page.find((item) => item.requestId === requestId);
+    expect(await board()).toMatchObject({ slipPending: false });
+    await attached(t, family, requestId);
+    expect(await board()).toMatchObject({ slipPending: true });
+    await setSlips(t, false);
+    expect(await board()).toMatchObject({ slipPending: false });
+  });
 });
 
 describe('GET /slip/<requestId>', () => {

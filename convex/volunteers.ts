@@ -267,7 +267,7 @@ export const board = volunteerQuery({
     const { profile, isDemo } = ctx.caller;
     const volunteer = await volunteerProfileOf(ctx, profile._id);
     if (volunteer?.status !== 'approved') throw appError('ERR_FORBIDDEN');
-    const { waveCount } = await getSettings(ctx);
+    const { waveCount, features } = await getSettings(ctx);
     const rows: { row: BoardRow; request: Doc<'requests'>; names: { place: Named; area: Named } }[] = [];
     for (const districtId of await boardDistricts(ctx, volunteer)) {
       for (const status of ['live', 'covered'] as const) {
@@ -326,7 +326,8 @@ export const board = volunteerQuery({
         verified: request.verifiedBadge,
         phoneVerified: request.contactPhoneVerified,
         volunteerPosted: volunteerPosted(request),
-        slipPending: request.slipStatus === 'pending',
+        /** A slip photo waiting for a volunteer's check (while `features.slips` is on, Q-081). */
+        slipPending: features.slips && request.slipStatus === 'pending',
       });
     }
     return { page, isDone: end >= rows.length, continueCursor: String(Math.min(end, rows.length)) };

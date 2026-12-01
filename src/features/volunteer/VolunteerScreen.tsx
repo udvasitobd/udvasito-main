@@ -12,7 +12,7 @@ import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { Banner, Button, Chip, ListGroup, ListRow, Screen, SkeletonCard, Text, useLanguage } from '@/components';
-import { BadgeCheck, ClipboardList, HandHeart, QrCode } from '@/components/icons';
+import { BadgeCheck, ClipboardList, FileText, HandHeart, QrCode } from '@/components/icons';
 import { areaLabel } from '@/features/admin/words';
 import { useAppConfig } from '@/lib/appConfig';
 
@@ -25,6 +25,7 @@ export function VolunteerScreen() {
   const mine = useQuery(api.volunteers.getMine);
   // Campus drives are real only (Q-078): never offered in the Practice area.
   const practice = useQuery(api.profiles.me)?.profile?.isDemo !== false;
+  const slips = useQuery(api.slips.queue, config?.features.slips && mine?.status === 'approved' ? {} : 'skip');
 
   if (mine === undefined) {
     return (
@@ -59,6 +60,14 @@ export function VolunteerScreen() {
             label={t('verifyInPerson.title')}
             icon={BadgeCheck}
             onPress={() => router.push('/volunteer/verify')}
+          />
+        ) : null}
+        {config?.features.slips ? (
+          <ListRow
+            label={t('slips.title')}
+            icon={FileText}
+            badge={slips?.length ?? 0}
+            onPress={() => router.push('/volunteer/slips')}
           />
         ) : null}
         {config?.features.volunteerPost ? (

@@ -13,7 +13,7 @@ import { Pressable, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { Button, Chip, Input, SegmentedTabs, Select, SkeletonCard, Text, UnitsBar, useLanguage } from '@/components';
-import { BadgeCheck, ChevronRight, Clock, TriangleAlert } from '@/components/icons';
+import { BadgeCheck, ChevronRight, Clock, FileText, TriangleAlert } from '@/components/icons';
 import { componentWords, groupWords } from '@/features/alerts/words';
 import { VolunteerPostNote } from '@/features/requests/VolunteerPostNote';
 import { toBanglaDigits } from '@/lib/dates';
@@ -58,6 +58,7 @@ export function BoardCard({ item, now }: { item: BoardItem; now: number }) {
     wave,
     item.status === 'covered' ? t('requestStatus.covered') : null,
     item.verified ? t('alert.verified') : null,
+    item.slipPending ? t('admin.slips.pendingChip') : null,
     item.phoneVerified ? null : t('alert.unverified'),
     item.volunteerPosted ? t('volunteerPost.label') : null,
   ]
@@ -93,6 +94,7 @@ export function BoardCard({ item, now }: { item: BoardItem; now: number }) {
         {wave ? <Chip label={wave} /> : null}
         {item.status === 'covered' ? <Chip label={t('requestStatus.covered')} tone="success" /> : null}
         {item.verified ? <Chip label={t('alert.verified')} tone="success" icon={BadgeCheck} /> : null}
+        {item.slipPending ? <Chip label={t('admin.slips.pendingChip')} tone="info" icon={FileText} /> : null}
         {item.phoneVerified ? null : <Chip label={t('alert.unverified')} tone="warning" icon={TriangleAlert} />}
       </View>
       {item.volunteerPosted ? (

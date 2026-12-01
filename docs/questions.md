@@ -1845,3 +1845,65 @@ over; the purge S-27 days later closes it and removes its personal fields, as fo
 suggestions on SCR-V03 never name the volunteer as the family: no first name until the family takes the post over.
 (e) A volunteer's retry with the same form after the takeover returns `handedOver: true` with the request, and the
 app opens SCR-V03 for it instead of SCR-M03. Status: 🟦 applied
+
+### Q-081 · 2026-12-01 · P7 · Hospital slip photos and slip checks (F-209, F-706, US-R13, US-V05): upload, who sees the photo, the check, deletion, missing copy
+
+**Question:** specs name the slip pieces — `request.addSlip` on SCR-M03, VAL-12 for the photo, `slipStatus`,
+`requests.generateSlipUploadUrl` / `requests.attachSlip`, SCR-V04 with a zoomable, watermarked photo, `slips.queue` /
+`slips.review`, `GET /slip/:requestId`, S-26 deletion — but not where the family adds the photo, how big it is when
+sent, who may open it and how, who may check it, what happens to files nobody kept, nor the family's waiting, refused
+and failed lines, the camera and gallery buttons, the watermark text or the zoom buttons.
+
+**Options:**
+1. **Where the family adds it:** a panel on SCR-M03 after **No donors yet**, while the switch is on, the request is
+   open and not frozen and the slip is not yet verified — not a field on the form (SCR-M02): a photo can't wait in the
+   offline outbox and needs the request first. Waiting → `slips.pending` (no buttons); "Can't verify" →
+   `slips.rejected` with the volunteer's reason and the buttons again; verified → the badge in the header, no panel.
+2. **The photo:** checked before sending (VAL-12: JPEG, PNG, WebP, HEIC/HEIF, at most 10 MB), shrunk on the phone to
+   1600 px on its longest side as a JPEG of quality 0.7 and checked again (at most 500 KB, JPEG/PNG/WebP), sent to a
+   one-time upload address (`requests.generateSlipUploadUrl`, at most 10 a day per person — `slipUploadsPerDay`) and
+   kept with `requests.attachSlip`, which checks the stored file again and replaces the photo before (deleted). The app
+   offers **Take a photo** (camera; permission refused → the gallery opens) and **Choose a photo**; the web offers a
+   file, which a phone's browser also offers from its camera. A slip already verified keeps its badge and the new
+   upload is deleted.
+3. **Who sees the photo:** only through `GET /slip/<requestId>` with the person's sign-in (Bearer token) — the family
+   of that request, a volunteer who may work on it (its district, not their own), an admin; never a public link.
+   401 not signed in, 403 frozen or suspended, 404 for everything else (no slip, someone else's, switch off) so the
+   answer never tells whether a slip exists. `Cache-Control: no-store`; every view by a volunteer or admin is audited
+   (`slip_viewed`), the family's own view is not. The app keeps the photo only in memory, fitted to the screen with
+   **Zoom in** / **Fit to screen**, the watermark across it, and no download or share.
+4. **The check:** `slips.queue` lists the requests on the volunteer's board (admins: all districts) whose slip waits,
+   oldest photo first, without names or numbers; `slips.review` approves (→ `verifiedBadge`; donors who take verified
+   requests only are asked from the next wave on) or rejects with a reason (VAL-18) the family sees; never on one's
+   own request (also one a volunteer posted for a family — `ERR_SELF_VERIFICATION`), never on a closed request
+   (`ERR_REQUEST_CLOSED`) or one hidden by a moderator; audit `slip_reviewed` (no text in the log), event
+   `slip_reviewed{result}`. SCR-V04 opens the check under the row, one at a time; SCR-V02 shows the **Slip checks** row
+   with the count; SCR-V03 item 5 loads the photo only for a volunteer who may check it; the board shows a "Slip to
+   check" chip.
+5. **Deletion:** the daily retention job deletes the photo S-26 days after the request closes
+   (`slipDeleteMaxDaysAfterClose`, default 7, range 0–30) — also while the switch is off and in the practice area —
+   keeping the badge; `slipStatus` → `none`. Uploads 1–7 days old that no request and no export keeps are deleted by
+   the same job (`sweepUploads`), so a refused or abandoned upload never stays.
+6. **The switch:** while `features.slips` is off the panel, the V02 row, the V03 section and the chip are hidden, and
+   the queue is empty and every other slip function answers "not found".
+
+**Copy (missing in specs):**
+
+| Key | English | Bangla |
+|---|---|---|
+| `slips.pending` | Slip sent — a volunteer will check it. | স্লিপ পাঠানো হয়েছে — একজন স্বেচ্ছাসেবক যাচাই করবেন। |
+| `slips.rejected` | A volunteer couldn't verify the slip: {{reason}} | একজন স্বেচ্ছাসেবক স্লিপটি যাচাই করতে পারেননি: {{reason}} |
+| `slips.notSent` | The slip was not sent. Please try again. | স্লিপ পাঠানো যায়নি। আবার চেষ্টা করুন। |
+| `slips.private` | Only volunteers see the photo. It is deleted after the request closes. | ছবিটি শুধু স্বেচ্ছাসেবকরা দেখেন। অনুরোধ বন্ধ হওয়ার পর এটি মুছে ফেলা হয়। |
+| `slips.takePhoto` | Take a photo | ছবি তুলুন |
+| `slips.choosePhoto` | Choose a photo | ছবি বেছে নিন |
+| `admin.slips.watermark` | UDVASITO — for verification only | উদ্ভাসিত — শুধু যাচাইয়ের জন্য |
+| `admin.slips.zoomIn` | Zoom in | বড় করুন |
+| `admin.slips.fit` | Fit to screen | পর্দায় মানিয়ে দেখুন |
+| `admin.slips.rejectNote` | The family sees this reason. | পরিবার এই কারণটি দেখবে। |
+| `admin.slips.pendingChip` | Slip to check | স্লিপ যাচাই বাকি |
+| `admin.slips.photoAlt` | Photo of the hospital slip | হাসপাতালের স্লিপের ছবি |
+
+**Recommendation: all six as written, and the copy above.** The family's photo never leaves the signed-in path, the
+volunteer sees only what the check needs, and nothing is kept longer than S-26.
+**Decision 2026-12-01 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied
