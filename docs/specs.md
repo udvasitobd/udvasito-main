@@ -1180,6 +1180,17 @@ List; editor: question EN/BN, answer EN/BN (VAL-24), tags; status Draft → Appr
 | `landing.contact` | Contact | যোগাযোগ |
 | `landing.student` | A student initiative, University of Chittagong | একটি শিক্ষার্থী উদ্যোগ, চট্টগ্রাম বিশ্ববিদ্যালয় |
 
+**Live impact (4)** (Q-079 — web only, with `features.impactNumbers`; fetched after the page shows and every 5 minutes while it stays open; no numbers (before the first stats run, offline, an error) → no block; zero is shown): the title, three large numbers (`donorsLive`, `requestsHelped`, `donationsConfirmed`), then the eight groups A+ … O− each with its count, then the updated line (Dhaka time, Bangla digits in Bangla).
+| Key | English | বাংলা |
+|---|---|---|
+| `landing.impactTitle` | Live impact | সরাসরি প্রভাব |
+| `landing.impactDonors` | Active donors | সক্রিয় রক্তদাতা |
+| `landing.impactHelped` | Requests helped | সাহায্য পাওয়া অনুরোধ |
+| `landing.impactDonations` | Donations confirmed | নিশ্চিত রক্তদান |
+| `landing.impactByGroup` | Donors by blood group | রক্তের গ্রুপ অনুযায়ী রক্তদাতা |
+| `landing.impactCount_one` / `_other` | {{count}} donor / {{count}} donors | {{count}} জন রক্তদাতা |
+| `landing.impactUpdated` | Updated every 5 minutes · last update {{time}} | প্রতি ৫ মিনিটে হালনাগাদ হয় · সর্বশেষ হালনাগাদ {{time}} |
+
 #### SCR-P02 · Shared request · `/r/[slug]` (if-time)
 Anonymised request (group, component, units, hospital name, area, needed-by, status) — **no names, no numbers**; language from `?lang`. If status live: **I can help** → consent → sign-in → donor setup (pre-filled group) → eligibility check → accept (server re-checks rules; if not eligible, explain and offer to share). If closed: "This request is no longer active. Thank you for caring." / "এই অনুরোধটি আর সক্রিয় নয়। আপনার আন্তরিকতার জন্য ধন্যবাদ।" Report link. Open Graph tags come from the Cloudflare Worker (ADR-006, ADR-024). Title `publicRequest.title` "Blood request" / "রক্তের অনুরোধ". A request merged into another shows that one (Q-076). With only `features.duplicateWarning` on, the page shows the card and status only; "I can help", the report link and the share preview come with `features.sharedLinks`.
 **Notes (Q-077):** **I can help** → `/help/<slug>` (signed in; the usual gates with `?next=`): `responses.linkCheck` decides — own request → SCR-M03; closed → the closed text; blocked → `errors.ERR_BLOCKED`; not a donor → donor setup with the request's group (`?group=`, never "Any" or "Not sure") and `?next=/help/<slug>`; alerted already → SCR-D04; not eligible → the reason (`errors.ERR_NOT_ELIGIBLE`), the not-live banner with its fix, and **Share request**; else the request card and **I can help** → the accept sheet (self-check, call mode) → `responses.acceptFromLink` → SCR-D04. **Report a problem** → `/report/<slug>` → `reports.createForLink`. Link preview title `publicRequest.ogTitle` "{{group}} {{component}} needed · {{hospital}}" / "{{group}} {{component}} প্রয়োজন · {{hospital}}"; description: bags · area · `alert.neededBy` (closed: `publicRequest.closed`); image: the appeal card.

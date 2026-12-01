@@ -3,7 +3,7 @@
 > Read this FIRST in every new context window, after CLAUDE.md. Keep it short and current.
 > Update it at the end of every slice. The human guide is `for_me.md`.
 
-Last updated: 2026-12-01 — P7 #1 (PR #19), #2 (PR #20) and #3 (PR #21, 8c1ba2e) merged into staging; #4 impactNumbers next.
+Last updated: 2026-12-01 — P7 #1–#3 merged into staging (PR #19–#21); #4 impactNumbers built on p7/impact-numbers.
 
 ## NOW (2026-12-01) — P7 building (one branch per feature from staging; Chrome still paused)
 - Developer: build every phase, code-review, merge (pre-approved). STILL ASK: prod deploy, EAS native build, new
@@ -43,7 +43,23 @@ Last updated: 2026-12-01 — P7 #1 (PR #19), #2 (PR #20) and #3 (PR #21, 8c1ba2e
   Q-078 + addendum. for_me 👉 21 = manual check. PR #21; review (4 nits) fixed: the count is a scheduled
   `internal.campaigns.countSignup` (no clash inside onboarding), counting goes on while the switch is off (end a
   drive to stop it), audit target `{type:'drive', code, change}` → "Drive CODE · ended". **PR #21 MERGED 2026-12-01**
-  (8c1ba2e); staging Convex deployed (1 new index, none deleted). Next: #4 impactNumbers (drafts in scratchpad p7-4/ + q079.md).
+  (8c1ba2e); staging Convex deployed (1 new index, none deleted).
+- #4 impactNumbers on branch `p7/impact-numbers` (from staging d3ae3df): src/lib/impact.ts (parseImpact/fetchImpact,
+  pure + tests), src/features/public/ImpactNumbers.tsx (fetch on mount + every 5 min, failed refresh keeps numbers;
+  "last update" time taken when the answer arrived — react-hooks/purity), Landing.tsx lazy-loads it (React.lazy, a
+  failed chunk → null) ONLY while `features.impactNumbers` is on. Q-079 + specs SCR-P01 copy table (7 `landing.impact*`).
+  for_me 👉 22. /public/stats CORS = SITE_URL origin (staging.udvasito.com OK; localhost/preview URLs get no block).
+  PR #22 review (7 findings; 6 fixed, #6 IMPACT_REFRESH_MS kept = fixed job period specs §6.6, not a settings rule):
+  fetch `cache:'no-cache'`; idle stats run stamps public `updatedAt`=now (convex/stats.ts markPublicChecked → needs
+  Convex deploy); newerImpact (slow old answer never wins); hidden tab skips + catches up on visibilitychange; clock
+  via useNow(60 s); `landing.impactCount_one/_other` with `{{count}}`; failed chunk retried on next draw.
+  **WEB SHELL BUDGET: 614169 B of 614400 (231 B left)** with ImpactNumbers lazy (measure with node zlib — Python's
+  gzip gives ~3 KB more and is NOT what the check uses). The next feature adding start-up copy
+  or eager code WILL go over. Metro puts modules shared by ≥2 lazy chunks into `__common` (loaded at start), so moving
+  a helper out of a lazy-only module saves nothing (tried with AreaPicker/namesOf: +162 B, reverted). Measure with
+  scratchpad sz.mjs (html+scripts) + largest en/bn chunk; attr.mjs/attr2.mjs attribute entry bytes from a
+  `--source-maps` export (hold zz-preview). Biggest project files in entry: MyRequestView, request/new, PlacePicker,
+  donor/setup, Landing, alerts/[requestId] (all emergency/onboarding path — not lazy); UpdateBanner 2.6 KB.
 
 ## NOW (2026-11-30) — P6 building (developer: "finish all the phases and code-review, merge"; Chrome paused)
 - New session (different Claude account): **Claude in Chrome is unavailable until the developer says so** → verify

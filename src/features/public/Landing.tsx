@@ -2,10 +2,11 @@
  * SCR-P01 · Landing (web, signed out) — specs §3 SCR-P01, Q-072: header (logo, language, "Download app", "Sign in"),
  * hero with **Need blood** and **Become a donor** (the gates take a visitor through consent and sign-in), how it
  * works in four steps, three of the Responsible-AI commitments, and the footer. Nothing here waits for the server:
- * the contact link joins when the app settings arrive. The live numbers and the dengue strip join in P7 with their
- * feature switches (`features.impactNumbers`, `features.learnPages`).
+ * the contact link joins when the app settings arrive. The live numbers (`ImpactNumbers`, Q-079) and their code load
+ * after the page shows, only with `features.impactNumbers`; the dengue strip joins in P7 with `features.learnPages`.
  */
 import { router } from 'expo-router';
+import { lazy, Suspense } from 'react';
 import { ScrollView, useWindowDimensions, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -35,6 +36,24 @@ const STEPS: { key: 'landing.how1' | 'landing.how2' | 'landing.how3' | 'landing.
   { key: 'landing.how3', icon: HeartHandshake },
   { key: 'landing.how4', icon: ShieldCheck },
 ];
+
+/**
+ * Its own web chunk, fetched only while the switch is on, so the start-up shell stays inside the specs §7.1 budget. A
+ * chunk that fails to load (offline) means no block — never an error on the landing page — and the page asks for it
+ * again the next time it draws.
+ */
+let ImpactNumbers = impactChunk();
+function impactChunk() {
+  return lazy(() =>
+    import('@/features/public/ImpactNumbers').then(
+      (m) => ({ default: m.ImpactNumbers }),
+      () => {
+        ImpactNumbers = impactChunk();
+        return { default: () => null };
+      },
+    ),
+  );
+}
 
 /** PRD §6.4 commitments 1, 2 and 6; all seven are on About. */
 const AI_POINTS = ['about.ai1', 'about.ai2', 'about.ai6'] as const;
@@ -137,6 +156,12 @@ export function Landing() {
               ))}
             </View>
           </View>
+
+          {config?.features.impactNumbers ? (
+            <Suspense fallback={null}>
+              <ImpactNumbers className={cn(inner, 'pb-s8')} large={large} />
+            </Suspense>
+          ) : null}
 
           <View className={cn(inner, 'pb-s8')}>
             <View className="gap-s3 rounded-md bg-surface p-s6">
