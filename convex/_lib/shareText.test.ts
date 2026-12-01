@@ -20,6 +20,7 @@ const facts = (overrides: Partial<PublicFacts> = {}): PublicFacts => ({
   status: 'live',
   lang: 'en',
   practice: false,
+  volunteerPosted: false,
   ...overrides,
 });
 

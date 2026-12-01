@@ -1779,3 +1779,56 @@ shows before the first run or when the fetch fails, refreshing, and the copy (th
 **Decision 2026-12-01 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied
 
 **Addendum 2026-12-01 (code review of PR #22):** (a) "last update" is the time the stats job last checked the numbers. A 5-minute run with nothing new keeps the numbers and stamps the time, so the line never says more than 5 minutes ago while the job runs. (b) The page always asks the server (the 5-minute cache header is for shared caches only). It asks nothing while the tab is hidden and catches up once the tab is shown. (c) The count is a plural key (`landing.impactCount_one` / `_other`, "1 donor"), as in the table above. Status: 🟦 applied
+
+### Q-080 · 2026-12-01 · P7 · A volunteer posts for a family from a public post, and the family takes it over (F-211, US-V04): who, limits, the takeover, missing copy
+**Question.** SCR-V05 says: "Same intake + form as SCR-M02 with: required paste box, contact number taken from the
+post (editable, VAL-03), label `volunteerPost.label` … and `volunteerPost.sourceNote` … Request created with
+`source: "volunteer_paste"`, `createdByVolunteerId`, `contactPhoneVerified: false`." US-V04 adds: "The family can later
+claim the request with their verified number." Not specified: which function posts it, the limits, who owns the
+request until the family claims it, how the family finds and claims it, what happens to numbers already shared, where
+the label shows, and most of the copy.
+**Options and recommendation.**
+1. **Posting:** `requests.create` with `source: "volunteer_paste"` — only an approved volunteer or an admin, only while
+   `features.volunteerPost` is on (otherwise `ERR_FORBIDDEN`). Stored with `createdByVolunteerId` = the volunteer and
+   `contactPhoneVerified: false` (the number is the family's, from the post). The volunteer is the requester until the
+   family takes it over: they follow donors on SCR-M03 and can close it, as for their own request. The volunteer
+   limits apply (`volunteerRequestsPerMonth`; open requests count until the family takes them over). The pasted text
+   is not stored — only the fields the volunteer checked. Works the same in the Practice area, kept apart by `isDemo`.
+2. **The screen (SCR-V05, `/volunteer/post`):** the SCR-M02 form with a title and a short intro; the paste box is
+   always open (no voice), with `volunteerPost.sourceNote` under it; the contact field starts empty and is filled from
+   the post (editable); **Post request** needs a "Fill the form for me" first (`admin.volunteerPost.pasteFirst`).
+   Reached from the volunteer screen (SCR-V02, a row named like the screen) while the switch is on.
+3. **The label:** `volunteerPost.label` with an info icon on every view of the request — the donor's alert, the
+   requester's SCR-M03, the volunteer board and case, and the public `/r/<slug>` page — whenever the source is
+   `volunteer_paste` (also after a takeover: the post's details were typed by a volunteer). Until the family takes it
+   over, the donor's and the volunteer's contact card names "The family (from the post)" instead of the volunteer's
+   first name, and the donor sees no track record — the number is the family's, not the volunteer's.
+4. **The family takes it over:** a member whose **verified** number equals the request's contact number sees a card on
+   Home — "A volunteer posted a request with your number" — with each such live or covered request (group, place) and
+   **This is my request**. `requests.familyPosts` lists them (new index `by_contactPhone`); `requests.claimFamilyPost`
+   checks again (switch on, same area, `volunteer_paste`, not yet taken over, not closed, the caller's own verified
+   number — anything else is "not found") and makes the caller the requester with `contactPhoneVerified: true`. No
+   limit check (the request already exists). Audit `family_post_claimed`; event `family_post_claimed`.
+5. **Numbers already shared move with it** (PRD §3.3 stays true for the new owner): each confirmed donor who could see
+   the family's number keeps it, now as a reveal of the family (same end time); the family is shown the numbers the
+   donors shared with the volunteer, within the day's limit (S-23 — otherwise that donor calls them); the volunteer's
+   own reveals on the request end. A hotline volunteer's number shown on it stays shown to the family. Volunteers who
+   opened the case open it again if they need the number (one more audit row). No push to the volunteer.
+6. **Copy:**
+
+| Key | English | বাংলা |
+|---|---|---|
+| `admin.volunteerPost.title` | Post for a family | পরিবারের পক্ষে পোস্ট করুন |
+| `admin.volunteerPost.body` | Paste a blood request that a family posted publicly, on Facebook or WhatsApp. Check every detail, then post it for them. | কোনো পরিবারের প্রকাশ্যে দেওয়া রক্তের অনুরোধ (ফেসবুক বা হোয়াটসঅ্যাপ থেকে) পেস্ট করুন। প্রতিটি তথ্য মিলিয়ে দেখে তাদের পক্ষে পোস্ট করুন। |
+| `admin.volunteerPost.paste` | The family's public post | পরিবারের প্রকাশ্য পোস্ট |
+| `admin.volunteerPost.pasteFirst` | Paste the family's post and tap "Fill the form for me" first. | আগে পরিবারের পোস্টটি পেস্ট করে "আমার হয়ে ফর্ম পূরণ করুন" চাপুন। |
+| `admin.volunteerPost.contactHelp` | The family's number from the post. Donors who agree to help will call it. The family can take the request over once they verify this number in the app. | পোস্টে দেওয়া পরিবারের নম্বর। সাহায্য করতে রাজি রক্তদাতারা এই নম্বরে কল করবেন। পরিবার অ্যাপে এই নম্বর যাচাই করলে অনুরোধটি নিজের করে নিতে পারবে। |
+| `volunteerPost.claimTitle` | A volunteer posted a request with your number | একজন স্বেচ্ছাসেবক আপনার নম্বর দিয়ে একটি অনুরোধ পোস্ট করেছেন |
+| `volunteerPost.claimBody` | If it is your family's request, make it yours to follow the donors and close it yourself. | এটি আপনার পরিবারের অনুরোধ হলে, নিজে রক্তদাতাদের খোঁজ রাখতে ও বন্ধ করতে এটি নিজের করে নিন। |
+| `volunteerPost.claim` | This is my request | এটি আমার অনুরোধ |
+| `volunteerPost.claimed` | The request is yours now. | অনুরোধটি এখন আপনার। |
+| `volunteerPost.family` | The family (from the post) | পরিবার (পোস্ট থেকে) |
+| `audit.family_post_claimed` | Family took over a volunteer's post | পরিবার স্বেচ্ছাসেবকের পোস্টের দায়িত্ব নিয়েছে |
+
+**Recommendation: all six as written.**
+**Decision 2026-12-01 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied
