@@ -11,7 +11,7 @@ finished and what to do next.
 | ⏳ | Later — Claude will tell you when |
 | 👥 | A job for another team member |
 
-_Last updated: Tue 1 Dec 2026._
+_Last updated: Wed 2 Dec 2026._
 
 > 🔒 **Golden rules**
 > 1. **Never enter a credit/debit card** on any website for this project. If a site asks for a card, stop and tell Claude.
@@ -532,6 +532,61 @@ page itself needs sign-in, so the real check is B–G).
 **I. Tidy up and switch it off** — the same as A, with `"enabled": false` and the reason `"QA finished"` ✔ the
 **"Request again"** buttons disappear. Then tell Claude: **"request again check done"** — or what looked wrong (a
 photo helps; cover any phone number).
+
+### 👉 26. Check P7 feature 9 — "Donation history" (about 15 minutes — ready now: merged into the test website on 2 Dec)
+**What it is:** a donor can see every donation they confirmed in the app — the day, the hospital, the blood group and
+type — with the total, four milestone badges (1st, 5th, 10th and 25th donation: **"Earned"**, or how many are still to
+go) and the date they can donate again. It is in the **Donate** tab → **"Donation history"**. A donation counts when the
+donor answered **"Yes, donated"** on **"Did the donation happen?"**.
+Like every P7 feature it is **switched off** until member 3 checks it — switch it on on the **test** server only.
+You need: the computer (Chrome, **team** account) and the **POCO** (a helper's account that is a **donor** — it
+finished **"Become a donor"**). ⚠ Do this check **after** the other checks that need the helper as a donor: answering
+"Yes, donated" puts the helper's **test-server** account on rest (no alerts) for some months, exactly as after a real
+donation. Nothing changes in real life or on the real website.
+
+**A. The feature switch (2 minutes)** — the same as 👉 21 A (**dashboard.convex.dev** → **udvasito-staging** →
+**Production** → **Functions** → **admin/ops** → **setFeature** → **Run function**), with:
+```
+{"feature": "donorHistory", "enabled": true, "reason": "QA on the test website"}
+```
+→ **Run**. ✔ The answer lists all switches with `"donorHistory": true`.
+
+**B. Before any donation (the POCO's Chrome, staging.udvasito.com, the helper's account)** — the installed test app
+gets this screen with the next app update (Claude will say when).
+1. **Donate** tab ✔ a new row **"Donation history"** (with a clock-and-arrow icon) → tap it.
+2. ✔ **"Milestones"** with four rows — **"First donation"**, **"5 donations"**, **"10 donations"**, **"25
+   donations"** — each with a clock icon and **"1 more donation to go"** / **"5 more donations to go"** … in words.
+3. ✔ The text **"Your confirmed donations will appear here."** and the line **"You can donate now"** (or **"You can
+   donate again from …"**).
+
+**C. A donation to confirm**
+1. Computer (team account): **Requests** tab → **"Request blood"** → the helper's blood group, **1** bag, a hospital
+   in the helper's thana, **"When is it needed?"** today → post it.
+2. POCO: ✔ the alert arrives (a notification, or **"Requests for you"** in the **Donate** tab — wait up to a minute)
+   → open it → **"I can help"** → tick **"I feel well today, weigh at least 50 kg…"** → **"Confirm"** ✔
+   **"You're confirmed. Please contact the family now."**
+3. POCO: look at the address bar — it ends with `/alerts/` and a long code. Change `alerts` to `confirm` (keep the
+   code) and press Enter ✔ **"Did the donation happen?"** → tap **"Yes, donated"** ✔ **"Thank you — you've helped save
+   a life."** _(Normally this question comes by itself a day later — the address trick only saves the wait.)_
+
+**D. The history now (POCO)** — **Donate** tab → **"Donation history"**
+1. ✔ **"1 confirmed donation"** at the top, with **"You can donate again from …"** (a date some months away).
+2. ✔ **"First donation"** now has a green tick icon and the word **"Earned"**; **"5 donations"** says **"4 more
+   donations to go"**.
+3. ✔ One donation: **today's date**, the **hospital** from C1, a red chip with the **blood group** and a chip
+   **"Whole blood"** (or the type you chose). ✔ No patient name and no phone number anywhere on the page.
+
+**E. Bangla** — switch to **বাংলা** ✔ the title says **"রক্তদানের ইতিহাস"**, the badge says **"অর্জিত"**, and the
+numbers are Bangla digits (১, ৫ …). Switch back to English.
+
+**F. Without Chrome or a phone (quick check that the website is up to date)** — in PowerShell:
+`curl.exe -s -o NUL -w "%{http_code}" "https://staging.udvasito.com/donor/history"` ✔ prints `200` (the page itself
+needs sign-in, so the real check is B–E).
+
+**G. Tidy up and switch it off** — computer: close the test request (**"No longer needed"** → **Confirm**). Then the
+same as A, with `"enabled": false` and the reason `"QA finished"` ✔ the **"Donation history"** row disappears from
+the Donate tab. Tell Claude: **"donation history check done"** — or what looked wrong (a photo helps; cover any phone
+number).
 
 ### ✅ 15. Test tool decision (30 Nov) — tests now run on GitHub
 You ran the command, thank you. Windows still can't run that test tool on your PC, so GitHub runs every test after

@@ -3,7 +3,7 @@
 > Read this FIRST in every new context window, after CLAUDE.md. Keep it short and current.
 > Update it at the end of every slice. The human guide is `for_me.md`.
 
-Last updated: 2026-12-01 — P7 #1–#3 merged into staging (PR #19–#21); #4 impactNumbers built on p7/impact-numbers.
+Last updated: 2026-12-02 — P7 #1–#4, #7, #8, #9 repeatRequest + donorHistory merged into staging (PR #19–#26); next: reminders (F-505).
 
 ## NOW (2026-12-01) — P7 building (one branch per feature from staging; Chrome still paused)
 - Developer: build every phase, code-review, merge (pre-approved). STILL ASK: prod deploy, EAS native build, new
@@ -106,6 +106,14 @@ Last updated: 2026-12-01 — P7 #1–#3 merged into staging (PR #19–#21); #4 i
   (group, component, units, place → `touched` so the intake never overwrites them), `repeatFormShown` (per address
   `repeat|dengue`; offline the empty form at once, a late copy replaces it only while unedited). for_me 👉 25.
   Web shell 612525 B of 614400 (1875 B left).
+- #9 donorHistory MERGED into staging (PR #26, 53888a1; staging Convex deployed — schema adds optional
+  `responses.donatedOn`), Q-083 + review addendum: server e8ec749 — `donors.history` (memberQuery; null while off / no
+  donor profile; by_donor_state over DONATION_STATES confirmed/not_responding/withdrew, outcomeDonor 'donated', isDemo
+  both ways; place via requestPlaceNames + `historyPlace` (hidden → hospital or thana); group `donatedGroup`; badges
+  DONATION_MILESTONES 1/5/10/25 constant in rules/donationHistory.ts), `recordOutcome` sets/clears `donatedOn`, myData
+  export has it. Client 6e750c1 — SCR-D06 `/donor/history` (lazy DonorHistoryScreen), Donate-tab row while on.
+  Review fixes f1c513d — purge clears donatedOn; merge `keepDonorOutcomes`; hidden request place. for_me 👉 26.
+  Web shell 612782 B of 614400 (1618 B left).
 
 ## NOW (2026-11-30) — P6 building (developer: "finish all the phases and code-review, merge"; Chrome paused)
 - New session (different Claude account): **Claude in Chrome is unavailable until the developer says so** → verify
