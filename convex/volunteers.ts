@@ -414,7 +414,9 @@ export const getRequest = volunteerQuery({
       /** "Possibly the same patient" (F-707, Q-076): requests that may be merged into this one; empty while off. */
       duplicates: canMerge ? await mergeCandidates(ctx, request, settings) : [],
       /** The hospital slip to check (item 5, Q-081): null without one, or while `slips` is off. */
-      slip: settings.features.slips ? volunteerSlip(request, caller.profile._id) : null,
+      slip: settings.features.slips
+        ? volunteerSlip(request, caller.profile._id, caller.profile.status === 'active')
+        : null,
     };
   },
 });

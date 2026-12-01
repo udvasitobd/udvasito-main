@@ -211,7 +211,7 @@ function Slip({ view }: { view: VolunteerView }) {
         <Banner kind="warning" text={t('slips.rejected', { reason: slip.reason ?? '' })} />
       ) : null}
       {slip.status === 'pending' && !slip.canReview ? <Banner kind="info" text={t('admin.slips.pendingChip')} /> : null}
-      {slip.canReview ? <SlipReview requestId={view.request.requestId} /> : null}
+      {slip.canReview ? <SlipReview key={view.request.requestId} requestId={view.request.requestId} /> : null}
     </View>
   );
 }

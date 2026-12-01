@@ -103,10 +103,10 @@ describe('the file in storage', () => {
 describe('who may do what', () => {
   const open = { status: 'live' as const, verifiedBadge: false, slipStatus: 'none' as const };
 
-  it('the family adds a slip until the request is verified or closed', () => {
+  it('the family adds a slip while none waits for a check, until the request is verified or closed', () => {
     expect(canAttachSlip(open)).toBe(true);
     expect(canAttachSlip({ ...open, status: 'covered' })).toBe(true);
-    expect(canAttachSlip({ ...open, slipStatus: 'pending' })).toBe(true);
+    expect(canAttachSlip({ ...open, slipStatus: 'pending' })).toBe(false);
     expect(canAttachSlip({ ...open, slipStatus: 'rejected' })).toBe(true);
     expect(canAttachSlip({ ...open, slipStatus: 'approved' })).toBe(false);
     expect(canAttachSlip({ ...open, verifiedBadge: true })).toBe(false);

@@ -381,7 +381,7 @@ export function MyRequestView({
       <VolunteerHelp view={view} {...(onReport ? { onReport } : {})} />
       <Progress view={view} />
       <NoDonors view={view} {...(onShare ? { onShare } : {})} />
-      {view.slip && view.slip.status !== 'approved' ? (
+      {view.slip ? (
         <Suspense fallback={null}>
           <SlipPanel view={view} />
         </Suspense>

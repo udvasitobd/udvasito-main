@@ -12,22 +12,27 @@ export async function deleteStoredFile(ctx: MutationCtx, fileId: Id<'_storage'>)
 }
 
 /**
- * The slip panel on SCR-M03: its state, the volunteer's reason after "Can't verify", and whether the family may add
- * one (or a new one) now. The photo itself is not part of it.
+ * The slip panel on SCR-M03 while the request is open and the account active (Q-081), or null when it shows nothing:
+ * a slip waiting for a check, or the family may add one (or a new one after "Can't verify", with the volunteer's
+ * reason). Verified: the badge says so, no panel. The photo itself is not part of it.
  */
 export function ownerSlip(request: Doc<'requests'>, readOnly: boolean) {
+  if (readOnly || request.status === 'closed') return null;
+  const canAttach = canAttachSlip(request);
+  if (!canAttach && request.slipStatus !== 'pending') return null;
   return {
     status: request.slipStatus,
     reason: request.slipStatus === 'rejected' ? (request.slipReviewReason ?? null) : null,
-    canAttach: !readOnly && canAttachSlip(request),
+    canAttach,
   };
 }
 
 /**
  * The slip section on SCR-V03, or null when there is no photo to look at: its state, the reason after "Can't verify",
- * and whether this volunteer may review it now (never on their own request).
+ * and whether this volunteer may review it now (never on their own request, nor while their account is frozen or the
+ * request hidden by a moderator).
  */
-export function volunteerSlip(request: Doc<'requests'>, reviewerId: Id<'profiles'>) {
+export function volunteerSlip(request: Doc<'requests'>, reviewerId: Id<'profiles'>, active: boolean) {
   if (request.slipFileId === undefined || request.slipStatus === 'none') return null;
   const blocker = slipReviewBlocker(
     {
@@ -41,6 +46,6 @@ export function volunteerSlip(request: Doc<'requests'>, reviewerId: Id<'profiles
   return {
     status: request.slipStatus,
     reason: request.slipStatus === 'rejected' ? (request.slipReviewReason ?? null) : null,
-    canReview: blocker === null,
+    canReview: active && !request.hiddenByModerator && blocker === null,
   };
 }

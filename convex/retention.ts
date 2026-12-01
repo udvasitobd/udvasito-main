@@ -21,12 +21,10 @@ import { DAY_MS } from './rules/time';
 const AI_LOG_BATCH = 200;
 /** Slip photos deleted per transaction; the job repeats itself until none is due. */
 const SLIP_BATCH = 100;
-/**
- * Uploads at least a day old (an upload is kept by `requests.attachSlip` within seconds) and at most a week old (older
- * ones were looked at by earlier runs) are checked once more each day.
- */
+/** Uploads at least a day old are checked (an upload is kept by `requests.attachSlip` within seconds)… */
 const UPLOAD_MIN_AGE_MS = DAY_MS;
-const UPLOAD_MAX_AGE_MS = 7 * DAY_MS;
+/** …this many stored files per transaction; the sweep repeats itself, oldest first, until it has seen every one. */
+const UPLOAD_BATCH = 100;
 
 /** Every account whose deletion is due gets its own purge run (one transaction each). */
 export const daily = internalMutation({
@@ -87,18 +85,19 @@ export const deleteSlips = internalMutation({
 /**
  * Uploads nothing kept (Q-081): a slip photo whose `attachSlip` never arrived, or an export whose row was never
  * written. A stored file is kept by a request's slip (`slipFileId`) or by an export (`exports.fileId`); a new kind of
- * stored file must be added here before it ships, or this job deletes it.
+ * stored file must be added here before it ships, or this job deletes it. Every file a day or more old is looked at
+ * each day, however old (a missed day leaves nothing behind) — kept files are few: slips go S-26 days after their
+ * request closed, exports when they expire. `after`: the creation time the run before stopped at.
  */
 export const sweepUploads = internalMutation({
-  args: {},
-  handler: async (ctx) => {
-    const now = Date.now();
+  args: { after: v.optional(v.number()) },
+  handler: async (ctx, { after }) => {
     const files = await ctx.db.system
       .query('_storage')
       .withIndex('by_creation_time', (q) =>
-        q.gt('_creationTime', now - UPLOAD_MAX_AGE_MS).lte('_creationTime', now - UPLOAD_MIN_AGE_MS),
+        q.gt('_creationTime', after ?? 0).lte('_creationTime', Date.now() - UPLOAD_MIN_AGE_MS),
       )
-      .collect();
+      .take(UPLOAD_BATCH);
     for (const file of files) {
       const [slip, exported] = await Promise.all([
         ctx.db
@@ -112,6 +111,8 @@ export const sweepUploads = internalMutation({
       ]);
       if (!slip && !exported) await ctx.storage.delete(file._id);
     }
+    const last = files[UPLOAD_BATCH - 1];
+    if (last) await ctx.scheduler.runAfter(0, internal.retention.sweepUploads, { after: last._creationTime });
     return null;
   },
 });

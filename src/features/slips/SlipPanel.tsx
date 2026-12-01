@@ -1,8 +1,8 @@
 /**
  * The hospital slip (F-209, US-R13, Q-081) while `features.slips` is on: waiting for a volunteer's check, or why it
- * couldn't be verified; until it is verified, "Take a photo" / "Choose a photo" (the web: a file, or the phone's
- * camera through the browser). Verified: the badge at the top says so. This panel and the photo code load only when
- * needed (MyRequestView).
+ * couldn't be verified; with none waiting and until it is verified, "Take a photo" / "Choose a photo" (the web: a
+ * file, or the phone's camera through the browser). Verified, closed or read-only: no panel (the server sends none;
+ * the badge at the top says verified). This panel and the photo code load only when needed (MyRequestView).
  */
 import { api } from '@convex/_generated/api';
 import { useMutation } from 'convex/react';
@@ -22,7 +22,7 @@ export function SlipPanel({ view }: { view: OwnerView }) {
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const { slip } = view;
-  if (!slip || slip.status === 'approved') return null;
+  if (!slip) return null;
   const send = async (source: 'camera' | 'library') => {
     setBusy(true);
     setFailure(null);
@@ -36,7 +36,7 @@ export function SlipPanel({ view }: { view: OwnerView }) {
       setBusy(false);
     }
   };
-  const adding = slip.canAttach && slip.status !== 'pending';
+  const adding = slip.canAttach;
   return (
     <View className="gap-s3">
       {slip.status === 'pending' ? <Banner kind="info" text={t('slips.pending')} /> : null}

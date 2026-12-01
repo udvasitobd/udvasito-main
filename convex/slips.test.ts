@@ -130,17 +130,34 @@ describe('requests.generateSlipUploadUrl', () => {
 });
 
 describe('requests.attachSlip', () => {
-  it('keeps the photo as the slip, waiting for a check; a new photo replaces the old one, which is deleted', async () => {
-    const { t, family, requestId } = await scene();
+  it('keeps the photo as the slip, waiting for a check; after “can’t verify” a new one replaces it (deleted)', async () => {
+    const { t, family, requestId, volunteer } = await scene();
     const first = await attached(t, family, requestId);
     expect(await requestOf(t, requestId)).toMatchObject({ slipFileId: first, slipStatus: 'pending' });
     // The same photo sent again (a lost answer) changes nothing.
     await family.as.mutation(api.requests.attachSlip, { requestId, storageId: first });
     expect(await fileExists(t, first)).toBe(true);
 
+    await volunteer.as.mutation(api.slips.review, {
+      requestId,
+      decision: 'reject',
+      reason: 'The name on the slip is not readable.',
+    });
     const second = await attached(t, family, requestId);
     expect(await requestOf(t, requestId)).toMatchObject({ slipFileId: second, slipStatus: 'pending' });
+    expect((await requestOf(t, requestId))?.slipReviewReason).toBeUndefined();
     expect(await fileExists(t, first)).toBe(false);
+  });
+
+  it('while a slip waits for a check its photo never changes: no upload address, an upload is deleted', async () => {
+    const { t, family, requestId } = await scene();
+    const first = await attached(t, family, requestId);
+    expect(await codeOf(family.as.mutation(api.requests.generateSlipUploadUrl, { requestId }))).toBe('ERR_NOT_FOUND');
+    const swap = await stored(t);
+    expect(await family.as.mutation(api.requests.attachSlip, { requestId, storageId: swap })).toBeNull();
+    expect(await fileExists(t, swap)).toBe(false);
+    expect(await fileExists(t, first)).toBe(true);
+    expect(await requestOf(t, requestId)).toMatchObject({ slipFileId: first, slipStatus: 'pending' });
   });
 
   it('checks the stored file again (VAL-12); a wrong one is left for the daily sweep', async () => {
@@ -225,12 +242,12 @@ describe('requests.attachSlip', () => {
 });
 
 describe('the slip on SCR-M03 (requests.getForOwner)', () => {
-  it('none → waiting → can’t verify with the reason (a new one may be sent) → verified; null while off', async () => {
+  it('none → waiting (no buttons) → can’t verify with the reason (a new one may be sent) → verified: no panel', async () => {
     const { t, family, requestId, volunteer } = await scene();
     const view = () => family.as.query(api.requests.getForOwner, { requestId });
     expect((await view()).slip).toEqual({ status: 'none', reason: null, canAttach: true });
     await attached(t, family, requestId);
-    expect((await view()).slip).toEqual({ status: 'pending', reason: null, canAttach: true });
+    expect((await view()).slip).toEqual({ status: 'pending', reason: null, canAttach: false });
     await volunteer.as.mutation(api.slips.review, {
       requestId,
       decision: 'reject',
@@ -241,18 +258,25 @@ describe('the slip on SCR-M03 (requests.getForOwner)', () => {
       reason: 'The name on the slip is not readable.',
       canAttach: true,
     });
-    await attached(t, family, requestId);
-    await volunteer.as.mutation(api.slips.review, { requestId, decision: 'approve' });
-    expect((await view()).slip).toEqual({ status: 'approved', reason: null, canAttach: false });
-    expect((await view()).request.verified).toBe(true);
     await setSlips(t, false);
     expect((await view()).slip).toBeNull();
+    await setSlips(t, true);
+    await attached(t, family, requestId);
+    await volunteer.as.mutation(api.slips.review, { requestId, decision: 'approve' });
+    expect((await view()).slip).toBeNull(); // the badge says so
+    expect((await view()).request.verified).toBe(true);
   });
 
-  it('a frozen account sees the state but may not add one', async () => {
+  it('no panel for a frozen account (read-only) nor on a closed request', async () => {
     const { t, family, requestId } = await scene();
+    await attached(t, family, requestId);
+    const view = () => family.as.query(api.requests.getForOwner, { requestId });
     await t.run((ctx) => ctx.db.patch(family.profileId, { status: 'frozen' }));
-    expect((await family.as.query(api.requests.getForOwner, { requestId })).slip).toMatchObject({ canAttach: false });
+    expect((await view()).slip).toBeNull();
+    await t.run((ctx) => ctx.db.patch(family.profileId, { status: 'active' }));
+    expect((await view()).slip).toMatchObject({ status: 'pending' });
+    await family.as.mutation(api.requests.close, { requestId, reason: 'not_needed' });
+    expect((await view()).slip).toBeNull();
   });
 });
 
@@ -304,7 +328,7 @@ describe('slips.queue (SCR-V04)', () => {
     );
   });
 
-  it('volunteers only; empty while off; practice and real never meet', async () => {
+  it('volunteers only; empty for a frozen account and while off; practice and real never meet', async () => {
     const { t, family, requestId, volunteer, where } = await scene();
     await attached(t, family, requestId);
     const member = await person(t);
@@ -314,6 +338,10 @@ describe('slips.queue (SCR-V04)', () => {
     expect(await codeOf(applied.as.query(api.slips.queue, {}))).toBe('ERR_FORBIDDEN');
     const practice = await approvedVolunteer(t, where, { profile: { isDemo: true } });
     expect(await practice.as.query(api.slips.queue, {})).toEqual([]);
+    expect(await volunteer.as.query(api.slips.queue, {})).toHaveLength(1);
+    await t.run((ctx) => ctx.db.patch(volunteer.profileId, { status: 'frozen' }));
+    expect(await volunteer.as.query(api.slips.queue, {})).toEqual([]);
+    await t.run((ctx) => ctx.db.patch(volunteer.profileId, { status: 'active' }));
     await setSlips(t, false);
     expect(await volunteer.as.query(api.slips.queue, {})).toEqual([]);
   });
@@ -402,7 +430,7 @@ describe('slips.review', () => {
 });
 
 describe('the volunteer view (volunteers.getRequest)', () => {
-  it('shows the slip’s state and whether this volunteer may check it', async () => {
+  it('shows the slip’s state and whether this volunteer may check it (not while frozen)', async () => {
     const { t, family, requestId, volunteer } = await scene();
     expect((await volunteer.as.query(api.volunteers.getRequest, { requestId })).slip).toBeNull();
     await attached(t, family, requestId);
@@ -411,6 +439,11 @@ describe('the volunteer view (volunteers.getRequest)', () => {
       reason: null,
       canReview: true,
     });
+    await t.run((ctx) => ctx.db.patch(volunteer.profileId, { status: 'frozen' }));
+    expect((await volunteer.as.query(api.volunteers.getRequest, { requestId })).slip).toMatchObject({
+      canReview: false,
+    });
+    await t.run((ctx) => ctx.db.patch(volunteer.profileId, { status: 'active' }));
     await setSlips(t, false);
     expect((await volunteer.as.query(api.volunteers.getRequest, { requestId })).slip).toBeNull();
   });
@@ -460,7 +493,7 @@ describe('GET /slip/<requestId>', () => {
     expect(views[0]).toMatchObject({ targetType: 'request', targetId: requestId });
   });
 
-  it('401 signed out; 404 for anyone else, another board, no slip, a bad id or while off; 403 frozen', async () => {
+  it('401 signed out; 404 for anyone else, another board, no slip, a bad id or while off; 403 frozen — always', async () => {
     const { t, family, requestId, volunteer, where } = await scene();
     expect((await get(family.as, requestId)).status).toBe(404); // no slip yet
     await attached(t, family, requestId);
@@ -471,12 +504,16 @@ describe('GET /slip/<requestId>', () => {
       volunteer: { upazilaIds: [], districtIds: [where.otherDistrict] },
     });
     expect((await get(elsewhere.as, requestId)).status).toBe(404);
+    const applied = await approvedVolunteer(t, where, { volunteer: { status: 'pending' } });
+    expect((await get(applied.as, requestId)).status).toBe(404);
     const practice = await approvedVolunteer(t, where, { profile: { isDemo: true } });
     expect((await get(practice.as, requestId)).status).toBe(404);
     expect((await get(volunteer.as, 'not-an-id')).status).toBe(404);
     await t.run((ctx) => ctx.db.patch(volunteer.profileId, { status: 'frozen' }));
     expect((await get(volunteer.as, requestId)).status).toBe(403);
+    expect((await get(volunteer.as, 'not-an-id')).status).toBe(403); // the same answer, slip or not
     await setSlips(t, false);
+    expect((await get(volunteer.as, requestId)).status).toBe(403);
     expect((await get(family.as, requestId)).status).toBe(404);
     expect(await auditOf(t, 'slip_viewed')).toEqual([]);
   });
@@ -543,5 +580,37 @@ describe('S-26 and uploads nothing kept (retention)', () => {
     expect(await fileExists(t, slip)).toBe(true);
     expect(await fileExists(t, exportFile)).toBe(true);
     expect(await fileExists(t, fresh)).toBe(true);
+  });
+
+  it('looks at every upload a day or more old however old, a batch at a time', async () => {
+    const { t, family, requestId } = await scene();
+    const slip = await attached(t, family, requestId);
+    const lost = [];
+    for (let i = 0; i < 101; i += 1) lost.push(await stored(t, 10));
+    vi.setSystemTime(NOW + 30 * DAY_MS); // the daily job missed a month
+    const sweeps = async () =>
+      (await t.run((ctx) => ctx.db.system.query('_scheduled_functions').collect())).filter(
+        (job) => job.name.includes('sweepUploads') && job.state.kind === 'pending',
+      );
+    await t.mutation(internal.retention.sweepUploads, {});
+    const [next, ...more] = await sweeps();
+    expect(more).toEqual([]);
+    expect((await Promise.all(lost.map((id) => fileExists(t, id)))).filter(Boolean)).toHaveLength(2);
+    await t.mutation(internal.retention.sweepUploads, next!.args[0] as { after: number });
+    for (const id of lost) expect(await fileExists(t, id)).toBe(false);
+    expect(await fileExists(t, slip)).toBe(true);
+  });
+
+  it('an account deleted with a slip waiting: the photo goes, the slip is none again', async () => {
+    const { t, family, requestId } = await scene();
+    const photo = await attached(t, family, requestId);
+    const requestedAt = NOW - (defaultSettings().deletionDays + 1) * DAY_MS;
+    await t.run((ctx) =>
+      ctx.db.patch(family.profileId, { status: 'deletion_pending', deletionRequestedAt: requestedAt }),
+    );
+    await t.mutation(internal.retention.purge, { profileId: family.profileId, requestedAt });
+    expect(await fileExists(t, photo)).toBe(false);
+    expect(await requestOf(t, requestId)).toMatchObject({ status: 'closed', slipStatus: 'none' });
+    expect((await requestOf(t, requestId))?.slipFileId).toBeUndefined();
   });
 });

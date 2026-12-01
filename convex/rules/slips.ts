@@ -4,8 +4,9 @@
  * - **VAL-12:** the app takes a JPEG, PNG, WebP or HEIC photo of at most 10 MB, shrinks it to 1600 px on its longest
  *   side as a JPEG of quality 0.7 and sends it only when that is at most 500 KB. The server checks the stored file
  *   again (`checkStoredSlip`): an image the browser can show, at most 500 KB.
- * - **Who may do what:** the family adds a slip while the request is open and not verified yet; a volunteer reviews a
- *   pending slip of an open request, never one on their own request (`slipReviewBlocker`).
+ * - **Who may do what:** the family adds a slip while the request is open, not verified yet and no slip waits for a
+ *   check (`canAttachSlip`); a volunteer reviews a pending slip of an open request, never one on their own request
+ *   (`slipReviewBlocker`).
  * - **S-26:** the photo is deleted at most `slipDeleteMaxDaysAfterClose` days after the request closed. The daily
  *   job deletes every photo that would pass that limit before its next run (`slipDeleteCutoff`).
  */
@@ -84,9 +85,16 @@ export type SlipStatus = 'none' | 'pending' | 'approved' | 'rejected';
 
 type SlipRequest = { status: 'live' | 'covered' | 'closed'; verifiedBadge: boolean; slipStatus: SlipStatus };
 
-/** The family may add a slip — or a new one after "can't verify", or replace one waiting — until it is verified. */
+/**
+ * The family may add a slip — or a new one after "can't verify" — while the request is open and not verified. Not
+ * while one waits for a check: the photo a volunteer looks at never changes under them.
+ */
 export function canAttachSlip(request: SlipRequest): boolean {
-  return request.status !== 'closed' && !request.verifiedBadge && request.slipStatus !== 'approved';
+  return (
+    request.status !== 'closed' &&
+    !request.verifiedBadge &&
+    (request.slipStatus === 'none' || request.slipStatus === 'rejected')
+  );
 }
 
 /**

@@ -1907,3 +1907,25 @@ and failed lines, the camera and gallery buttons, the watermark text or the zoom
 **Recommendation: all six as written, and the copy above.** The family's photo never leaves the signed-in path, the
 volunteer sees only what the check needs, and nothing is kept longer than S-26.
 **Decision 2026-12-01 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied
+
+**Review fixes (PR #24, 2026-12-01) — what the code review changed in the six answers above:**
+1. **No new photo while a slip waits for a check:** `requests.generateSlipUploadUrl` answers `ERR_NOT_FOUND` and
+   `requests.attachSlip` deletes the upload and changes nothing, so the photo a volunteer is looking at never changes
+   under them. A new photo is taken only after "Can't verify" (it replaces the one before, which is deleted) — the
+   panel shows no buttons while the slip waits (`canAttach: false`).
+2. **The family's panel** is not shown at all on a closed request, for a frozen account (read-only) or once the slip is
+   verified (the badge says so); it is shown while the slip is none, waiting or refused.
+3. **`GET /slip/<requestId>`:** a frozen or suspended account gets `403` and a signed-in person who is neither the
+   family nor a volunteer gets `404` **before** anything is looked up; a volunteer whose board does not hold the request
+   gets `404` too — so no answer ever tells whether a request or a slip exists.
+4. **A frozen volunteer** checks nothing: `slips.queue` is empty and `canReview` is false; also false on a request a
+   moderator hid.
+5. **An account deleted (S-27) with a slip:** the photo is deleted with the account's other data and `slipStatus` goes
+   back to `none` (no reviewer, no reason kept).
+6. **`retention.sweepUploads`** looks at every upload at least a day old, however old (a missed daily job never leaves
+   one behind), 100 at a time, scheduling itself again for the next 100 — replacing "uploads 1–7 days old" in answer 5.
+7. **The photo on the web** is built from the shrunk image's base64 (the site's security rules never let the app read a
+   `blob:` address), and on a phone the photo is measured after it is turned the right way up (EXIF), so the 1600 px
+   limit applies to its real longest side.
+
+**Decision 2026-12-01 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied

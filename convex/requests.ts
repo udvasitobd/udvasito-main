@@ -428,8 +428,8 @@ export const getForOwner = memberQuery({
 
 /**
  * `requests.generateSlipUploadUrl` (F-209, US-R13, Q-081): a one-time address the app sends the shrunk slip photo to
- * (VAL-12), for the family's open request that is not verified yet. 10 a day per person (`slipUploadsPerDay`). Not
- * found while `features.slips` is off.
+ * (VAL-12), for the family's open request that is not verified yet and has no slip waiting for a check. 10 a day per
+ * person (`slipUploadsPerDay`). Not found while `features.slips` is off.
  */
 export const generateSlipUploadUrl = memberMutation({
   args: { requestId: v.id('requests') },
@@ -447,10 +447,11 @@ export const generateSlipUploadUrl = memberMutation({
 
 /**
  * `requests.attachSlip` (F-209, US-R13, Q-081): keeps the uploaded photo as the request's slip, waiting for a
- * volunteer's check (`slipStatus: pending`); a photo sent again replaces the one before, which is deleted. The stored
- * file is checked again (VAL-12: JPEG/PNG/WebP, at most 500 KB). Once the request is verified the upload is deleted and
- * nothing changes. A file another request or an export keeps is never taken. An error undoes everything here, so a
- * refused upload (a wrong file, a closed request) is left to `retention.sweepUploads`, which deletes it a day later.
+ * volunteer's check (`slipStatus: pending`); a new photo after "Can't verify" replaces the one before, which is
+ * deleted. The stored file is checked again (VAL-12: JPEG/PNG/WebP, at most 500 KB). While a slip waits for a check,
+ * or once the request is verified, the upload is deleted and nothing changes. A file another request or an export
+ * keeps is never taken. An error undoes everything here, so a refused upload (a wrong file, a closed request) is left
+ * to `retention.sweepUploads`, which deletes it a day later.
  */
 export const attachSlip = memberMutation({
   args: { requestId: v.id('requests'), storageId: v.id('_storage') },

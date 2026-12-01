@@ -25,6 +25,7 @@ import { pushNotifications } from './push';
 import { heldByVolunteer } from './requestFacts';
 import { closeRequest } from './requestLifecycle';
 import { getSettings } from './settings';
+import { deleteStoredFile } from './slips';
 import { volunteerProfileOf } from './volunteers';
 
 const OPEN = ['live', 'covered'] as const;
@@ -99,13 +100,16 @@ export async function purgeAccount(ctx: MutationCtx, profile: Doc<'profiles'>, n
   for (const request of requests) {
     if (request.status !== 'closed')
       await closeRequest(ctx, { request, reason: 'not_needed', actorRole: 'system', settings, now });
-    if (request.slipFileId) await ctx.storage.delete(request.slipFileId);
+    if (request.slipFileId) await deleteStoredFile(ctx, request.slipFileId);
     await ctx.db.patch(request._id, {
       patientName: undefined,
       ward: undefined,
       note: undefined,
       contactPhone: '',
       slipFileId: undefined,
+      slipStatus: 'none',
+      slipReviewedBy: undefined,
+      slipReviewReason: undefined,
       personalDataPurgedAt: request.personalDataPurgedAt ?? now,
     });
   }

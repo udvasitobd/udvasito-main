@@ -32,7 +32,7 @@ const reviewable = (request: Doc<'requests'>, reviewerId: Id<'profiles'>) =>
 /**
  * `slips.queue` (SCR-V04): the slips waiting for a check on open requests in the districts the volunteer's board
  * covers — every district for an admin — oldest photo first; never the caller's own request. Request basics only:
- * no name, no number, no photo. Empty while `features.slips` is off.
+ * no name, no number, no photo. Empty while `features.slips` is off, and for a frozen account (it checks nothing).
  */
 export const queue = volunteerQuery({
   args: {},
@@ -43,6 +43,7 @@ export const queue = volunteerQuery({
     const volunteer = own?.status === 'approved' ? own : null;
     const admin = hasRole(caller.role, 'admin');
     if (!admin && !volunteer) throw appError('ERR_FORBIDDEN');
+    if (caller.profile.status !== 'active') return [];
     const districts = admin || !volunteer ? null : await boardDistricts(ctx, volunteer);
     const waiting: Doc<'requests'>[] = [];
     for (const status of ['live', 'covered'] as const) {
@@ -144,8 +145,10 @@ export const review = volunteerMutation({
 /**
  * Who may see a slip photo (`GET /slip/<requestId>`, specs §6.5): its family; a volunteer whose board covers the
  * request (`caseRequest` — not while it is hidden by a moderator); an admin, also while it is hidden (moderation).
- * Anyone but the family needs an active account, and their view is audited (`slip_viewed`). Returns the stored file;
- * the route sends its bytes. Errors are the usual codes, which the route turns into 401 / 403 / 404.
+ * Anyone but the family needs an active account (else 403) and the volunteer role, and gets the same "not found"
+ * for a missing request, no slip, the switch off or a request outside their board — never a hint whether a slip
+ * exists. Their view is audited (`slip_viewed`). Returns the stored file; the route sends its bytes. Errors are the
+ * usual codes, which the route turns into 401 / 403 / 404.
  */
 export const openForView = internalMutation({
   args: { requestId: v.string() },
@@ -153,14 +156,22 @@ export const openForView = internalMutation({
     const caller = await loadCaller(ctx, { role: 'member' }, 'query');
     const requestId = ctx.db.normalizeId('requests', args.requestId);
     const request = requestId ? await ctx.db.get(requestId) : null;
+    const family = request !== null && request.requesterId === caller.profile._id;
+    if (!family) {
+      if (caller.profile.status !== 'active') throw appError('ERR_FROZEN');
+      if (!hasRole(caller.role, 'volunteer')) throw appError('ERR_NOT_FOUND');
+    }
     if (!request || request.isDemo !== caller.isDemo || request.slipFileId === undefined)
       throw appError('ERR_NOT_FOUND');
     if (!(await getSetting(ctx, 'features')).slips) throw appError('ERR_NOT_FOUND');
     const fileId = request.slipFileId;
-    if (request.requesterId === caller.profile._id) return { fileId };
-    if (caller.profile.status !== 'active') throw appError('ERR_FROZEN');
-    if (!hasRole(caller.role, 'volunteer')) throw appError('ERR_NOT_FOUND');
-    if (!hasRole(caller.role, 'admin')) await caseRequest(ctx, request._id, caller);
+    if (family) return { fileId };
+    if (!hasRole(caller.role, 'admin')) {
+      // Not on this volunteer's board, or not an approved volunteer: the same "not found".
+      await caseRequest(ctx, request._id, caller).catch(() => {
+        throw appError('ERR_NOT_FOUND');
+      });
+    }
     await writeAudit(ctx, {
       actor: { profileId: caller.profile._id, role: caller.role },
       isDemo: caller.isDemo,
