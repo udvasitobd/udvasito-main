@@ -241,7 +241,7 @@ opens Android's share list (WhatsApp, Messenger…).
 switch on.) Then tell Claude in the chat: **"sharing check done"** — or what looked wrong (a photo helps; never a photo
 that shows someone's phone number).
 
-### 👉 21. Check P7 feature 3 — campus drives with a QR code (about 25 minutes — ready after Claude says "drives merged")
+### 👉 21. Check P7 feature 3 — campus drives with a QR code (about 25 minutes — ready now: merged into the test website on 1 Dec)
 **What it is:** at a university stall, a volunteer shows a **QR code**. Students scan it with their phone camera, sign
 up as donors, and every sign-up is **counted for that drive**. Admins start a drive (name, institution, a short code
 like `CU-SCI-DEC`), print or show its QR code, and end it afterwards. Volunteers see the open drives.

@@ -3,7 +3,7 @@
 > Read this FIRST in every new context window, after CLAUDE.md. Keep it short and current.
 > Update it at the end of every slice. The human guide is `for_me.md`.
 
-Last updated: 2026-12-01 — P7 #1 (PR #19) and #2 (PR #20, b10b03b) merged into staging; #3 campaignStats next.
+Last updated: 2026-12-01 — P7 #1 (PR #19), #2 (PR #20) and #3 (PR #21, 8c1ba2e) merged into staging; #4 impactNumbers next.
 
 ## NOW (2026-12-01) — P7 building (one branch per feature from staging; Chrome still paused)
 - Developer: build every phase, code-review, merge (pre-approved). STILL ASK: prod deploy, EAS native build, new
@@ -42,8 +42,8 @@ Last updated: 2026-12-01 — P7 #1 (PR #19) and #2 (PR #20, b10b03b) merged into
   admin Edit/End(dialog)/Reopen; entry rows in Volunteer tools + Admin tools when switch on and not practice).
   Q-078 + addendum. for_me 👉 21 = manual check. PR #21; review (4 nits) fixed: the count is a scheduled
   `internal.campaigns.countSignup` (no clash inside onboarding), counting goes on while the switch is off (end a
-  drive to stop it), audit target `{type:'drive', code, change}` → "Drive CODE · ended". Next: #4 impactNumbers
-  (drafts in scratchpad p7-4/ + q079.md).
+  drive to stop it), audit target `{type:'drive', code, change}` → "Drive CODE · ended". **PR #21 MERGED 2026-12-01**
+  (8c1ba2e); staging Convex deployed (1 new index, none deleted). Next: #4 impactNumbers (drafts in scratchpad p7-4/ + q079.md).
 
 ## NOW (2026-11-30) — P6 building (developer: "finish all the phases and code-review, merge"; Chrome paused)
 - New session (different Claude account): **Claude in Chrome is unavailable until the developer says so** → verify
