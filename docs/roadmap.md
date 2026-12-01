@@ -392,7 +392,7 @@ Status column (update as you go): ⬜ not started · 🟦 in progress · ✅ don
 | 9 | F-210 repeat request, F-506 history & badges, F-505 reminders, F-105 edit profile, F-308 alert limits | R15, D12, D11, D13, D09 | Retention and comfort |
 | 10 | F-904 settings editing, F-906 directory UI, F-907 FAQ UI, F-905 import/export, F-908 weekly summary, F-307 email copy, F-1006 install prompts | A06, A08, A09, A07, A10, D02, X07 | Admin comfort; nothing blocks without them |
 
-**Progress:** #1 built, code-reviewed and merged into staging 2026-12-01 (PR #19; switch off until QA; `internal.admin.ops.setFeature` flips one switch on staging for testing). #2 built, code-reviewed and merged into staging 2026-12-01 (PR #20; 8 review findings fixed; switch off until QA). #3 building.
+**Progress:** #1 built, code-reviewed and merged into staging 2026-12-01 (PR #19; switch off until QA; `internal.admin.ops.setFeature` flips one switch on staging for testing). #2 built, code-reviewed and merged into staging 2026-12-01 (PR #20; 8 review findings fixed; switch off until QA). #3 built 2026-12-01 (campus drives: SCR-V07/V08, QR code drawn in the app, sign-ups counted once per new donor; Q-078; switch off until QA).
 
 **Milestone M7 — Feature-complete (Sun 13 Dec).**
 
