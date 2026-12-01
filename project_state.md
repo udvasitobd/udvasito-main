@@ -54,13 +54,26 @@ Last updated: 2026-12-01 — P7 #1–#3 merged into staging (PR #19–#21); #4 i
   Convex deploy); newerImpact (slow old answer never wins); hidden tab skips + catches up on visibilitychange; clock
   via useNow(60 s); `landing.impactCount_one/_other` with `{{count}}`; failed chunk retried on next draw.
   **PR #22 MERGED 2026-12-01** (76e3b93); staging Convex deployed (no index change).
-  **WEB SHELL BUDGET: 614169 B of 614400 (231 B left)** with ImpactNumbers lazy (measure with node zlib — Python's
-  gzip gives ~3 KB more and is NOT what the check uses). The next feature adding start-up copy
-  or eager code WILL go over. Metro puts modules shared by ≥2 lazy chunks into `__common` (loaded at start), so moving
+  **WEB SHELL BUDGET: 610667 B of 614400 (3733 B left)** after `CURRENT_RELEASE_ID` became a number (P7 #7, -3502 B;
+  measure with node zlib — Python's gzip gives ~3 KB more and is NOT what the check uses). Every start-up byte counts. Metro puts modules shared by ≥2 lazy chunks into `__common` (loaded at start), so moving
   a helper out of a lazy-only module saves nothing (tried with AreaPicker/namesOf: +162 B, reverted). Measure with
   scratchpad sz.mjs (html+scripts) + largest en/bn chunk; attr.mjs/attr2.mjs attribute entry bytes from a
   `--source-maps` export (hold zz-preview). Biggest project files in entry: MyRequestView, request/new, PlacePicker,
   donor/setup, Landing, alerts/[requestId] (all emergency/onboarding path — not lazy); UpdateBanner 2.6 KB.
+- #5 learnPages and #6 assistant wait for content (DEP-03 dengue page + data/faq.csv, medically reviewed) — skipped
+  for now, built after #7–#10 if the content arrives.
+- #7 volunteerPost on branch `p7/volunteer-post` (from staging 6da045e), Q-080 (decision as recommended):
+  server — `requests.create` source `volunteer_paste` (volunteer+ and switch on, else ERR_FORBIDDEN; volunteer limits
+  via canCreateRequest; `createdByVolunteerId`; contactPhoneVerified false), `requests.familyPosts` (index
+  `by_contactPhone` [isDemo, contactPhone, status], live+covered, ≤10) and `requests.claimFamilyPost` (caller's
+  verified phone == contactPhone → requesterId = caller, contactPhoneVerified true, `_lib/visibility.handOverReveals`
+  moves active reveals, audit `family_post_claimed`, event). `_lib/requestFacts` volunteerPosted / heldByVolunteer:
+  while held, the contact card name is `volunteerPost.family` (firstName null) and no trackRecord. App — SCR-V05
+  `/volunteer/post` (VolunteerPostScreen, staffScreen lazy) = `RequestFormScreen` (moved out of request/new.tsx) with
+  `family` prop (admin copy passed in as strings — Q-071 guard: no admin-key text outside features/admin|volunteer,
+  comments included); QuickIntake `familyLabel` (paste box only, filled as 'paste'); Post only after a fill;
+  VolunteerPostNote on alert, SCR-M03, board, SCR-V03, /r/<slug>; Home FamilyPostCard (item 6a) when switch on +
+  phone verified. Tests convex/volunteerPost.test.ts (10). Web shell 612354 B (+1687; 2046 B left). for_me 👉 23.
 
 ## NOW (2026-11-30) — P6 building (developer: "finish all the phases and code-review, merge"; Chrome paused)
 - New session (different Claude account): **Claude in Chrome is unavailable until the developer says so** → verify
@@ -537,7 +550,9 @@ across regions and Free plan has no metered billing → kept ADR T-2 (EU-Dublin)
 - Root ErrorBoundary renders OUTSIDE RootLayout's providers → it now reads font state itself (src/lib/fonts.ts
   appFontsLoaded via expo-font isLoaded). Without it the iQOO system font mis-measured bold text ("Try again" off-centre).
 - UPDATE BAR (CMP-UpdateBanner, specs §1.3.5, Q-028, 2026-11-28): every release people will notice ADDS an entry to
-  public/whats-new.json (id = previous + 1, date, en + bn with the same number of lines; whatsNew.test.ts checks it).
+  public/whats-new.json (id = previous + 1, date, en + bn with the same number of lines; whatsNew.test.ts checks it)
+  AND raises `CURRENT_RELEASE_ID` in src/lib/updateStore.ts to that id in the same commit (a number since 2026-12-01 so
+  the notes stay out of the start-up shell; updateStore.test.ts fails until they match).
   Web: bar when the live /whats-new.json id > the bundled id (checked on open + visibilitychange + focus; Update now =
   reload). Android: bar when expo-updates finds an update (ON_LOAD at start + AppState 'active'; Update now = fetch if
   needed + reloadAsync with a white reload screen) or latestAppVersion > app version with apkUrl set (opens apkUrl).

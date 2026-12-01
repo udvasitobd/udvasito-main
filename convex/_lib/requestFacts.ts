@@ -6,6 +6,16 @@ import type { Doc } from '../_generated/dataModel';
 import type { QueryCtx } from '../_generated/server';
 import type { Named } from './requestPlace';
 
+/** Posted by a volunteer from a family's public post (SCR-V05, Q-080): the label shows on every view, also after a takeover. */
+export const volunteerPosted = (request: Doc<'requests'>): boolean => request.source === 'volunteer_paste';
+
+/**
+ * A volunteer's post the family has not taken over yet (Q-080): the requester is the volunteer, the number is the
+ * family's — so no view shows the volunteer's name or track record next to that number.
+ */
+export const heldByVolunteer = (request: Doc<'requests'>): boolean =>
+  volunteerPosted(request) && request.requesterId === request.createdByVolunteerId;
+
 /** When the current search began: publish, or the last reopen (Q-037). */
 export const searchStart = (request: Doc<'requests'>): number => request.liveSince ?? request._creationTime;
 
@@ -24,6 +34,7 @@ export function requestBasics(request: Doc<'requests'>, names: { place: Named; a
     createdAt: request._creationTime,
     verified: request.verifiedBadge,
     phoneVerified: request.contactPhoneVerified,
+    volunteerPosted: volunteerPosted(request),
     place: names.place,
     area: names.area,
     patientName: request.patientName ?? null,

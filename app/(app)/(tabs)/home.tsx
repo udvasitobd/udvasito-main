@@ -4,7 +4,8 @@
  * "Need blood?" with the request form (P1 slice 8); "Your request" (up to 2 open requests → SCR-M03) and "Requests
  * for you" (donors: how many wait for an answer, the top 3 → SCR-D04), "Did the donation happen?" (requests the
  * caller was asked about and still owes an answer for → SCR-M09; G-19's card on next app open, Q-033), the volunteer
- * duty card (approved volunteers: the switch and "Open board" → SCR-V02), and so on.
+ * duty card (approved volunteers: the switch and "Open board" → SCR-V02), "A volunteer posted a request with your
+ * number" (item 6a, Q-080), and so on.
  */
 import { api } from '@convex/_generated/api';
 import { useQuery } from 'convex/react';
@@ -17,6 +18,7 @@ import { Bell, ChevronRight, Droplet, HeartHandshake } from '@/components/icons'
 import { InboxCard } from '@/features/alerts/InboxCard';
 import { requestLine } from '@/features/alerts/words';
 import { availabilityText, EligibilityLine } from '@/features/donor/DonorStatus';
+import { FamilyPostCard } from '@/features/requests/FamilyPostCard';
 import { RequestCard } from '@/features/requests/RequestCard';
 import { DutySwitch } from '@/features/volunteer/DutySwitch';
 import { useAppConfig } from '@/lib/appConfig';
@@ -147,6 +149,7 @@ export default function Home() {
           <Button label={t('home.openBoard')} variant="secondary" size="sm" onPress={() => router.push('/volunteer')} />
         </View>
       ) : null}
+      {config?.features.volunteerPost && me?.profile?.phoneVerified ? <FamilyPostCard /> : null}
       {mine === null ? (
         <ListGroup>
           <ListRow label={t('home.becomeDonor')} icon={Droplet} onPress={() => router.push('/donor/setup')} />

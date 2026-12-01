@@ -10,6 +10,7 @@ import { useTranslation } from 'react-i18next';
 
 import { Button, Chip, Text, useLanguage } from '@/components';
 import { BadgeCheck, Droplet, Navigation, TriangleAlert } from '@/components/icons';
+import { VolunteerPostNote } from '@/features/requests/VolunteerPostNote';
 
 import { directionsUrl } from './links';
 import { componentWords, deadlineWords, distanceWords, groupWords, trackRecordWords, unitsWords } from './words';
@@ -56,6 +57,7 @@ export function RequestDetails({ view, now }: { view: DonorView; now: number }) 
           {request.phoneVerified ? null : <Chip label={t('alert.unverified')} tone="warning" icon={TriangleAlert} />}
         </View>
       ) : null}
+      {request.volunteerPosted ? <VolunteerPostNote /> : null}
       {confirmed ? (
         <Button
           label={t('alert.directions')}

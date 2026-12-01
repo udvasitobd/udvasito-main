@@ -345,6 +345,75 @@ off. Press **F12** again to close.
 the **"Live impact"** block is gone and everything else looks the same. Then tell Claude: **"impact check done"** — or
 what looked wrong (a photo helps).
 
+### 👉 23. Check P7 feature 7 — a volunteer posts for a family (about 25 minutes — ready once Claude says it is merged)
+**What it is:** many families ask for blood in a public Facebook or WhatsApp post and never open the app. A volunteer
+can now copy that post into **"Post for a family"**: the form fills itself, the volunteer checks it and posts it, and
+donors are alerted as usual. Donors who agree to help call the **family's** number from the post. Every view of the
+request says **"Posted by a volunteer from a public post"**. When the family later verifies that number in the app,
+their Home page offers **"This is my request"**, and the request becomes theirs.
+Like every P7 feature it is **switched off** until member 3 checks it — switch it on on the **test** server only.
+You need: the computer (Chrome, **team** account — an admin, so it has the **Volunteer** tab) and the **POCO** (a
+helper's account whose phone number is **already checked** — 👉 8 B3; if not, do 8 B3 first). Ask the helper before
+you use their number; it stays on the test server.
+
+**A. The feature switch (2 minutes)** — the same as 👉 21 A (**dashboard.convex.dev** → **udvasito-staging** →
+**Production** → **Functions** → **admin/ops** → **setFeature** → **Run function**), with:
+```
+{"feature": "volunteerPost", "enabled": true, "reason": "QA on the test website"}
+```
+→ **Run**. ✔ The answer lists all switches with `"volunteerPost": true`.
+
+**B. Post for a family (computer, staging.udvasito.com, team account)**
+1. **Volunteer** tab ✔ a new row **"Post for a family"** (a clipboard icon), between "Verify someone in person" and
+   "Campus drives" → tap it.
+2. ✔ The page **"Post for a family"**: one sentence about pasting a family's public post, one large box **"The family's
+   public post"** with _"Only use posts the family made public."_ under it, and **no microphone** button.
+3. Scroll down and tap **"Post request"** straight away ✔ a red message: _Paste the family's post and tap "Fill the
+   form for me" first._ Nothing is posted.
+4. Click in the box and type (or paste) a made-up post with the **POCO helper's number** in it, for example:
+   `Urgent! O+ blood needed, 1 bag, Chattogram Medical College Hospital, Panchlaish, today evening. Call 01…`
+   (the helper's 11 digits at the end) → **"Fill the form for me"**.
+5. ✔ The form below fills in: **O+**, **1** bag, the place, the time. ✔ The **Contact number** box has the helper's
+   number, and under it: _"The family's number from the post. Donors who agree to help will call it. …"_. If something
+   was not filled in, fill it by hand — that is normal for a short post.
+6. **"Post request"** (if _"This may already be posted"_ appears, tap **"No, post mine"**) ✔ the request page opens and,
+   under the blood group, a small grey line with an ⓘ icon: **"Posted by a volunteer from a public post"**.
+7. **Volunteer** tab → the board ✔ the O+ request has the same grey line.
+8. Switch to **বাংলা** ✔ the page title is **"পরিবারের পক্ষে পোস্ট করুন"** and the line is
+   **"স্বেচ্ছাসেবক কর্তৃক একটি প্রকাশ্য পোস্ট থেকে প্রকাশিত"**. Switch back to English.
+
+**C. The family takes it over (the POCO, the helper's account)**
+1. Open the test app (or **staging.udvasito.com** in the phone's Chrome) → **Home** ✔ a card **"A volunteer posted a
+   request with your number"**, with _"If it is your family's request, make it yours …"_, a line with **O+** and the
+   hospital's name, and a button **"This is my request"**.
+2. Tap **"This is my request"** ✔ the message **"The request is yours now."** and the request's page opens — now as
+   the helper's own request, still with the grey line "Posted by a volunteer from a public post".
+3. Go back to **Home** ✔ the card is gone (a request is taken over once).
+4. **Requests** tab ✔ the O+ request is in the helper's own list.
+
+**D. Who must NOT see the card (1 minute)** — on the computer (team account) → **Home** ✔ no "A volunteer posted …"
+card (the post has the helper's number, not the team's). A phone whose number is not checked never sees it either.
+
+**E. The share link (computer, 2 minutes)** — this needs the **sharedLinks** switch from 👉 20 A2 (switch it on the
+same way if it is off). On the POCO, on the request page → **Share** → copy the link → send it to
+yourself (WhatsApp or email) → open it on the computer in a **private window** (**Ctrl + Shift + N**) ✔ the public
+request page also shows **"Posted by a volunteer from a public post"**, and **no phone number**.
+
+**F. The record (computer)** — **Admin** tab → **Audit log** ✔ a row **"Family took over a volunteer's post"**.
+
+**G. Optional, with a donor phone (the Redmi, an O+ donor from 👉 8)** — the Redmi gets the alert → open it ✔ the grey
+line on the alert. Tap **"I can help"** before step C ✔ the contact card says **"The family (from the post)"** and the
+number is the helper's; after step C the card shows the helper's first name instead.
+
+**H. Without Chrome or a phone (quick check that the website is up to date)** — in PowerShell:
+`curl.exe -s -o NUL -w "%{http_code}" "https://staging.udvasito.com/volunteer/post"` ✔ prints `200` (the page itself
+needs sign-in, so the real check is B–F).
+
+**I. Tidy up and switch it off** — on the POCO, close the test request (**"No longer needed"** → **Confirm**). Then the
+same as A, with `"enabled": false` and the reason `"QA finished"` ✔ the **"Post for a family"** row disappears from
+the Volunteer tab (and `sharedLinks` off too, if you switched it on for E). Then tell Claude: **"family post check done"** — or what looked wrong (a photo helps; cover any
+phone number).
+
 ### ✅ 15. Test tool decision (30 Nov) — tests now run on GitHub
 You ran the command, thank you. Windows still can't run that test tool on your PC, so GitHub runs every test after
 each push instead (about 2 minutes). Nothing else is needed from you. Please keep Smart App Control on.

@@ -108,6 +108,9 @@ export const ApplyScreen = staffScreen(() => import('@/features/volunteer/ApplyS
 export const AreasScreen = staffScreen(() => import('@/features/volunteer/AreasScreen').then((m) => m.AreasScreen));
 export const DrivesScreen = staffScreen(() => import('@/features/volunteer/DrivesScreen').then((m) => m.DrivesScreen));
 export const DriveScreen = staffScreen(() => import('@/features/volunteer/DriveScreen').then((m) => m.DriveScreen));
+export const VolunteerPostScreen = staffScreen(() =>
+  import('@/features/volunteer/VolunteerPostScreen').then((m) => m.VolunteerPostScreen),
+);
 export const MyDataPanel = lazyScreen(() => import('@/features/account/MyData').then((m) => m.MyDataPanel));
 export const AlertGuideScreen = lazyScreen(() => import('@/features/push/AlertGuide').then((m) => m.AlertGuideScreen));
 export const AboutScreen = lazyScreen(() => import('@/features/public/AboutScreen').then((m) => m.AboutScreen));

@@ -15,13 +15,14 @@
  *   `volunteer_case` reveal and audit entry once per request, while the request is open.
  * - `hotlinePhoneFor` returns an on-duty volunteer's number to the family the hotline showed it to, while the request
  *   is open (V09); `endHotlineReveals` stops it when the request closes.
+ * - `handOverReveals` moves the numbers shared on a volunteer's post to the family that takes it over (Q-080).
  * - Limits (PRD §5.8): `donorNumbersShownToday` feeds S-23; a volunteer's or admin's reveal past S-24 in a day puts a
  *   `reveal_volume` flag in the moderation queue (`grantReveal`).
  * The number never goes into the audit `meta`, events, logs or errors.
  */
 import type { Doc, Id } from '../_generated/dataModel';
 import type { MutationCtx, QueryCtx } from '../_generated/server';
-import { revealVolumeFlagDue, STAFF_REVEAL_REASONS } from '../rules/limits';
+import { requesterGetsNumber, revealVolumeFlagDue, STAFF_REVEAL_REASONS } from '../rules/limits';
 import { dhakaDayStart } from '../rules/time';
 import { checkReason, phoneLast4 } from '../rules/validation';
 import { writeAudit, type AuditAction } from './audit';
@@ -215,6 +216,54 @@ export async function moveSlotRevealExpiry(
     if (!FOLLOW_REQUEST.has(reveal.reason) || reveal.expiresAt <= now) continue;
     const move = direction === 'earlier' ? reveal.expiresAt > expiresAt : reveal.expiresAt < expiresAt;
     if (move) await ctx.db.patch(reveal._id, { expiresAt });
+  }
+}
+
+/**
+ * A family takes over a volunteer's post (`requests.claimFamilyPost`, Q-080). The numbers shared on the request move to
+ * the new owner, each as a new reveal with its audit entry, ending when the old one would have:
+ * - a donor shown the family's number (a `confirmed_slot` reveal of the requester) keeps it, now of the family;
+ * - a donor's number shown to the volunteer is shown to the family within S-23 — otherwise that donor calls them;
+ * - an on-duty volunteer's number the hotline showed is shown to the family.
+ * Every reveal the volunteer holds on the request ends. A case another volunteer opened stays as it was; they open it
+ * again to see the number (a `volunteer_case` reveal of the family).
+ */
+export async function handOverReveals(
+  ctx: MutationCtx,
+  input: {
+    request: Doc<'requests'>;
+    from: Doc<'profiles'>;
+    to: Doc<'profiles'>;
+    now: number;
+    /** Donors whose answers ended with the takeover (`releasePlacesOnTakeover`): their reveals end, none move. */
+    released: ReadonlySet<Id<'profiles'>>;
+  },
+): Promise<void> {
+  const { request, from, to, now, released } = input;
+  const settings = await getSettings(ctx);
+  const reveals = await ctx.db
+    .query('contactReveals')
+    .withIndex('by_request', (q) => q.eq('requestId', request._id))
+    .collect();
+  for (const reveal of reveals) {
+    if (reveal.expiresAt <= now) continue;
+    const ofFamily = reveal.subjectId === from._id && reveal.reason === 'confirmed_slot';
+    if (!ofFamily && reveal.viewerId !== from._id) continue;
+    await ctx.db.patch(reveal._id, { expiresAt: now });
+    if (released.has(ofFamily ? reveal.viewerId : reveal.subjectId)) continue;
+    const moved = { requestId: request._id, reason: reveal.reason, expiresAt: reveal.expiresAt };
+    if (ofFamily) {
+      const viewer = reveal.viewerId === to._id ? null : await ctx.db.get(reveal.viewerId);
+      if (viewer) await grantReveal(ctx, { ...moved, viewer, subject: to, subjectRole: 'requester' });
+      continue;
+    }
+    const shown =
+      reveal.reason === 'volunteer_hotline' ||
+      (reveal.reason === 'confirmed_slot' &&
+        reveal.subjectRole === 'donor' &&
+        requesterGetsNumber(await donorNumbersShownToday(ctx, to._id, now), settings));
+    const subject = shown && reveal.subjectId !== to._id ? await ctx.db.get(reveal.subjectId) : null;
+    if (subject) await grantReveal(ctx, { ...moved, viewer: to, subject, subjectRole: reveal.subjectRole });
   }
 }
 

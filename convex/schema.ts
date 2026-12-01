@@ -198,6 +198,7 @@ export default defineSchema({
     .index("by_requester_status", ["requesterId", "status"])
     .index("by_status_district", ["isDemo", "status", "districtId"])
     .index("by_claimed", ["claimedByVolunteerId", "status"])   // a volunteer's claims, released when they can't act
+    .index("by_contactPhone", ["isDemo", "contactPhone", "status"])   // a volunteer's posts the family can take over (Q-080)
     .index("by_status_neededBy", ["status", "neededBy"])
     .index("by_publicSlug", ["publicSlug"])
     .index("by_dup", ["isDemo", "status", "bloodGroup", "hospitalId"])

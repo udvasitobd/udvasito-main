@@ -22,7 +22,7 @@ import { followMerges } from './_lib/duplicates';
 import { appError, validationError } from './_lib/errors';
 import { logEvent, type EventProps } from './_lib/events';
 import { outcomeTargets, requesterOwesAnswer } from './_lib/outcomes';
-import { trackRecord } from './_lib/requestFacts';
+import { heldByVolunteer, trackRecord, volunteerPosted } from './_lib/requestFacts';
 import { requestPlaceNames, type Named } from './_lib/requestPlace';
 import { getSettings } from './_lib/settings';
 import { linkedPost, ownLinked, publicFacts, type PublicFacts } from './_lib/sharedLinks';
@@ -223,6 +223,7 @@ export const getForDonor = donorQuery({
         urgency: request.urgency,
         verified: request.verifiedBadge,
         phoneVerified: request.contactPhoneVerified,
+        volunteerPosted: volunteerPosted(request),
         note: request.note ? scrubText(request.note) : null,
         place: names.place,
         area: names.area,
@@ -242,14 +243,18 @@ export const getForDonor = donorQuery({
       practice: request.isDemo,
       /** The donor's saved choice, to pre-set "Share numbers" / "I'll call them". */
       defaultCallMode: ctx.donor.callMode,
-      requester: confirmed && requester ? { firstName: requester.firstName, phone: phone ?? null } : null,
+      // A volunteer's post not taken over yet (Q-080): the number is the family's, so no volunteer name or record.
+      requester:
+        confirmed && requester
+          ? { firstName: heldByVolunteer(request) ? null : requester.firstName, phone: phone ?? null }
+          : null,
       /** Who "Report a problem" is about (SCR-C01). */
       requesterId: request.requesterId,
       /** A block either way (Q-035): SCR-D04's ERR_BLOCKED state, no answers. */
       blocked: await blockedEitherWay(ctx, ctx.caller.profile._id, request.requesterId),
       patientName: confirmed ? (request.patientName ?? null) : null,
       ward: confirmed ? (request.ward ?? null) : null,
-      trackRecord: requester ? await trackRecord(ctx, requester) : null,
+      trackRecord: requester && !heldByVolunteer(request) ? await trackRecord(ctx, requester) : null,
       contactsPaused: request.revealsFrozen,
     };
   },

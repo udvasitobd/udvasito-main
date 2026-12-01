@@ -26,7 +26,7 @@ import { logEvent } from './_lib/events';
 import { practiceAccountByAuthUser } from './_lib/practice';
 import { sendAlert } from './_lib/push';
 import { rateLimitedError, rateLimiter } from './_lib/rateLimits';
-import { progressOf, requestBasics, searchStart } from './_lib/requestFacts';
+import { heldByVolunteer, progressOf, requestBasics, searchStart, volunteerPosted } from './_lib/requestFacts';
 import { requestPlaceNames, type Named } from './_lib/requestPlace';
 import { getSettings } from './_lib/settings';
 import { caseContactFor, revealCaseContact, revealPhone } from './_lib/visibility';
@@ -324,6 +324,7 @@ export const board = volunteerQuery({
         claim: await claimOf(ctx, request, volunteer._id),
         verified: request.verifiedBadge,
         phoneVerified: request.contactPhoneVerified,
+        volunteerPosted: volunteerPosted(request),
         slipPending: request.slipStatus === 'pending',
       });
     }
@@ -397,7 +398,8 @@ export const getRequest = volunteerQuery({
       requester: requester
         ? {
             profileId: requester._id,
-            firstName: requester.firstName,
+            /** Null while a volunteer's post is not taken over yet: the number is the family's (Q-080). */
+            firstName: heldByVolunteer(request) ? null : requester.firstName,
             phone: phone ?? null,
             /** Contact details are paused after a report (`revealsFrozen`). */
             paused: request.revealsFrozen,
@@ -451,7 +453,8 @@ async function mergeCandidates(ctx: QueryCtx, request: Doc<'requests'>, settings
       unitsConfirmed: row.unitsConfirmed,
       patientName: row.patientName ?? null,
       ward: row.ward ?? null,
-      familyFirstName: family?.firstName ?? null,
+      // A volunteer's post nobody took over yet (Q-080): the requester is the volunteer, not the family.
+      familyFirstName: heldByVolunteer(row) ? null : (family?.firstName ?? null),
     });
   }
   return out;

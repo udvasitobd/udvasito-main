@@ -1,7 +1,8 @@
 /**
- * Blood requests — specs §6.2: `create` (SCR-M02), `getForOwner`, `close`, `update` ("Need more bags"), `reopen` and
- * `markDonorNotResponding` (SCR-M03), `listMine` (SCR-M04), `publicView` (SCR-P02), `shareInfo`, `shareCard` and
- * `markShared` (SCR-M05).
+ * Blood requests — specs §6.2: `create` (SCR-M02, and SCR-V05 for a volunteer), `getForOwner`, `close`, `update`
+ * ("Need more bags"), `reopen` and `markDonorNotResponding` (SCR-M03), `listMine` (SCR-M04), `publicView` (SCR-P02),
+ * `shareInfo`, `shareCard` and `markShared` (SCR-M05), `familyPosts` and `claimFamilyPost` (a volunteer's post the
+ * family takes over, Q-080).
  *
  * The contact number is checked (VAL-03) and stored; it is never put in events, logs or errors (CLAUDE.md rule 3)
  * and is read back only through `_lib/visibility.ts`.
@@ -13,6 +14,7 @@ import { internal } from './_generated/api';
 import type { Doc, Id } from './_generated/dataModel';
 import { internalQuery, type MutationCtx, type QueryCtx } from './_generated/server';
 import { roundKm } from './_lib/alertText';
+import { writeAudit } from './_lib/audit';
 import {
   assertSameArea,
   getAuthUserId,
@@ -32,15 +34,16 @@ import { logEvent } from './_lib/events';
 import { checkPlaceChain } from './_lib/places';
 import { practiceAccountOff } from './_lib/practice';
 import { randomBytes } from './_lib/random';
-import { progressOf, requestBasics } from './_lib/requestFacts';
+import { heldByVolunteer, progressOf, requestBasics } from './_lib/requestFacts';
 import { closeRequest, neededByMoved } from './_lib/requestLifecycle';
 import { requestPlaceNames } from './_lib/requestPlace';
 import { getSetting, getSettings } from './_lib/settings';
 import { findLinkedRequest, linkedPost, ownLinked, publicFacts, siteUrl, type PublicFacts } from './_lib/sharedLinks';
 import { cardLines, shareLink, shareText } from './_lib/shareText';
-import { moreBagsNeeded, promoteStandby, replaceDonor, syncCoverage } from './_lib/slots';
+import { moreBagsNeeded, promoteStandby, releasePlacesOnTakeover, replaceDonor, syncCoverage } from './_lib/slots';
 import {
   confirmedDonorPhoneFor,
+  handOverReveals,
   hotlinePhoneFor,
   isOwnVerifiedPhone,
   moveSlotRevealExpiry,
@@ -182,8 +185,14 @@ export const create = memberMutation({
     patientName: v.optional(v.string()),
     ward: v.optional(v.string()),
     note: v.optional(v.string()),
-    // A volunteer posting from a public post uses its own function (P3, SCR-V…), never this one.
-    source: v.union(v.literal('form'), v.literal('voice'), v.literal('text'), v.literal('paste')),
+    // `volunteer_paste`: a volunteer posting for a family from the family's public post (SCR-V05, Q-080).
+    source: v.union(
+      v.literal('form'),
+      v.literal('voice'),
+      v.literal('text'),
+      v.literal('paste'),
+      v.literal('volunteer_paste'),
+    ),
     aiAssisted: v.boolean(),
     lang,
   },
@@ -195,9 +204,14 @@ export const create = memberMutation({
       .withIndex('by_clientId', (q) => q.eq('clientId', clientId))
       .first();
     if (earlier) {
-      if (earlier.requesterId !== caller.profile._id) throw appError('ERR_FORBIDDEN');
-      return { requestId: earlier._id, existing: true };
+      // A volunteer's retry still finds their post after the family took it over (Q-080) — on SCR-V03, not SCR-M03.
+      if (earlier.requesterId === caller.profile._id) return { requestId: earlier._id, existing: true };
+      if (earlier.createdByVolunteerId !== caller.profile._id) throw appError('ERR_FORBIDDEN');
+      return { requestId: earlier._id, existing: true, handedOver: true };
     }
+    const forFamily = args.source === 'volunteer_paste';
+    if (forFamily && !(hasRole(caller.role, 'volunteer') && (await getSetting(ctx, 'features')).volunteerPost))
+      throw appError('ERR_FORBIDDEN');
 
     const now = Date.now();
     const bloodGroup = must(checkRequestGroup(args.bloodGroup));
@@ -235,7 +249,9 @@ export const create = memberMutation({
       ...(ward ? { ward } : {}),
       ...(note ? { note } : {}),
       contactPhone,
-      contactPhoneVerified: isOwnVerifiedPhone(caller.profile, contactPhone),
+      // A volunteer's post carries the family's number from the post: not verified until the family takes it over.
+      contactPhoneVerified: !forFamily && isOwnVerifiedPhone(caller.profile, contactPhone),
+      ...(forFamily ? { createdByVolunteerId: caller.profile._id } : {}),
       lang: args.lang,
       publicSlug: await uniqueSlug(ctx),
       status: 'live',
@@ -436,6 +452,96 @@ async function mergedIntoFor(ctx: QueryCtx, request: Doc<'requests'>, viewerId: 
  * `requests.listMine` (SCR-M04) — the caller's requests, newest first. In `by_requester_status` the statuses sort
  * closed < covered < live, so "active" is the range after `closed` (live first, then covered).
  */
+/** At most this many on SCR-M01's takeover card (Q-080) — a list length, not a rule number. */
+const FAMILY_POSTS = 10;
+
+/**
+ * A volunteer's post (SCR-V05) the caller may take over (Q-080): still held by the volunteer, open, not hidden, in the
+ * caller's world, with the caller's own **verified** number as its contact number.
+ */
+function familyPostFor(request: Doc<'requests'>, caller: Owner): boolean {
+  return (
+    heldByVolunteer(request) &&
+    request.status !== 'closed' &&
+    !request.hiddenByModerator &&
+    request.isDemo === caller.isDemo &&
+    request.requesterId !== caller.profile._id &&
+    isOwnVerifiedPhone(caller.profile, request.contactPhone)
+  );
+}
+
+/**
+ * `requests.familyPosts` (SCR-M01 item 6a, US-V04, Q-080): the requests a volunteer posted with the caller's verified
+ * number that nobody took over yet, searching or covered. Never a phone number. Empty while `features.volunteerPost`
+ * is off or the caller's number is not verified.
+ */
+export const familyPosts = memberQuery({
+  args: {},
+  handler: async (ctx) => {
+    const { caller } = ctx;
+    if (!caller.profile.phoneVerified || !(await getSetting(ctx, 'features')).volunteerPost) return [];
+    const posts = [];
+    for (const status of ['live', 'covered'] as const) {
+      const rows = await ctx.db
+        .query('requests')
+        .withIndex('by_contactPhone', (q) =>
+          q.eq('isDemo', caller.isDemo).eq('contactPhone', caller.profile.phone).eq('status', status),
+        )
+        .collect();
+      posts.push(...rows.filter((request) => familyPostFor(request, caller)));
+    }
+    const page = [];
+    for (const request of posts.slice(0, FAMILY_POSTS)) {
+      const names = await requestPlaceNames(ctx, request);
+      page.push({
+        requestId: request._id,
+        bloodGroup: request.bloodGroup,
+        component: request.component,
+        place: names.place,
+        area: names.area,
+      });
+    }
+    return page;
+  },
+});
+
+/**
+ * `requests.claimFamilyPost` (US-V04, Q-080): the family takes over a volunteer's post — the caller becomes the
+ * requester and the contact number counts as verified (it is theirs). Their own answer to it ends, and so does the place
+ * of a donor blocked either way with them (`releasePlacesOnTakeover`); the other numbers already shared move with it
+ * (`handOverReveals`). No limit check: the request already exists. Anything else — the switch off, another world, not
+ * a volunteer's post, already taken over, closed, hidden, not the caller's verified number — is not found.
+ */
+export const claimFamilyPost = memberMutation({
+  args: { requestId: v.id('requests') },
+  handler: async (ctx, { requestId }) => {
+    const { caller } = ctx;
+    const request = await ctx.db.get(requestId);
+    if (!request || !familyPostFor(request, caller) || !(await getSetting(ctx, 'features')).volunteerPost)
+      throw appError('ERR_NOT_FOUND');
+    const volunteer = await ctx.db.get(request.requesterId);
+    await ctx.db.patch(request._id, { requesterId: caller.profile._id, contactPhoneVerified: true });
+    const released = await releasePlacesOnTakeover(ctx, request._id, caller.role);
+    if (volunteer)
+      await handOverReveals(ctx, { request, from: volunteer, to: caller.profile, now: Date.now(), released });
+    await writeAudit(ctx, {
+      actor: { profileId: caller.profile._id, role: caller.role },
+      isDemo: caller.isDemo,
+      action: 'family_post_claimed',
+      targetType: 'request',
+      targetId: request._id,
+      meta: { volunteerId: request.requesterId },
+    });
+    await logEvent(ctx, {
+      name: 'family_post_claimed',
+      isDemo: caller.isDemo,
+      requestId: request._id,
+      actorRole: caller.role,
+    });
+    return null;
+  },
+});
+
 export const listMine = memberQuery({
   args: { status: v.union(v.literal('active'), v.literal('closed')), paginationOpts: paginationOptsValidator },
   handler: async (ctx, { status, paginationOpts }) => {

@@ -10,6 +10,7 @@ import { Chip, Text, UnitsBar, useLanguage } from '@/components';
 import { Droplet } from '@/components/icons';
 import { componentWords, deadlineWords, groupWords } from '@/features/alerts/words';
 import { statusChip } from '@/features/requests/status';
+import { VolunteerPostNote } from '@/features/requests/VolunteerPostNote';
 import { useNow } from '@/lib/useNow';
 
 const MINUTE_MS = 60 * 1000;
@@ -31,6 +32,7 @@ export function PublicRequestCard({ facts }: { facts: PublicFacts }) {
         {facts.isDengue ? <Chip label={t('request.dengue')} tone="warning" icon={Droplet} /> : null}
         <Chip label={status.label} tone={status.tone} />
       </View>
+      {facts.volunteerPosted ? <VolunteerPostNote /> : null}
       <View className="gap-s1">
         <Text variant="heading" accessibilityRole="header">
           {place}

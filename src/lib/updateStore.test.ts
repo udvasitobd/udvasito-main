@@ -11,7 +11,7 @@ afterEach(() => {
 });
 
 describe('updateStore', () => {
-  it('knows the running version from the bundled whats-new.json', () => {
+  it('knows the running version: the highest id in public/whats-new.json', () => {
     expect(CURRENT_RELEASE_ID).toBe(latestReleaseId(parseWhatsNew(bundled)));
     expect(CURRENT_RELEASE_ID).toBeGreaterThan(0);
   });

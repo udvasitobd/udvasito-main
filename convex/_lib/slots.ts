@@ -5,7 +5,7 @@
  * and filling new places after "Need more bags" or a reopen (Q-032).
  */
 import { internal } from '../_generated/api';
-import type { Doc } from '../_generated/dataModel';
+import type { Doc, Id } from '../_generated/dataModel';
 import type { MutationCtx } from '../_generated/server';
 import { requesterGetsNumber } from '../rules/limits';
 import {
@@ -274,6 +274,47 @@ export async function releasePlacesBetween(
       }
     }
   }
+}
+
+/**
+ * The family took over a volunteer's post (Q-080) — `requesterId` is already theirs. Their own answer to it (they may
+ * have been alerted before it was theirs) ends, and so does the confirmed or standby place of a donor who blocked them
+ * or whom they blocked (Q-035): `withdrew`, event `donor_withdrew{from, own | blocked}`. Standby places go first, so a
+ * confirmed place is then filled like any drop-out, never by a blocked donor. Returns whose answers ended: their
+ * numbers are not handed over.
+ */
+export async function releasePlacesOnTakeover(
+  ctx: MutationCtx,
+  requestId: Id<'requests'>,
+  actorRole: string,
+): Promise<Set<Id<'profiles'>>> {
+  const released = new Set<Id<'profiles'>>();
+  const taken = await ctx.db.get(requestId);
+  if (!taken || taken.status === 'closed') return released;
+  const owner = taken.requesterId;
+  for (const state of ['notified', 'opened', 'accepted', 'standby', 'confirmed'] as const) {
+    const rows = await ctx.db
+      .query('responses')
+      .withIndex('by_request_state', (q) => q.eq('requestId', requestId).eq('state', state))
+      .collect();
+    for (const response of rows) {
+      const own = response.donorId === owner;
+      const place = state === 'confirmed' || state === 'standby';
+      if (!own && !(place && (await blockedEitherWay(ctx, response.donorId, owner)))) continue;
+      await ctx.db.patch(response._id, { state: 'withdrew' });
+      released.add(response.donorId);
+      await logEvent(ctx, {
+        name: 'donor_withdrew',
+        isDemo: taken.isDemo,
+        requestId,
+        actorRole,
+        props: own ? { from: state, own: true } : { from: state, blocked: true },
+      });
+      const current = await ctx.db.get(requestId);
+      if (state === 'confirmed' && current) await replaceDonor(ctx, current, await getSettings(ctx), Date.now(), false);
+    }
+  }
+  return released;
 }
 
 /**

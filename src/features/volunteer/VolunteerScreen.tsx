@@ -1,6 +1,7 @@
 /**
  * SCR-V02 · Volunteer (specs §3 SCR-V02, stories V02, V09): the duty card — switch, since when, the areas and "Edit
- * areas", the reminder — then the links (verify someone in person). The request board joins below it (F-703).
+ * areas", the reminder — then the links (verify someone in person, post for a family, campus drives). The request
+ * board joins below it (F-703).
  * Before approval (an admin who never applied, or an application waiting) it shows where things stand instead.
  */
 import { api } from '@convex/_generated/api';
@@ -11,7 +12,7 @@ import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { Banner, Button, Chip, ListGroup, ListRow, Screen, SkeletonCard, Text, useLanguage } from '@/components';
-import { BadgeCheck, HandHeart, QrCode } from '@/components/icons';
+import { BadgeCheck, ClipboardList, HandHeart, QrCode } from '@/components/icons';
 import { areaLabel } from '@/features/admin/words';
 import { useAppConfig } from '@/lib/appConfig';
 
@@ -58,6 +59,13 @@ export function VolunteerScreen() {
             label={t('verifyInPerson.title')}
             icon={BadgeCheck}
             onPress={() => router.push('/volunteer/verify')}
+          />
+        ) : null}
+        {config?.features.volunteerPost ? (
+          <ListRow
+            label={t('admin.volunteerPost.title')}
+            icon={ClipboardList}
+            onPress={() => router.push('/volunteer/post')}
           />
         ) : null}
         {config?.features.campaignStats && !practice ? (

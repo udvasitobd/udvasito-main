@@ -4,7 +4,9 @@
  * `startDeletion` — the person asked (`profiles.requestDeletion`): status `deletion_pending`; from now on nobody is
  * shown their number through something they would have to answer for. Off duty and their claims released (the
  * escalation runs as after any release); their donor profile stops matching and any confirmed or standby place goes to
- * the next donor; their open requests close as "not needed" and the numbers on them stop showing at once.
+ * the next donor; their open requests close as "not needed" and the numbers on them stop showing at once — except a
+ * family's post they made as a volunteer and nobody took over yet (Q-080): it is the family's emergency and the
+ * number on it is the family's, so it stays open and its donors keep that number (the purge closes it later).
  *
  * `purgeAccount` — S-27 days later (the daily retention job), unless they cancelled: the profile, donor and volunteer
  * profiles, phone checks, their blocks, push tokens and devices, notifications, download files, any invitation for
@@ -20,6 +22,7 @@ import { withdrawResponse } from '../responses';
 import { standDown } from './claims';
 import { donorProfileOf, refreshDonorLive } from './donors';
 import { pushNotifications } from './push';
+import { heldByVolunteer } from './requestFacts';
 import { closeRequest } from './requestLifecycle';
 import { getSettings } from './settings';
 import { volunteerProfileOf } from './volunteers';
@@ -52,6 +55,7 @@ export async function startDeletion(ctx: MutationCtx, profile: Doc<'profiles'>, 
       .withIndex('by_requester_status', (q) => q.eq('requesterId', profile._id).eq('status', status))
       .collect();
     for (const request of mine) {
+      if (heldByVolunteer(request)) continue;
       await closeRequest(ctx, { request, reason: 'not_needed', actorRole: profile.role, settings, now });
     }
   }
@@ -61,7 +65,15 @@ export async function startDeletion(ctx: MutationCtx, profile: Doc<'profiles'>, 
     .query('contactReveals')
     .withIndex('by_subject', (q) => q.eq('subjectId', profile._id))
     .collect();
-  for (const reveal of reveals) if (reveal.expiresAt > now) await ctx.db.patch(reveal._id, { expiresAt: now });
+  for (const reveal of reveals) {
+    if (reveal.expiresAt <= now) continue;
+    // On a family's post they hold, a donor's `confirmed_slot` reveal shows the family's number, not theirs.
+    if (reveal.reason === 'confirmed_slot' && reveal.subjectRole === 'requester' && reveal.requestId) {
+      const request = await ctx.db.get(reveal.requestId);
+      if (request && heldByVolunteer(request) && request.requesterId === profile._id) continue;
+    }
+    await ctx.db.patch(reveal._id, { expiresAt: now });
+  }
 }
 
 /** Notifications deleted per run; a person with more is finished by the next run (scheduled straight away). */

@@ -37,6 +37,7 @@ export const AUDIT_ACTIONS = [
   'reveals_frozen_auto',
   'requests_merged',
   'campaign_saved',
+  'family_post_claimed',
 ] as const;
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];

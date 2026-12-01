@@ -7,6 +7,7 @@ import type { Doc, Id } from '../_generated/dataModel';
 import type { QueryCtx } from '../_generated/server';
 import { followMerges } from './duplicates';
 import { appError } from './errors';
+import { volunteerPosted } from './requestFacts';
 import type { Named } from './requestPlace';
 import { getSetting } from './settings';
 
@@ -103,6 +104,8 @@ export type PublicFacts = {
   /** The language the request was posted in — a link without `?lang` opens in it. */
   lang: Doc<'requests'>['lang'];
   practice: boolean;
+  /** "Posted by a volunteer from a public post" (Q-080). */
+  volunteerPosted: boolean;
 };
 
 export async function publicFacts(ctx: Pick<QueryCtx, 'db'>, request: Doc<'requests'>): Promise<PublicFacts> {
@@ -125,5 +128,6 @@ export async function publicFacts(ctx: Pick<QueryCtx, 'db'>, request: Doc<'reque
     status: request.status,
     lang: request.lang,
     practice: request.isDemo,
+    volunteerPosted: volunteerPosted(request),
   };
 }
