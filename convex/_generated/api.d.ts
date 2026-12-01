@@ -63,6 +63,7 @@ import type * as ai_usage from "../ai/usage.js";
 import type * as auth from "../auth.js";
 import type * as blocks from "../blocks.js";
 import type * as callers from "../callers.js";
+import type * as campaigns from "../campaigns.js";
 import type * as consents from "../consents.js";
 import type * as crons from "../crons.js";
 import type * as donors from "../donors.js";
@@ -191,6 +192,7 @@ declare const fullApi: ApiFromModules<{
   auth: typeof auth;
   blocks: typeof blocks;
   callers: typeof callers;
+  campaigns: typeof campaigns;
   consents: typeof consents;
   crons: typeof crons;
   donors: typeof donors;

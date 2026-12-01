@@ -172,14 +172,15 @@ describe('profiles.completeOnboarding', () => {
     expect(consent?.acceptedAt).toBe(NOW);
   });
 
-  it('keeps a campaign code only when it names an active campaign', async () => {
+  it('keeps a campaign code only for an open drive, in any case, and counts the sign-up (Q-078)', async () => {
     const t = makeT();
-    await t.run(async (ctx) => {
-      await ctx.db.insert('campaigns', { code: 'CU-DRIVE-1', name: 'Campus drive', active: true });
-      await ctx.db.insert('campaigns', { code: 'OLD', name: 'Ended drive', active: false });
-    });
+    const [open, ended] = await t.run(async (ctx) => [
+      await ctx.db.insert('campaigns', { code: 'CU-DRIVE-1', name: 'Campus drive', active: true }),
+      await ctx.db.insert('campaigns', { code: 'OLD', name: 'Ended drive', active: false, signups: 4 }),
+    ]);
     const cases: [string, string | undefined, string | undefined][] = [
       ['a@example.com', 'CU-DRIVE-1', 'CU-DRIVE-1'],
+      ['f@example.com', ' cu-drive-1 ', 'CU-DRIVE-1'],
       ['b@example.com', 'OLD', undefined],
       ['c@example.com', 'NOPE', undefined],
       ['d@example.com', '<script>', undefined],
@@ -190,6 +191,21 @@ describe('profiles.completeOnboarding', () => {
       await as.mutation(api.profiles.completeOnboarding, form(code === undefined ? {} : { campaignCode: code }));
       expect((await profileOf(t, userId))?.campaignCode).toBe(kept);
     }
+    // An under-18 is never counted (and nothing but the date of birth is kept).
+    const child = await signIn(t, 'child@example.com');
+    const answer = await child.as.mutation(
+      api.profiles.completeOnboarding,
+      form({ dateOfBirth: '2010-01-01', campaignCode: 'CU-DRIVE-1' }),
+    );
+    expect(answer.result).toBe('underage');
+    expect((await profileOf(t, child.userId))?.campaignCode).toBeUndefined();
+    // Onboarding twice counts once.
+    const twice = await signIn(t, 'g@example.com');
+    await twice.as.mutation(api.profiles.completeOnboarding, form({ campaignCode: 'CU-DRIVE-1' }));
+    await twice.as.mutation(api.profiles.completeOnboarding, form({ campaignCode: 'CU-DRIVE-1' }));
+
+    const drives = await t.run(async (ctx) => [await ctx.db.get(open), await ctx.db.get(ended)]);
+    expect(drives.map((row) => row?.signups)).toEqual([3, 4]);
   });
 });
 

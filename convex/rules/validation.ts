@@ -214,3 +214,33 @@ export function checkMotivation(input: string): Checked<string> {
   if (length < MOTIVATION_MIN || length > MOTIVATION_MAX) return fail('motivation', 'validation.VAL-16.motivation');
   return ok(motivation);
 }
+
+/** VAL-28 campus drive code (Q-078): 3–32 letters, digits, `-` or `_`, kept in capitals. */
+export const DRIVE_CODE_MIN = 3;
+export const DRIVE_CODE_MAX = 32;
+const DRIVE_CODE = /^[A-Z0-9_-]+$/;
+
+/** How a drive code from a link or a form is stored and compared: trimmed, in capitals (`?c=cu-sci` → `CU-SCI`). */
+export function normaliseDriveCode(input: string): string {
+  return input.trim().toUpperCase();
+}
+
+/** VAL-28 — the format only; "taken" is the database's to say (`validation.VAL-28.taken`). */
+export function checkDriveCode(input: string): Checked<string> {
+  const code = normaliseDriveCode(input);
+  if (code.length < DRIVE_CODE_MIN || code.length > DRIVE_CODE_MAX || !DRIVE_CODE.test(code)) {
+    return fail('code', 'validation.VAL-28.invalid');
+  }
+  return ok(code);
+}
+
+/** VAL-29 campus drive name (Q-078): trimmed, spaces tidied, 2–60 characters. */
+export const DRIVE_NAME_MIN = 2;
+export const DRIVE_NAME_MAX = 60;
+
+export function checkDriveName(input: string): Checked<string> {
+  const name = input.trim().replace(/\s+/g, ' ');
+  const length = [...name].length;
+  if (length < DRIVE_NAME_MIN || length > DRIVE_NAME_MAX) return fail('name', 'validation.VAL-29.invalid');
+  return ok(name);
+}
