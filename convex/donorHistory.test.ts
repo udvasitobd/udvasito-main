@@ -254,6 +254,18 @@ describe('each row', () => {
     expect(JSON.stringify(history)).not.toMatch(/Amina|01812345678|8801/);
   });
 
+  it('a request a moderator hid stays listed, with its hospital or thana — never the place typed on it', async () => {
+    const { t, where } = await setupMatching();
+    await setFeatures(t, { donorHistory: true });
+    const a = await signedInDonor(t, where);
+    const { requestId } = await postRequest(t, where);
+    await t.run((ctx) => ctx.db.patch(requestId, { placeText: 'Max Hospital, Mehedibag', hiddenByModerator: true }));
+    await answer(t, a, requestId, { donatedOn: '2026-11-30' });
+    const thana = (await t.run((ctx) => ctx.db.get(where.upazilaId)))!;
+    const history = await a.as.query(api.donors.history, {});
+    expect(history?.donations.map((d) => d.place)).toEqual([{ en: thana.nameEn, bn: thana.nameBn }]);
+  });
+
   it('the donor’s own group and the request’s component; the request’s group while the donor’s is unknown', async () => {
     const { t, where } = await setupMatching();
     await setFeatures(t, { donorHistory: true });

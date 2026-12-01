@@ -2013,4 +2013,18 @@ read it, where the screen is reached from, and the words for the title, the tota
 
 **Recommendation:** 1–9 as written.
 
+**Review fixes (PR #26, 2026-12-02) — what the code review changed in the nine answers above:**
+1. **Deleting the account (answer 2):** the purge removes `donatedOn` from the person's answers; the answer itself stays
+   as an anonymous count, as before (PRD §5.9, `convex/_lib/deletion.ts`).
+2. **Merged requests (answer 1):** when a merge removes a donor's answer, their final answer ("Yes, I donated" and its
+   day) moves to their answer that stays, when that one has none yet — the donation stays in their history
+   (`convex/_lib/duplicates.ts`).
+3. **A request a moderator hid (answer 3):** stays in the list (the donation happened), with its listed hospital or the
+   thana — never the place typed on it (`historyPlace`).
+4. **Kept as written:** the same answer again changes nothing (PRD §5.5); a donor who chose the wrong day changes the
+   answer and gives it again with the right day within the change window (S-18) — the rest period keeps the later of
+   the two days, the safer one. The badges 1, 5, 10 and 25 are milestones shown to the donor, not a rule number (they
+   change nothing about who is asked, when or how often), so they stay a constant (answer 5); the team can ask for a
+   settings row later.
+
 **Decision 2026-12-01 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied

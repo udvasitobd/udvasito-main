@@ -404,6 +404,11 @@ describe('the purge (PRD §5.9)', () => {
       });
     });
     await withPushToken(t, nasrin.profileId);
+    // Nasrin said “Yes, I donated” on a day she chose (Q-083).
+    await t.run(async (ctx) => {
+      const [response] = await ctx.db.query('responses').collect();
+      await ctx.db.patch(response!._id, { outcomeDonor: 'donated', outcomeDonorAt: NOW, donatedOn: '2026-11-29' });
+    });
     await nasrin.as.action(api.profiles.exportMyData, {});
     await karim.mutation(api.profiles.requestDeletion, { confirmWord: 'DELETE' });
     await nasrin.as.mutation(api.profiles.requestDeletion, { confirmWord: 'DELETE' });
@@ -454,6 +459,9 @@ describe('the purge (PRD §5.9)', () => {
       consents: await ctx.db.query('consents').collect(),
     }));
     expect(kept.responses).toHaveLength(1);
+    // …the answer counts on, without the day of the donation — health data that goes with the person (Q-083).
+    expect(kept.responses[0]).toMatchObject({ outcomeDonor: 'donated' });
+    expect(kept.responses[0]?.donatedOn).toBeUndefined();
     expect(kept.reveals).toHaveLength(revealsBefore.length);
     expect(kept.consents).toHaveLength(1);
     expect(await auditOf(t, 'deletion_requested')).toHaveLength(2);

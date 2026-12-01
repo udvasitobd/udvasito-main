@@ -21,7 +21,15 @@ import { sendAlert } from './_lib/push';
 import { requestPlaceNames } from './_lib/requestPlace';
 import { getSetting, getSettings } from './_lib/settings';
 import { pauseEndsAt } from './rules/availability';
-import { donatedGroup, donationDay, donationMilestones, isDonation, newestFirst } from './rules/donationHistory';
+import {
+  DONATION_STATES,
+  donatedGroup,
+  donationDay,
+  donationMilestones,
+  historyPlace,
+  isDonation,
+  newestFirst,
+} from './rules/donationHistory';
 import { computeEligibility, type DonationHistory } from './rules/eligibility';
 import { dhakaDate } from './rules/time';
 import {
@@ -77,7 +85,6 @@ export const getMine = memberQuery({
 });
 
 /** The answers that can hold "Yes, I donated": given while confirmed, kept when the donor was later marked or withdrew. */
-const DONATED_STATES = ['confirmed', 'not_responding', 'withdrew'] as const;
 
 /**
  * SCR-D06 (F-506, US-D12, Q-083): the donor's own confirmed donations, newest first, with the milestone badges and the
@@ -93,7 +100,7 @@ export const history = memberQuery({
     if (!donor) return null;
     const answers = (
       await Promise.all(
-        DONATED_STATES.map((state) =>
+        DONATION_STATES.map((state) =>
           ctx.db
             .query('responses')
             .withIndex('by_donor_state', (q) => q.eq('donorId', profile._id).eq('state', state))
@@ -112,7 +119,7 @@ export const history = memberQuery({
           responseId: response._id,
           date: donationDay(response.donatedOn, answeredAt),
           answeredAt,
-          place: (await requestPlaceNames(ctx, request)).place,
+          place: historyPlace(await requestPlaceNames(ctx, request), request),
           group: donatedGroup(donor.bloodGroup, request.bloodGroup),
           component: request.component,
         };

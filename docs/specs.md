@@ -822,7 +822,8 @@ List of donor-confirmed donations (date, hospital, group, component) · total ·
 **Rules (Q-083):** a donation is an answer "Yes, I donated" (`outcomeDonor = donated`), newest first, dated by
 `responses.donatedOn` (else the day of the answer); the place as donors saw it (hospital, typed place or thana); the
 donor's own group (the request's while the donor's is unknown); badges 1/5/10/25 from `convex/rules/donationHistory.ts`.
-Reached from the Donate tab while `features.donorHistory` is on.
+Reached from the Donate tab while `features.donorHistory` is on. A request a moderator hid shows its hospital or
+thana only; a merge keeps the donor's answer; deleting the account removes `donatedOn` (review of PR #26).
 
 #### SCR-D07 · Make sure alerts reach you · `/donor/alert-guide`
 **Layout:** status checks with ✅/⚠: Notifications allowed · Push token registered · (Android) Battery optimisation guide for the detected brand (Xiaomi/Redmi/POCO, Samsung, Oppo/Realme, Vivo, Tecno/Infinix, Other) with 2–4 short steps each and an "Open settings" button (`Linking.openSettings()`), · "Send me a test alert" button (`push.sendTest`, rate-limited 3/hour).

@@ -5,6 +5,7 @@
 import type { Doc, Id } from '../_generated/dataModel';
 import type { MutationCtx, QueryCtx } from '../_generated/server';
 import { mergedNeeds, planAnswerMerge, type Answer, type OpenFacts } from '../rules/duplicates';
+import { hasOutcomeToGive } from '../rules/outcomes';
 import type { RequestGroup } from '../rules/request';
 import type { Settings } from '../rules/settings';
 import { requestsMergedText, type Language } from './alertText';
@@ -100,6 +101,28 @@ const answerOf = (response: Doc<'responses'>): Answer => ({
 });
 
 /**
+ * A donor's final answer ("Yes, I donated" …) on an answer the merge removes goes to their answer that stays, when
+ * that one has none yet and may hold one — so a donation stays in their history (Q-083).
+ */
+async function keepDonorOutcomes(
+  ctx: MutationCtx,
+  answers: readonly Doc<'responses'>[],
+  remove: readonly string[],
+): Promise<void> {
+  const removed = new Set(remove);
+  for (const gone of answers) {
+    if (!removed.has(gone._id) || gone.outcomeDonor === undefined) continue;
+    const kept = answers.find((r) => !removed.has(r._id) && r.donorProfileId === gone.donorProfileId);
+    if (!kept || kept.outcomeDonor !== undefined || !hasOutcomeToGive(kept.state)) continue;
+    await ctx.db.patch(kept._id, {
+      outcomeDonor: gone.outcomeDonor,
+      outcomeDonorAt: gone.outcomeDonorAt,
+      donatedOn: gone.donatedOn,
+    });
+  }
+}
+
+/**
  * Joins `from` to `into` (`requests.merge`, Q-076); the caller has checked who may and that they may be merged. Each
  * donor's answer on `from` moves to `into` unless the donor answered `into` as strongly (`planAnswerMerge`); a moved
  * confirmed donor shares contact details with `into`'s family as after a "yes" — NTF-04 when that is another family —
@@ -139,6 +162,7 @@ export async function mergeRequests(
     (mayHelp ? joining : staying).push(response);
   }
   const plan = planAnswerMerge(joining.map(answerOf), intoAnswers.map(answerOf));
+  await keepDonorOutcomes(ctx, [...joining, ...intoAnswers], plan.remove);
   for (const id of plan.remove) await ctx.db.delete(id as Id<'responses'>);
 
   const sameFamily = from.requesterId === into.requesterId;

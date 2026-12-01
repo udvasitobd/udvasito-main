@@ -2,9 +2,11 @@ import { describe, expect, it } from 'vitest';
 
 import {
   DONATION_MILESTONES,
+  DONATION_STATES,
   donatedGroup,
   donationDay,
   donationMilestones,
+  historyPlace,
   isDonation,
   newestFirst,
 } from './donationHistory';
@@ -36,6 +38,10 @@ describe('donationMilestones (PRD F-506)', () => {
 });
 
 describe('isDonation', () => {
+  it('a donation is held by a confirmed answer, also one later marked not responding or withdrawn', () => {
+    expect(DONATION_STATES).toEqual(['confirmed', 'not_responding', 'withdrew']);
+  });
+
   it('only "Yes, I donated" is a donation', () => {
     expect(isDonation('donated')).toBe(true);
     expect(isDonation('did_not_donate')).toBe(false);
@@ -62,6 +68,20 @@ describe('donatedGroup', () => {
     expect(donatedGroup('unknown', 'B+')).toBe('B+');
     expect(donatedGroup('unknown', 'any')).toBeNull();
     expect(donatedGroup('unknown', 'not_sure')).toBeNull();
+  });
+});
+
+describe('historyPlace', () => {
+  const names = { place: 'typed or hospital', area: 'thana' };
+
+  it('the place as donors saw it', () => {
+    expect(historyPlace(names, { hiddenByModerator: false })).toBe('typed or hospital');
+    expect(historyPlace(names, { hiddenByModerator: false, hospitalId: 'h1' })).toBe('typed or hospital');
+  });
+
+  it('a request a moderator hid: its listed hospital, else the thana — never the typed place', () => {
+    expect(historyPlace(names, { hiddenByModerator: true, hospitalId: 'h1' })).toBe('typed or hospital');
+    expect(historyPlace(names, { hiddenByModerator: true })).toBe('thana');
   });
 });
 

@@ -534,6 +534,23 @@ describe('requests.merge (F-707, Q-076)', () => {
       jobs.some((j) => j.name.includes('runWave') && (j.args[0] as { requestId?: string }).requestId === into),
     ).toBe(true);
   });
+
+  it('a donor’s “Yes, I donated” on the answer the merge removes goes to the answer kept (Q-083)', async () => {
+    const { t, where, from, into, volunteer } = await mergeSetup();
+    const both = await donor(t, where);
+    const gave = await answer(t, from, both, 'confirmed');
+    await answer(t, into, both, 'confirmed');
+    await t.run((ctx) =>
+      ctx.db.patch(gave, { outcomeDonor: 'donated', outcomeDonorAt: Date.now(), donatedOn: '2026-11-29' }),
+    );
+
+    await volunteer.as.mutation(api.requests.merge, { fromId: from, intoId: into });
+
+    const kept = (await answersOn(t, into)).filter((r) => r.donorProfileId === both.donorProfileId);
+    expect(kept).toHaveLength(1);
+    expect(kept[0]).toMatchObject({ state: 'confirmed', outcomeDonor: 'donated', donatedOn: '2026-11-29' });
+    expect(await t.run((ctx) => ctx.db.get(gave))).toBeNull();
+  });
 });
 
 describe('requests.merge — who may join the other request', () => {
