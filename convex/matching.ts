@@ -19,10 +19,10 @@ import { blockedEitherWay } from './_lib/blocks';
 import { isLiveNow } from './_lib/donors';
 import { logEvent } from './_lib/events';
 import { sendAlert } from './_lib/push';
-import { searchStart } from './_lib/requestFacts';
+import { heldByVolunteer, searchStart } from './_lib/requestFacts';
 import { requestPlaceNames } from './_lib/requestPlace';
 import { getSettings } from './_lib/settings';
-import { grantReveal } from './_lib/visibility';
+import { grantReveal, isOwnVerifiedPhone } from './_lib/visibility';
 import { onDutyFor } from './_lib/volunteers';
 import { groupsFor } from './rules/compatibility';
 import { contactExpiry } from './rules/responses';
@@ -71,6 +71,9 @@ async function loadCandidates(
   const candidates: Candidate[] = [];
   const rows = new Map<string, { donor: Doc<'donorProfiles'>; profile: Doc<'profiles'> }>();
   const places = new Map<string, Point>();
+  // A volunteer's post (Q-080): until the family takes it over, the person whose verified number is on it is the
+  // family — never alerted for their own request, like any requester.
+  const family = heldByVolunteer(request) ? request.contactPhone : undefined;
   for (const group of [...exact, ...compatible]) {
     const donors = await ctx.db
       .query('donorProfiles')
@@ -93,6 +96,7 @@ async function loadCandidates(
         live &&
         donor.availability === 'available' &&
         donor.profileId !== request.requesterId &&
+        !(family !== undefined && isOwnVerifiedPhone(profile, family)) &&
         !alreadyNotified.has(donor._id);
       const alerts = worthChecking
         ? await recentAlerts(ctx, donor.profileId, now)
@@ -114,7 +118,9 @@ async function loadCandidates(
         isDemo: donor.isDemo,
         dateOfBirth: profile.dateOfBirth,
         lastActiveAt: profile.lastActiveAt,
-        blocked: worthChecking && (await blockedEitherWay(ctx, donor.profileId, request.requesterId)),
+        blocked:
+          (family !== undefined && isOwnVerifiedPhone(profile, family)) ||
+          (worthChecking && (await blockedEitherWay(ctx, donor.profileId, request.requesterId))),
         ...alerts,
         alertCapPerDay: donor.alertCapPerDay,
         quietStart: donor.quietStart,

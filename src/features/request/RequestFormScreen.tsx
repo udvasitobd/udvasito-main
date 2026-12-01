@@ -353,7 +353,10 @@ export function RequestFormScreen({
       });
       if (!open.current) return;
       toast.show(t('common.sent'));
-      router.replace({ pathname: '/request/[id]', params: { id: result.requestId } });
+      // A volunteer's retry after the family took the post over (Q-080): it is followed on SCR-V03 now.
+      if ('handedOver' in result)
+        router.replace({ pathname: '/volunteer/request/[id]', params: { id: result.requestId } });
+      else router.replace({ pathname: '/request/[id]', params: { id: result.requestId } });
     } catch (error) {
       if (!open.current) return;
       const message = errorMessage(error);

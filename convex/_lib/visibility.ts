@@ -230,9 +230,16 @@ export async function moveSlotRevealExpiry(
  */
 export async function handOverReveals(
   ctx: MutationCtx,
-  input: { request: Doc<'requests'>; from: Doc<'profiles'>; to: Doc<'profiles'>; now: number },
+  input: {
+    request: Doc<'requests'>;
+    from: Doc<'profiles'>;
+    to: Doc<'profiles'>;
+    now: number;
+    /** Donors whose answers ended with the takeover (`releasePlacesOnTakeover`): their reveals end, none move. */
+    released: ReadonlySet<Id<'profiles'>>;
+  },
 ): Promise<void> {
-  const { request, from, to, now } = input;
+  const { request, from, to, now, released } = input;
   const settings = await getSettings(ctx);
   const reveals = await ctx.db
     .query('contactReveals')
@@ -243,6 +250,7 @@ export async function handOverReveals(
     const ofFamily = reveal.subjectId === from._id && reveal.reason === 'confirmed_slot';
     if (!ofFamily && reveal.viewerId !== from._id) continue;
     await ctx.db.patch(reveal._id, { expiresAt: now });
+    if (released.has(ofFamily ? reveal.viewerId : reveal.subjectId)) continue;
     const moved = { requestId: request._id, reason: reveal.reason, expiresAt: reveal.expiresAt };
     if (ofFamily) {
       const viewer = reveal.viewerId === to._id ? null : await ctx.db.get(reveal.viewerId);

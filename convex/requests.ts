@@ -40,7 +40,7 @@ import { requestPlaceNames } from './_lib/requestPlace';
 import { getSetting, getSettings } from './_lib/settings';
 import { findLinkedRequest, linkedPost, ownLinked, publicFacts, siteUrl, type PublicFacts } from './_lib/sharedLinks';
 import { cardLines, shareLink, shareText } from './_lib/shareText';
-import { moreBagsNeeded, promoteStandby, replaceDonor, syncCoverage } from './_lib/slots';
+import { moreBagsNeeded, promoteStandby, releasePlacesOnTakeover, replaceDonor, syncCoverage } from './_lib/slots';
 import {
   confirmedDonorPhoneFor,
   handOverReveals,
@@ -204,10 +204,10 @@ export const create = memberMutation({
       .withIndex('by_clientId', (q) => q.eq('clientId', clientId))
       .first();
     if (earlier) {
-      // A volunteer's retry still finds their post after the family took it over (Q-080).
-      if (earlier.requesterId !== caller.profile._id && earlier.createdByVolunteerId !== caller.profile._id)
-        throw appError('ERR_FORBIDDEN');
-      return { requestId: earlier._id, existing: true };
+      // A volunteer's retry still finds their post after the family took it over (Q-080) — on SCR-V03, not SCR-M03.
+      if (earlier.requesterId === caller.profile._id) return { requestId: earlier._id, existing: true };
+      if (earlier.createdByVolunteerId !== caller.profile._id) throw appError('ERR_FORBIDDEN');
+      return { requestId: earlier._id, existing: true, handedOver: true };
     }
     const forFamily = args.source === 'volunteer_paste';
     if (forFamily && !(hasRole(caller.role, 'volunteer') && (await getSetting(ctx, 'features')).volunteerPost))
@@ -507,7 +507,8 @@ export const familyPosts = memberQuery({
 
 /**
  * `requests.claimFamilyPost` (US-V04, Q-080): the family takes over a volunteer's post — the caller becomes the
- * requester and the contact number counts as verified (it is theirs). The numbers already shared move with it
+ * requester and the contact number counts as verified (it is theirs). Their own answer to it ends, and so does the place
+ * of a donor blocked either way with them (`releasePlacesOnTakeover`); the other numbers already shared move with it
  * (`handOverReveals`). No limit check: the request already exists. Anything else — the switch off, another world, not
  * a volunteer's post, already taken over, closed, hidden, not the caller's verified number — is not found.
  */
@@ -520,7 +521,9 @@ export const claimFamilyPost = memberMutation({
       throw appError('ERR_NOT_FOUND');
     const volunteer = await ctx.db.get(request.requesterId);
     await ctx.db.patch(request._id, { requesterId: caller.profile._id, contactPhoneVerified: true });
-    if (volunteer) await handOverReveals(ctx, { request, from: volunteer, to: caller.profile, now: Date.now() });
+    const released = await releasePlacesOnTakeover(ctx, request._id, caller.role);
+    if (volunteer)
+      await handOverReveals(ctx, { request, from: volunteer, to: caller.profile, now: Date.now(), released });
     await writeAudit(ctx, {
       actor: { profileId: caller.profile._id, role: caller.role },
       isDemo: caller.isDemo,

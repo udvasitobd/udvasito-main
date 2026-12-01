@@ -36,8 +36,12 @@ export function useOutboxRunner(): void {
         const request = settled.item.kind === 'requests.create';
         if (settled.ok) {
           toast.show(t('common.sent'));
-          const requestId = (settled.value as { requestId?: string } | null)?.requestId;
-          if (request && requestId) router.push({ pathname: '/request/[id]', params: { id: requestId } });
+          const value = settled.value as { requestId?: string; handedOver?: boolean } | null;
+          const requestId = value?.requestId;
+          // A volunteer's post the family took over meanwhile (Q-080) is followed on SCR-V03.
+          if (request && requestId && value?.handedOver)
+            router.push({ pathname: '/volunteer/request/[id]', params: { id: requestId } });
+          else if (request && requestId) router.push({ pathname: '/request/[id]', params: { id: requestId } });
           return;
         }
         const reason = errorText(errorMessage(settled.error), t, language);

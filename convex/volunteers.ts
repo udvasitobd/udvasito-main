@@ -453,7 +453,8 @@ async function mergeCandidates(ctx: QueryCtx, request: Doc<'requests'>, settings
       unitsConfirmed: row.unitsConfirmed,
       patientName: row.patientName ?? null,
       ward: row.ward ?? null,
-      familyFirstName: family?.firstName ?? null,
+      // A volunteer's post nobody took over yet (Q-080): the requester is the volunteer, not the family.
+      familyFirstName: heldByVolunteer(row) ? null : (family?.firstName ?? null),
     });
   }
   return out;

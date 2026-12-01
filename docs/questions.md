@@ -1832,3 +1832,16 @@ the label shows, and most of the copy.
 
 **Recommendation: all six as written.**
 **Decision 2026-12-01 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied
+
+**Addendum 2026-12-01 (code review of PR #23; small choices inside the decision above, no new rule or copy):**
+(a) While a volunteer holds the post, the person whose **verified** number is on it is the family: matching never
+alerts them for it, as it never alerts any requester for their own request. (b) At the takeover, the family's own
+answer to it ends (they may have been alerted before their number was verified) and so does the confirmed or standby
+place of a donor either of them blocked (Q-035) — `withdrew`, event `donor_withdrew{from, own | blocked}`, standby
+places first, and a confirmed place is filled like any drop-out; no number moves between them. (c) A volunteer who
+deletes their account does not end a family's post they hold and nobody took over: it is the family's emergency and
+the number on it is the family's, so it stays open, its donors keep that number and the family can still take it
+over; the purge S-27 days later closes it and removes its personal fields, as for their own requests. (d) The merge
+suggestions on SCR-V03 never name the volunteer as the family: no first name until the family takes the post over.
+(e) A volunteer's retry with the same form after the takeover returns `handedOver: true` with the request, and the
+app opens SCR-V03 for it instead of SCR-M03. Status: 🟦 applied

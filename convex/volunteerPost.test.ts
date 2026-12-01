@@ -418,3 +418,149 @@ describe('the family takes it over (requests.familyPosts, requests.claimFamilyPo
       expect((await as.query(api.responses.getForDonor, { requestId })).requester?.phone).toBe(FAMILY_PHONE);
   });
 });
+
+describe('around the takeover: alerts, blocks, a retry, merge suggestions and the volunteer leaving', () => {
+  const answersOn = (t: T, requestId: Id<'requests'>) =>
+    t.run((ctx) =>
+      ctx.db
+        .query('responses')
+        .withIndex('by_request_state', (q) => q.eq('requestId', requestId))
+        .collect(),
+    );
+  const signUp = async (t: T, where: MatchPlaces, firstName: string) => {
+    people += 1;
+    const signedIn = await signIn(t, `post-donor${people}@example.com`);
+    return { ...signedIn, ...(await donor(t, where, { authUserId: signedIn.userId, profile: { firstName } })) };
+  };
+  const accept = (as: Awaited<ReturnType<typeof signIn>>['as'], requestId: Id<'requests'>, clientId: string) =>
+    as.mutation(api.responses.accept, { requestId, clientId, selfCheck: true, callMode: 'mutual' });
+
+  it('never alerts the family for their own post while the volunteer holds it', async () => {
+    const { t, where, requestId } = await scene();
+    people += 1;
+    const amina = await signIn(t, `post-donor${people}@example.com`);
+    const aminaIds = await donor(t, where, {
+      authUserId: amina.userId,
+      profile: { firstName: 'Amina', phone: FAMILY_PHONE, phoneVerified: true },
+    });
+    const nasrin = await signUp(t, where, 'Nasrin');
+    await t.mutation(internal.matching.startRequest, { requestId });
+    const alerted = (await answersOn(t, requestId)).map((r) => r.donorId);
+    expect(alerted).toContain(nasrin.profileId);
+    expect(alerted).not.toContain(aminaIds.profileId);
+  });
+
+  it('ends the family’s own answer to it at the takeover, and the place is filled again', async () => {
+    const { t, where, requestId } = await scene();
+    // Amina was alerted with another number, said yes, then verified the number in the post.
+    const amina = await signUp(t, where, 'Amina');
+    await t.mutation(internal.matching.startRequest, { requestId });
+    await accept(amina.as, requestId, 'post-tap-0301');
+    expect((await requestOf(t, requestId))?.status).toBe('covered');
+    await t.run((ctx) => ctx.db.patch(amina.profileId, { phone: FAMILY_PHONE, phoneVerified: true }));
+
+    await amina.as.mutation(api.requests.claimFamilyPost, { requestId });
+    const own = (await answersOn(t, requestId)).find((r) => r.donorId === amina.profileId);
+    expect(own?.state).toBe('withdrew');
+    expect(await requestOf(t, requestId)).toMatchObject({ requesterId: amina.profileId, unitsConfirmed: 0 });
+    expect((await requestOf(t, requestId))?.status).toBe('live');
+    expect((await eventsNamed(t, 'donor_withdrew')).map((e) => e.props)).toEqual([{ from: 'confirmed', own: true }]);
+    const owner = await amina.as.query(api.requests.getForOwner, { requestId });
+    expect(owner.confirmedDonors).toEqual([]);
+    const live = (await revealsOf(t, requestId)).filter((r) => r.expiresAt > Date.now() + 60_000);
+    expect(live.filter((r) => r.viewerId === amina.profileId || r.subjectId === amina.profileId)).toEqual([]);
+  });
+
+  it('releases the place of a donor the family blocked, without moving any number between them', async () => {
+    const { t, where, requestId } = await scene();
+    await t.run((ctx) => ctx.db.patch(requestId, { unitsNeeded: 2 }));
+    const nasrin = await signUp(t, where, 'Nasrin');
+    const tanvir = await signUp(t, where, 'Tanvir');
+    await t.mutation(internal.matching.startRequest, { requestId });
+    await accept(nasrin.as, requestId, 'post-tap-0401');
+    await accept(tanvir.as, requestId, 'post-tap-0402');
+    const amina = await family(t);
+    await amina.as.mutation(api.blocks.create, { profileId: nasrin.profileId });
+    // Before the takeover the request is not Amina's, so the block released nothing.
+    expect((await answersOn(t, requestId)).filter((r) => r.state === 'confirmed')).toHaveLength(2);
+
+    await amina.as.mutation(api.requests.claimFamilyPost, { requestId });
+    const answers = await answersOn(t, requestId);
+    expect(answers.find((r) => r.donorId === nasrin.profileId)?.state).toBe('withdrew');
+    expect(answers.find((r) => r.donorId === tanvir.profileId)?.state).toBe('confirmed');
+    expect((await eventsNamed(t, 'donor_withdrew')).map((e) => e.props)).toEqual([
+      { from: 'confirmed', blocked: true },
+    ]);
+    const owner = await amina.as.query(api.requests.getForOwner, { requestId });
+    expect(owner.confirmedDonors.map((d) => d.firstName)).toEqual(['Tanvir']);
+    const between = (await revealsOf(t, requestId)).filter(
+      (r) =>
+        r.expiresAt > Date.now() + 60_000 &&
+        [r.viewerId, r.subjectId].includes(amina.profileId) &&
+        [r.viewerId, r.subjectId].includes(nasrin.profileId),
+    );
+    expect(between).toEqual([]);
+    expect((await nasrin.as.query(api.responses.getForDonor, { requestId })).requester).toBeNull();
+  });
+
+  it('a retry of the volunteer’s post after the takeover says it is the family’s now', async () => {
+    const { t, where } = await setupMatching();
+    await setFeature(t, true);
+    const volunteer = await approvedVolunteer(t, where);
+    const args = pasted(where, { clientId: 'post-retry-0001' });
+    const first = await volunteer.as.mutation(api.requests.create, args);
+    expect(first).toEqual({ requestId: first.requestId, existing: false });
+    expect(await volunteer.as.mutation(api.requests.create, args)).toEqual({
+      requestId: first.requestId,
+      existing: true,
+    });
+    const amina = await family(t);
+    await amina.as.mutation(api.requests.claimFamilyPost, { requestId: first.requestId });
+    expect(await volunteer.as.mutation(api.requests.create, args)).toEqual({
+      requestId: first.requestId,
+      existing: true,
+      handedOver: true,
+    });
+    expect(await amina.as.mutation(api.requests.create, args)).toEqual({ requestId: first.requestId, existing: true });
+    const other = await approvedVolunteer(t, where);
+    expect(await codeOf(other.as.mutation(api.requests.create, args))).toBe('ERR_FORBIDDEN');
+  });
+
+  it('a merge suggestion never names the volunteer as the family', async () => {
+    const { t, where, volunteer, requestId } = await scene();
+    await t.run(async (ctx) => {
+      const row = await ctx.db
+        .query('settings')
+        .withIndex('by_key', (q) => q.eq('key', 'features'))
+        .unique();
+      await ctx.db.patch(row!._id, {
+        value: { ...defaultSettings().features, volunteerPost: true, duplicateWarning: true },
+      });
+    });
+    const karim = await person(t, { firstName: 'Karim', phone: '+8801312345678', phoneVerified: true });
+    const { requestId: karims } = await karim.as.mutation(api.requests.create, requestArgs(where));
+    const view = await volunteer.as.query(api.volunteers.getRequest, { requestId: karims });
+    expect(view.duplicates.find((d) => d.requestId === requestId)?.familyFirstName).toBeNull();
+    const amina = await family(t);
+    await amina.as.mutation(api.requests.claimFamilyPost, { requestId });
+    const after = await volunteer.as.query(api.volunteers.getRequest, { requestId: karims });
+    expect(after.duplicates.find((d) => d.requestId === requestId)?.familyFirstName).toBe('Amina');
+  });
+
+  it('a volunteer deleting their account leaves the family’s post open, and its donors keep the family’s number', async () => {
+    const { t, where, volunteer, requestId } = await scene();
+    const nasrin = await signUp(t, where, 'Nasrin');
+    await t.mutation(internal.matching.startRequest, { requestId });
+    await accept(nasrin.as, requestId, 'post-tap-0501');
+    // The volunteer's own request closes as usual.
+    const { requestId: own } = await volunteer.as.mutation(api.requests.create, requestArgs(where));
+
+    await volunteer.as.mutation(api.profiles.requestDeletion, { confirmWord: 'DELETE' });
+    expect((await requestOf(t, own))?.status).toBe('closed');
+    expect((await requestOf(t, requestId))?.status).toBe('covered');
+    expect((await nasrin.as.query(api.responses.getForDonor, { requestId })).requester?.phone).toBe(FAMILY_PHONE);
+    // The family can still take it over.
+    const amina = await family(t);
+    expect(await amina.as.query(api.requests.familyPosts, {})).toHaveLength(1);
+  });
+});
