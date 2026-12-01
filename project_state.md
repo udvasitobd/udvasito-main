@@ -62,7 +62,8 @@ Last updated: 2026-12-01 — P7 #1–#3 merged into staging (PR #19–#21); #4 i
   donor/setup, Landing, alerts/[requestId] (all emergency/onboarding path — not lazy); UpdateBanner 2.6 KB.
 - #5 learnPages and #6 assistant wait for content (DEP-03 dengue page + data/faq.csv, medically reviewed) — skipped
   for now, built after #7–#10 if the content arrives.
-- #7 volunteerPost on branch `p7/volunteer-post` (from staging 6da045e), Q-080 (decision as recommended):
+- #7 volunteerPost MERGED into staging (PR #23, a6d2e56; staging Convex deployed with index `by_contactPhone`), Q-080
+  (decision as recommended):
   server — `requests.create` source `volunteer_paste` (volunteer+ and switch on, else ERR_FORBIDDEN; volunteer limits
   via canCreateRequest; `createdByVolunteerId`; contactPhoneVerified false), `requests.familyPosts` (index
   `by_contactPhone` [isDemo, contactPhone, status], live+covered, ≤10) and `requests.claimFamilyPost` (caller's
@@ -73,7 +74,12 @@ Last updated: 2026-12-01 — P7 #1–#3 merged into staging (PR #19–#21); #4 i
   `family` prop (admin copy passed in as strings — Q-071 guard: no admin-key text outside features/admin|volunteer,
   comments included); QuickIntake `familyLabel` (paste box only, filled as 'paste'); Post only after a fill;
   VolunteerPostNote on alert, SCR-M03, board, SCR-V03, /r/<slug>; Home FamilyPostCard (item 6a) when switch on +
-  phone verified. Tests convex/volunteerPost.test.ts (10). Web shell 612354 B (+1687; 2046 B left). for_me 👉 23.
+  phone verified. Tests convex/volunteerPost.test.ts (16). Review fixes (Q-080 addendum a–e): `_lib/slots.
+  releasePlacesOnTakeover` (family's own answer + blocked donors' places → withdrew, `handOverReveals` skips
+  `released`); matching never alerts the family's verified number while held; deletion keeps held posts open (the
+  purge closes them); merge suggestions null familyFirstName while held; a volunteer's retry after the takeover →
+  `handedOver: true` → SCR-V03. Lockfile: cross-spawn bumped (npm audit critical, 357eb27) — re-run the fingerprint
+  compare before the next `eas update`. Web shell 612400 B (2000 B left). for_me 👉 23.
 
 ## NOW (2026-11-30) — P6 building (developer: "finish all the phases and code-review, merge"; Chrome paused)
 - New session (different Claude account): **Claude in Chrome is unavailable until the developer says so** → verify

@@ -345,7 +345,7 @@ off. Press **F12** again to close.
 the **"Live impact"** block is gone and everything else looks the same. Then tell Claude: **"impact check done"** — or
 what looked wrong (a photo helps).
 
-### 👉 23. Check P7 feature 7 — a volunteer posts for a family (about 25 minutes — ready once Claude says it is merged)
+### 👉 23. Check P7 feature 7 — a volunteer posts for a family (about 25 minutes — ready now: merged into the test website on 1 Dec)
 **What it is:** many families ask for blood in a public Facebook or WhatsApp post and never open the app. A volunteer
 can now copy that post into **"Post for a family"**: the form fills itself, the volunteer checks it and posts it, and
 donors are alerted as usual. Donors who agree to help call the **family's** number from the post. Every view of the
