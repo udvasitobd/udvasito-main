@@ -3,7 +3,7 @@
 > Read this FIRST in every new context window, after CLAUDE.md. Keep it short and current.
 > Update it at the end of every slice. The human guide is `for_me.md`.
 
-Last updated: 2026-12-02 — P7 #1–#4, #7, #8, #9 repeatRequest + donorHistory merged into staging (PR #19–#26); next: reminders (F-505).
+Last updated: 2026-12-02 — P7 #1–#4, #7, #8, #9 repeatRequest + donorHistory + reminders merged into staging (PR #19–#27); next: editProfile (F-105).
 
 ## NOW (2026-12-01) — P7 building (one branch per feature from staging; Chrome still paused)
 - Developer: build every phase, code-review, merge (pre-approved). STILL ASK: prod deploy, EAS native build, new
@@ -114,6 +114,15 @@ Last updated: 2026-12-02 — P7 #1–#4, #7, #8, #9 repeatRequest + donorHistory
   export has it. Client 6e750c1 — SCR-D06 `/donor/history` (lazy DonorHistoryScreen), Donate-tab row while on.
   Review fixes f1c513d — purge clears donatedOn; merge `keepDonorOutcomes`; hidden request place. for_me 👉 26.
   Web shell 612782 B of 614400 (1618 B left).
+- #9 reminders MERGED into staging (PR #27, c9a2eae; staging Convex deployed — +2 indexes donorProfiles.by_eligible,
+  by_nudge; optional `availabilityNudgedAt`), Q-084 + review fixes: 1fa9f25 server (`reminders.daily` cron 03:00 Dhaka →
+  `eligibleAgain` / `stillAvailable` first|again, 100/txn, `send` re-checks; `rules/reminders.ts` incl. `reminderSendAt`
+  outside S-21 and own quiet hours; `donors.confirmStillAvailable`; `endPauses` sets availabilityConfirmedAt), 9dd2996
+  Donate-tab banner (`getMine.askStillAvailable`), 5e94a27 + 8459d6b review fixes (isLiveNow before plan and send, whole-
+  number privacy asserts). 766fabe **Q-085: package.json `overrides.convex.ws = 8.23.1`** (npm audit high; fingerprint
+  unaffected) — remove when convex pins a patched ws. Lockfile changed via git hash-object (working tree still dirty).
+  Web shell 613028 B of 614400 (1372 B left). for_me 👉 27 (S-28 min 30 days → full check only ~30 days after the
+  helper's last availability answer).
 
 ## NOW (2026-11-30) — P6 building (developer: "finish all the phases and code-review, merge"; Chrome paused)
 - New session (different Claude account): **Claude in Chrome is unavailable until the developer says so** → verify

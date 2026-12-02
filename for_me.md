@@ -588,6 +588,51 @@ same as A, with `"enabled": false` and the reason `"QA finished"` ✔ the **"Don
 the Donate tab. Tell Claude: **"donation history check done"** — or what looked wrong (a photo helps; cover any phone
 number).
 
+### 👉 27. Check P7 feature 9 — "Helpful reminders" (5 minutes now; the full check in about 30 days)
+**What it is:** a donor who chose **"Available"** gets two kinds of reminder: **"You can donate again from today"** on
+the day their rest after a donation ends, and **"Still available to donate?"** when they have not touched their status
+for **90 days** (setting S-28; then again every 90 days until they answer). The **Donate** tab asks the same question
+with one button, **"Yes, still available"**. Reminders are sent by the daily 03:00 job and never arrive during the
+quiet hours (night) or the donor's own quiet hours.
+**Why the full check waits:** nobody on the test server has a 90-day-old answer yet (the shortest allowed is 30 days),
+and nobody's rest after a donation ends before March. The automated tests check every rule (they run on GitHub after
+each change and passed). What you can check today is that switching it on breaks nothing.
+
+**A. Today — switch it on and run the job by hand (5 minutes, computer, Chrome, team account)**
+1. The same as 👉 21 A (**dashboard.convex.dev** → **udvasito-staging** → **Production** → **Functions** →
+   **admin/ops** → **setFeature** → **Run function**), with:
+   ```
+   {"feature": "reminders", "enabled": true, "reason": "QA on the test website"}
+   ```
+   → **Run**. ✔ The answer lists all switches with `"reminders": true`.
+2. In the same **Functions** list open **reminders** → **daily** → **Run function** → leave `{}` → **Run**. ✔ The answer
+   is `null` and no red error appears in **Logs** (left menu). Nobody is due yet, so no phone gets anything.
+3. POCO (the helper's donor account, staging.udvasito.com or the test app) → **Donate** tab ✔ **no** "Still available
+   to donate?" box yet (it is too early) and everything else looks as before.
+4. Leave the switch **on** if you want to do part B later; otherwise switch it off (the same as step 1 with
+   `"enabled": false` and the reason `"QA finished"`).
+
+**B. In about 30 days — the real reminder (10 minutes)** ⚠ For this, the helper must **not** change their status
+(Available / Paused / Not available) in between: every change restarts the clock.
+1. Make the wait 30 days instead of 90: dashboard → **Functions** → **admin/ops** → **setSetting** → **Run function**:
+   ```
+   {"key": "availabilityNudgeDays", "value": 30, "reason": "QA of reminders"}
+   ```
+   (you can do this today; it only changes the test server).
+2. 30 days after the helper became a donor or last chose a status (for the POCO helper: about **28–30 Dec**), the
+   POCO's **Donate** tab ✔ shows a box **"Still available to donate?"** with the text **"If something has changed,
+   choose “Paused” or “Not available” above."** and a button **"Yes, still available"**.
+3. The same day, once the night quiet hours are over (the morning) ✔ the POCO gets the notification **"Still available to donate?"** — **"Tap to confirm in one second."** → tap it ✔ the
+   **Donate** tab opens.
+4. Tap **"Yes, still available"** ✔ the message **"Thanks for confirming."** and the box disappears.
+5. Bangla: before step 4, switch to **বাংলা** ✔ the box says **"এখনো রক্ত দিতে প্রস্তুত?"** and the button
+   **"হ্যাঁ, এখনো প্রস্তুত"**.
+6. Tidy up: **setSetting** again with `"value": 90` and the reason `"QA finished"`; switch `reminders` off (A1 with
+   `"enabled": false`).
+
+Tell Claude: **"reminders check A done"** (and later **"reminders check B done"**) — or what looked wrong (a photo
+helps; cover any phone number).
+
 ### ✅ 15. Test tool decision (30 Nov) — tests now run on GitHub
 You ran the command, thank you. Windows still can't run that test tool on your PC, so GitHub runs every test after
 each push instead (about 2 minutes). Nothing else is needed from you. Please keep Smart App Control on.
