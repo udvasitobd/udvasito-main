@@ -3,7 +3,7 @@
 > Read this FIRST in every new context window, after CLAUDE.md. Keep it short and current.
 > Update it at the end of every slice. The human guide is `for_me.md`.
 
-Last updated: 2026-12-03 — P7 #1–#4, #7, #8, all of #9 and #10 settingsEdit + directoryUi + faqUi + weeklySummary merged into staging (PR #19–#33); dataImportExport ⏳ Q-091 and emailAlerts ⏳ Q-093 (developer); next: #10 installPrompts (F-1006).
+Last updated: 2026-12-03 — P7 #1–#4, #7, #8, all of #9 and #10 settingsEdit + directoryUi + faqUi + weeklySummary + installPrompts merged into staging (PR #19–#34); dataImportExport ⏳ Q-091 and emailAlerts ⏳ Q-093 (developer); next: release 6 notes + EAS update, then #11 pinMap only after asking.
 
 ## NOW (2026-12-01) — P7 building (one branch per feature from staging; Chrome still paused)
 - Developer: build every phase, code-review, merge (pre-approved). STILL ASK: prod deploy, EAS native build, new
@@ -174,6 +174,13 @@ Last updated: 2026-12-03 — P7 #1–#4, #7, #8, all of #9 and #10 settingsEdit 
   F-905 dataImportExport NOT built: Q-091 ⏳ (invitation delivery w/o SMS, personal-data export = new 📞 path,
   Android download needs expo-sharing). F-307 emailAlerts NOT built: Q-093 ⏳ (nodemailer needs npm install on the
   dev PC + a Gmail App Password). for_me 👉 33.
+- #10 installPrompts MERGED into staging (PR #34, dcc9db8; web only, no Convex change), Q-094: c4dcd00 —
+  src/lib/installCard.ts (installKind pure + tested; webDevice; "Not now" = localStorage 'udvasito.installCard'),
+  src/features/public/InstallCard.tsx (download.title + alertGuide.ios / install.apkWhy + download.apk → /download /
+  install.webWhy + download.install via useInstallOffer), Home item 7a = React.lazy chunk only while web + switch on,
+  failed chunk → renders nothing. Web shell 611976 B (2424 left). Checked in real Chrome via a temporary
+  app/zz-install.tsx + e2e/zz-install.spec.ts (both deleted): iPhone EN/BN, Not now + reload, standalone, desktop.
+  for_me 👉 34.
 
 ## NOW (2026-11-30) — P6 building (developer: "finish all the phases and code-review, merge"; Chrome paused)
 - New session (different Claude account): **Claude in Chrome is unavailable until the developer says so** → verify

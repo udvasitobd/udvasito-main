@@ -672,6 +672,40 @@ profile"** button is gone; the Profile box itself stays.
 
 Tell Claude: **"edit profile check done"** — or what looked wrong (a photo helps; cover any phone number).
 
+### 👉 34. Check P7 feature 10 — "Get the app" card (about 10 minutes, computer + phone — on the test website now)
+**What it is:** at the bottom of **Home** on the **website** (not in the Android app), a small card **"Get the UDVASITO
+app"** suggests the one install that fits the browser:
+- **iPhone / iPad:** "On iPhone, alerts work only after you add UDVASITO to your Home Screen (Share → Add to Home
+  Screen)."
+- **Android phone (Chrome), once the APK link is set:** "Blood-request alerts reach you most reliably in the Android
+  app." with **Download for Android** (opens the download page).
+- **Computer (Chrome or Edge):** "Install UDVASITO to open it in one tap, like an app." with **Install the web app**.
+- Anything else, or inside the installed app: no card. **Not now** hides it in that browser for good.
+
+**A. Switch it on (2 minutes)** — the same as 👉 21 A, with:
+```
+{"feature": "installPrompts", "enabled": true, "reason": "QA on the test website"}
+```
+
+**B. Computer (3 minutes)** — open **staging.udvasito.com** in **Chrome**, sign in, stay on **Home** and scroll to the
+bottom ✔ the card with **Install the web app**. Press it ✔ Chrome's own install box opens — press **Cancel** (or
+**Install** if you want it; then open the installed window ✔ no card there). (No card at all? Chrome only offers this
+when UDVASITO is not installed yet in that Chrome profile — that is correct.)
+
+**C. Android phone (3 minutes)** — open **staging.udvasito.com** in **Chrome** on the phone (not the UDVASITO app),
+sign in, **Home** → bottom ✔ if the APK link is set: the Android-app card with **Download for Android** → it opens the
+download page; if the link is not set: the "Install UDVASITO …" card (or no card). The **UDVASITO app** itself ✔ never
+shows this card.
+
+**D. iPhone (if someone in the team has one, 2 minutes)** — Safari → staging.udvasito.com → sign in → **Home** →
+bottom ✔ the "Add to Home Screen" card.
+
+**E. "Not now" (1 minute)** — on any of them press **Not now** ✔ the card goes; reload the page ✔ it stays gone.
+
+**F. Switch it off again** — step A with `"enabled": false` and the reason `"QA finished"`.
+
+Tell Claude: **"install card check done"** — or what looked wrong (a photo helps).
+
 ### 👉 33. Check P7 feature 10 — "Weekly summary" (about 8 minutes, computer — on the test website now)
 **What it is:** every Monday at 9 in the morning the admin dashboard gets a **Weekly summary** card: last week's
 numbers next to the week before. If the AI is on, it also writes two or three short paragraphs in English and Bangla

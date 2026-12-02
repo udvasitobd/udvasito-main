@@ -3,6 +3,8 @@
 All notable changes, newest first. One line per slice; phase prefix as in commit messages.
 
 ## Unreleased
+- 2026-12-03 · P7 · PR #34 merged into staging (dcc9db8) after code review (no findings). Website only (no Convex change).
+- 2026-12-03 · P7 · "Get the app" card (F-1006, US-X07, Q-094; switch `installPrompts`, off): at the bottom of Home on the website, one card offers the install that fits the browser — iPhone: how to add UDVASITO to the Home Screen (alerts need it); Android once the APK link is set: the Android app; Chrome / Edge: "Install the web app". Never inside the installed app; "Not now" hides it on that browser for good. It loads separately, so the website's first load stays small.
 - 2026-12-03 · P7 · PR #33 merged into staging (76e2628) after code review (no findings). Staging Convex deployed (no schema change; a new Monday cron).
 - 2026-12-03 · P7 · Weekly summary (F-908, US-A10, Q-092; switch `weeklySummary`, off): every Monday 09:00 Dhaka the admin dashboard gets a **Weekly summary** card with last week's numbers next to the week before (requests, "a donor said yes", donations, fulfilled, time to the first yes, sign-ups, new donors, campus sign-ups — real data only). While the AI is on and under its daily cut-off it adds two or three short paragraphs in English and Bangla, marked "Written by AI from the numbers below"; otherwise the numbers stand alone. Only aggregated numbers go to the AI.
 - 2026-12-03 · P7 · PR #32 merged into staging (f29f3b7) after code review (no findings). Staging Convex deployed (no schema change).
