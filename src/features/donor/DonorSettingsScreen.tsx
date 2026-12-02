@@ -100,11 +100,13 @@ export function DonorSettingsScreen() {
 
   /** Saves a whole "HH:mm"; the field keeps what was typed until then. */
   const changeQuiet = (field: QuietField) => (hm: string) => {
+    // Shown until saved (or, back at the saved time, not needed).
+    const settled = () =>
+      setDrafts(({ [field]: shown, ...rest }) => (shown === hm ? rest : { ...rest, [field]: shown }));
     setDrafts((current) => ({ ...current, [field]: hm }));
-    if (!isClockTime(hm) || hm === donor[field]) return;
-    void save(field === 'quietStart' ? { quietStart: hm } : { quietEnd: hm }).finally(() =>
-      setDrafts(({ [field]: shown, ...rest }) => (shown === hm ? rest : { ...rest, [field]: shown })),
-    );
+    if (!isClockTime(hm)) return;
+    if (hm === donor[field]) settled();
+    else void save(field === 'quietStart' ? { quietStart: hm } : { quietEnd: hm }).finally(settled);
   };
 
   return (
@@ -146,7 +148,7 @@ export function DonorSettingsScreen() {
           <Text variant="bodyStrong" accessibilityRole="header">
             {t('donorSettings.quietHours')}
           </Text>
-          <View className="flex-row flex-wrap gap-s3">
+          <View role="group" aria-label={t('donorSettings.quietHours')} className="flex-row flex-wrap gap-s3">
             <View className="min-w-40 flex-1">
               <TimeField
                 label={t('donorSettings.quietFrom')}
