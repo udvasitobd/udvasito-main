@@ -470,6 +470,7 @@ Template per screen: **Purpose · Layout (top → bottom) · Copy · States · B
 6. **Volunteer duty** card (volunteers): On duty switch + "Open board".
 6a. **A volunteer posted with your number** (while `volunteerPost` is on, verified phone only — Q-080): `volunteerPost.claimTitle` + `volunteerPost.claimBody`, one row per request a volunteer posted with this member's verified number and nobody took over yet (group, place) with **`volunteerPost.claim`** → `requests.claimFamilyPost`, toast `volunteerPost.claimed`, then `/request/[id]`.
 7. **Become a donor** card (non-donors): `home.becomeDonor` → `/donor/setup`.
+7a. **Get the app** card (web only, while `features.installPrompts` is on, never in the installed web app — Q-094): title `download.title`; iPhone/iPad browser → `alertGuide.ios`; Android browser while `settings.apkUrl` is set → `install.apkWhy` + `download.apk` → `/download`; a browser that offers installing → `install.webWhy` + `download.install` (the browser's install dialog); otherwise no card. `install.notNow` hides it on that device for good (browser storage only).
 8. Footer links: Learn · Dengue & platelets · About.
 **Copy:**
 | Key | English | বাংলা |
@@ -486,6 +487,13 @@ Template per screen: **Purpose · Layout (top → bottom) · Copy · States · B
 | `home.becomeDonor` | Become a donor — it takes 2 minutes | রক্তদাতা হোন — মাত্র ২ মিনিট লাগে |
 | `home.onDuty` | On duty | ডিউটিতে আছি |
 | `home.openBoard` | Open board | বোর্ড খুলুন |
+
+**Copy (Q-094, the Get the app card):**
+| Key | English | বাংলা |
+|---|---|---|
+| `install.apkWhy` | Blood-request alerts reach you most reliably in the Android app. | অ্যান্ড্রয়েড অ্যাপে রক্তের অনুরোধের অ্যালার্ট সবচেয়ে নির্ভরযোগ্যভাবে আপনার কাছে পৌঁছায়। |
+| `install.webWhy` | Install UDVASITO to open it in one tap, like an app. | উদ্ভাসিত ইনস্টল করুন — অ্যাপের মতো এক ট্যাপেই খুলবে। |
+| `install.notNow` | Not now | এখন না |
 **States:** loading — skeleton for hero + 2 cards (hero renders instantly without data); empty — hero + Become a donor only; error — hero still works (static), other sections show inline `CMP-ErrorState` small variant; offline — banner; hero still opens the form (outbox).
 **Events:** none (navigation only).
 
