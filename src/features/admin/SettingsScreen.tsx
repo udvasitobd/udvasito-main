@@ -1,21 +1,26 @@
 /**
- * SCR-A10 core · Rule settings · `/admin/settings` (specs §3 SCR-A10, §5.2; PRD F-904; story A06 core part; Q-070).
- * Read-only: every rule setting in the §5.2 order with the value logic uses now and its unit, whether it was changed
- * (or is out of range, so the default is used), the 🩺 marker, the allowed range, the PRD rule and the default.
- * Phone numbers show only as set / not set. Gate: admins (G-admin).
+ * SCR-A10 · Rule settings · `/admin/settings` (specs §3 SCR-A10, §5.2; PRD F-904; story A06; Q-070, Q-088). Every
+ * rule setting in the §5.2 order with the value logic uses now and its unit, whether it was changed (or is out of
+ * range, so the default is used), the 🩺 marker, the allowed range, the PRD rule and the default. Phone numbers show
+ * only as set / not set. While `features.settingsEdit` is on, a row the admin may change has **Change**
+ * (`SettingEditor`); the others say why not (the developer's tool, the Practice area screen, 🩺 for a super-admin).
+ * Gate: admins (G-admin).
  */
 import { api } from '@convex/_generated/api';
 import type { FunctionReturnType } from 'convex/server';
 import { useQuery } from 'convex/react';
+import { useState } from 'react';
 import { useWindowDimensions, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 
-import { Banner, Chip, Screen, SkeletonCard, Text, useLanguage } from '@/components';
+import { Banner, Button, Chip, Screen, SkeletonCard, Text, useLanguage } from '@/components';
 import { formatDhakaDate } from '@/lib/dates';
 import { intlLocale, type Language } from '@/lib/language';
 import { breakpoints } from '@/theme/tokens';
 
+import { SettingEditor } from './SettingEditor';
+import { editShape } from './settingEdit';
 import { settingLines, type Line, type Piece } from './settingsView';
 
 export type SettingsData = FunctionReturnType<typeof api.admin.settings.list>;
@@ -41,9 +46,12 @@ export function SettingsView({ settings }: { settings: SettingsData }) {
   const { t } = useTranslation();
   const { width } = useWindowDimensions();
   const wide = width >= breakpoints.lg;
+  const [editing, setEditing] = useState<Row['key'] | null>(null);
+  // The row as it is now (a save updates the list while the dialog closes).
+  const edited = settings.rows.find((row) => row.key === editing);
   return (
     <Screen title={t('admin.settings')} wide>
-      <Text tone="muted">{t('admin.settingsIntro')}</Text>
+      <Text tone="muted">{t(settings.canEdit ? 'admin.settingsIntroEdit' : 'admin.settingsIntro')}</Text>
       <View className="rounded-md border border-line bg-app px-s4">
         {settings.rows.map((row, index) => (
           <SettingRow
@@ -52,14 +60,59 @@ export function SettingsView({ settings }: { settings: SettingsData }) {
             places={settings.places}
             wide={wide}
             last={index === settings.rows.length - 1}
+            {...(settings.canEdit ? { onEdit: () => setEditing(row.key) } : {})}
           />
         ))}
       </View>
+      {/* One editor per row: opening another row starts from that row's value. */}
+      {edited ? <SettingEditor key={edited.key} row={edited} onClose={() => setEditing(null)} /> : null}
     </Screen>
   );
 }
 
-function SettingRow({ row, places, wide, last }: { row: Row; places: Places; wide: boolean; last: boolean }) {
+const LOCK_TEXT = {
+  cli: 'admin.settingsCliOnly',
+  practice: 'admin.settingsPracticeOnly',
+  medical: 'admin.settingsMedicalOnly',
+} as const;
+
+/** While editing is on: **Change** for a row this admin may change, or why not. */
+function EditControl({ row, onEdit }: { row: Row; onEdit: () => void }) {
+  const { t } = useTranslation();
+  if (row.lock !== null) {
+    return (
+      <Text variant="small" tone="muted">
+        {t(LOCK_TEXT[row.lock])}
+      </Text>
+    );
+  }
+  if (editShape(row.key, row.value) === null) return null;
+  return (
+    <View className="flex-row">
+      <Button
+        label={t('admin.settingsEdit')}
+        variant="secondary"
+        size="sm"
+        accessibilityLabel={`${t('admin.settingsEdit')}: ${t(`admin.setting.${row.key}`)}`}
+        onPress={onEdit}
+      />
+    </View>
+  );
+}
+
+function SettingRow({
+  row,
+  places,
+  wide,
+  last,
+  onEdit,
+}: {
+  row: Row;
+  places: Places;
+  wide: boolean;
+  last: boolean;
+  onEdit?: () => void;
+}) {
   const { t } = useTranslation();
   const language = useLanguage();
   const word = (line: Line) => lineText(line, places, language, t);
@@ -98,6 +151,7 @@ function SettingRow({ row, places, wide, last }: { row: Row; places: Places; wid
           <Text variant="small" tone="muted">
             {meta.join(' · ')}
           </Text>
+          {onEdit ? <EditControl row={row} onEdit={onEdit} /> : null}
         </View>
       </View>
       {row.state === 'invalid' ? <Banner kind="warning" text={t('admin.settingsInvalid')} /> : null}

@@ -1207,6 +1207,23 @@ Rows per service (ADRs §3): measured value / limit / % bar / status (OK, ≥ 70
 | `admin.setting.pilotDistrictIds` | Pilot districts | পাইলট জেলা |
 | `admin.setting.features` | Feature switches | ফিচার সুইচ |
 
+**Editing (Q-088, while `features.settingsEdit` is on):** each row the admin may change has **Change** → a dialog with fields for the setting's shape (a number field with the allowed range; a switch; one field per member of a group, by its code name; two clock fields for the quiet hours; the wave sizes as numbers separated by commas), **Reason** (VAL-18), **Save** / **Cancel** and, on a changed row, **Reset to default** (`admin.settings.update` with the default). Not on the screen: `minAge`, `consentVersion`, the app-release values, `fallbackContactPhone`, `verification`, `contactEmail`, `medicalReviewer`, `emailSignInEnabled`, `moneyWords`, `pilotDistrictIds`, `ai.models`, `ai.limits`, `usage.limits` (the developer's tool), `demoAreaEnabled` (the Practice area screen) and the `settingsEdit` switch itself; 🩺 values only for a super-admin. A practice account only looks.
+
+**Copy (Q-088):**
+| Key | English | বাংলা |
+|---|---|---|
+| `admin.settingsIntroEdit` | Every rule number the app works by. Each change needs a reason and is kept in the audit log; 🩺 values change only after the medical reviewer agrees. | অ্যাপ যে নিয়মে চলে তার সব সংখ্যা। প্রতিটি পরিবর্তনে কারণ লাগে এবং তা অডিট লগে থাকে; 🩺 চিহ্নিত মান বদলায় শুধু চিকিৎসা পর্যালোচক সম্মতি দিলে। |
+| `admin.settingsEdit` | Change | বদলান |
+| `admin.settingsReason` | Reason for the change | বদলানোর কারণ |
+| `admin.settingsReset` | Reset to default | ডিফল্টে ফিরিয়ে নিন |
+| `admin.settingsSaved` | Setting saved. | সেটিং সংরক্ষণ করা হয়েছে। |
+| `admin.settingsCliOnly` | Changed only with the developer's audit-logged tool. | শুধু ডেভেলপারের অডিট লগে রেকর্ড হওয়া টুল দিয়ে বদলানো যায়। |
+| `admin.settingsPracticeOnly` | Changed on the Practice area screen. | অনুশীলন এলাকা স্ক্রিনে বদলানো হয়। |
+| `admin.settingsMedicalOnly` | Only a super-admin changes 🩺 values, after the medical reviewer agrees. | 🩺 মান শুধু সুপার-অ্যাডমিন বদলান, চিকিৎসা পর্যালোচক সম্মতি দেওয়ার পর। |
+| `admin.settingsConflict` | This value does not fit with: {{keys}}. | এই মান এগুলোর সঙ্গে মেলে না: {{keys}}। |
+| `admin.settingsBadValue` | This value is not allowed for this setting. | এই সেটিংয়ে এই মান চলে না। |
+| `admin.settingsListHelper` | Numbers separated by commas | কমা দিয়ে আলাদা করা সংখ্যা |
+
 #### SCR-A11 · Hospitals & blood banks · `/admin/directory` (if-time)
 Table with search; add/edit form: name EN/BN (required), type, district, thana, address, blood-bank phone (VAL-03 or landline format `0\d{6,10}`), latitude/longitude (or "pick on map"), active.
 
@@ -1928,7 +1945,7 @@ practiceAccounts 1─0..1 profiles (authUserId, made at onboarding)
 | `admin.usage.get` | query | — | per-service usage rows | admin | — | — |
 | `admin.usage.setEasUpdateUsers` | mutation | `{users}` (whole number ≥ 0) | — | admin (a real admin — Q-067) | ERR_FORBIDDEN (practice admin), ERR_VALIDATION | audit `usage_recorded` |
 | `admin.demo.status` / `setEnabled` / `createAccount` / `newPin` / `removeAccount` / `reset` / `placeHospital` | — | `createAccount {name, role, donorGroup?}` and `newPin {practiceId}` (actions) → `{practiceId, pin}` (PIN shown once, stored only as a hash by Better Auth); `removeAccount {practiceId}`; `setEnabled {enabled}`; `placeHospital {upazilaId, lat, lng}` (Q-061, Q-068) | — | admin (`createAccount`, `newPin`, `removeAccount`, `placeHospital`: superadmin) | `ERR_DEMO_ISOLATION` | Creates the Better Auth user `<id>@practice.udvasito.invalid` + profile with `isDemo: true`; `setEnabled(false)` revokes practice sessions; audit |
-| `admin.settings.list` / `update` | query / mutation | — / `{key, value, reason}` | — | admin (update: if-time) | `ERR_VALIDATION` (VAL-19) | audit `setting_changed` |
+| `admin.settings.list` / `update` | query / mutation | — / `{key, value, reason}` | `list`: `rows` (each with `lock`: why the admin cannot change it), `places`, `canEdit` | admin (update: if-time — `features.settingsEdit`, Q-088; 🩺 super-admin only; practice accounts never) | `ERR_VALIDATION` (VAL-18 reason; VAL-19 range; `admin.settingsBadValue`; `admin.settingsConflict`); `ERR_NOT_FOUND` while off; `ERR_FORBIDDEN` for a locked row or the `settingsEdit` switch; `ERR_DEMO_ISOLATION` | audit `setting_changed` (meta key, `via: 'app'`, the feature switches that changed); `settings.updatedBy` |
 | `admin.directory.*`, `admin.faq.*`, `admin.data.importDonors`, `admin.data.export` | — | — | — | admin | — | (if-time) |
 
 ### 6.5 HTTP endpoints

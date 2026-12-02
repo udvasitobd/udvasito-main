@@ -2178,3 +2178,41 @@ Open points:
 **Recommendation:** 1–7 as written.
 
 **Decision 2026-12-02 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied
+
+### Q-088 · 2026-12-03 · P7 · Editing rule settings in the admin panel (F-904, US-A06, SCR-A10 if-time; switch `settingsEdit`)
+SCR-A10 is read-only today (Q-070); changes go through `internal.admin.ops.setSetting` from the CLI. Specs give the
+if-time part in one line ("inline edit with validation per §5.2 ranges, reason required, audit entry, Reset to
+default") and the row `admin.settings.update {key, value, reason}` (admin). Open points:
+
+1. **Which settings the screen changes.** US-A06 lists donation intervals, waves, radius, alert limits, expiry,
+   escalation timing and the compatibility rule. **Recommendation:** every number with its §5.2 range, every yes/no,
+   the groups of numbers (`waveIntervalMin`, `stillComingAfterMin`, `noShowPenalty`, `requestFarmingFlag`), the wave
+   sizes (numbers separated by commas), the quiet hours (two clock times), `ai.features` and the feature switches
+   (`features`) — so QA no longer needs the Convex dashboard. **Not on the screen** (`settingLock` = `cli`): the
+   legal age `minAge`, `consentVersion` (everyone consents again — a legal step), the app-release values
+   (`minimumAppVersion`, `latestAppVersion`, `apk*`), `fallbackContactPhone` and `verification` (phone numbers never
+   pass through the screen, CLAUDE.md rule 2), `contactEmail`, `medicalReviewer`, `emailSignInEnabled` (ADR-015 not
+   built), `moneyWords`, `pilotDistrictIds` (needs a place picker) and the providers' `ai.models`, `ai.limits`,
+   `usage.limits`. `demoAreaEnabled` keeps its own switch on the Practice area screen (it signs practice accounts out;
+   `practice`). The `settingsEdit` switch itself cannot be turned off from the screen (it would lock the screen; the CLI
+   does it).
+2. **Who.** Admins and super-admins; 🩺 values (age limit, weight, donation intervals, compatible groups in the final
+   wave) only a super-admin (`medical`). A practice account only looks (`ERR_DEMO_ISOLATION`, as Q-068).
+3. **Checks.** As the CLI: the §5.2 range (`ERR_VALIDATION`, VAL-19 "Value must be between {{min}} and {{max}}.") or
+   format (`admin.settingsBadValue`), and the cross-checks (`crossCheck`: fewer wave sizes than waves; the usage
+   warning not below the critical level) → `admin.settingsConflict` naming the other settings. Reason 5–200
+   characters (VAL-18). While `settingsEdit` is off, `update` answers `ERR_NOT_FOUND`; a locked row `ERR_FORBIDDEN`.
+4. **Reset to default:** `update` with the default value — the same checks and the same audit. Shown on a changed row.
+5. **Audit:** `setting_changed`, actor the admin, target the key, the reason, meta `{key, via: 'app'}` plus, for the
+   feature switches, each switch that changed (`alertLimits: true`). The value itself is not copied into the audit
+   (the CLI does the same); the row keeps `updatedBy`.
+6. **The screen:** with the switch on, each row the admin may change gets **Change** → a dialog with fields for its
+   shape (number fields with the allowed range, switches, clock fields, the wave sizes as one field), the reason,
+   **Save** / **Cancel**, and **Reset to default** on a changed row; toast `admin.settingsSaved`. The intro becomes
+   `admin.settingsIntroEdit`. A row the admin may not change says why (`admin.settingsCliOnly`,
+   `admin.settingsPracticeOnly`, `admin.settingsMedicalOnly`).
+7. **Missing copy (admin file):** see the SCR-A10 "Copy (Q-088)" table in specs.
+
+**Recommendation:** 1–7 as written.
+
+**Decision 2026-12-03 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied

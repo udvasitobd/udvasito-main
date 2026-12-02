@@ -1,7 +1,8 @@
 /**
- * SCR-A10 core · `admin.settings.list` (specs §5.2, §6; PRD F-904; story A06 core part; Q-070): every rule setting
- * with the value logic uses right now, its default, allowed range, PRD reference and the 🩺 marker. Read-only — the
- * editable version (`update`) is if-time; until then changes go through `internal.admin.ops.setSetting` (audited).
+ * SCR-A10 · `admin.settings.list` (specs §5.2, §6; PRD F-904; story A06; Q-070): every rule setting with the value
+ * logic uses right now, its default, allowed range, PRD reference and the 🩺 marker. `admin.settings.update` (Q-088,
+ * while `features.settingsEdit` is on) changes one setting from the screen — checked like the CLI's
+ * `internal.admin.ops.setSetting`, with a reason, audited; `lock` says why a row cannot be changed there.
  *
  * - `state`: `default` (no row, or a row equal to the default), `changed`, or `invalid` (the stored row is out of
  *   range, so logic uses the default — the same fallback as `_lib/settings.ts`).
@@ -10,9 +11,26 @@
  * - Pilot districts come back with their names (`places`).
  * - The practice area's admins see it too: settings are the whole platform's rules, and nothing here is personal.
  */
+import { v } from 'convex/values';
+
 import type { QueryCtx } from '../_generated/server';
-import { adminQuery } from '../_lib/auth';
-import { checkSetting, SETTING_DEFS, SETTING_KEYS, type Range, type SettingKey } from '../rules/settings';
+import { writeAudit, type AuditMeta } from '../_lib/audit';
+import { adminMutation, adminQuery } from '../_lib/auth';
+import { appError, validationError } from '../_lib/errors';
+import { getSettings } from '../_lib/settings';
+import {
+  checkSetting,
+  crossCheck,
+  FEATURE_KEYS,
+  isSettingKey,
+  SETTING_DEFS,
+  SETTING_KEYS,
+  settingLock,
+  type Range,
+  type SettingKey,
+  type SettingLock,
+} from '../rules/settings';
+import { checkReason } from '../rules/validation';
 
 export type SettingState = 'default' | 'changed' | 'invalid';
 
@@ -28,6 +46,8 @@ export type SettingRow = {
   medical: boolean;
   range: Range | null;
   phone: PhoneMark | null;
+  /** Why this admin cannot change it on the screen (Q-088); null when they can. */
+  lock: SettingLock | null;
 };
 
 /** Takes the phone numbers out of a setting's value (CLAUDE.md rule 2). */
@@ -56,6 +76,7 @@ async function placeNames(ctx: QueryCtx, ids: readonly string[]) {
 export const list = adminQuery({
   args: {},
   handler: async (ctx) => {
+    const superadmin = ctx.caller.role === 'superadmin';
     const stored = new Map(
       (await ctx.db.query('settings').withIndex('by_key').collect()).map((row) => [row.key, row.value]),
     );
@@ -81,9 +102,83 @@ export const list = adminQuery({
         medical: 'medical' in def && def.medical === true,
         range: 'range' in def && def.range ? def.range : null,
         phone: shown.phone,
+        lock: settingLock(key, superadmin),
       };
     });
     const pilot = rows.find((row) => row.key === 'pilotDistrictIds')?.value;
-    return { rows, places: await placeNames(ctx, Array.isArray(pilot) ? (pilot as string[]) : []) };
+    const features = rows.find((row) => row.key === 'features')?.value as Record<string, boolean> | undefined;
+    return {
+      rows,
+      places: await placeNames(ctx, Array.isArray(pilot) ? (pilot as string[]) : []),
+      // A practice account only looks (Q-068).
+      canEdit: features?.settingsEdit === true && !ctx.caller.isDemo,
+    };
+  },
+});
+
+/** The switches that changed, for the audit entry ("duplicateWarning: true"). */
+function changedSwitches(before: Record<string, boolean>, after: Record<string, boolean>): AuditMeta {
+  const meta: AuditMeta = {};
+  for (const feature of FEATURE_KEYS) if (before[feature] !== after[feature]) meta[feature] = after[feature] ?? null;
+  return meta;
+}
+
+/**
+ * SCR-A10 if-time (F-904, US-A06, Q-088): one setting, with a reason (VAL-18). The §5.2 range or format and the
+ * cross-checks (VAL-19) as from the CLI; "Reset to default" sends the default. Only while `features.settingsEdit` is on
+ * (`ERR_NOT_FOUND`); a practice account never changes the platform's rules (`ERR_DEMO_ISOLATION`); a locked row
+ * (`settingLock`: the CLI's, the Practice area screen's, or 🩺 for a non-super-admin) and the `settingsEdit` switch
+ * itself → `ERR_FORBIDDEN`. Audited `setting_changed` (actor, key, reason; never the value).
+ */
+export const update = adminMutation({
+  args: { key: v.string(), value: v.any(), reason: v.string() },
+  handler: async (ctx, args) => {
+    const { caller } = ctx;
+    const current = await getSettings(ctx);
+    if (!current.features.settingsEdit) throw appError('ERR_NOT_FOUND');
+    if (caller.isDemo) throw appError('ERR_DEMO_ISOLATION');
+    if (!isSettingKey(args.key)) throw appError('ERR_NOT_FOUND');
+    const key = args.key;
+    if (settingLock(key, caller.role === 'superadmin') !== null) throw appError('ERR_FORBIDDEN');
+    const reason = checkReason(args.reason);
+    if (!reason.ok) throw validationError(reason.error);
+
+    const check = checkSetting(key, args.value);
+    if (!check.ok) {
+      throw check.range
+        ? validationError({ field: 'value', messageKey: 'validation.VAL-19.invalid', params: check.range })
+        : validationError({ field: 'value', messageKey: 'admin.settingsBadValue' });
+    }
+    let meta: AuditMeta = { key, via: 'app' };
+    if (key === 'features') {
+      const after = check.value as Record<string, boolean>;
+      if (after.settingsEdit !== current.features.settingsEdit) throw appError('ERR_FORBIDDEN');
+      meta = { ...meta, ...changedSwitches(current.features, after) };
+    }
+    const problems = crossCheck({ ...current, [key]: check.value });
+    if (problems.length > 0) {
+      throw validationError({
+        field: 'value',
+        messageKey: 'admin.settingsConflict',
+        params: { keys: problems.join(', ') },
+      });
+    }
+
+    const row = await ctx.db
+      .query('settings')
+      .withIndex('by_key', (q) => q.eq('key', key))
+      .unique();
+    if (row) await ctx.db.patch(row._id, { value: check.value, updatedBy: caller.profile._id });
+    else await ctx.db.insert('settings', { key, value: check.value, updatedBy: caller.profile._id });
+    await writeAudit(ctx, {
+      actor: { profileId: caller.profile._id, role: caller.role },
+      isDemo: false, // settings are the platform's own
+      action: 'setting_changed',
+      targetType: 'setting',
+      targetId: key,
+      reason: reason.value,
+      meta,
+    });
+    return null;
   },
 });

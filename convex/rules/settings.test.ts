@@ -8,6 +8,7 @@ import {
   FEATURE_KEYS,
   isSettingKey,
   resolveSettings,
+  settingLock,
   SETTING_DEFS,
   SETTING_KEYS,
   seedValues,
@@ -18,6 +19,61 @@ describe('a donor’s own limits (SCR-D05, Q-087)', () => {
   it('the alert cap range is S-20’s range', () => {
     expect(SETTING_DEFS.donorAlertCapPerDay.range).toEqual(ALERT_CAP_RANGE);
     expect(ALERT_CAP_RANGE).toEqual({ min: 1, max: 10 });
+  });
+});
+
+describe('settingLock — what the admin screen may change (SCR-A10, Q-088)', () => {
+  it('rule numbers, switches and groups of numbers: any admin', () => {
+    const keys = ['waveSizes', 'waveIntervalMin', 'donorAlertCapPerDay', 'quietHours', 'features'] as const;
+    for (const key of keys) {
+      expect(settingLock(key, false), key).toBeNull();
+      expect(settingLock(key, true), key).toBeNull();
+    }
+  });
+
+  it('🩺 values: only a super-admin', () => {
+    const medical = SETTING_KEYS.filter((key) => (SETTING_DEFS[key] as { medical?: boolean }).medical === true);
+    expect(medical).toEqual([
+      'maxDonorAge',
+      'minWeightKg',
+      'intervalWholeMaleDays',
+      'intervalWholeOtherDays',
+      'intervalPlateletDays',
+      'intervalPlateletToWholeDays',
+      'compatibleInFinalWave',
+    ]);
+    for (const key of medical) {
+      expect(settingLock(key, false), key).toBe('medical');
+      expect(settingLock(key, true), key).toBeNull();
+    }
+  });
+
+  it('legal, release, phone, provider and place values: the developer’s tool only, even for a super-admin', () => {
+    for (const key of [
+      'minAge',
+      'consentVersion',
+      'minimumAppVersion',
+      'latestAppVersion',
+      'apkUrl',
+      'apkSha256',
+      'apkSizeMb',
+      'apkDate',
+      'fallbackContactPhone',
+      'verification',
+      'contactEmail',
+      'medicalReviewer',
+      'emailSignInEnabled',
+      'moneyWords',
+      'pilotDistrictIds',
+      'ai.models',
+      'ai.limits',
+      'usage.limits',
+    ] as const)
+      expect(settingLock(key, true), key).toBe('cli');
+  });
+
+  it('the practice area has its own switch screen', () => {
+    expect(settingLock('demoAreaEnabled', true)).toBe('practice');
   });
 });
 
