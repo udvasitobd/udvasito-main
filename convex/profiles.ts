@@ -1,11 +1,12 @@
 /**
- * Accounts — specs §6.1. `profiles.me` (P0), `profiles.completeOnboarding` (P1, SCR-O03) and, for SCR-M07 (P3,
- * Q-049), `whoHasMyNumber`, `exportMyData`, `requestDeletion` / `cancelDeletion`.
+ * Accounts — specs §6.1. `profiles.me` (P0), `profiles.completeOnboarding` (P1, SCR-O03), `updateProfile` (P7,
+ * SCR-M06, Q-086) and, for SCR-M07 (P3, Q-049), `whoHasMyNumber`, `exportMyData`, `requestDeletion` / `cancelDeletion`.
  */
 import { v } from 'convex/values';
 
 import { internal } from './_generated/api';
-import { internalMutation, type QueryCtx } from './_generated/server';
+import type { Id } from './_generated/dataModel';
+import { internalMutation, type MutationCtx, type QueryCtx } from './_generated/server';
 import {
   memberAction,
   memberMutation,
@@ -23,7 +24,7 @@ import { logEvent } from './_lib/events';
 import { myDataFile, numberHolders } from './_lib/myData';
 import { practiceAccountByAuthUser } from './_lib/practice';
 import { checkSignupLimit, rateLimitedError, rateLimiter } from './_lib/rateLimits';
-import { getSettings } from './_lib/settings';
+import { getSetting, getSettings } from './_lib/settings';
 import { ownPhone } from './_lib/visibility';
 import { deletionDueAt, EXPORT_LINK_MS } from './rules/myData';
 import { dhakaDate } from './rules/time';
@@ -34,6 +35,7 @@ import {
   checkPhone,
   firstNameOf,
   normaliseDriveCode,
+  type Checked,
 } from './rules/validation';
 import { lang } from './schema';
 
@@ -257,6 +259,68 @@ export const updateLanguage = memberMutationWith({
     return null;
   },
 });
+
+/**
+ * SCR-M06 "Edit profile" (F-105, US-D13, Q-086; switch `editProfile`): the name and the mobile number, checked as at
+ * onboarding (VAL-01, VAL-03). The date of birth never changes here. A new number is not verified until the person
+ * verifies it (SCR-O04): the donor gets no requests until then, an on-duty volunteer goes off duty (going on duty
+ * needs a verified number) and every verification still in progress stops — an in-person code a volunteer already
+ * looked up showed the old number's last digits. "One verified account per number" is checked when the new number is
+ * verified, never here, so the form tells nobody whether a number is registered. The same number written another way
+ * changes nothing.
+ */
+export const updateProfile = memberMutation({
+  args: { name: v.optional(v.string()), phone: v.optional(v.string()) },
+  handler: async (ctx, args) => {
+    if (!(await getSetting(ctx, 'features')).editProfile) throw appError('ERR_NOT_FOUND');
+    const { profile, role, isDemo } = ctx.caller;
+    const name = args.name === undefined ? undefined : checked(checkName(args.name));
+    const phone = args.phone === undefined ? undefined : checked(checkPhone(args.phone));
+
+    if (name !== undefined && name !== profile.name) {
+      await ctx.db.patch(profile._id, { name, firstName: firstNameOf(name) });
+    }
+    if (phone === undefined || phone === profile.phone) return null;
+
+    await ctx.db.patch(profile._id, {
+      phone,
+      phoneVerified: false,
+      phoneVerifiedAt: undefined,
+      phoneVerifiedVia: undefined,
+      phoneVerifiedBy: undefined,
+    });
+    await stopVerifications(ctx, profile._id);
+    await refreshDonorLive(ctx, profile._id);
+    const volunteer = await ctx.db
+      .query('volunteerProfiles')
+      .withIndex('by_profile', (q) => q.eq('profileId', profile._id))
+      .unique();
+    if (volunteer?.onDuty) {
+      // Cases the volunteer already took stay with them, as when they go off duty themselves (`volunteers.setOnDuty`).
+      await ctx.db.patch(volunteer._id, { onDuty: false, onDutySince: undefined });
+      await logEvent(ctx, { name: 'volunteer_duty_changed', isDemo, actorRole: role, props: { onDuty: false } });
+    }
+    return null;
+  },
+});
+
+/** The checked value, or the field error as `ERR_VALIDATION` (the form shows it under its field). */
+function checked<T>(result: Checked<T>): T {
+  if (!result.ok) throw validationError(result.error);
+  return result.value;
+}
+
+/** Pending codes and links, and "Use this number?" answers, were about the old number: none may verify the new one. */
+async function stopVerifications(ctx: MutationCtx, profileId: Id<'profiles'>): Promise<void> {
+  const rows = await ctx.db
+    .query('phoneVerifications')
+    .withIndex('by_profile', (q) => q.eq('profileId', profileId))
+    .collect();
+  for (const row of rows) {
+    const open = row.status === 'pending' || (row.status === 'mismatch' && row.verifiedPhone !== undefined);
+    if (open) await ctx.db.patch(row._id, { status: 'expired' });
+  }
+}
 
 // ── SCR-M07 · Privacy & my data (F-603, story D07, PRD §5.9, Q-049) ──────────
 

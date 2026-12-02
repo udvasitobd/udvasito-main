@@ -2097,3 +2097,41 @@ Expo's fingerprint reads only `package.json` scripts and native modules, so no n
 compare before the next `eas update` checks it). Remove the override when `convex` pins a patched `ws`.
 
 **Decision 2026-12-02 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied
+
+### Q-086 · 2026-12-02 · P7 · Edit profile (F-105, US-D13): what can change, a new number, the date of birth, missing copy
+SCR-M06 lists "Profile (name, date of birth read-only after 24 h, mobile number → re-verify) · Phone verification
+status"; specs §6.1 has `profiles.updateProfile {name?, phone?}` → `null` (member, `ERR_VALIDATION`, "Phone change →
+`phoneVerified=false`, donor `live` recomputed"). Open points:
+
+1. **Date of birth:** SCR-M06 says "read-only after 24 h" (so editable in the first day), but `updateProfile` takes no
+   date of birth, and specs define nothing for a correction that makes someone under 18 (onboarding removes a child's
+   name and number, and a donor or a request may already exist). **Options:** a) always read-only, as §6.1; b) add
+   `dateOfBirth?` for the first 24 h with a new under-18 rule. **Recommendation:** a.
+2. **A new number:** the same check as onboarding (VAL-03). A different number → not verified (`phoneVerified` false,
+   `phoneVerifiedAt/Via/By` cleared), the donor's `live` recomputed (no requests until the new number is verified; the
+   Donate tab shows `donor.notLive.phone` with "Verify"), an on-duty volunteer goes off duty (going on duty needs a
+   verified number, Q-044 — cases they already took stay with them, as when they go off duty themselves), and every
+   verification still in progress stops (an in-person code a volunteer already looked up showed the last 4 digits of
+   the old number; a Telegram "Use this number?" answer was about the old one). The same number written another way
+   (Bangla digits, without +88) changes nothing.
+3. **One verified account per number:** checked when the new number is verified (`ERR_PHONE_IN_USE`, as after
+   onboarding), never when it is typed — so the form never tells anyone whether a number is registered.
+4. **People who already hold the number:** contact reveals keep reading the current number (PRD §3.3 unchanged); no
+   new reveal is written.
+5. **Who:** an active account with the current consent (`memberMutation`); a frozen, suspended or paused account
+   cannot change it. Practice accounts alike (their own practice profile).
+6. **Records:** no audit entry and no profile event (specs list none); the number never goes into logs. A volunteer
+   taken off duty logs `volunteer_duty_changed`, as when they switch it off themselves.
+7. **Switch:** the Profile section (name, date of birth, number, verification status — the account's own data, already
+   in `profiles.me`) is a base SCR-M06 row and always shows; only "Edit profile" needs `features.editProfile`
+   (default off). While off, `updateProfile` answers `ERR_NOT_FOUND`.
+8. **Where:** inline on SCR-M06, no new route. "Verify" (when a method is on) opens SCR-O04 and comes back to Settings.
+9. **Missing copy:** `settings.profile` "Profile" / "প্রোফাইল"; `settings.editProfile` "Edit profile" / "প্রোফাইল
+   সম্পাদনা করুন"; `settings.phoneVerified` "Number verified" / "নম্বর যাচাই করা হয়েছে"; `settings.profileSaved`
+   "Profile saved." / "প্রোফাইল সংরক্ষণ করা হয়েছে।". Reused: `onboarding.name` / `onboarding.dob` /
+   `onboarding.phone`, `alert.unverified`, `home.verifyCta`, `common.save` / `common.cancel`,
+   `settings.phoneChangeNote`.
+
+**Recommendation:** 1 a, and 2–9 as written.
+
+**Decision 2026-12-02 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied
