@@ -32,6 +32,7 @@ import {
   FlaskConical,
   Gauge,
   History,
+  Hospital,
   Minus,
   QrCode,
   ShieldAlert,
@@ -571,7 +572,7 @@ function Alerts({ stats }: { stats: Stats }) {
 function Tools({ moderationOpen }: { moderationOpen: number }) {
   const { t } = useTranslation();
   const config = useAppConfig();
-  // Campus drives are real only (Q-078): never offered in the Practice area.
+  // Campus drives (Q-078) and the hospital list (Q-089) are real only: never offered in the Practice area.
   const practice = useQuery(api.profiles.me)?.profile?.isDemo !== false;
   return (
     <Card title={t('admin.tools')}>
@@ -592,6 +593,13 @@ function Tools({ moderationOpen }: { moderationOpen: number }) {
             label={t('admin.drives.title')}
             icon={QrCode}
             onPress={() => router.push('/volunteer/drives' as Href)}
+          />
+        ) : null}
+        {config?.features.directoryUi && !practice ? (
+          <ListRow
+            label={t('admin.directory.title')}
+            icon={Hospital}
+            onPress={() => router.push('/admin/directory' as Href)}
           />
         ) : null}
         <ListRow label={t('admin.demo')} icon={FlaskConical} onPress={() => router.push('/admin/demo' as Href)} />
