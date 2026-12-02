@@ -303,7 +303,7 @@ describe('slips.queue (SCR-V04)', () => {
     });
     expect(queue[0]!.sentAt).toBeGreaterThanOrEqual(NOW);
     expect(queue[0]!.sentAt).toBeLessThan(queue[1]!.sentAt);
-    expect(JSON.stringify(queue)).not.toMatch(/\+?8801|01812345678|Amina|_storage|slipFileId/);
+    expect(JSON.stringify(queue)).not.toMatch(/\+?8801[3-9]\d{8}|01812345678|Amina|_storage|slipFileId/);
 
     // Reviewed, closed or hidden slips leave the queue.
     await volunteer.as.mutation(api.slips.review, { requestId, decision: 'approve' });

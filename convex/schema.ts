@@ -55,6 +55,7 @@ export default defineSchema({
     availability: v.union(v.literal("available"), v.literal("paused"), v.literal("unavailable")),
     pausedUntil: v.optional(v.number()),
     availabilityConfirmedAt: v.number(),          // for the 90-day freshness metric
+    availabilityNudgedAt: v.optional(v.number()), // last NTF-12 "Still available?"; cleared by an answer (S-28, Q-084)
     eligibleFrom: v.number(),                     // computed by rules/eligibility.ts on every change
     eligibleFromPlatelets: v.number(),
     callMode,                                     // D16 default per donor
@@ -73,7 +74,9 @@ export default defineSchema({
   }).index("by_profile", ["profileId"])
     .index("by_match", ["isDemo", "live", "bloodGroup", "districtId"])
     .index("by_upazila", ["isDemo", "live", "upazilaId"])
-    .index("by_pause", ["availability", "pausedUntil"]),     // hourly cron: pauses that have ended (Q-034)
+    .index("by_pause", ["availability", "pausedUntil"])      // hourly cron: pauses that have ended (Q-034)
+    .index("by_eligible", ["eligibleFrom"])                  // daily cron: NTF-11, rest ends today (Q-084)
+    .index("by_nudge", ["live", "availability", "availabilityNudgedAt", "availabilityConfirmedAt"]), // daily cron: NTF-12 (S-28, Q-084)
 
   volunteerProfiles: defineTable({
     profileId: v.id("profiles"),

@@ -2028,3 +2028,72 @@ read it, where the screen is reached from, and the words for the title, the tota
    settings row later.
 
 **Decision 2026-12-01 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied
+
+### Q-084 · 2026-12-02 · P7 · Helpful reminders (F-505, US-D11): who gets NTF-11 and NTF-12, when, how often, and the one-tap answer
+
+**Question:** PRD F-505 says "Eligible-again push; 'still available?' every S-28"; US-D11 asks for a push on the eligible
+date and a one-tap "Still available?" prompt; specs have the texts NTF-11 / NTF-12, the setting S-28
+(`availabilityNudgeDays`, 90) and the daily 03:00 job. Not decided: which donors get them, which day counts as
+"eligible", when the 90 days start and restart, how often an unanswered question repeats, what the one tap does and
+where it is, how a reminder respects the quiet hours, and practice donors.
+
+**Options:**
+1. **NTF-11 "You can donate again from today":** to a live donor who chose **Available**, on the Dhaka day of their
+   `eligibleFrom` (the day the Donate tab names, `donor.eligibleAgain`) — whole blood, as everywhere in the matching; a
+   donor who has never donated (`eligibleFrom` 0) gets none. Paused or "Not available" donors get none (a recent
+   choice). Read with a new index `by_eligible` (one day's range).
+2. **When the "Still available?" clock starts:** from the later of the last answer (`availabilityConfirmedAt`) and the
+   day the rest after a donation ended (`eligibleFrom`) — the days a donor cannot give do not count. Due when that is
+   S-28 whole Dhaka days ago (`rules/reminders.ts` `askStillAvailable`).
+3. **NTF-12 "Still available to donate?":** to a live, Available donor when the question is due, then again every S-28
+   days while there is no answer; the last nudge is kept in a new optional field `donorProfiles.availabilityNudgedAt`
+   (additive — no production data yet) and **an answer clears it**. Read with a new index `by_nudge` (`live`,
+   `availability`, `availabilityNudgedAt`, `availabilityConfirmedAt`), in two short lists: donors never asked whose
+   answer is old, and donors asked S-28 days ago or more — never the whole table.
+4. **What counts as an answer:** the one tap "Yes, still available" (`donors.confirmStillAvailable`, sets
+   `availabilityConfirmedAt`, no event), choosing Available / Paused / Not available (`donors.setAvailability`, as
+   before), and **the end of a pause** (`donors.endPauses` now sets `availabilityConfirmedAt` — the donor chose the
+   pause and its end; otherwise a donor could get NTF-13 "available again" and NTF-12 the next day). The admin
+   freshness % (SCR-A01) counts a pause end as a recent confirmation.
+5. **Where the one tap is:** an info banner on the Donate tab's status card while the question is due (`donors.getMine`
+   returns `askStillAvailable`): title and body, one button "Yes, still available"; choosing Paused or Not available
+   above answers it too. The push opens `/donor`. New copy (EN / BN, a table under SCR-D01): `donor.stillAvailable.title`
+   "Still available to donate?" / "এখনো রক্ত দিতে প্রস্তুত?"; `donor.stillAvailable.body` "If something has changed,
+   choose “Paused” or “Not available” above." / "কিছু বদলে থাকলে ওপরে “বিরতি” বা “এখন পারব না” বেছে নিন।";
+   `donor.stillAvailable.yes` "Yes, still available" / "হ্যাঁ, এখনো প্রস্তুত"; `donor.stillAvailable.done` "Thanks for
+   confirming." / "নিশ্চিত করার জন্য ধন্যবাদ।".
+6. **When they arrive:** the daily job (`reminders.daily`, 03:00 Dhaka) plans each reminder for the end of the quiet
+   hours S-21 and then of the donor's own quiet hours, and checks again when it goes (switch still on; for NTF-11 the
+   same `eligibleFrom` and still live and Available; for NTF-12 still due). Android channel `updates` (not the
+   emergency channel). 100 donors per transaction, each part continues itself.
+7. **Switch:** everything only while `features.reminders` is on (default off); while off,
+   `donors.confirmStillAvailable` answers `ERR_NOT_FOUND`, `askStillAvailable` is false and the job sends nothing.
+8. **Practice area:** practice donors get the same reminders, marked practice (`isDemo`) — real and practice never mix.
+
+**Recommendation:** 1–8 as written.
+
+**Review fixes (PR #27, 2026-12-02) — what the code review changed in the answers above:**
+1. **Live (answers 1, 3, 5, 6):** the stored `live` flag can lag behind the rule (a suspension, a frozen account, a new
+   consent version), so the whole live rule (`isLiveNow`, as in matching) runs again before a reminder is planned and
+   when it goes; a donor it no longer lets in is not asked, not marked and not sent anything, and the Donate tab asks
+   only when the profile is live.
+2. **Quiet hours (answer 6):** a reminder goes at the first moment outside both the quiet hours S-21 and the donor's
+   own — the end of one can fall inside the other. When the two together cover the whole day, it goes when S-21 ends.
+
+**Decision 2026-12-02 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied
+
+### Q-085 · 2026-12-02 · P7 · Security fix without an SDK change: `ws` inside `convex` (npm audit high)
+`npm audit --omit=dev --audit-level=high` (CI) started failing on 2026-12-02: GHSA-37g9-w4hg-h9qr (published after
+the last green run) covers `ws` 8.0.0–8.22.2 (memory exhaustion through automatic pong replies). `convex` 1.51.0 pins
+`ws` to exactly 8.21.0, and no `convex` release has a patched pin yet (npm's own fix would be a downgrade to
+`convex@1.31.7`), so the lockfile alone cannot move it as it did for `cross-spawn`.
+
+**Options:** 1. `package.json` `overrides` `convex → ws 8.23.1` (patched; the same version `@google/genai` already
+uses here, so no new package) and the one lockfile entry; 2. wait for a `convex` release and leave CI red;
+3. downgrade `convex`.
+
+**Recommendation:** 1, as for `decode-uri-component` (Q-006 item 3). `ws` is plain JavaScript (no native code), and
+Expo's fingerprint reads only `package.json` scripts and native modules, so no native build is needed (the fingerprint
+compare before the next `eas update` checks it). Remove the override when `convex` pins a patched `ws`.
+
+**Decision 2026-12-02 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied

@@ -661,7 +661,7 @@ Template per screen: **Purpose · Layout (top → bottom) · Copy · States · B
 #### SCR-D01 · Donate tab · `/donor`
 **No donor profile:** illustration + `donor.intro.title` + 3 bullets + button `donor.intro.cta` → `/donor/setup`.
 **Donor profile exists (dashboard):**
-1. **Status card:** availability segmented control (Available / Paused / Not available) — Paused opens a sheet (1 week, 1 month, until date — VAL-20; the sheet shows the result as `donor.paused`, the card shows it while paused; Q-034); below: eligibility line (`donor.eligibleNow` or `donor.eligibleAgain`); if profile not live: reason banner (`donor.notLive.phone` / `donor.notLive.consent` / `donor.notLive.group`).
+1. **Status card:** availability segmented control (Available / Paused / Not available) — Paused opens a sheet (1 week, 1 month, until date — VAL-20; the sheet shows the result as `donor.paused`, the card shows it while paused; Q-034); below: eligibility line (`donor.eligibleNow` or `donor.eligibleAgain`); if profile not live: reason banner (`donor.notLive.phone` / `donor.notLive.consent` / `donor.notLive.group`). While `features.reminders` is on (F-505, Q-084) and a live, Available donor has not confirmed or changed their availability for S-28 days (days of rest after a donation do not count; `donors.getMine.askStillAvailable`): an info banner `donor.stillAvailable.title` + `donor.stillAvailable.body` with the button `donor.stillAvailable.yes` → `donors.confirmStillAvailable` (optimistic: the banner goes at once; toast `donor.stillAvailable.done`; on failure it comes back with an error toast). Choosing Paused or Not available answers it too.
 2. **Requests for you** → `/alerts` (badge count).
 3. **Alerts health:** if push permission not granted or token missing → warning banner `donor.alertsOff` + "Fix" → `/donor/alert-guide`.
 4. Links: Alert & privacy settings · Donation history (if-time) · Can I donate? (if-time) · Hide my donor profile.
@@ -690,6 +690,10 @@ Template per screen: **Purpose · Layout (top → bottom) · Copy · States · B
 | `donor.pauseSheet.untilDate` | Until a date | একটি তারিখ পর্যন্ত |
 | `donor.pauseSheet.date` | Pause until | যে তারিখ পর্যন্ত বিরতি |
 | `donor.pauseSheet.confirm` | Pause | বিরতি নিন |
+| `donor.stillAvailable.title` | Still available to donate? | এখনো রক্ত দিতে প্রস্তুত? |
+| `donor.stillAvailable.body` | If something has changed, choose “Paused” or “Not available” above. | কিছু বদলে থাকলে ওপরে “বিরতি” বা “এখন পারব না” বেছে নিন। |
+| `donor.stillAvailable.yes` | Yes, still available | হ্যাঁ, এখনো প্রস্তুত |
+| `donor.stillAvailable.done` | Thanks for confirming. | নিশ্চিত করার জন্য ধন্যবাদ। |
 **States:** loading skeleton; error → `CMP-ErrorState`; availability change is optimistic (outbox) with revert + toast on failure.
 **Events:** `availability_changed{state}`.
 
@@ -1414,6 +1418,7 @@ export default defineSchema({
     availability: v.union(v.literal("available"), v.literal("paused"), v.literal("unavailable")),
     pausedUntil: v.optional(v.number()),
     availabilityConfirmedAt: v.number(),          // for the 90-day freshness metric
+    availabilityNudgedAt: v.optional(v.number()), // last NTF-12 "Still available?"; cleared by an answer (S-28, Q-084)
     eligibleFrom: v.number(),                     // computed by rules/eligibility.ts on every change
     eligibleFromPlatelets: v.number(),
     callMode,                                     // D16 default per donor
@@ -1432,7 +1437,9 @@ export default defineSchema({
   }).index("by_profile", ["profileId"])
     .index("by_match", ["isDemo", "live", "bloodGroup", "districtId"])
     .index("by_upazila", ["isDemo", "live", "upazilaId"])
-    .index("by_pause", ["availability", "pausedUntil"]),   // hourly cron: pauses that have ended (Q-034)
+    .index("by_pause", ["availability", "pausedUntil"])    // hourly cron: pauses that have ended (Q-034)
+    .index("by_eligible", ["eligibleFrom"])                 // daily cron: NTF-11, rest ends today (Q-084)
+    .index("by_nudge", ["live", "availability", "availabilityNudgedAt", "availabilityConfirmedAt"]), // daily cron: NTF-12 (S-28, Q-084)
 
   volunteerProfiles: defineTable({
     profileId: v.id("profiles"),
@@ -1854,11 +1861,11 @@ practiceAccounts 1─0..1 profiles (authUserId, made at onboarding)
 ### 6.3 Donors and responses
 | Function | Type | Args | Returns | Who | Errors | Side effects |
 |---|---|---|---|---|---|---|
-| `donors.getMine` | query | — | `{donor, eligibleFrom, eligibleFromPlatelets, live, notLiveReasons[]}` | member | — | — |
+| `donors.getMine` | query | — | `{donor, eligibleFrom, eligibleFromPlatelets, askStillAvailable, live, notLiveReasons[]}` (`askStillAvailable`: SCR-D01 "Still available?" — F-505, Q-084; false while `features.reminders` is off) | member | — | — |
 | `donors.upsert` | mutation | `{bloodGroup, gender, divisionId, districtId, upazilaId, areaText?, institution?, travelRange, neverDonated, lastDonationDate?, lastDonationType?, plateletOptIn, callMode, checklist: {weight, health, screening}, healthConsentVersion}` | `{live, notLiveReasons}` | member | `ERR_VALIDATION` | Eligibility computed; `consents` (donor_health_contact); event `donor_profile_live` on first live |
-| `donors.setAvailability` | mutation | `{availability, pausedUntil?}` (`pausedUntil` = the last day, "YYYY-MM-DD", required for `paused`; the pause ends that morning when the quiet hours S-21 end — Q-034) | `null` | donor | `ERR_VALIDATION` (VAL-20) | `availabilityConfirmedAt`; event `availability_changed` |
+| `donors.setAvailability` | mutation | `{availability, pausedUntil?}` (`pausedUntil` = the last day, "YYYY-MM-DD", required for `paused`; the pause ends that morning when the quiet hours S-21 end — Q-034) | `null` | donor | `ERR_VALIDATION` (VAL-20) | `availabilityConfirmedAt`; clears `availabilityNudgedAt` (Q-084); event `availability_changed` |
 | `donors.updateSettings` | mutation | partial `{plateletOptIn, callMode, volunteersMayCall, verifiedRequestsOnly, alertCapPerDay, quietStart, quietEnd, urgentOverride, hidden, travelRange, divisionId, districtId, upazilaId, gender, lastDonationDate, lastDonationType}` | `null` | donor | `ERR_VALIDATION` | `live`/eligibility recomputed |
-| `donors.confirmStillAvailable` | mutation | — | `null` | donor | — | `availabilityConfirmedAt = now` |
+| `donors.confirmStillAvailable` | mutation | — | `null` | donor | `ERR_NOT_FOUND` while `features.reminders` is off | `availabilityConfirmedAt = now`; clears `availabilityNudgedAt` (Q-084) |
 | `donors.history` | query | — | `{donations: [{responseId, date, place: {en, bn}, group, component}], total, milestones: [{count, earned, left}], eligibleFrom}` or `null` (switch off, no donor profile; Q-083) | donor | — | (if-time) |
 | `responses.inbox` | query | — | `{needsAnswer[], saidYes[], earlier[]}` | donor | — | — |
 | `responses.getForDonor` 📞 | query | `{requestId}` | `{request (no phone/patient unless confirmed), myResponse, requester?: {firstName, phone}, patientName?, ward?, hospital: {name, lat, lng}, trackRecord}` | donor with a response | `ERR_NOT_FOUND` | — |
@@ -1954,8 +1961,8 @@ already verified on another account gets `errors.ERR_PHONE_IN_USE` and nothing c
 | `internal.admin.bootstrap.bootstrapSuperAdmin` (`convex/admin/bootstrap.ts`) | Run **once per deployment from the CLI** by the developer: `npx convex run admin/bootstrap:bootstrapSuperAdmin '{"email":"<team Google email>"}'` (add `--prod` for production) | Refuses if any super-admin exists or the account has not finished onboarding; sets `role: "superadmin"`; audit `role_changed` with actor `system`. Internal only — never callable from the app |
 | `internal.lifecycle.confirmationPrompt` | first contact shared + S-19; reminder + S-19b | NTF-10 to requester and confirmed donors without an outcome |
 | `crons: every 5 min` | — | `stats.computeSnapshots` (public + admin) |
-| `crons: hourly` | — | End suspensions (`internal.admin.people.endSuspensions`: `statusUntil` passed → `active`, audit by the system, no notification, 100 per run — Q-051); expire `phoneVerifications`; end pauses (→ available + NTF-13; `internal.donors.endPauses`, 100 per run, more in a follow-up run) |
-| `crons: daily 03:00 Asia/Dhaka` | — | NTF-11 eligible-again; NTF-12 availability nudges (S-28); retention (slips S-26 and uploads no request or export keeps — Q-081, personal fields S-35, AI logs S-36, events > 90 days → `dailyRollups`, expired exports, deletions due S-27); daily backup export (NFR-03); usage counters (Cloudinary Usage API) |
+| `crons: hourly` | — | End suspensions (`internal.admin.people.endSuspensions`: `statusUntil` passed → `active`, audit by the system, no notification, 100 per run — Q-051); expire `phoneVerifications`; end pauses (→ available + NTF-13; `internal.donors.endPauses`, 100 per run, more in a follow-up run; the end counts as the donor's latest answer, `availabilityConfirmedAt` — Q-084) |
+| `crons: daily 03:00 Asia/Dhaka` | — | NTF-11 eligible-again; NTF-12 availability nudges (S-28) — both `reminders.daily`, only while `features.reminders` is on, each sent at the first moment outside both the quiet hours S-21 and the donor's own, and checked again then with the whole live rule, as in matching (Q-084); retention (slips S-26 and uploads no request or export keeps — Q-081, personal fields S-35, AI logs S-36, events > 90 days → `dailyRollups`, expired exports, deletions due S-27); daily backup export (NFR-03); usage counters (Cloudinary Usage API) |
 | `crons: Monday 09:00 Asia/Dhaka` | — | Weekly AI summary from aggregates (if-time) |
 
 ### 6.7 Error codes (`errors.<CODE>` in i18n)

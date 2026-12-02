@@ -244,6 +244,22 @@ export function pauseEndedText(language: Language): { title: string; body: strin
   };
 }
 
+/** NTF-11 — the donor's rest after a donation ends today (F-505). */
+export function eligibleAgainText(language: Language): { title: string; body: string } {
+  return {
+    title: copyText('notifications.NTF-11.title', language),
+    body: copyText('notifications.NTF-11.body', language),
+  };
+}
+
+/** NTF-12 — "Still available to donate?" every S-28 days without an answer (F-505). */
+export function stillAvailableText(language: Language): { title: string; body: string } {
+  return {
+    title: copyText('notifications.NTF-12.title', language),
+    body: copyText('notifications.NTF-12.body', language),
+  };
+}
+
 /** NTF-16 — a standby donor moved up to a confirmed slot. */
 export function nowConfirmedText(
   bloodGroup: RequestGroup,

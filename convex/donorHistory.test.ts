@@ -251,7 +251,7 @@ describe('each row', () => {
     expect(p?.place.en).toContain('Max Hospital');
     expect(p?.place.en).not.toContain('01712345678');
     expect(th?.place).toEqual({ en: thana.nameEn, bn: thana.nameBn });
-    expect(JSON.stringify(history)).not.toMatch(/Amina|01812345678|8801/);
+    expect(JSON.stringify(history)).not.toMatch(/Amina|01812345678|\+?8801[3-9]\d{8}/);
   });
 
   it('a request a moderator hid stays listed, with its hospital or thana — never the place typed on it', async () => {

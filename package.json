@@ -98,6 +98,9 @@
   },
   "private": true,
   "overrides": {
-    "decode-uri-component": "0.5.1"
+    "decode-uri-component": "0.5.1",
+    "convex": {
+      "ws": "8.23.1"
+    }
   }
 }
