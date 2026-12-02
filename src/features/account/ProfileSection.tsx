@@ -73,6 +73,8 @@ function ProfileForm({ profile, save, close }: Pick<ProfileSectionProps, 'profil
   };
 
   const submit = async () => {
+    // The number's "done" key can send while a save is still on its way.
+    if (busy) return;
     setBanner(null);
     const found = validate();
     setErrors(found);
