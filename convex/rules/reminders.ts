@@ -52,7 +52,16 @@ export function stillAvailableNudgeDue(donor: ReminderDonor, now: number, days: 
   return donor.availabilityNudgedAt === undefined || donor.availabilityNudgedAt < staleBefore(now, days);
 }
 
-/** A reminder never arrives in the quiet hours (S-21), nor in the donor's own. */
+/**
+ * A reminder never arrives in the quiet hours (S-21), nor in the donor's own: the first moment outside both (the end of
+ * one can fall inside the other). When the two together cover the whole day, the end of the quiet hours S-21.
+ */
 export function reminderSendAt(now: number, quiet: Hours, donor: { quietStart: string; quietEnd: string }): number {
-  return afterQuietHours(afterQuietHours(now, quiet.start, quiet.end), donor.quietStart, donor.quietEnd);
+  let at = now;
+  for (let pass = 0; pass < 4; pass++) {
+    const next = afterQuietHours(afterQuietHours(at, quiet.start, quiet.end), donor.quietStart, donor.quietEnd);
+    if (next === at) return at;
+    at = next;
+  }
+  return afterQuietHours(now, quiet.start, quiet.end);
 }

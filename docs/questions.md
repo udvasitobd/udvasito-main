@@ -2072,4 +2072,12 @@ where it is, how a reminder respects the quiet hours, and practice donors.
 
 **Recommendation:** 1–8 as written.
 
+**Review fixes (PR #27, 2026-12-02) — what the code review changed in the answers above:**
+1. **Live (answers 1, 3, 5, 6):** the stored `live` flag can lag behind the rule (a suspension, a frozen account, a new
+   consent version), so the whole live rule (`isLiveNow`, as in matching) runs again before a reminder is planned and
+   when it goes; a donor it no longer lets in is not asked, not marked and not sent anything, and the Donate tab asks
+   only when the profile is live.
+2. **Quiet hours (answer 6):** a reminder goes at the first moment outside both the quiet hours S-21 and the donor's
+   own — the end of one can fall inside the other. When the two together cover the whole day, it goes when S-21 ends.
+
 **Decision 2026-12-02 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied

@@ -3,7 +3,9 @@
  * NTF-11 "You can donate again from today" to live, available donors whose rest ends today, and NTF-12 "Still available
  * to donate?" to live, available donors who have not confirmed or changed their availability for S-28 days (then again
  * every S-28 days until they answer). Each reminder is planned for the end of the quiet hours (S-21) and of the donor's
- * own, and checked again when it goes. Who and when: `rules/reminders.ts`. Practice donors are treated alike.
+ * own, and checked again when it goes. Who and when: `rules/reminders.ts`. The stored `live` flag can lag behind the
+ * rule (a suspension, a new consent version), so the whole live rule runs again before a reminder is planned and when it
+ * goes, as in matching. Practice donors are treated alike.
  */
 import { v } from 'convex/values';
 
@@ -11,6 +13,7 @@ import { internal } from './_generated/api';
 import type { Doc } from './_generated/dataModel';
 import { internalMutation, type MutationCtx } from './_generated/server';
 import { eligibleAgainText, stillAvailableText } from './_lib/alertText';
+import { isLiveNow } from './_lib/donors';
 import { getSetting, getSettings } from './_lib/settings';
 import { sendAlert } from './_lib/push';
 import {
@@ -21,6 +24,7 @@ import {
   staleBefore,
   stillAvailableNudgeDue,
 } from './rules/reminders';
+import type { Settings } from './rules/settings';
 import { addDays, dhakaDate, dhakaMidnight } from './rules/time';
 
 /** Donor rows read per transaction; each part of the job continues itself until it has seen every one. */
@@ -54,10 +58,10 @@ export const eligibleAgain = internalMutation({
         q.gte('eligibleFrom', dhakaMidnight(today)).lt('eligibleFrom', dhakaMidnight(addDays(today, 1))),
       )
       .paginate({ cursor, numItems: REMINDER_BATCH });
-    const { quietHours } = await getSettings(ctx);
+    const settings = await getSettings(ctx);
     for (const donor of page.page) {
-      if (!eligibleAgainToday(donor, now)) continue;
-      await ctx.scheduler.runAt(reminderSendAt(now, quietHours, donor), internal.reminders.send, {
+      if (!eligibleAgainToday(donor, now) || !(await liveNow(ctx, donor, now, settings))) continue;
+      await ctx.scheduler.runAt(reminderSendAt(now, settings.quietHours, donor), internal.reminders.send, {
         donorId: donor._id,
         template: 'NTF-11',
         eligibleFrom: donor.eligibleFrom,
@@ -78,7 +82,8 @@ export const eligibleAgain = internalMutation({
 export const stillAvailable = internalMutation({
   args: { now: v.number(), round, cursor },
   handler: async (ctx, { now, round, cursor }) => {
-    const { availabilityNudgeDays: days, quietHours } = await getSettings(ctx);
+    const settings = await getSettings(ctx);
+    const days = settings.availabilityNudgeDays;
     const before = staleBefore(now, days);
     const page = await ctx.db
       .query('donorProfiles')
@@ -97,9 +102,9 @@ export const stillAvailable = internalMutation({
       )
       .paginate({ cursor, numItems: REMINDER_BATCH });
     for (const donor of page.page) {
-      if (!stillAvailableNudgeDue(donor, now, days)) continue;
+      if (!stillAvailableNudgeDue(donor, now, days) || !(await liveNow(ctx, donor, now, settings))) continue;
       await ctx.db.patch(donor._id, { availabilityNudgedAt: now });
-      await ctx.scheduler.runAt(reminderSendAt(now, quietHours, donor), internal.reminders.send, {
+      await ctx.scheduler.runAt(reminderSendAt(now, settings.quietHours, donor), internal.reminders.send, {
         donorId: donor._id,
         template: 'NTF-12',
       });
@@ -119,11 +124,17 @@ export const send = internalMutation({
     eligibleFrom: v.optional(v.number()),
   },
   handler: async (ctx, { donorId, template, eligibleFrom }) => {
-    if (!(await getSetting(ctx, 'features')).reminders) return null;
+    const settings = await getSettings(ctx);
+    if (!settings.features.reminders) return null;
     const donor = await ctx.db.get(donorId);
-    if (!donor || !(await stillDue(ctx, donor, template, eligibleFrom))) return null;
-    const profile = await ctx.db.get(donor.profileId);
-    if (!profile) return null;
+    const profile = donor && (await ctx.db.get(donor.profileId));
+    if (!donor || !profile) return null;
+    const now = Date.now();
+    const due =
+      template === 'NTF-11'
+        ? eligibleFrom !== undefined && eligibleAgainStillDue(donor, eligibleFrom)
+        : askStillAvailable(donor, now, settings.availabilityNudgeDays);
+    if (!due || !isLiveNow(profile, donor, now, settings)) return null;
     const text = template === 'NTF-11' ? eligibleAgainText(profile.language) : stillAvailableText(profile.language);
     await sendAlert(ctx, {
       recipientId: profile._id,
@@ -137,12 +148,12 @@ export const send = internalMutation({
   },
 });
 
-async function stillDue(
+async function liveNow(
   ctx: MutationCtx,
   donor: Doc<'donorProfiles'>,
-  template: 'NTF-11' | 'NTF-12',
-  eligibleFrom: number | undefined,
+  now: number,
+  settings: Settings,
 ): Promise<boolean> {
-  if (template === 'NTF-11') return eligibleFrom !== undefined && eligibleAgainStillDue(donor, eligibleFrom);
-  return askStillAvailable(donor, Date.now(), await getSetting(ctx, 'availabilityNudgeDays'));
+  const profile = await ctx.db.get(donor.profileId);
+  return profile !== null && isLiveNow(profile, donor, now, settings);
 }

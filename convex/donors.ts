@@ -84,7 +84,8 @@ export const getMine = memberQuery({
       donor: ownDonor(donor),
       eligibleFrom: donor.eligibleFrom,
       eligibleFromPlatelets: donor.eligibleFromPlatelets,
-      askStillAvailable: features.reminders && askStillAvailable(donor, Date.now(), availabilityNudgeDays),
+      askStillAvailable:
+        features.reminders && state.live && askStillAvailable(donor, Date.now(), availabilityNudgeDays),
       ...state,
     };
   },

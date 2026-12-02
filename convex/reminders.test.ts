@@ -155,6 +155,17 @@ describe('NTF-11 “You can donate again from today”', () => {
     expect(await alertsTo(t, d.profileId, 'NTF-11')).toEqual([]);
   });
 
+  it('not when the live rule no longer lets the donor in (the stored flag can lag), planned or going', async () => {
+    const { t, where } = await setup();
+    const suspended = await donor(t, where, { eligibleFrom: TODAY, profile: { status: 'suspended' } });
+    const frozenLater = await donor(t, where, { eligibleFrom: TODAY });
+    await runDaily(t);
+    await t.run((ctx) => ctx.db.patch(frozenLater.profileId, { status: 'frozen' }));
+    await advanceTo(t, MORNING);
+    expect(await alertsTo(t, suspended.profileId, 'NTF-11')).toEqual([]);
+    expect(await alertsTo(t, frozenLater.profileId, 'NTF-11')).toEqual([]);
+  });
+
   it('a practice donor gets it in the practice area', async () => {
     const { t, where } = await setup();
     const p = await donor(t, where, { eligibleFrom: TODAY, isDemo: true, profile: { isDemo: true } });
@@ -250,6 +261,18 @@ describe('NTF-12 “Still available to donate?”', () => {
     expect(await alertsTo(t, d.profileId, 'NTF-12')).toEqual([]);
   });
 
+  it('not when the live rule no longer lets the donor in: not asked, not marked, not sent', async () => {
+    const { t, where } = await setup();
+    const oldConsent = await donor(t, where, { availabilityConfirmedAt: OLD, healthConsentVersion: '2026-01-01-old' });
+    const suspendedLater = await donor(t, where, { availabilityConfirmedAt: OLD });
+    await runDaily(t);
+    expect((await donorOf(t, oldConsent.donorProfileId)).availabilityNudgedAt).toBeUndefined();
+    await t.run((ctx) => ctx.db.patch(suspendedLater.profileId, { status: 'suspended' }));
+    await advanceTo(t, MORNING);
+    expect(await alertsTo(t, oldConsent.profileId, 'NTF-12')).toEqual([]);
+    expect(await alertsTo(t, suspendedLater.profileId, 'NTF-12')).toEqual([]);
+  });
+
   it('a practice donor gets it in the practice area', async () => {
     const { t, where } = await setup();
     const p = await donor(t, where, { availabilityConfirmedAt: OLD, isDemo: true, profile: { isDemo: true } });
@@ -295,5 +318,6 @@ describe('donors.confirmStillAvailable and the Donate-tab question', () => {
     expect(await ask({ availabilityConfirmedAt: OLD, eligibleFrom: NOW + 30 * DAY })).toBe(false);
     expect(await ask({ availabilityConfirmedAt: OLD, availability: 'unavailable' })).toBe(false);
     expect(await ask({ availabilityConfirmedAt: OLD, live: false })).toBe(false);
+    expect(await ask({ availabilityConfirmedAt: OLD, healthConsentVersion: '2026-01-01-old' })).toBe(false);
   });
 });

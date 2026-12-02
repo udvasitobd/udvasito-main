@@ -135,6 +135,15 @@ describe('reminderSendAt', () => {
     expect(reminderSendAt(NOW, QUIET, { quietStart: '00:00', quietEnd: '00:00' })).toBe(NOW + 4 * HOUR);
   });
 
+  it('never when the donor’s own quiet hours end inside the quiet hours (S-21)', () => {
+    const quiet = { start: '04:00', end: '07:00' };
+    expect(reminderSendAt(NOW, quiet, { quietStart: '22:00', quietEnd: '05:00' })).toBe(NOW + 4 * HOUR);
+  });
+
+  it('when the two together cover the whole day: the end of the quiet hours (S-21)', () => {
+    expect(reminderSendAt(NOW, QUIET, { quietStart: '06:00', quietEnd: '01:00' })).toBe(NOW + 4 * HOUR);
+  });
+
   it('outside any quiet hours: at once', () => {
     const noon = NOW + 9 * HOUR;
     expect(reminderSendAt(noon, QUIET, { quietStart: '00:00', quietEnd: '07:00' })).toBe(noon);
