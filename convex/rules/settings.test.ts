@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  ALERT_CAP_RANGE,
   checkSetting,
   crossCheck,
   defaultSettings,
@@ -12,6 +13,13 @@ import {
   seedValues,
   type SettingKey,
 } from './settings';
+
+describe('a donor’s own limits (SCR-D05, Q-087)', () => {
+  it('the alert cap range is S-20’s range', () => {
+    expect(SETTING_DEFS.donorAlertCapPerDay.range).toEqual(ALERT_CAP_RANGE);
+    expect(ALERT_CAP_RANGE).toEqual({ min: 1, max: 10 });
+  });
+});
 
 describe('settings definitions (specs §5.2)', () => {
   it('has every key of §5.2 (55 rows, grouped rows split → 65 keys)', () => {

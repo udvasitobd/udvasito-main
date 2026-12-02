@@ -164,6 +164,10 @@ export const DonorSetupScreen = lazyScreen(() =>
 export const DonorHistoryScreen = lazyScreen(() =>
   import('@/features/donor/DonorHistoryScreen').then((m) => m.DonorHistoryScreen),
 );
+/** SCR-D05 (Q-087). */
+export const DonorSettingsScreen = lazyScreen(() =>
+  import('@/features/donor/DonorSettingsScreen').then((m) => m.DonorSettingsScreen),
+);
 export const AboutScreen = lazyScreen(() => import('@/features/public/AboutScreen').then((m) => m.AboutScreen));
 export const DownloadScreen = lazyScreen(() =>
   import('@/features/public/DownloadScreen').then((m) => m.DownloadScreen),

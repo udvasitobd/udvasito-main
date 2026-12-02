@@ -2135,3 +2135,46 @@ status"; specs §6.1 has `profiles.updateProfile {name?, phone?}` → `null` (me
 **Recommendation:** 1 a, and 2–9 as written.
 
 **Decision 2026-12-02 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied
+
+
+### Q-087 · 2026-12-02 · P7 · Alert & privacy settings (SCR-D05, F-308 alert limits, US-D09): the missing screen
+SCR-D05 `/donor/settings` was never built (project_state: "alert settings D05 / hide profile … later phases"), so a
+donor cannot yet opt in to "Volunteers may call me directly" (V10) or hide their profile, and the P7 #9 alert limits
+(F-308, switch `alertLimits`) have no screen. Matching already honours every stored field (`rules/ranking.ts`,
+`rules/donorSearch.ts`); donor setup stores the defaults S-20 / S-21, `urgentOverride` and `verifiedRequestsOnly` off.
+Open points:
+
+1. **What the screen holds:** the core rows always — platelets (`donor.setup.platelets` with
+   `donor.setup.plateletsInfo`), "I'll call them" (`donor.setup.callMode`), `donorSettings.volunteersMayCall` (off by
+   default) and `donorSettings.hide`; with `features.alertLimits` on — `donorSettings.maxAlerts` (a stepper, the range
+   of S-20, 1–10), `donorSettings.quietHours` (two clock fields, from / to), `donorSettings.urgentOverride`, and the
+   rare-group tip `donorSettings.rareTip` for O−, A−, B−, AB−. "Edit area / travel range / gender / last donation"
+   stays where it is: "Update my donor details" (`donor.edit`) opens SCR-D02, which already recomputes eligibility.
+   **Recommendation:** as written; `donors.updateSettings` takes the settings fields only (`plateletOptIn, callMode,
+   volunteersMayCall, verifiedRequestsOnly, alertCapPerDay, quietStart, quietEnd, urgentOverride, hidden`), the place
+   and donation fields stay with `donors.upsert`.
+2. **"Only verified requests":** a request is verified only by a slip check (`features.slips`). Shown while both
+   `alertLimits` and `slips` are on. While `slips` is off no request can be verified, so the choice would silence the
+   donor with no way to see or undo it — **Recommendation:** matching and donor search treat it as off while `slips`
+   is off (the stored choice comes back when slips do).
+3. **Switch off:** the limit fields answer `ERR_NOT_FOUND` from `donors.updateSettings` while `alertLimits` is off
+   (the core fields always work); `verifiedRequestsOnly` also while `slips` is off. Stored limits keep working as now.
+4. **Hide:** turning it on asks first — a dialog titled `donorSettings.hide` with `donorSettings.hideConfirm` and the
+   buttons `donorSettings.hide` / `common.cancel`; turning it off shows the profile again at once. `live` is
+   recomputed (the "not hidden" part of §5.4). Answers already given (confirmed, standby) stay, as with a pause. While
+   hidden, the Donate tab shows an info banner `donorSettings.hideConfirm` with a button to this screen
+   (`donorSettings.title`), and the switch shows the same text as its helper.
+5. **Saving:** each change saves at once (optimistic, the specs' state line) with a toast; a failure moves it back
+   and shows the error as a toast. **Missing copy:** `donorSettings.saved` "Saved." / "সংরক্ষণ করা হয়েছে।";
+   `donorSettings.quietFrom` "From" / "থেকে"; `donorSettings.quietTo` "To" / "পর্যন্ত";
+   `donorSettings.maxAlertsValue_one` / `_other` "{{count}} alert" / "{{count}} alerts" — "{{count}}টি অ্যালার্ট";
+   `donorSettings.maxAlertsIncrease` "More alerts per day" / "দিনে আরও অ্যালার্ট";
+   `donorSettings.maxAlertsDecrease` "Fewer alerts per day" / "দিনে কম অ্যালার্ট".
+6. **Checks:** `alertCapPerDay` an integer in S-20's range, `quietStart` / `quietEnd` "HH:mm" (S-21's format), else
+   `ERR_VALIDATION` naming the field (the screen cannot send other values). Same start and end = no quiet hours
+   (`inQuietHours`). No audit entry and no event (specs list none).
+7. **Where:** a row `donorSettings.title` on the Donate tab (SlidersHorizontal); the screen loads on demand on the web.
+
+**Recommendation:** 1–7 as written.
+
+**Decision 2026-12-02 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied

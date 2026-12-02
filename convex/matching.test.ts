@@ -11,6 +11,7 @@ import { api, internal } from './_generated/api';
 import type { Id } from './_generated/dataModel';
 import type { MutationCtx } from './_generated/server';
 import { pushNotifications } from './_lib/push';
+import { defaultSettings } from './rules/settings';
 import { donor, postRequest, requestArgs, setupMatching as setup, signIn, type T } from './test.setup';
 
 const HOUR = 60 * 60 * 1000;
@@ -274,7 +275,7 @@ describe('wave 1', () => {
     expect(await notified(t, later.requestId)).toEqual([nightOwl.donorProfileId]);
   });
 
-  it('"verified requests only" donors wait for the slip check; S-37 no-shows go to the back', async () => {
+  it('"verified requests only" donors wait for the slip check (`slips` on); S-37 no-shows go to the back', async () => {
     const { t, where } = await setup();
     await t.run(async (ctx) => {
       const sizes = await ctx.db
@@ -282,6 +283,8 @@ describe('wave 1', () => {
         .withIndex('by_key', (q) => q.eq('key', 'waveSizes'))
         .unique();
       await ctx.db.patch(sizes!._id, { value: [1, 5, 8] });
+      // The choice counts only while a request can be verified (Q-087; donorSettings.test.ts covers `slips` off).
+      await ctx.db.insert('settings', { key: 'features', value: { ...defaultSettings().features, slips: true } });
     });
     await donor(t, where, { verifiedRequestsOnly: true });
     await donor(t, where, { noShowAt: [Date.now() - 10 * 24 * HOUR, Date.now() - 20 * 24 * HOUR] });

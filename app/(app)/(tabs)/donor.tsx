@@ -3,9 +3,9 @@
  * (Available / Paused / Not available — Paused opens the pause sheet, and tapping it again changes the date —
  * eligibility, why requests are not arriving yet, and "Still available to donate?" with a one-tap "Yes" while
  * `features.reminders` is on, Q-084), Requests for you (with the number waiting for an answer), alert
- * health ("Alerts may not reach you" + Fix → the alert guide), the alert guide itself, donation history (while
- * `features.donorHistory` is on, Q-083) and a way back into donor setup. Sections whose features are not built yet
- * stay hidden (specs §1.9): alert & privacy settings and "Hide my donor profile" join with their screens.
+ * health ("Alerts may not reach you" + Fix → the alert guide), the alert guide itself, alert & privacy settings
+ * (SCR-D05, Q-087 — while the profile is hidden, a banner says so and leads there), donation history (while
+ * `features.donorHistory` is on, Q-083) and a way back into donor setup.
  */
 import { api } from '@convex/_generated/api';
 import { dhakaDate, dhakaMidnight } from '@convex/rules/time';
@@ -27,7 +27,7 @@ import {
   useLanguage,
   useToast,
 } from '@/components';
-import { Bell, BellRing, Check, Droplet, History, Pencil } from '@/components/icons';
+import { Bell, BellRing, Check, Droplet, History, Pencil, SlidersHorizontal } from '@/components/icons';
 import { availabilityText, EligibilityLine, NotLiveBanner, type Availability } from '@/features/donor/DonorStatus';
 import { PauseSheet } from '@/features/donor/PauseSheet';
 import { needsHomeScreen, pushAvailable } from '@/features/push/device';
@@ -165,6 +165,20 @@ export default function DonateTab() {
         {t('tabs.donate')}
       </Text>
       <NotLiveBanner reasons={mine.notLiveReasons} returnTo="/donor" />
+      {mine.donor.hidden ? (
+        <Banner
+          kind="info"
+          text={t('donorSettings.hideConfirm')}
+          action={
+            <Button
+              label={t('donorSettings.title')}
+              variant="secondary"
+              size="sm"
+              onPress={() => router.push('/donor/settings')}
+            />
+          }
+        />
+      ) : null}
       <View className="gap-s4 rounded-md border border-line bg-app p-s4">
         <ChoiceGroup<Availability>
           label={t('donor.availability')}
@@ -216,6 +230,11 @@ export default function DonateTab() {
         {pushAvailable || needsHomeScreen() ? (
           <ListRow label={t('alertGuide.title')} icon={BellRing} onPress={() => router.push('/donor/alert-guide')} />
         ) : null}
+        <ListRow
+          label={t('donorSettings.title')}
+          icon={SlidersHorizontal}
+          onPress={() => router.push('/donor/settings')}
+        />
         {historyOn ? (
           <ListRow label={t('donorHistory.title')} icon={History} onPress={() => router.push('/donor/history')} />
         ) : null}
