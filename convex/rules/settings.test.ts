@@ -6,7 +6,6 @@ import {
   crossCheck,
   defaultSettings,
   FEATURE_KEYS,
-  isClockTime,
   isSettingKey,
   resolveSettings,
   SETTING_DEFS,
@@ -16,13 +15,6 @@ import {
 } from './settings';
 
 describe('a donor’s own limits (SCR-D05, Q-087)', () => {
-  it('a clock time is "HH:mm" from 00:00 to 23:59', () => {
-    for (const ok of ['00:00', '07:00', '22:30', '23:59']) expect(isClockTime(ok), ok).toBe(true);
-    for (const bad of ['', '7:00', '24:00', '12:60', '12:5', '12:00:00', ' 12:00', 'ab:cd']) {
-      expect(isClockTime(bad), bad).toBe(false);
-    }
-  });
-
   it('the alert cap range is S-20’s range', () => {
     expect(SETTING_DEFS.donorAlertCapPerDay.range).toEqual(ALERT_CAP_RANGE);
     expect(ALERT_CAP_RANGE).toEqual({ min: 1, max: 10 });

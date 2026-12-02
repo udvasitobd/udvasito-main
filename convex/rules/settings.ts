@@ -9,6 +9,7 @@
 import { z } from 'zod';
 
 import { DEFAULT_MONEY_WORDS } from './flags';
+import { CLOCK_TIME } from './time';
 
 export type Range = { min: number; max: number };
 
@@ -41,17 +42,12 @@ function intDef(defaultValue: number, min: number, max: number, ref: string, med
   return def(int(min, max), defaultValue, ref, { range: { min, max }, ...(medical ? { medical } : {}) });
 }
 
-const HH_MM = /^([01]\d|2[0-3]):[0-5]\d$/;
 const SEMVER = /^\d+\.\d+\.\d+$/;
 const SHA256 = /^[a-f0-9]{64}$/;
 const YMD = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
 /** Stored phone format (VAL-03). */
 export const STORED_PHONE = /^\+8801[3-9]\d{8}$/;
 
-/** A clock time "HH:mm" (S-21's format): a donor's own quiet hours (SCR-D05, Q-087) are checked with it too. */
-export function isClockTime(value: string): boolean {
-  return HH_MM.test(value);
-}
 /** S-20's range: a donor's own "Maximum alerts per day" (SCR-D05, Q-087) stays inside it too. */
 export const ALERT_CAP_RANGE: Range = { min: 1, max: 10 };
 
@@ -133,7 +129,7 @@ export const SETTING_DEFS = {
   // ── Alerts to donors (S-20, S-21) ──
   donorAlertCapPerDay: intDef(3, ALERT_CAP_RANGE.min, ALERT_CAP_RANGE.max, 'S-20'),
   quietHours: def(
-    z.object({ start: z.string().regex(HH_MM), end: z.string().regex(HH_MM) }).strict(),
+    z.object({ start: z.string().regex(CLOCK_TIME), end: z.string().regex(CLOCK_TIME) }).strict(),
     { start: '00:00', end: '07:00' },
     'S-21',
   ),

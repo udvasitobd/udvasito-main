@@ -61,6 +61,13 @@ function dhakaMinuteOfDay(timestamp: number): number {
   return d.getUTCHours() * 60 + d.getUTCMinutes();
 }
 
+/** A clock time "HH:mm", 00:00–23:59 (S-21's format; a donor's own quiet hours too — SCR-D05, Q-087). */
+export const CLOCK_TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+export function isClockTime(value: string): boolean {
+  return CLOCK_TIME.test(value);
+}
+
 function minutes(hhmm: string): number {
   const [h, m] = hhmm.split(':').map(Number) as [number, number];
   return h * 60 + m;

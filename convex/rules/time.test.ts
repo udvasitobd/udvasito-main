@@ -11,7 +11,17 @@ import {
   dhakaMidnightAfter,
   dhakaMonthStart,
   inQuietHours,
+  isClockTime,
 } from './time';
+
+describe('isClockTime (S-21’s format; a donor’s own quiet hours — Q-087)', () => {
+  it('is "HH:mm" from 00:00 to 23:59', () => {
+    for (const ok of ['00:00', '07:00', '22:30', '23:59']) expect(isClockTime(ok), ok).toBe(true);
+    for (const bad of ['', '7:00', '24:00', '12:60', '12:5', '12:00:00', ' 12:00', 'ab:cd']) {
+      expect(isClockTime(bad), bad).toBe(false);
+    }
+  });
+});
 
 describe('Dhaka calendar time (UTC+6, no daylight saving)', () => {
   it('dhakaDate uses Dhaka, not UTC', () => {

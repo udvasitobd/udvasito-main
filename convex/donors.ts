@@ -33,8 +33,8 @@ import {
 } from './rules/donationHistory';
 import { computeEligibility, type DonationHistory } from './rules/eligibility';
 import { askStillAvailable } from './rules/reminders';
-import { ALERT_CAP_RANGE, isClockTime } from './rules/settings';
-import { dhakaDate } from './rules/time';
+import { ALERT_CAP_RANGE } from './rules/settings';
+import { dhakaDate, isClockTime } from './rules/time';
 import {
   checkDonorChecklist,
   checkLastDonation,
