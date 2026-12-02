@@ -2216,3 +2216,37 @@ default") and the row `admin.settings.update {key, value, reason}` (admin). Open
 **Recommendation:** 1–7 as written.
 
 **Decision 2026-12-03 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied
+
+### Q-089 · 2026-12-03 · P7 · Hospitals & blood banks screen (F-906, US-A08, SCR-A11; switch `directoryUi`)
+SCR-A11 is one line in specs ("Table with search; add/edit form: name EN/BN (required), type, district, thana, address,
+blood-bank phone (VAL-03 or landline format `0\d{6,10}`), latitude/longitude (or "pick on map"), active"); the
+functions are `admin.directory.*` (admin, if-time) with no detail and no copy. The list is loaded today by
+`import-hospitals` (DEP-01, `admin/seed:upsertHospitals`). Open points:
+
+1. **Where:** `/admin/directory`, a row `admin.directory.title` in Admin tools while `features.directoryUi` is on,
+   for real admins only — the practice hospital stays on SCR-A09; for a practice account the list answers nothing and
+   a save is `ERR_DEMO_ISOLATION`.
+2. **List:** one district at a time (the first pilot district first, a district picker for the others), active and
+   inactive both (inactive ones carry a chip `admin.directory.inactive`), sorted by English name; a search box on
+   names and short names (the `search_all` index, both active states). Each row: name EN / BN, type, thana, and the
+   blood-bank number when there is one (an institution's public number — already shown to families, not a person's).
+3. **Form (add / edit, one sheet):** English name and Bangla name (VAL-30: required, 2–120 characters, the Bangla
+   one with Bangla letters), short names separated by `;` (VAL-31, as in the CSV: "CMCH; চমেক"; up to 20, each ≤ 40),
+   type (hospital / blood bank / clinic), district and thana (VAL-35: the thana is in the district), address (VAL-34:
+   optional, ≤ 200), blood-bank number (VAL-32: optional; a VAL-03 mobile, stored `+8801…`, or a landline `0` + an
+   area code that is not `1`, 7–11 digits — the specs' `0\d{6,10}` without the mobile-shaped `01…`; Bangla digits
+   read), latitude and longitude (VAL-33: decimals inside Bangladesh — "pick on map" waits for `pinMap`, so they are
+   typed from a map app, as for the practice hospital), **Active**. `searchText` and the division follow the form.
+4. **No delete:** **Active** off takes a hospital out of search and "Hospitals near you"; requests that name it keep
+   it. **Recommendation:** as written.
+5. **Checks and errors:** new rows VAL-30 – VAL-35 (specs §4), `ERR_VALIDATION` naming the field; the same English
+   name twice in one district → `validation.VAL-30.taken` on `nameEn`, as the import refuses it. `ERR_NOT_FOUND` while
+   the switch is off and for a practice hospital; an edit that changes nothing writes nothing.
+6. **Audit:** `hospital_saved`, actor the admin, target the hospital, meta `{change: "created" | "edited",
+   active}`; no reason asked (as `campaign_saved`). Action name `audit.hospital_saved` "Hospital list changed" /
+   "হাসপাতালের তালিকা বদলানো হয়েছে".
+7. **Missing copy:** see the SCR-A11 "Copy (Q-089)" table in specs.
+
+**Recommendation:** 1–7 as written.
+
+**Decision 2026-12-03 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied
