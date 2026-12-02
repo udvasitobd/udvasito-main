@@ -64,7 +64,8 @@ export function SettingsView({ settings }: { settings: SettingsData }) {
           />
         ))}
       </View>
-      {edited ? <SettingEditor row={edited} onClose={() => setEditing(null)} /> : null}
+      {/* One editor per row: opening another row starts from that row's value. */}
+      {edited ? <SettingEditor key={edited.key} row={edited} onClose={() => setEditing(null)} /> : null}
     </Screen>
   );
 }
