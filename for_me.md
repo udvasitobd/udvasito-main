@@ -672,6 +672,46 @@ profile"** button is gone; the Profile box itself stays.
 
 Tell Claude: **"edit profile check done"** — or what looked wrong (a photo helps; cover any phone number).
 
+### 👉 31. Check P7 feature 10 — "Hospitals & blood banks" (about 10 minutes, computer — on the test website now)
+**What it is:** a new admin screen to keep the hospital list up to date without the developer: add a hospital, fix a
+name or a number, or hide one that closed. Hidden hospitals stop showing up when families search. Nothing is ever
+deleted, and every change is written in the **Audit log**. **Use the team account on staging.udvasito.com.** (This
+is the test website — the hospital you add here never reaches the real one.)
+
+**A. Switch it on (2 minutes)** — the same as 👉 21 A (**dashboard.convex.dev** → **udvasito-staging** →
+**Production** → **Functions** → **admin/ops** → **setFeature** → **Run function**), with:
+```
+{"feature": "directoryUi", "enabled": true, "reason": "QA on the test website"}
+```
+→ **Run**. ✔ The answer lists all switches with `"directoryUi": true`.
+
+**B. Look (2 minutes)** — **Admin** tab → **Admin tools** ✔ a new row **"Hospitals & blood banks"** (with a small
+hospital icon) → tap it ✔ a **Search by name or short name** box, an **Add hospital** button, and the hospitals of
+Chattogram sorted by English name — each card shows the English and Bangla names, a type label (**Hospital**,
+**Blood bank** or **Clinic**), the thana and, if there is one, the blood-bank number. (If no hospitals were loaded on
+the test website yet, it says **"No hospitals in this district yet."** — that is fine.)
+
+**C. Add, find, change, hide (5 minutes)**
+1. **Add hospital** ✔ a form opens. Fill in: English name **QA Test Hospital**, Bangla name **কিউএ পরীক্ষা হাসপাতাল**,
+   short names **QATH; কিউএ**, thana **any**, blood-bank number **031-619400**, latitude **22.3592**, longitude
+   **91.8317** → **Save** ✔ **"Hospital list saved."** and the card appears in the list.
+2. Type **qath** in the search box ✔ only **QA Test Hospital** is left. Clear the box.
+3. Wrong values are caught: tap the card → change the Bangla name to **QA** → **Save** ✔ red text **"Write this name
+   in Bangla."**; put the Bangla name back, change the number to **12345** → **Save** ✔ **"Enter a mobile number or
+   a landline number with its area code."**; put **031-619400** back, swap the two map numbers (latitude **91.8317**,
+   longitude **22.3592**) → **Save** ✔ **"Enter the latitude and longitude of a place in Bangladesh (from a map
+   app)."** Put them back.
+4. In the same form switch **Shown to families** off → **Save** ✔ the card now has a label **"Not shown to
+   families"**.
+5. Open a new **Request blood** form (you don't have to send it) → in the hospital box type **QATH** ✔ **QA Test
+   Hospital is not offered** (it is hidden). Leave the form.
+6. **Admin** → **Audit log** ✔ two rows **"Hospital list changed"** with your name.
+
+**D. Switch it off again** — step A with `"enabled": false` and the reason `"QA finished"` ✔ the **Hospitals & blood
+banks** row is gone from **Admin tools**. (The QA hospital stays hidden on the test website; that is fine.)
+
+Tell Claude: **"hospital list check done"** — or what looked wrong (a photo helps).
+
 ### 👉 30. Check P7 feature 10 — "Edit rule settings" (about 10 minutes, computer — on the test website now)
 **What it is:** **Admin** → **Rule settings** used to be read-only. With the switch `settingsEdit` on, each setting an
 admin may change gets a **Change** button: you type the new value, give a reason, and it is saved and written in the

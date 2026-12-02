@@ -3,7 +3,7 @@
 > Read this FIRST in every new context window, after CLAUDE.md. Keep it short and current.
 > Update it at the end of every slice. The human guide is `for_me.md`.
 
-Last updated: 2026-12-03 — P7 #1–#4, #7, #8, all of #9 and #10 settingsEdit merged into staging (PR #19–#30); next: #10 directoryUi (F-906, SCR-A11).
+Last updated: 2026-12-03 — P7 #1–#4, #7, #8, all of #9 and #10 settingsEdit + directoryUi merged into staging (PR #19–#31); next: #10 faqUi (F-907).
 
 ## NOW (2026-12-01) — P7 building (one branch per feature from staging; Chrome still paused)
 - Developer: build every phase, code-review, merge (pre-approved). STILL ASK: prod deploy, EAS native build, new
@@ -148,6 +148,15 @@ Last updated: 2026-12-03 — P7 #1–#4, #7, #8, all of #9 and #10 settingsEdit 
   convex/admin/settingsEdit.test.ts), 598fba6 UI (src/features/admin/SettingEditor.tsx on ReasonSheet, pure
   settingEdit.ts editShape/draftOf/valueOf + test), 260951b review fix (editor keyed per row). Web shell 610975 B.
   for_me 👉 30.
+- #10 directoryUi MERGED into staging (PR #31, 9ace9ea; Convex deployed, no schema change), Q-089: 6c3d3cc server
+  (convex/admin/directory.ts: `list` adminQuery {districtId?, text?} → {districtId, districts (pilot), hospitals}
+  or null while off / practice — by_district for both active states, search_all with text; `save` adminMutation:
+  ERR_NOT_FOUND off / practice hospital, ERR_DEMO_ISOLATION, `rules/hospitals.checkHospitalFields` VAL-30..34 (first
+  error), VAL-35 thana-in-district, VAL-30.taken same nameEn per district, replace() drops emptied address/number,
+  no-change edit writes nothing, audit `hospital_saved` {change, active}; convex/admin/directory.test.ts), 62aa097
+  UI (src/features/admin/DirectoryScreen.tsx + HospitalSheet.tsx, `/admin/directory`, Tools row behind
+  features.directoryUi && !practice), a8daf23 review fix (the last list stays while the next loads). Web shell 611320 B (3080 left). Local typed routes patched for
+  /admin/directory. for_me 👉 31.
 
 ## NOW (2026-11-30) — P6 building (developer: "finish all the phases and code-review, merge"; Chrome paused)
 - New session (different Claude account): **Claude in Chrome is unavailable until the developer says so** → verify
