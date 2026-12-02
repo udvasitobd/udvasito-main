@@ -32,7 +32,7 @@ import {
 import { errorMessage, errorText } from '@/lib/errors';
 import { intlLocale, type Language } from '@/lib/language';
 
-type Listed = NonNullable<FunctionReturnType<typeof api.admin.directory.list>>;
+export type Listed = NonNullable<FunctionReturnType<typeof api.admin.directory.list>>;
 export type Hospital = Listed['hospitals'][number];
 export type District = Listed['districts'][number];
 

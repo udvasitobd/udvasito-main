@@ -16,7 +16,7 @@ import { Banner, Button, Chip, Input, Screen, Select, SkeletonCard, Text, useLan
 import { Plus } from '@/components/icons';
 import { toBanglaDigits } from '@/lib/dates';
 
-import { HospitalSheet, placeOptions, type Hospital } from './HospitalSheet';
+import { HospitalSheet, placeOptions, type Hospital, type Listed } from './HospitalSheet';
 
 export function DirectoryScreen() {
   const { t } = useTranslation();
@@ -29,10 +29,14 @@ export function DirectoryScreen() {
     const timer = setTimeout(() => setQuery(text.trim()), 300);
     return () => clearTimeout(timer);
   }, [text]);
-  const data = useQuery(api.admin.directory.list, {
+  const loaded = useQuery(api.admin.directory.list, {
     ...(districtId ? { districtId } : {}),
     ...(query ? { text: query } : {}),
   });
+  // While another district or search loads, the last answer stays (no blank list, no controls jumping away).
+  const [last, setLast] = useState<Listed | null>(null);
+  if (loaded && loaded !== last) setLast(loaded);
+  const data = loaded === undefined ? (last ?? undefined) : loaded;
   const districtOptions = useMemo(() => placeOptions(data?.districts ?? [], language), [data?.districts, language]);
 
   if (data === null) {
