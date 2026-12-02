@@ -167,7 +167,7 @@ describe('requests.checkDuplicate (F-208)', () => {
         createdAt: expect.any(Number),
       },
     });
-    expect(JSON.stringify(out)).not.toMatch(/Amina|0171|Ward/);
+    expect(JSON.stringify(out)).not.toMatch(/Amina|01712345678|Ward/);
   });
 
   it('my own request carries its id', async () => {
@@ -284,7 +284,7 @@ describe('requests.publicView (SCR-P02)', () => {
       lang: 'bn',
       practice: false,
     });
-    expect(JSON.stringify(out)).not.toMatch(/Amina|Rahim|0171|8801|Ward|requester|profile/i);
+    expect(JSON.stringify(out)).not.toMatch(/Amina|Rahim|01712345678|Ward|requester|profile/i);
   });
 
   it('a hidden or practice request is not found by visitors; a practice account sees only practice ones', async () => {

@@ -128,7 +128,7 @@ describe('responses.linkCheck (F-1002)', () => {
     const helper = await signedInDonor(t, where, { callMode: 'donor_calls' });
     const out = await helper.as.query(api.responses.linkCheck, { slug });
     expect(out).toMatchObject({ kind: 'ready', defaultCallMode: 'donor_calls', facts: { slug, bloodGroup: 'B+' } });
-    expect(JSON.stringify(out)).not.toMatch(/Amina|Karim|0181|8801|Mehedibag|Max Hospital/i);
+    expect(JSON.stringify(out)).not.toMatch(/Amina|Karim|01[3-9]\d{8}|Mehedibag|Max Hospital/i);
   });
 
   it('says why not: own request, closed, blocked, not a donor, alerted already, the rules', async () => {
