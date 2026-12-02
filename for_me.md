@@ -672,6 +672,45 @@ profile"** button is gone; the Profile box itself stays.
 
 Tell Claude: **"edit profile check done"** — or what looked wrong (a photo helps; cover any phone number).
 
+### 👉 32. Check P7 feature 10 — "FAQ" (about 10 minutes, computer — on the test website now)
+**What it is:** a place in the admin panel to write the questions and answers for the future "Can I donate?"
+assistant, in English and Bangla. Anyone on the admin team can write; **only a super-admin approves** (after the
+medical reviewer has read the answer), and the app records who approved and when. If an approved answer is changed,
+it goes back to **Drafts** until it is approved again. **Use the team account (super-admin) on
+staging.udvasito.com.**
+
+**A. Switch it on (2 minutes)** — the same as 👉 21 A (**dashboard.convex.dev** → **udvasito-staging** →
+**Production** → **Functions** → **admin/ops** → **setFeature** → **Run function**), with:
+```
+{"feature": "faqUi", "enabled": true, "reason": "QA on the test website"}
+```
+→ **Run**. ✔ The answer lists all switches with `"faqUi": true`.
+
+**B. Write a draft (3 minutes)** — **Admin** tab → **Admin tools** ✔ a new row **"FAQ"** (speech-bubble icon) → tap
+it ✔ a short intro, two tabs **Drafts** / **Approved**, and **Add question**.
+1. **Add question** → fill only **Question in English**: **QA: How often can I donate?** and **Answer in English**:
+   **QA test answer.** → tags **qa, interval** → **Save** ✔ **"FAQ saved."** and the card is in **Drafts** with
+   **"No Bangla yet"** under the question and two tag labels.
+2. Tap the card ✔ instead of an **Approve** button it says **"Both English and Bangla are required before
+   approval."**
+3. Fill **Question in Bangla**: **কিউএ: কত দিন পর পর রক্ত দেওয়া যায়?** and **Answer in Bangla**: **কিউএ পরীক্ষা।**
+   → **Save**. Tap the card again ✔ now there is **Approve** with the note **"Approve only after the medical reviewer
+   has read it."**
+
+**C. Approve, change, delete (4 minutes)**
+1. **Approve** ✔ **"Entry approved."**; the card moves to the **Approved** tab with **"Approved by <your name> on
+   <today>"**.
+2. On the **Approved** tab tap it ✔ a note **"Saving a change sends this entry back to Drafts…"** → change the
+   English answer to **QA test answer 2.** → **Save** ✔ the card is back in **Drafts** (no "Approved by" line).
+3. Tap it → **Delete draft** ✔ the box asks **"Delete this draft? This cannot be undone."** → **Delete draft** ✔
+   **"Draft deleted."** and the card is gone.
+4. **Admin** → **Audit log** ✔ five rows **"FAQ changed"** with your name.
+
+**D. Switch it off again** — step A with `"enabled": false` and the reason `"QA finished"` ✔ the **FAQ** row is gone.
+
+Tell Claude: **"FAQ check done"** — or what looked wrong (a photo helps). (Member 3 and the medical reviewer can start
+writing the real ≥ 30 entries here once you switch it on for them — tell Claude first.)
+
 ### 👉 31. Check P7 feature 10 — "Hospitals & blood banks" (about 10 minutes, computer — on the test website now)
 **What it is:** a new admin screen to keep the hospital list up to date without the developer: add a hospital, fix a
 name or a number, or hide one that closed. Hidden hospitals stop showing up when families search. Nothing is ever

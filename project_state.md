@@ -3,7 +3,7 @@
 > Read this FIRST in every new context window, after CLAUDE.md. Keep it short and current.
 > Update it at the end of every slice. The human guide is `for_me.md`.
 
-Last updated: 2026-12-03 — P7 #1–#4, #7, #8, all of #9 and #10 settingsEdit + directoryUi merged into staging (PR #19–#31); next: #10 faqUi (F-907).
+Last updated: 2026-12-03 — P7 #1–#4, #7, #8, all of #9 and #10 settingsEdit + directoryUi + faqUi merged into staging (PR #19–#32); next: #10 dataImportExport (F-905).
 
 ## NOW (2026-12-01) — P7 building (one branch per feature from staging; Chrome still paused)
 - Developer: build every phase, code-review, merge (pre-approved). STILL ASK: prod deploy, EAS native build, new
@@ -157,6 +157,13 @@ Last updated: 2026-12-03 — P7 #1–#4, #7, #8, all of #9 and #10 settingsEdit 
   UI (src/features/admin/DirectoryScreen.tsx + HospitalSheet.tsx, `/admin/directory`, Tools row behind
   features.directoryUi && !practice), a8daf23 review fix (the last list stays while the next loads). Web shell 611320 B (3080 left). Local typed routes patched for
   /admin/directory. for_me 👉 31.
+- #10 faqUi MERGED into staging (PR #32, f29f3b7; Convex deployed, no schema change), Q-090: b9b8269 server
+  (convex/rules/faq.ts checkFaqFields VAL-36/37, splitTags, readyToApprove VAL-24, faqChanged; convex/admin/faq.ts
+  list {status} → {entries (approvedByName, approvedAt, ready), canApprove} or null off/practice; save → draft,
+  approved+changed → draft with approval cleared via replace(); setApproved = superadminMutation; remove drafts
+  only (ERR_FORBIDDEN approved); audit faq_changed {change}; tests), 6e66809 UI (FaqScreen + FaqSheet with an
+  in-sheet delete confirm; `/admin/faq`; Tools row MessageCircle behind faqUi && !practice). Web shell 611515 B
+  (2885 left). Local typed routes patched for /admin/faq. for_me 👉 32.
 
 ## NOW (2026-11-30) — P6 building (developer: "finish all the phases and code-review, merge"; Chrome paused)
 - New session (different Claude account): **Claude in Chrome is unavailable until the developer says so** → verify

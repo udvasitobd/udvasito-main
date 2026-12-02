@@ -2284,3 +2284,34 @@ entries it will use. Open points:
 **Recommendation:** 1–8 as written.
 
 **Decision 2026-12-03 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied
+
+### Q-091 · 2026-12-03 · P7 · Import / export (F-905, US-A07, SCR-A13; switch `dataImportExport`) — ⏳ needs the developer
+SCR-A13 says: "Import donors (CSV) … → creates invitations only (no live donors) and a report of invalid rows.
+Exports: anonymised stats CSV (all admins); personal-data CSV (super-admin only, rate-limited 3/day, … formula
+injection)". US-A07: imported people are **invited** to verify their phone and consent before they become matchable.
+Three points are not decided. Two of them touch phone numbers (CLAUDE.md rule 2), and one needs a new library, so
+they are on the "stop and ask" list. **Nothing of F-905 is built yet;** its switch stays off and the screen does not
+exist.
+
+1. **How does an invitation reach the person?** UDVASITO sends no SMS (৳0), and e-mail waits for ADR-015 (F-307), so
+   an imported row holds a phone number that nothing can deliver "verify your phone and give consent" to. Options:
+   - **(a)** Nobody is contacted. An invitation is only used when the person signs up on their own with the same
+     number: their blood group and last donation are filled in for them to confirm, and the invitation becomes
+     `joined` (so a club can see how many of its list joined). Pending invitations are deleted after 90 days (a new
+     setting), because they are other people's numbers.
+   - **(b)** Volunteers get a list to call or WhatsApp. This is a new 📞 reveal (contactReveals + audit, specs §6
+     change).
+   - **(c)** Leave the import out of v1.
+
+   **Recommendation: (a)** — no new way for a phone number to be seen, and less data kept.
+2. **Personal-data export (super-admin).** Phone numbers would leave the system in a file. That is a new 📞 path, and
+   nobody has asked for it yet. **Recommendation:** leave it out of v1; the anonymised export covers the team's
+   reports.
+3. **Downloading a file on Android** needs `expo-sharing` / `expo-file-system`, which is not in the ADRs and costs a
+   native build. **Recommendation:** exports only in the web admin panel (a browser download, no new library). The
+   Android app says "Open the admin panel on a computer to download."
+
+**Recommendation:** 1 (a), 2 leave out, 3 web only. Then the anonymised stats CSV (last 30 days of the dashboard's
+day summaries; formula-safe) and the import with its invalid-row report can be built behind `dataImportExport`.
+
+Status: ⏳ open — asked in the session report of 2026-12-03.
