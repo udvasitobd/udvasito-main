@@ -27,7 +27,7 @@ import { onDutyFor } from './_lib/volunteers';
 import { groupsFor } from './rules/compatibility';
 import { contactExpiry } from './rules/responses';
 import { pickHotline } from './rules/duty';
-import { LOAD_SPREAD_DAYS, rankCandidates, type Candidate } from './rules/ranking';
+import { LOAD_SPREAD_DAYS, rankCandidates, verifiedOnlyApplies, type Candidate } from './rules/ranking';
 import type { Settings } from './rules/settings';
 import { DAY_MS, dhakaDayStart } from './rules/time';
 import { afterWave, escalationDueAt, isFinalWave, nextWaveSize } from './rules/waves';
@@ -126,7 +126,7 @@ async function loadCandidates(
         quietStart: donor.quietStart,
         quietEnd: donor.quietEnd,
         urgentOverride: donor.urgentOverride,
-        verifiedRequestsOnly: donor.verifiedRequestsOnly,
+        verifiedRequestsOnly: verifiedOnlyApplies(donor.verifiedRequestsOnly, settings.features.slips),
         noShowAt: donor.noShowAt,
       });
     }

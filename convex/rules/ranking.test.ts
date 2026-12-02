@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { rankCandidates, recentNoShows, type Candidate, type MatchRequest } from './ranking';
+import { rankCandidates, recentNoShows, verifiedOnlyApplies, type Candidate, type MatchRequest } from './ranking';
 import { defaultSettings } from './settings';
 
 const S = defaultSettings();
@@ -119,6 +119,15 @@ describe('rankCandidates — order (PRD §5.3)', () => {
         }),
       ),
     ).toEqual(idsOf([exact]));
+  });
+});
+
+describe('verifiedOnlyApplies (Q-087)', () => {
+  it('counts only while slip checks are on', () => {
+    expect(verifiedOnlyApplies(true, true)).toBe(true);
+    expect(verifiedOnlyApplies(true, false)).toBe(false);
+    expect(verifiedOnlyApplies(false, true)).toBe(false);
+    expect(verifiedOnlyApplies(false, false)).toBe(false);
   });
 });
 

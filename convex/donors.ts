@@ -1,6 +1,7 @@
 /**
- * Donors — specs §6.3 `donors.getMine`, `donors.upsert`, `donors.setAvailability`, `donors.confirmStillAvailable`
- * (SCR-D01, SCR-D02, stories D01, D05, D11) and the hourly job that ends pauses (§6.6, NTF-13).
+ * Donors — specs §6.3 `donors.getMine`, `donors.upsert`, `donors.setAvailability`, `donors.confirmStillAvailable`,
+ * `donors.updateSettings` (SCR-D01, SCR-D02, SCR-D05, stories D01, D05, D09, D11) and the hourly job that ends pauses
+ * (§6.6, NTF-13).
  *
  * A donor profile is saved even when it cannot be live yet ("I don't know my group", phone not verified); `live`
  * follows `convex/rules/donor.ts` and only live donors are ever matched. Setting up again (to add the group, move,
@@ -32,6 +33,7 @@ import {
 } from './rules/donationHistory';
 import { computeEligibility, type DonationHistory } from './rules/eligibility';
 import { askStillAvailable } from './rules/reminders';
+import { ALERT_CAP_RANGE, isClockTime } from './rules/settings';
 import { dhakaDate } from './rules/time';
 import {
   checkDonorChecklist,
@@ -47,7 +49,7 @@ function valueOf<T>(checked: Checked<T>): T {
   return checked.value;
 }
 
-/** What SCR-D02 needs to fill the form again, and what SCR-D01 shows. Never a phone number. */
+/** What SCR-D02 needs to fill the form again, and what SCR-D01 and SCR-D05 show. Never a phone number. */
 function ownDonor(donor: Doc<'donorProfiles'>) {
   return {
     bloodGroup: donor.bloodGroup,
@@ -66,12 +68,19 @@ function ownDonor(donor: Doc<'donorProfiles'>) {
     availability: donor.availability,
     pausedUntil: donor.pausedUntil ?? null,
     hidden: donor.hidden,
+    volunteersMayCall: donor.volunteersMayCall,
+    verifiedRequestsOnly: donor.verifiedRequestsOnly,
+    alertCapPerDay: donor.alertCapPerDay,
+    quietStart: donor.quietStart,
+    quietEnd: donor.quietEnd,
+    urgentOverride: donor.urgentOverride,
   };
 }
 
 /**
  * SCR-D01: the caller's donor profile with eligibility and why it is not live; null before donor setup.
  * `askStillAvailable`: the status card asks "Still available to donate?" (F-505, Q-084; only while `reminders` is on).
+ * `alertCapRange`: what SCR-D05's "Maximum alerts per day" allows (S-20's range, Q-087).
  */
 export const getMine = memberQuery({
   args: {},
@@ -86,6 +95,7 @@ export const getMine = memberQuery({
       eligibleFromPlatelets: donor.eligibleFromPlatelets,
       askStillAvailable:
         features.reminders && state.live && askStillAvailable(donor, Date.now(), availabilityNudgeDays),
+      alertCapRange: ALERT_CAP_RANGE,
       ...state,
     };
   },
@@ -296,6 +306,59 @@ export const confirmStillAvailable = donorMutation({
   handler: async (ctx) => {
     if (!(await getSetting(ctx, 'features')).reminders) throw appError('ERR_NOT_FOUND');
     await ctx.db.patch(ctx.donor._id, { availabilityConfirmedAt: Date.now(), availabilityNudgedAt: undefined });
+    return null;
+  },
+});
+
+/**
+ * SCR-D05 "Alert & privacy settings" (F-308, F-404, US-D09, US-D16, Q-087): each choice saves at once; only the fields
+ * sent change. Always: platelets, "I'll call them", "Volunteers may call me directly" (V10) and "Hide my donor
+ * profile" (`live` is recomputed — a hidden donor gets no requests; answers already given stay). With
+ * `features.alertLimits`: the daily cap (S-20's range), the quiet hours ("HH:mm"; the same start and end = none) and
+ * the urgent override; "Only verified requests" also needs `features.slips` — otherwise `ERR_NOT_FOUND`. Place and
+ * donation details change on SCR-D02 (`upsert`). No audit entry, no event.
+ */
+export const updateSettings = donorMutation({
+  args: {
+    plateletOptIn: v.optional(v.boolean()),
+    callMode: v.optional(callMode),
+    volunteersMayCall: v.optional(v.boolean()),
+    hidden: v.optional(v.boolean()),
+    verifiedRequestsOnly: v.optional(v.boolean()),
+    alertCapPerDay: v.optional(v.number()),
+    quietStart: v.optional(v.string()),
+    quietEnd: v.optional(v.string()),
+    urgentOverride: v.optional(v.boolean()),
+  },
+  handler: async (ctx, args) => {
+    const { features } = await getSettings(ctx);
+    const limits =
+      args.alertCapPerDay !== undefined ||
+      args.quietStart !== undefined ||
+      args.quietEnd !== undefined ||
+      args.urgentOverride !== undefined;
+    if ((limits || args.verifiedRequestsOnly !== undefined) && !features.alertLimits) throw appError('ERR_NOT_FOUND');
+    if (args.verifiedRequestsOnly !== undefined && !features.slips) throw appError('ERR_NOT_FOUND');
+    const cap = args.alertCapPerDay;
+    if (cap !== undefined && !(Number.isInteger(cap) && cap >= ALERT_CAP_RANGE.min && cap <= ALERT_CAP_RANGE.max)) {
+      throw validationError({
+        field: 'alertCapPerDay',
+        messageKey: 'validation.VAL-19.invalid',
+        params: ALERT_CAP_RANGE,
+      });
+    }
+    for (const field of ['quietStart', 'quietEnd'] as const) {
+      const time = args[field];
+      if (time !== undefined && !isClockTime(time)) throw appError('ERR_VALIDATION', undefined, field);
+    }
+
+    // Only the fields sent: patching a field with `undefined` would remove it.
+    const changes = Object.fromEntries(Object.entries(args).filter(([, value]) => value !== undefined)) as typeof args;
+    if (Object.keys(changes).length === 0) return null;
+    await ctx.db.patch(ctx.donor._id, changes);
+    if (args.hidden !== undefined && args.hidden !== ctx.donor.hidden) {
+      await refreshDonorLive(ctx, ctx.caller.profile._id);
+    }
     return null;
   },
 });

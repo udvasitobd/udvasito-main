@@ -56,6 +56,7 @@ import {
 } from './rules/donorSearch';
 import { mergeSuggestions } from './rules/duplicates';
 import { distanceKm } from './rules/places';
+import { verifiedOnlyApplies } from './rules/ranking';
 import { contactExpiry } from './rules/responses';
 import type { Settings } from './rules/settings';
 import { checkMotivation, checkShortText, type Checked } from './rules/validation';
@@ -520,12 +521,16 @@ export const unclaim = volunteerMutation({
 
 // ── Find donors (F-705, story V10, SCR-V03 item 4, Q-048) ────────────────
 
-/** The donor facts `rules/donorSearch.ts` reads; `live` is the whole live rule run again now. */
+/**
+ * The donor facts `rules/donorSearch.ts` reads; `live` is the whole live rule run again now. "Only verified requests"
+ * counts only while slip checks are on (`verifiedOnlyApplies`, Q-087).
+ */
 function searchDonorOf(
   profile: Doc<'profiles'>,
   donor: Doc<'donorProfiles'>,
   live: boolean,
   alertsToday: number,
+  settings: Settings,
 ): SearchDonor {
   return {
     gender: donor.gender,
@@ -540,7 +545,7 @@ function searchDonorOf(
     districtId: donor.districtId,
     upazilaId: donor.upazilaId,
     travelRange: donor.travelRange,
-    verifiedRequestsOnly: donor.verifiedRequestsOnly,
+    verifiedRequestsOnly: verifiedOnlyApplies(donor.verifiedRequestsOnly, settings.features.slips),
     alertsToday,
     alertCapPerDay: donor.alertCapPerDay,
     quietStart: donor.quietStart,
@@ -682,7 +687,7 @@ export const searchDonors = volunteerMutation({
     for (const donor of await donorsIn(ctx, request.isDemo, groups, area)) {
       const profile = donor.bloodGroup === 'unknown' ? null : await ctx.db.get(donor.profileId);
       if (!profile || donor.bloodGroup === 'unknown') continue;
-      const facts = searchDonorOf(profile, donor, isLiveNow(profile, donor, now, settings), 0);
+      const facts = searchDonorOf(profile, donor, isLiveNow(profile, donor, now, settings), 0, settings);
       if (!inResults(facts, wanted, args, now, settings)) continue;
       if (await keptApart(ctx, donor, request, caller)) continue;
       const alreadyNotified = asked.has(donor._id);
@@ -762,6 +767,7 @@ export const askDonor = volunteerMutation({
             donor,
             isLiveNow(profile, donor, now, settings),
             (await recentAlerts(ctx, donor.profileId, now)).alertsToday,
+            settings,
           ),
           searchRequestOf(request),
           now,

@@ -48,6 +48,13 @@ const YMD = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
 /** Stored phone format (VAL-03). */
 export const STORED_PHONE = /^\+8801[3-9]\d{8}$/;
 
+/** A clock time "HH:mm" (S-21's format): a donor's own quiet hours (SCR-D05, Q-087) are checked with it too. */
+export function isClockTime(value: string): boolean {
+  return HH_MM.test(value);
+}
+/** S-20's range: a donor's own "Maximum alerts per day" (SCR-D05, Q-087) stays inside it too. */
+export const ALERT_CAP_RANGE: Range = { min: 1, max: 10 };
+
 const AI_FEATURE_KEYS = ['intake', 'duplicate', 'assistant', 'appeal', 'summary'] as const;
 
 /** Every "if-time" (Should) feature ships switched off (roadmap §3 P7). */
@@ -124,7 +131,7 @@ export const SETTING_DEFS = {
   confirmReminderHours: intDef(24, 1, 72, 'S-19'),
 
   // ── Alerts to donors (S-20, S-21) ──
-  donorAlertCapPerDay: intDef(3, 1, 10, 'S-20'),
+  donorAlertCapPerDay: intDef(3, ALERT_CAP_RANGE.min, ALERT_CAP_RANGE.max, 'S-20'),
   quietHours: def(
     z.object({ start: z.string().regex(HH_MM), end: z.string().regex(HH_MM) }).strict(),
     { start: '00:00', end: '07:00' },

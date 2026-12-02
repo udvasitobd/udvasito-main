@@ -127,6 +127,15 @@ function leftOut(
 
 const byId = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
+/**
+ * A donor's "Only alert me for verified requests" (SCR-D05, Q-087) counts only while slip checks can verify a request
+ * (`features.slips`): without them no request is ever verified, so the choice would silence the donor. The stored
+ * choice comes back with the slip checks. Matching and a volunteer's donor search both use it.
+ */
+export function verifiedOnlyApplies(choice: boolean, slipsOn: boolean): boolean {
+  return choice && slipsOn;
+}
+
 /** The donors to alert, best first. `places` maps a thana id to its centre (distance to the hospital point). */
 export function rankCandidates(
   candidates: readonly Candidate[],
