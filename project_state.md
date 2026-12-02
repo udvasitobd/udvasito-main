@@ -3,7 +3,7 @@
 > Read this FIRST in every new context window, after CLAUDE.md. Keep it short and current.
 > Update it at the end of every slice. The human guide is `for_me.md`.
 
-Last updated: 2026-12-03 — P7 #1–#4, #7, #8 and all of #9 (repeatRequest, donorHistory, reminders, editProfile, alertLimits) merged into staging (PR #19–#29); next: group 10 — settingsEdit (F-904) first.
+Last updated: 2026-12-03 — P7 #1–#4, #7, #8, all of #9 and #10 settingsEdit merged into staging (PR #19–#30); next: #10 directoryUi (F-906, SCR-A11).
 
 ## NOW (2026-12-01) — P7 building (one branch per feature from staging; Chrome still paused)
 - Developer: build every phase, code-review, merge (pre-approved). STILL ASK: prod deploy, EAS native build, new
@@ -140,6 +140,14 @@ Last updated: 2026-12-03 — P7 #1–#4, #7, #8 and all of #9 (repeatRequest, do
   lazyScreen, route app/(app)/donor/settings.tsx, Donate-tab row SlidersHorizontal + info banner while hidden;
   `isClockTime`/`CLOCK_TIME` now in rules/time), 50e38d3 review fixes. **Web shell 610978 B of 614400 (3422 B left).**
   Local typed routes (.expo/types/router.d.ts, git-ignored) were patched by hand for /donor/settings. for_me 👉 29.
+- #10 settingsEdit MERGED into staging (PR #30, 94eb909; Convex deployed, no schema change), Q-088: 239bfae server
+  (`admin.settings.update` adminMutation: ERR_NOT_FOUND while off, ERR_DEMO_ISOLATION, ERR_FORBIDDEN via
+  `rules/settings.settingLock(key, superadmin)` → 'cli' | 'practice' | 'medical' | null, and for the settingsEdit
+  switch itself; checkReason; checkSetting → VAL-19 / admin.settingsBadValue; crossCheck → admin.settingsConflict;
+  audit actor admin, meta key/via:'app' + changed switches; `updatedBy`; list adds row `lock` + `canEdit`;
+  convex/admin/settingsEdit.test.ts), 598fba6 UI (src/features/admin/SettingEditor.tsx on ReasonSheet, pure
+  settingEdit.ts editShape/draftOf/valueOf + test), 260951b review fix (editor keyed per row). Web shell 610975 B.
+  for_me 👉 30.
 
 ## NOW (2026-11-30) — P6 building (developer: "finish all the phases and code-review, merge"; Chrome paused)
 - New session (different Claude account): **Claude in Chrome is unavailable until the developer says so** → verify

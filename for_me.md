@@ -672,6 +672,41 @@ profile"** button is gone; the Profile box itself stays.
 
 Tell Claude: **"edit profile check done"** — or what looked wrong (a photo helps; cover any phone number).
 
+### 👉 30. Check P7 feature 10 — "Edit rule settings" (about 10 minutes, computer — on the test website now)
+**What it is:** **Admin** → **Rule settings** used to be read-only. With the switch `settingsEdit` on, each setting an
+admin may change gets a **Change** button: you type the new value, give a reason, and it is saved and written in the
+**Audit log**. Medical (🩺) values only change for a super-admin (the team account is one). Some settings — the
+consent version, app versions, phone numbers, pilot districts — stay with the developer's tool, and their rows say so.
+**Use the team account (super-admin) on staging.udvasito.com.**
+
+**A. Switch it on (2 minutes)** — the same as 👉 21 A (**dashboard.convex.dev** → **udvasito-staging** →
+**Production** → **Functions** → **admin/ops** → **setFeature** → **Run function**), with:
+```
+{"feature": "settingsEdit", "enabled": true, "reason": "QA on the test website"}
+```
+→ **Run**. ✔ The answer lists all switches with `"settingsEdit": true`.
+
+**B. Look (2 minutes)** — **Admin** tab → **Admin tools** → **Rule settings** ✔ the text at the top now ends with
+"…Each change needs a reason and is kept in the audit log…"; most rows have a **Change** button; the row
+**"Consent version"** says **"Changed only with the developer's audit-logged tool."**; **"Practice area"** says
+**"Changed on the Practice area screen."**
+
+**C. Change one and put it back (4 minutes)**
+1. Row **"Alerts per donor per day"** → **Change** ✔ a box with the number **3**, "Allowed 1–10", a **Reason** box
+   and **Save**.
+2. Type **4**, reason **QA test**, → **Save** ✔ **"Setting saved."**, the row shows **4** and a **Changed** label.
+3. **Change** again → **Reset to default** ✔ the number goes back to **3** → reason **QA test done** → **Save** ✔
+   the **Changed** label is gone.
+4. A wrong value: row **"Usage warning from"** → **Change** → type **95** → reason **QA test** → **Save** ✔ a red
+   box: **"This value does not fit with: usageCriticalPct."** and nothing is saved. **Cancel** (or close the box).
+5. **Admin** → **Audit log** ✔ two rows **"Setting changed"** with your name and the reasons.
+
+**D. Switch it off again** — step A with `"enabled": false` and the reason `"QA finished"` ✔ the **Change** buttons
+are gone and the top text says "Read-only here…". (This switch can only be turned off from the dashboard — on
+purpose, so the screen cannot lock itself out.)
+
+Tell Claude: **"rule settings check done"** — or what looked wrong (a photo helps).
+
 ### 👉 29. Check P7 feature 9 — "Alert & privacy settings" (about 10 minutes — on the test website now; in the test app after the next app update)
 **What it is:** the **Donate** tab has a new row, **"Alert & privacy settings"**. Four choices are always there:
 platelets, "I'll call families myself", **"Volunteers may call me directly in an emergency"** and **"Hide my donor
