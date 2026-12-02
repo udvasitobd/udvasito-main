@@ -45,3 +45,23 @@ export function intakePayload(redactedText: string, today: string): AiPayload {
     config: { temperature: 0, responseMimeType: 'application/json', responseJsonSchema: INTAKE_SCHEMA },
   };
 }
+
+/** specs §6.10 "AI prompt — weekly summary" (Q-092), word for word. */
+export const SUMMARY_SYSTEM_PROMPT =
+  'You write a short weekly report for the team of a blood-donor platform. You get only aggregated numbers for one week, with the week before in brackets. Write two or three short paragraphs in plain language: what went well, what got worse, and one thing to look at next week. Use only the numbers given — never invent numbers, causes, people or places. Return only JSON with the same report in English ("en") and in Bangla ("bn").';
+
+/** specs §6.10 weekly summary schema. */
+export const SUMMARY_SCHEMA = {
+  type: 'object',
+  properties: { en: { type: 'string' }, bn: { type: 'string' } },
+  required: ['en', 'bn'],
+} as const;
+
+/** The weekly summary request: the prompt and the redacted numbers (`rules/weekly.summaryInput`), nothing else. */
+export function summaryPayload(redactedNumbers: string): AiPayload {
+  return {
+    systemInstruction: SUMMARY_SYSTEM_PROMPT,
+    contents: redactedNumbers,
+    config: { temperature: 0, responseMimeType: 'application/json', responseJsonSchema: SUMMARY_SCHEMA },
+  };
+}

@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { api, internal } from '../_generated/api';
 import type { Id } from '../_generated/dataModel';
 import { readAppError } from '../_lib/errors';
+import { defaultSettings } from '../rules/settings';
 import { insertProfile, makeT, signIn, type T } from '../test.setup';
 
 const HOUR = 60 * 60 * 1000;
@@ -116,6 +117,17 @@ describe('SCR-A07 status', () => {
       'ERR_FORBIDDEN',
     );
     expect(await t.run((ctx) => ctx.db.query('settings').collect())).toEqual([]);
+  });
+
+  it('lists the weekly summary only while `weeklySummary` is on (Q-092)', async () => {
+    const t = makeT();
+    const admin = await person(t, 'admin');
+    const listed = async () => (await admin.as.query(api.admin.ai.status, {})).features.map((f) => f.feature);
+    expect(await listed()).toEqual(['intake']);
+    await t.run((ctx) =>
+      ctx.db.insert('settings', { key: 'features', value: { ...defaultSettings().features, weeklySummary: true } }),
+    );
+    expect(await listed()).toEqual(['intake', 'summary']);
   });
 });
 

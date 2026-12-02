@@ -14,6 +14,7 @@
   "admin.aiFailed": "ব্যর্থ",
   "admin.aiFailuresToday": "আজ ব্যর্থ: {{n}}",
   "admin.aiFeature.intake": "ইনটেক — কণ্ঠ বা লেখা থেকে অনুরোধ ফর্ম পূরণ করে",
+  "admin.aiFeature.summary": "সাপ্তাহিক সারসংক্ষেপ — সপ্তাহের সংখ্যাগুলো কথায় লেখে",
   "admin.aiFeatures": "সুবিধাসমূহ",
   "admin.aiInput": "ইনপুট (নাম ও নম্বর মুছে)",
   "admin.aiLastError": "শেষ ত্রুটি: {{kind}} · {{time}}",
@@ -518,5 +519,14 @@
   "admin.volunteerStatus.pending": "আবেদন অপেক্ষায়",
   "admin.volunteerStatus.rejected": "আবেদন প্রত্যাখ্যাত",
   "admin.volunteerStatus.revoked": "ভূমিকা প্রত্যাহার করা হয়েছে",
-  "admin.waiting15": "১৫ মিনিটের বেশি অপেক্ষায়"
+  "admin.waiting15": "১৫ মিনিটের বেশি অপেক্ষায়",
+  "admin.weekly.aiNote": "নিচের সংখ্যাগুলো থেকে এআই লিখেছে — শেয়ার করার আগে মিলিয়ে নিন।",
+  "admin.weekly.campaignSignups": "ক্যাম্পাস ক্যাম্পেইনে নিবন্ধন",
+  "admin.weekly.dates": "{{from}} থেকে {{to}}",
+  "admin.weekly.fulfilled": "পূরণ হয়েছে বলে বন্ধ করা অনুরোধ",
+  "admin.weekly.newDonors": "নতুন রক্তদাতা",
+  "admin.weekly.none": "প্রথম সাপ্তাহিক সারসংক্ষেপ আসবে সোমবার সকালে।",
+  "admin.weekly.previous": "আগের সপ্তাহে: {{value}}",
+  "admin.weekly.registrations": "নতুন নিবন্ধন (১৮+)",
+  "admin.weekly.title": "সাপ্তাহিক সারসংক্ষেপ"
 }
