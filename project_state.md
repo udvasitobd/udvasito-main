@@ -3,7 +3,7 @@
 > Read this FIRST in every new context window, after CLAUDE.md. Keep it short and current.
 > Update it at the end of every slice. The human guide is `for_me.md`.
 
-Last updated: 2026-12-03 — P7 #1–#4, #7, #8, all of #9 and #10 settingsEdit + directoryUi + faqUi + weeklySummary + installPrompts merged into staging (PR #19–#34); dataImportExport ⏳ Q-091 and emailAlerts ⏳ Q-093 (developer); next: release 6 notes + EAS update, then #11 pinMap only after asking.
+Last updated: 2026-12-03 — P7 #1–#4, #7, #8, all of #9 and #10 settingsEdit + directoryUi + faqUi + weeklySummary + installPrompts merged into staging (PR #19–#34); dataImportExport ⏳ Q-091 and emailAlerts ⏳ Q-093 (developer); release 6 notes (PR #35) + EAS update a2f4db5d done; next: QA of the P7 switches (for_me 👉 21–35), #5/#6 when DEP-03 content arrives, Q-091/Q-093 answers; #11 pinMap only after asking.
 
 ## NOW (2026-12-01) — P7 building (one branch per feature from staging; Chrome still paused)
 - Developer: build every phase, code-review, merge (pre-approved). STILL ASK: prod deploy, EAS native build, new
@@ -181,6 +181,10 @@ Last updated: 2026-12-03 — P7 #1–#4, #7, #8, all of #9 and #10 settingsEdit 
   failed chunk → renders nothing. Web shell 611976 B (2424 left). Checked in real Chrome via a temporary
   app/zz-install.tsx + e2e/zz-install.spec.ts (both deleted): iPhone EN/BN, Not now + reload, standalone, desktop.
   for_me 👉 34.
+- RELEASE 6 (2026-12-03): PR #35 (b0bed47) whats-new.json id 6 + CURRENT_RELEASE_ID 6, live on staging before the
+  update; fingerprint:compare same (d48c5a7b); EAS Update group a2f4db5d-1981-4d00-96b9-0c08a275f1e6 (preview,
+  android; bundle has outstanding-grasshopper-711, no prod/dev URL, the one localhost:8081 = Expo font path). dist/
+  now holds the Android export: run build:web before test:e2e. for_me 👉 35. Next release id 7.
 
 ## NOW (2026-11-30) — P6 building (developer: "finish all the phases and code-review, merge"; Chrome paused)
 - New session (different Claude account): **Claude in Chrome is unavailable until the developer says so** → verify

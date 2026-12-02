@@ -3,6 +3,7 @@
 All notable changes, newest first. One line per slice; phase prefix as in commit messages.
 
 ## Unreleased
+- 2026-12-03 · P7 · Release 6 (PR #35, b0bed47): release notes id 6 on the website, then EAS Update group a2f4db5d-1981-4d00-96b9-0c08a275f1e6 to the Android preview app (channel `preview`, runtime d48c5a7…, fingerprint unchanged — no new APK). It brings every P7 feature merged so far to phones for testing; all stay switched off until tested.
 - 2026-12-03 · P7 · PR #34 merged into staging (dcc9db8) after code review (no findings). Website only (no Convex change).
 - 2026-12-03 · P7 · "Get the app" card (F-1006, US-X07, Q-094; switch `installPrompts`, off): at the bottom of Home on the website, one card offers the install that fits the browser — iPhone: how to add UDVASITO to the Home Screen (alerts need it); Android once the APK link is set: the Android app; Chrome / Edge: "Install the web app". Never inside the installed app; "Not now" hides it on that browser for good. It loads separately, so the website's first load stays small.
 - 2026-12-03 · P7 · PR #33 merged into staging (76e2628) after code review (no findings). Staging Convex deployed (no schema change; a new Monday cron).

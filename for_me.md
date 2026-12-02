@@ -672,6 +672,18 @@ profile"** button is gone; the Profile box itself stays.
 
 Tell Claude: **"edit profile check done"** — or what looked wrong (a photo helps; cover any phone number).
 
+### 👉 35. Get release 6 on your phone (about 3 minutes, phone — ready now)
+**What it is:** the test app on your phone gets all the P7 work by an update over the internet — no new APK to
+install. You will see nothing new yet: every new feature stays switched off until it is checked (👉 21 – 34).
+1. Open the **UDVASITO** test app, then close it completely (swipe it away from the recent-apps screen) and open it
+   again. ✔ A bar **"New version available"** appears at the top. (No bar? Close and open it once more — the phone
+   downloads the update on one start and offers it on the next.)
+2. Press **"What's new"** ✔ one line: **"Behind the scenes: new features for donors, volunteers and the team are
+   ready. Each one appears after the team has tested it."** (in Bangla if the app is in Bangla).
+3. Press **"Update now"** ✔ the app restarts in a second or two and the bar is gone.
+
+Tell Claude: **"release 6 is on the phone"** — or what you saw instead (a photo helps).
+
 ### 👉 34. Check P7 feature 10 — "Get the app" card (about 10 minutes, computer + phone — on the test website now)
 **What it is:** at the bottom of **Home** on the **website** (not in the Android app), a small card **"Get the UDVASITO
 app"** suggests the one install that fits the browser:
