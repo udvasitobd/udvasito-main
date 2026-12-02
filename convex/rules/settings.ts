@@ -282,6 +282,44 @@ export function checkSetting<K extends SettingKey>(key: K, value: unknown): Sett
   return d.range ? { ok: false, range: d.range } : { ok: false };
 }
 
+/**
+ * Settings the admin screen never changes (SCR-A10, Q-088); the developer's audit-logged tool does: the legal age, the
+ * consent version (everyone consents again), the app-release values, phone numbers and the verification setup (rule
+ * 2), the contact email, the medical reviewer, email sign-in (ADR-015), the money words, the pilot districts and the
+ * providers' models and limits.
+ */
+const CLI_ONLY_SETTINGS: ReadonlySet<string> = new Set<SettingKey>([
+  'minAge',
+  'consentVersion',
+  'minimumAppVersion',
+  'latestAppVersion',
+  'apkUrl',
+  'apkSha256',
+  'apkSizeMb',
+  'apkDate',
+  'fallbackContactPhone',
+  'verification',
+  'contactEmail',
+  'medicalReviewer',
+  'emailSignInEnabled',
+  'moneyWords',
+  'pilotDistrictIds',
+  'ai.models',
+  'ai.limits',
+  'usage.limits',
+]);
+
+/** Why the admin screen cannot change a setting: CLI only, the Practice area screen, or 🩺 for a non-super-admin. */
+export type SettingLock = 'cli' | 'practice' | 'medical';
+
+/** Why `key` cannot be changed on the admin screen by this admin (Q-088), or null when it can. */
+export function settingLock(key: SettingKey, superadmin: boolean): SettingLock | null {
+  if (CLI_ONLY_SETTINGS.has(key)) return 'cli';
+  if (key === 'demoAreaEnabled') return 'practice';
+  if ((SETTING_DEFS[key] as Def<z.ZodType>).medical === true && !superadmin) return 'medical';
+  return null;
+}
+
 /** Cross-key rules that a single-key check cannot see. */
 export function crossCheck(settings: Settings): string[] {
   const problems: string[] = [];
