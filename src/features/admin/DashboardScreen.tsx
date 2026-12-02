@@ -65,6 +65,7 @@ import {
   type CoverageState,
 } from './dashboardMath';
 import { Card, Funnel, num } from './dashboardParts';
+import { WeeklyCard } from './WeeklyCard';
 import { aiFeatureWords } from './words';
 
 export type Dashboard = NonNullable<FunctionReturnType<typeof api.admin.dashboard.get>>;
@@ -75,6 +76,7 @@ export function DashboardScreen({ root = false }: { root?: boolean }) {
   const dashboard = useQuery(api.admin.dashboard.get);
   return (
     <Screen root={root} title={t('admin.dashboard')} wide>
+      <WeeklyCard />
       <DashboardView dashboard={dashboard} />
     </Screen>
   );

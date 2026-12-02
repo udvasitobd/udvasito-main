@@ -5,7 +5,14 @@
 import { describe, expect, it } from 'vitest';
 
 import specs from '../../docs/specs.md?raw';
-import { INTAKE_SCHEMA, INTAKE_SYSTEM_PROMPT, intakePayload } from './prompts';
+import {
+  INTAKE_SCHEMA,
+  INTAKE_SYSTEM_PROMPT,
+  intakePayload,
+  SUMMARY_SCHEMA,
+  SUMMARY_SYSTEM_PROMPT,
+  summaryPayload,
+} from './prompts';
 
 describe('intake prompt', () => {
   it('is the specs prompt, word for word', () => {
@@ -37,5 +44,18 @@ describe('intake prompt', () => {
     expect(Object.keys(INTAKE_SCHEMA.properties.neededBy.properties)).toEqual([
       ...INTAKE_SCHEMA.properties.neededBy.required,
     ]);
+  });
+});
+
+describe('weekly summary prompt (Q-092)', () => {
+  it('is the specs prompt, word for word; the payload holds the numbers alone', () => {
+    const line = specs.split('\n').find((l) => l.startsWith('> System: "You write a short weekly report'));
+    expect(line).toBe(`> System: "${SUMMARY_SYSTEM_PROMPT}"`);
+    expect(summaryPayload('Requests posted: 3 (1)')).toEqual({
+      systemInstruction: SUMMARY_SYSTEM_PROMPT,
+      contents: 'Requests posted: 3 (1)',
+      config: { temperature: 0, responseMimeType: 'application/json', responseJsonSchema: SUMMARY_SCHEMA },
+    });
+    expect(SUMMARY_SCHEMA.required).toEqual(['en', 'bn']);
   });
 });

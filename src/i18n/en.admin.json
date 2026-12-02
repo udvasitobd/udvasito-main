@@ -14,6 +14,7 @@
   "admin.aiFailed": "Failed",
   "admin.aiFailuresToday": "Failed today: {{n}}",
   "admin.aiFeature.intake": "Intake — fills the request form from voice or text",
+  "admin.aiFeature.summary": "Weekly summary — puts the week's numbers into words",
   "admin.aiFeatures": "Features",
   "admin.aiInput": "Input (names and numbers removed)",
   "admin.aiLastError": "Last error: {{kind}} · {{time}}",
@@ -518,5 +519,14 @@
   "admin.volunteerStatus.pending": "Application waiting",
   "admin.volunteerStatus.rejected": "Application rejected",
   "admin.volunteerStatus.revoked": "Role removed",
-  "admin.waiting15": "Waiting over 15 min"
+  "admin.waiting15": "Waiting over 15 min",
+  "admin.weekly.aiNote": "Written by AI from the numbers below — check them before you share it.",
+  "admin.weekly.campaignSignups": "Campus drive sign-ups",
+  "admin.weekly.dates": "{{from}} to {{to}}",
+  "admin.weekly.fulfilled": "Requests closed as fulfilled",
+  "admin.weekly.newDonors": "New donors",
+  "admin.weekly.none": "The first weekly summary comes on Monday morning.",
+  "admin.weekly.previous": "Week before: {{value}}",
+  "admin.weekly.registrations": "New sign-ups (18+)",
+  "admin.weekly.title": "Weekly summary"
 }

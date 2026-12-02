@@ -20,8 +20,11 @@ import { getSettings } from '../_lib/settings';
 import { aiQuotaUsed } from '../_lib/usage';
 import { aiQuotaState, pacificDate, pacificDayBounds } from '../rules/aiQuota';
 
-/** The AI features this version has; the others join the list with their features (P7) — no switch that does nothing. */
-export const BUILT_AI_FEATURES = ['intake'] as const;
+/**
+ * The AI features this version has; the others join the list with their features (P7) — no switch that does nothing.
+ * The weekly summary is listed while `features.weeklySummary` is on (Q-092).
+ */
+export const BUILT_AI_FEATURES = ['intake', 'summary'] as const;
 type BuiltFeature = (typeof BUILT_AI_FEATURES)[number];
 const feature = v.union(...BUILT_AI_FEATURES.map((f) => v.literal(f)));
 
@@ -62,6 +65,7 @@ export const status = adminQuery({
 
     const features = [];
     for (const name of BUILT_AI_FEATURES) {
+      if (name === 'summary' && !settings.features.weeklySummary) continue;
       features.push({
         feature: name,
         enabled: settings['ai.features'][name],

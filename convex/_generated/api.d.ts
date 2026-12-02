@@ -63,6 +63,7 @@ import type * as ai_evalIntake from "../ai/evalIntake.js";
 import type * as ai_gemini from "../ai/gemini.js";
 import type * as ai_prompts from "../ai/prompts.js";
 import type * as ai_usage from "../ai/usage.js";
+import type * as ai_weekly from "../ai/weekly.js";
 import type * as auth from "../auth.js";
 import type * as blocks from "../blocks.js";
 import type * as callers from "../callers.js";
@@ -129,6 +130,7 @@ import type * as rules_usage from "../rules/usage.js";
 import type * as rules_validation from "../rules/validation.js";
 import type * as rules_verification from "../rules/verification.js";
 import type * as rules_waves from "../rules/waves.js";
+import type * as rules_weekly from "../rules/weekly.js";
 import type * as rules_words from "../rules/words.js";
 import type * as slips from "../slips.js";
 import type * as stats from "../stats.js";
@@ -138,6 +140,7 @@ import type * as telegram from "../telegram.js";
 import type * as usage from "../usage.js";
 import type * as volunteers from "../volunteers.js";
 import type * as webPush from "../webPush.js";
+import type * as weekly from "../weekly.js";
 
 import type {
   ApiFromModules,
@@ -201,6 +204,7 @@ declare const fullApi: ApiFromModules<{
   "ai/gemini": typeof ai_gemini;
   "ai/prompts": typeof ai_prompts;
   "ai/usage": typeof ai_usage;
+  "ai/weekly": typeof ai_weekly;
   auth: typeof auth;
   blocks: typeof blocks;
   callers: typeof callers;
@@ -267,6 +271,7 @@ declare const fullApi: ApiFromModules<{
   "rules/validation": typeof rules_validation;
   "rules/verification": typeof rules_verification;
   "rules/waves": typeof rules_waves;
+  "rules/weekly": typeof rules_weekly;
   "rules/words": typeof rules_words;
   slips: typeof slips;
   stats: typeof stats;
@@ -276,6 +281,7 @@ declare const fullApi: ApiFromModules<{
   usage: typeof usage;
   volunteers: typeof volunteers;
   webPush: typeof webPush;
+  weekly: typeof weekly;
 }>;
 
 /**

@@ -2315,3 +2315,30 @@ exist.
 day summaries; formula-safe) and the import with its invalid-row report can be built behind `dataImportExport`.
 
 Status: ⏳ open — asked in the session report of 2026-12-03.
+
+### Q-092 · 2026-12-03 · P7 · Weekly summary (F-908, US-A10; switch `weeklySummary`)
+US-A10: "an automatic weekly summary in plain language … Built from aggregated numbers only (no personal data);
+delivered in the admin panel." PRD §6.1: the AI writes paragraphs from aggregated numbers; without AI, numbers only;
+lowest AI priority. specs §6.6 has the cron ("Monday 09:00 Asia/Dhaka — Weekly AI summary from aggregates") but no
+screen, function, storage or copy. Open points:
+
+1. **When and what:** every Monday 09:00 Dhaka, for the 7 finished days Monday–Sunday, next to the 7 days before.
+   The numbers are the dashboard's own, from the day summaries it already keeps (real data only): requests posted,
+   requests where a donor said "I can help", donations confirmed by donors, requests closed as fulfilled, median time
+   to the first "I can help", new members, new donors, campus-drive sign-ups.
+2. **Stored** as one `dailyRollups` row per week (`metric: "weekly_summary"`, `day` = that Monday), the last 12 weeks
+   kept; no new table (no schema change).
+3. **AI:** only while `ai.features.summary` is on and the day's Flash-Lite use is under 80 % (PRD §6.3: the summary
+   is the lowest priority). The input is the numbers alone (a small JSON, still passed through `redact()` — rule 4);
+   the output is two or three short paragraphs in English and in Bangla. Logged in `aiCalls` (feature `summary`) and
+   counted on SCR-A07, which gains its "Weekly summary" row while the switch is on. When the AI is off, out of quota
+   or fails, the card shows the numbers alone — never an error.
+4. **Where:** a card at the top of the Admin dashboard (SCR-A01), real admins only: `admin.weekly.title` with the
+   week's dates, the AI text under the label `admin.weekly.aiNote` (it is a suggestion to check, PRD §6), then the
+   numbers with last week's value next to each. Before the first Monday: `admin.weekly.none`.
+5. **Run now:** the developer can make one at once from the Convex dashboard (`weekly:run`, internal) for QA; it
+   replaces that week's row.
+
+**Recommendation:** 1–5 as written; copy in the SCR-A01 "Weekly summary (Q-092)" table in specs.
+
+**Decision 2026-12-03 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied
