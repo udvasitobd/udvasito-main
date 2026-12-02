@@ -39,6 +39,7 @@ export const AUDIT_ACTIONS = [
   'campaign_saved',
   'family_post_claimed',
   'hospital_saved',
+  'faq_changed',
 ] as const;
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];

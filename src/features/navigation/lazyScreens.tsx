@@ -134,6 +134,7 @@ export const SettingsScreen = staffScreen(() =>
 export const DirectoryScreen = staffScreen(() =>
   import('@/features/admin/DirectoryScreen').then((m) => m.DirectoryScreen),
 );
+export const FaqScreen = staffScreen(() => import('@/features/admin/FaqScreen').then((m) => m.FaqScreen));
 export const VolunteerScreen = staffScreen(() =>
   import('@/features/volunteer/VolunteerScreen').then((m) => m.VolunteerScreen),
 );

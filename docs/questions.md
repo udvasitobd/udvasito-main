@@ -2250,3 +2250,37 @@ functions are `admin.directory.*` (admin, if-time) with no detail and no copy. T
 **Recommendation:** 1–7 as written.
 
 **Decision 2026-12-03 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied
+
+### Q-090 · 2026-12-03 · P7 · FAQ management (F-907, US-A09, SCR-A12; switch `faqUi`)
+SCR-A12 is one line in specs ("List; editor: question EN/BN, answer EN/BN (VAL-24), tags; status Draft → Approved
+(approver + date recorded). Only approved entries are used by the assistant."); the functions are `admin.faq.*`
+(admin, if-time) with no detail and no copy. DEP-03 says the FAQ (≥ 30 entries) is reviewed by Member 3 **and the
+medical reviewer**. The assistant (SCR-M08, F-604) is not built yet — this screen lets the team write and approve the
+entries it will use. Open points:
+
+1. **Where:** `/admin/faq`, a row `admin.faq.title` in Admin tools while `features.faqUi` is on, for real admins only.
+   FAQ entries are shared content with no practice copy, so a practice account sees nothing here and cannot save
+   (`ERR_DEMO_ISOLATION`).
+2. **List:** two tabs, **Drafts** and **Approved**, newest first. Each row shows the question in the reader's language,
+   the other language below it (or "No Bangla yet" / "No English yet"), the tags, and for an approved entry "Approved
+   by {{name}} on {{date}}".
+3. **Editor (one sheet, add and edit):** question EN and BN (≤ 200 each), answer EN and BN (≤ 1,000 each), tags
+   separated by commas (VAL-37: up to 10, each ≤ 30 characters; used later by the assistant's search). A draft may
+   hold one language only, but it needs a question in at least one (VAL-36). **Saving a change to an approved entry
+   sends it back to Drafts** (approval cleared), so the assistant never uses text nobody approved; the editor says so.
+4. **Approve:** **only a super-admin**, as for 🩺 settings (Q-088), because the answers are medical-adjacent and DEP-03
+   asks for the medical reviewer — the button's note says "Approve only after the medical reviewer has read it." It
+   needs all four texts (VAL-24, unchanged) and records the approver and the date. A super-admin can also move an
+   approved entry **Back to drafts**. Admins write and edit; they see the note instead of the buttons.
+5. **Delete:** a draft can be deleted after a confirm dialog; an approved entry first goes back to Drafts.
+6. **Audit:** `faq_changed`, actor the admin, target the entry, meta `{change: "created" | "edited" | "approved" |
+   "unapproved" | "deleted"}`; no reason asked (content, not people). Action name `audit.faq_changed` "FAQ changed" /
+   "প্রশ্নোত্তর বদলানো হয়েছে".
+7. **Errors:** `ERR_NOT_FOUND` while the switch is off and for an entry that is gone; `ERR_FORBIDDEN` for approving
+   as an admin and for deleting an approved entry; `ERR_VALIDATION` naming the field (VAL-24, VAL-36, VAL-37). An
+   edit that changes nothing writes nothing.
+8. **Missing copy:** see the SCR-A12 "Copy (Q-090)" table in specs.
+
+**Recommendation:** 1–8 as written.
+
+**Decision 2026-12-03 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied

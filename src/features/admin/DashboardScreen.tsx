@@ -33,6 +33,7 @@ import {
   Gauge,
   History,
   Hospital,
+  MessageCircle,
   Minus,
   QrCode,
   ShieldAlert,
@@ -572,7 +573,7 @@ function Alerts({ stats }: { stats: Stats }) {
 function Tools({ moderationOpen }: { moderationOpen: number }) {
   const { t } = useTranslation();
   const config = useAppConfig();
-  // Campus drives (Q-078) and the hospital list (Q-089) are real only: never offered in the Practice area.
+  // Campus drives (Q-078), the hospital list (Q-089) and the FAQ (Q-090) are real only: never in the Practice area.
   const practice = useQuery(api.profiles.me)?.profile?.isDemo !== false;
   return (
     <Card title={t('admin.tools')}>
@@ -600,6 +601,13 @@ function Tools({ moderationOpen }: { moderationOpen: number }) {
             label={t('admin.directory.title')}
             icon={Hospital}
             onPress={() => router.push('/admin/directory' as Href)}
+          />
+        ) : null}
+        {config?.features.faqUi && !practice ? (
+          <ListRow
+            label={t('admin.faq.title')}
+            icon={MessageCircle}
+            onPress={() => router.push('/admin/faq' as Href)}
           />
         ) : null}
         <ListRow label={t('admin.demo')} icon={FlaskConical} onPress={() => router.push('/admin/demo' as Href)} />
