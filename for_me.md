@@ -672,6 +672,37 @@ profile"** button is gone; the Profile box itself stays.
 
 Tell Claude: **"edit profile check done"** — or what looked wrong (a photo helps; cover any phone number).
 
+### 👉 33. Check P7 feature 10 — "Weekly summary" (about 8 minutes, computer — on the test website now)
+**What it is:** every Monday at 9 in the morning the admin dashboard gets a **Weekly summary** card: last week's
+numbers next to the week before. If the AI is on, it also writes two or three short paragraphs in English and Bangla
+(marked **"Written by AI from the numbers below — check them before you share it."**). Only the numbers go to the AI —
+no names, phone numbers or places. **Use the team account on staging.udvasito.com.**
+
+**A. Switch it on (2 minutes)** — the same as 👉 21 A (**dashboard.convex.dev** → **udvasito-staging** →
+**Production** → **Functions** → **admin/ops** → **setFeature** → **Run function**), with:
+```
+{"feature": "weeklySummary", "enabled": true, "reason": "QA on the test website"}
+```
+→ **Run**. ✔ The answer lists all switches with `"weeklySummary": true`.
+
+**B. Before Monday (1 minute)** — **Admin** tab ✔ at the top a card **"Weekly summary"** that says **"The first
+weekly summary comes on Monday morning."**
+
+**C. Make one now instead of waiting for Monday (3 minutes)**
+1. In the Convex dashboard, still in **Functions**: switch on **"Show internal functions"** if you see that switch,
+   then open **ai/weekly** → **run** → **Run function** with `{}` → **Run**. ✔ It finishes with `null` (it can take
+   up to 10 seconds).
+2. Back on the test website, **Admin** tab ✔ the card now shows last week's dates (Monday to Sunday) and a list of
+   numbers, each with **"Week before: …"** under it. If the AI is on, a box above the numbers holds the short
+   report, in the language the app is in — switch the language in **Settings** and it changes too.
+3. **Admin** → **AI controls** ✔ the features list now has **"Weekly summary — puts the week's numbers into words"** with
+   **1** call today (or 0 if the AI was off or out of its daily limit — then the card has numbers only, which is
+   fine).
+
+**D. Switch it off again** — step A with `"enabled": false` and the reason `"QA finished"` ✔ the card is gone.
+
+Tell Claude: **"weekly summary check done"** — or what looked wrong (a photo helps).
+
 ### 👉 32. Check P7 feature 10 — "FAQ" (about 10 minutes, computer — on the test website now)
 **What it is:** a place in the admin panel to write the questions and answers for the future "Can I donate?"
 assistant, in English and Bangla. Anyone on the admin team can write; **only a super-admin approves** (after the

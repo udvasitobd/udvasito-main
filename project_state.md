@@ -3,7 +3,7 @@
 > Read this FIRST in every new context window, after CLAUDE.md. Keep it short and current.
 > Update it at the end of every slice. The human guide is `for_me.md`.
 
-Last updated: 2026-12-03 — P7 #1–#4, #7, #8, all of #9 and #10 settingsEdit + directoryUi + faqUi merged into staging (PR #19–#32); next: #10 dataImportExport (F-905).
+Last updated: 2026-12-03 — P7 #1–#4, #7, #8, all of #9 and #10 settingsEdit + directoryUi + faqUi + weeklySummary merged into staging (PR #19–#33); dataImportExport ⏳ Q-091 and emailAlerts ⏳ Q-093 (developer); next: #10 installPrompts (F-1006).
 
 ## NOW (2026-12-01) — P7 building (one branch per feature from staging; Chrome still paused)
 - Developer: build every phase, code-review, merge (pre-approved). STILL ASK: prod deploy, EAS native build, new
@@ -164,6 +164,16 @@ Last updated: 2026-12-03 — P7 #1–#4, #7, #8, all of #9 and #10 settingsEdit 
   only (ERR_FORBIDDEN approved); audit faq_changed {change}; tests), 6e66809 UI (FaqScreen + FaqSheet with an
   in-sheet delete confirm; `/admin/faq`; Tools row MessageCircle behind faqUi && !practice). Web shell 611515 B
   (2885 left). Local typed routes patched for /admin/faq. for_me 👉 32.
+- #10 weeklySummary MERGED into staging (PR #33, 76e2628; Convex deployed, no schema change, new cron 'weekly summary'
+  Mon 03:00 UTC), Q-092: 6ba8f2a server (convex/rules/weekly.ts lastWeekStart/weekDays/weekNumbers/summaryInput/
+  parseSummaryReply; convex/weekly.ts prepare (reserves AI: ai.features.summary, aiQuotaState 'under', aiPerMinute)
+  / store (dailyRollups weekly_summary, keep 12, aiCalls + ai_call) / latest adminQuery; convex/ai/weekly.ts 'use
+  node' run (redact(summaryInput) → summaryPayload → generateJson, AI_TIMEOUT_MS); prompts.ts SUMMARY_* = specs
+  §6.10; admin/ai.ts BUILT_AI_FEATURES + 'summary' listed only while weeklySummary on; tests with mocked gemini),
+  a4680b7 UI (src/features/admin/WeeklyCard.tsx in DashboardScreen above DashboardView). Web shell 611538 B.
+  F-905 dataImportExport NOT built: Q-091 ⏳ (invitation delivery w/o SMS, personal-data export = new 📞 path,
+  Android download needs expo-sharing). F-307 emailAlerts NOT built: Q-093 ⏳ (nodemailer needs npm install on the
+  dev PC + a Gmail App Password). for_me 👉 33.
 
 ## NOW (2026-11-30) — P6 building (developer: "finish all the phases and code-review, merge"; Chrome paused)
 - New session (different Claude account): **Claude in Chrome is unavailable until the developer says so** → verify

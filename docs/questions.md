@@ -2342,3 +2342,28 @@ screen, function, storage or copy. Open points:
 **Recommendation:** 1–5 as written; copy in the SCR-A01 "Weekly summary (Q-092)" table in specs.
 
 **Decision 2026-12-03 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied
+
+### Q-093 · 2026-12-03 · P7 · E-mail copy of alerts (F-307; switch `emailAlerts`) — ⏳ needs the developer
+ADR-015 is accepted: e-mail goes through **Gmail SMTP** from a team Gmail account with an **App Password**, sent by a
+Convex Node action with **Nodemailer**. Two things only the developer can do block it, so nothing of F-307 is built
+and its switch stays off:
+
+1. **Adding `nodemailer`** to package.json needs an `npm install` on the development PC. That is on the
+   stop-and-ask list (a new dependency) and, on this PC, `npm install` has to be run by the developer (Smart App
+   Control). It is a server-only package, so no new APK is needed.
+2. **A Gmail App Password** for the team Gmail account (Google Account → Security → 2-Step Verification → App
+   passwords), stored only as a Convex environment variable on staging (and later production). Claude never sees it.
+
+Points to settle together with them (recommendations):
+- **Who gets e-mail:** only donors who switch on "Also send alerts by e-mail" in Alert settings (SCR-D05), to their
+  Google sign-in address; off by default.
+- **What it says:** the same words as the push alert (NTF-01/02 — no phone number, no name, no exact place) plus a
+  link to the request and an "unsubscribe" link that switches the option off.
+- **Limits:** Gmail allows about 500 messages a day from a personal account, so e-mail is only a copy of alerts that
+  already went out by push, within the donor's daily alert cap (`donorAlertCapPerDay`, S-20), never on the emergency
+  path's critical step; if Gmail refuses, the switch turns itself off and the admin sees a warning (ADR-015).
+
+**Recommendation:** do points 1 and 2 when there is time after QA of the other P7 features; then F-307 is built as
+above behind `emailAlerts`.
+
+Status: ⏳ open — asked in the session report of 2026-12-03.
