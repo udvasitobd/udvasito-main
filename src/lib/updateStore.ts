@@ -11,7 +11,7 @@ import { parseWhatsNew, type Release, type UpdateOffer } from './whatsNew';
  * in the same commit that adds a release to that file — updateStore.test.ts fails until they match. A number, not an
  * import of the file, so the release notes stay out of the start-up shell (specs §7.1 budget).
  */
-export const CURRENT_RELEASE_ID = 5;
+export const CURRENT_RELEASE_ID = 6;
 
 export type UpdateState = { remote: Release[] | null; dismissed: readonly string[] };
 
