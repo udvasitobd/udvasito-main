@@ -3,7 +3,7 @@
 > Read this FIRST in every new context window, after CLAUDE.md. Keep it short and current.
 > Update it at the end of every slice. The human guide is `for_me.md`.
 
-Last updated: 2026-12-02 — P7 #1–#4, #7, #8, #9 repeatRequest + donorHistory + reminders merged into staging (PR #19–#27); next: editProfile (F-105).
+Last updated: 2026-12-02 — P7 #1–#4, #7, #8, #9 repeatRequest + donorHistory + reminders + editProfile merged into staging (PR #19–#28); next: alertLimits (F-308) = SCR-D05 `/donor/settings` (branch `p7/alert-limits`, Q-087).
 
 ## NOW (2026-12-01) — P7 building (one branch per feature from staging; Chrome still paused)
 - Developer: build every phase, code-review, merge (pre-approved). STILL ASK: prod deploy, EAS native build, new
@@ -123,6 +123,18 @@ Last updated: 2026-12-02 — P7 #1–#4, #7, #8, #9 repeatRequest + donorHistory
   unaffected) — remove when convex pins a patched ws. Lockfile changed via git hash-object (working tree still dirty).
   Web shell 613028 B of 614400 (1372 B left). for_me 👉 27 (S-28 min 30 days → full check only ~30 days after the
   helper's last availability answer).
+- #9 editProfile MERGED into staging (PR #28, abceec3; staging Convex deployed, no schema change), Q-086: 0aa966e
+  server (`profiles.updateProfile` memberMutation behind `features.editProfile`; new number → phoneVerified false +
+  verification fields cleared, `refreshDonorLive`, volunteer off duty, pending verifications stopped; one-number check
+  only at verification; convex/editProfile.test.ts 14 tests), 45b2fb6 UI (src/features/account/ProfileSection.tsx as a
+  `lazyPart` on SCR-M06; DonorSetupScreen + VerifyInPersonScreen moved to src/features/** behind `lazyScreen` wrappers),
+  2967833 e2e update-bar test uses `emulateMedia({reducedMotion:'reduce'})`, 54dac4b review fix (busy guard on submit).
+  **Web shell 610675 B of 614400 (3725 B left).** Measure EXACTLY as scripts/lib/bundle.ts: initial scripts + index.html
+  with node zlib gzipSync at the DEFAULT level, plus the default-level gzip of the largest `(en|bn)-<hash>.js` chunk.
+  for_me 👉 28.
+- #9 alertLimits (F-308) on `p7/alert-limits`: SCR-D05 `/donor/settings` was never built (no way to opt into V10
+  "volunteers may call me" or hide the profile) → core rows always + limit rows behind `alertLimits`; verifiedOnly only
+  while alertLimits && slips (matching ignores it while slips is off). Draft decision in scratchpad q087.md → Q-087.
 
 ## NOW (2026-11-30) — P6 building (developer: "finish all the phases and code-review, merge"; Chrome paused)
 - New session (different Claude account): **Claude in Chrome is unavailable until the developer says so** → verify

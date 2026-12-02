@@ -633,6 +633,45 @@ each change and passed). What you can check today is that switching it on breaks
 Tell Claude: **"reminders check A done"** (and later **"reminders check B done"**) — or what looked wrong (a photo
 helps; cover any phone number).
 
+### 👉 28. Check P7 feature 9 — "Edit profile" (about 10 minutes — ready now: merged into the test website on 2 Dec)
+**What it is:** **Settings** now has a **Profile** box with your name, date of birth, mobile number and whether the
+number is verified. With the switch on, an **"Edit profile"** button lets you change the name and the number. A new
+number has to be verified again; the date of birth can never be changed.
+**Use a helper's test account, not your own:** changing the number makes it "not verified", and verifying again needs
+the Telegram bot (👉 3) or a volunteer's in-person check.
+
+**A. Switch it on (2 minutes, computer, team account)**
+1. The same as 👉 21 A (**dashboard.convex.dev** → **udvasito-staging** → **Production** → **Functions** →
+   **admin/ops** → **setFeature** → **Run function**), with:
+   ```
+   {"feature": "editProfile", "enabled": true, "reason": "QA on the test website"}
+   ```
+   → **Run**. ✔ The answer lists all switches with `"editProfile": true`.
+
+**B. Look and change the name (5 minutes, the POCO helper's account — website or test app)**
+1. Open **staging.udvasito.com** (or the test app) → **Settings** (the gear). ✔ A **Profile** box shows the
+   **Full name**, the **Date of birth**, the **Mobile number** and a green **"Number verified"** (or a yellow
+   **"Phone not yet verified"** with a **Verify** button).
+2. Tap **"Edit profile"** ✔ two boxes appear: **Full name** and **Mobile number** (with +88 in front), and under the
+   number the line **"Changing your number needs a new verification."**
+3. Add a letter to the name → **Save** ✔ the message **"Profile saved."**, the box closes and the new name shows.
+4. Edit again, clear the name → **Save** ✔ a red message under the name and nothing is saved. **Cancel** closes it.
+5. Change the name back (step 3 again).
+6. Bangla: switch to **বাংলা** at the top of Settings ✔ the box title **"প্রোফাইল"** and the button
+   **"প্রোফাইল সম্পাদনা করুন"**.
+
+**C. A new number (3 minutes — only with a helper who agrees to verify again)**
+1. **Edit profile** → change the **Mobile number** to the helper's second SIM (or any number they own) → **Save**
+   ✔ **"Profile saved."** and now **"Phone not yet verified"** with **Verify**.
+2. If the helper is a donor: **Donate** tab ✔ a box says **"Verify your number to start receiving requests."**
+3. Tap **Verify** and verify the number the usual way (Telegram or in person) ✔ back in Settings it shows
+   **"Number verified"** again. Or change it back to the old number and verify that one.
+
+**D. Switch it off again** — the same as A with `"enabled": false` and the reason `"QA finished"` ✔ the **"Edit
+profile"** button is gone; the Profile box itself stays.
+
+Tell Claude: **"edit profile check done"** — or what looked wrong (a photo helps; cover any phone number).
+
 ### ✅ 15. Test tool decision (30 Nov) — tests now run on GitHub
 You ran the command, thank you. Windows still can't run that test tool on your PC, so GitHub runs every test after
 each push instead (about 2 minutes). Nothing else is needed from you. Please keep Smart App Control on.
