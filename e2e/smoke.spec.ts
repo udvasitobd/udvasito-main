@@ -201,6 +201,8 @@ test("a newer website shows the update bar with What's new; Later hides it (CMP-
       json: { releases: [{ id: newest, date: '2026-11-29', en: ['A test change'], bn: ['একটি পরীক্ষার পরিবর্তন'] }] },
     });
   });
+  // The bar fades in; with "reduce motion" it shows at once, so the contrast check sees it fully drawn.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/sign-in');
   await expect(page.getByText('New version available', { exact: true })).toBeVisible();
   const axe = await new AxeBuilder({ page })
