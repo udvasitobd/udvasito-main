@@ -2081,3 +2081,19 @@ where it is, how a reminder respects the quiet hours, and practice donors.
    own — the end of one can fall inside the other. When the two together cover the whole day, it goes when S-21 ends.
 
 **Decision 2026-12-02 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied
+
+### Q-085 · 2026-12-02 · P7 · Security fix without an SDK change: `ws` inside `convex` (npm audit high)
+`npm audit --omit=dev --audit-level=high` (CI) started failing on 2026-12-02: GHSA-37g9-w4hg-h9qr (published after
+the last green run) covers `ws` 8.0.0–8.22.2 (memory exhaustion through automatic pong replies). `convex` 1.51.0 pins
+`ws` to exactly 8.21.0, and no `convex` release has a patched pin yet (npm's own fix would be a downgrade to
+`convex@1.31.7`), so the lockfile alone cannot move it as it did for `cross-spawn`.
+
+**Options:** 1. `package.json` `overrides` `convex → ws 8.23.1` (patched; the same version `@google/genai` already
+uses here, so no new package) and the one lockfile entry; 2. wait for a `convex` release and leave CI red;
+3. downgrade `convex`.
+
+**Recommendation:** 1, as for `decode-uri-component` (Q-006 item 3). `ws` is plain JavaScript (no native code), and
+Expo's fingerprint reads only `package.json` scripts and native modules, so no native build is needed (the fingerprint
+compare before the next `eas update` checks it). Remove the override when `convex` pins a patched `ws`.
+
+**Decision 2026-12-02 (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied
