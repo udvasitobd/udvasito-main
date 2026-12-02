@@ -672,6 +672,52 @@ profile"** button is gone; the Profile box itself stays.
 
 Tell Claude: **"edit profile check done"** — or what looked wrong (a photo helps; cover any phone number).
 
+### 👉 29. Check P7 feature 9 — "Alert & privacy settings" (about 10 minutes — on the test website now; in the test app after the next app update)
+**What it is:** the **Donate** tab has a new row, **"Alert & privacy settings"**. Four choices are always there:
+platelets, "I'll call families myself", **"Volunteers may call me directly in an emergency"** and **"Hide my donor
+profile"**. With the switch `alertLimits` on, three more appear: **"Maximum alerts per day"**, **"Quiet hours"** and
+**"Urgent requests may still reach me during quiet hours"**.
+**Use the POCO helper's donor test account** (any account that has finished donor setup).
+
+**A. The four choices that are always there (3 minutes, website)**
+1. Open **staging.udvasito.com** → **Donate** tab → **"Alert & privacy settings"** ✔ the title **"Alert & privacy
+   settings"**, four switches and the row **"Update my donor details"** at the bottom.
+2. Tap **"Volunteers may call me directly in an emergency"** ✔ the switch moves at once and a short message
+   **"Saved."** appears at the bottom. Tap it again to turn it back off ✔ **"Saved."** again.
+
+**B. Hide the profile (2 minutes)**
+1. Tap **"Hide my donor profile"** ✔ a box opens: **"You won't receive any requests until you show it again."** with
+   the buttons **"Hide my donor profile"** and **"Cancel"**.
+2. Tap **Cancel** ✔ the box closes and the switch stays off.
+3. Tap the switch again → **"Hide my donor profile"** ✔ **"Saved."**, and the same sentence now shows under the switch.
+4. Go back to the **Donate** tab ✔ a blue box near the top says the same sentence, with a button **"Alert & privacy
+   settings"**. Tap it ✔ you are back on the settings page.
+5. Tap **"Hide my donor profile"** once more to show the profile again ✔ **"Saved."**; on the Donate tab the blue box
+   is gone.
+
+**C. The alert limits (4 minutes, computer, team account)**
+1. Switch it on — the same as 👉 21 A (**dashboard.convex.dev** → **udvasito-staging** → **Production** →
+   **Functions** → **admin/ops** → **setFeature** → **Run function**), with:
+   ```
+   {"feature": "alertLimits", "enabled": true, "reason": "QA on the test website"}
+   ```
+   → **Run**. ✔ The answer lists all switches with `"alertLimits": true`.
+2. Reload the settings page ✔ **"Maximum alerts per day"** with **−**, **"3 alerts"** and **+**; **"Quiet hours"**
+   with **From** and **To** (12:00 AM and 07:00 AM, shown the way the browser shows times); the switch **"Urgent
+   requests may still reach me during quiet hours"**.
+3. Tap **+** ✔ **"4 alerts"** and **"Saved."** Tap **−** ✔ back to **"3 alerts"**.
+4. Change **From** to **10:00 PM** ✔ **"Saved."** Change it back to **12:00 AM** ✔ **"Saved."**
+5. Only if the helper's blood group is O−, A−, B− or AB−: ✔ a blue tip **"Rare group? Limits help you stay active for
+   longer without burning out."**
+6. Bangla: switch to **বাংলা** in Settings, come back ✔ the title **"অ্যালার্ট ও গোপনীয়তা সেটিংস"** and **"৩টি অ্যালার্ট"**.
+7. Switch it off again — step 1 with `"enabled": false` and the reason `"QA finished"` ✔ on reload the limit rows
+   are gone; the four switches stay.
+
+"Only alert me for verified requests" appears only while **both** `alertLimits` and `slips` (slip checks) are on —
+you can skip it today.
+
+Tell Claude: **"alert settings check done"** — or what looked wrong (a photo helps; cover any phone number).
+
 ### ✅ 15. Test tool decision (30 Nov) — tests now run on GitHub
 You ran the command, thank you. Windows still can't run that test tool on your PC, so GitHub runs every test after
 each push instead (about 2 minutes). Nothing else is needed from you. Please keep Smart App Control on.

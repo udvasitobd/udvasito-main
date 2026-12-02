@@ -3,7 +3,7 @@
 > Read this FIRST in every new context window, after CLAUDE.md. Keep it short and current.
 > Update it at the end of every slice. The human guide is `for_me.md`.
 
-Last updated: 2026-12-02 — P7 #1–#4, #7, #8, #9 repeatRequest + donorHistory + reminders + editProfile merged into staging (PR #19–#28); next: alertLimits (F-308) = SCR-D05 `/donor/settings` (branch `p7/alert-limits`, Q-087).
+Last updated: 2026-12-03 — P7 #1–#4, #7, #8 and all of #9 (repeatRequest, donorHistory, reminders, editProfile, alertLimits) merged into staging (PR #19–#29); next: group 10 — settingsEdit (F-904) first.
 
 ## NOW (2026-12-01) — P7 building (one branch per feature from staging; Chrome still paused)
 - Developer: build every phase, code-review, merge (pre-approved). STILL ASK: prod deploy, EAS native build, new
@@ -132,9 +132,14 @@ Last updated: 2026-12-02 — P7 #1–#4, #7, #8, #9 repeatRequest + donorHistory
   **Web shell 610675 B of 614400 (3725 B left).** Measure EXACTLY as scripts/lib/bundle.ts: initial scripts + index.html
   with node zlib gzipSync at the DEFAULT level, plus the default-level gzip of the largest `(en|bn)-<hash>.js` chunk.
   for_me 👉 28.
-- #9 alertLimits (F-308) on `p7/alert-limits`: SCR-D05 `/donor/settings` was never built (no way to opt into V10
-  "volunteers may call me" or hide the profile) → core rows always + limit rows behind `alertLimits`; verifiedOnly only
-  while alertLimits && slips (matching ignores it while slips is off). Draft decision in scratchpad q087.md → Q-087.
+- #9 alertLimits MERGED into staging (PR #29, df6d4a7; staging Convex deployed, no schema change), Q-087: c75e4ab
+  server (`donors.updateSettings` donorMutation: core fields always; cap/quiet/urgent → ERR_NOT_FOUND unless
+  `features.alertLimits`; verifiedRequestsOnly also needs `slips`; `rules/ranking.verifiedOnlyApplies(choice, slipsOn)`
+  used by matching + volunteers.searchDonorOf; getMine returns the choices + `alertCapRange` (= `ALERT_CAP_RANGE` in
+  rules/settings, S-20's range); convex/donorSettings.test.ts), d86496f UI (src/features/donor/DonorSettingsScreen.tsx
+  lazyScreen, route app/(app)/donor/settings.tsx, Donate-tab row SlidersHorizontal + info banner while hidden;
+  `isClockTime`/`CLOCK_TIME` now in rules/time), 50e38d3 review fixes. **Web shell 610978 B of 614400 (3422 B left).**
+  Local typed routes (.expo/types/router.d.ts, git-ignored) were patched by hand for /donor/settings. for_me 👉 29.
 
 ## NOW (2026-11-30) — P6 building (developer: "finish all the phases and code-review, merge"; Chrome paused)
 - New session (different Claude account): **Claude in Chrome is unavailable until the developer says so** → verify
