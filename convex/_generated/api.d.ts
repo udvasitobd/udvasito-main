@@ -50,6 +50,7 @@ import type * as admin_audit from "../admin/audit.js";
 import type * as admin_bootstrap from "../admin/bootstrap.js";
 import type * as admin_dashboard from "../admin/dashboard.js";
 import type * as admin_demo from "../admin/demo.js";
+import type * as admin_directory from "../admin/directory.js";
 import type * as admin_moderation from "../admin/moderation.js";
 import type * as admin_ops from "../admin/ops.js";
 import type * as admin_people from "../admin/people.js";
@@ -185,6 +186,7 @@ declare const fullApi: ApiFromModules<{
   "admin/bootstrap": typeof admin_bootstrap;
   "admin/dashboard": typeof admin_dashboard;
   "admin/demo": typeof admin_demo;
+  "admin/directory": typeof admin_directory;
   "admin/moderation": typeof admin_moderation;
   "admin/ops": typeof admin_ops;
   "admin/people": typeof admin_people;
