@@ -1,8 +1,9 @@
 /**
- * Screens most members never open, or open once — the admin and volunteer areas, "Privacy & my data" and the alert
- * guide — load on demand on the web, so the first load stays inside the specs §7.1 budget (initial web shell ≤ 600 KB
- * gzip; "admin code lazy-loaded"). Metro turns each `import()` into its own web chunk; on Android it is in the bundle
- * as usual and resolves at once. The emergency path (Home, Request blood, My request, an alert) is never lazy.
+ * Screens most members never open, or open once — the admin and volunteer areas, "Privacy & my data", the alert
+ * guide and the donor form — load on demand on the web, so the first load stays inside the specs §7.1 budget
+ * (initial web shell ≤ 600 KB gzip; "admin code lazy-loaded"). Metro turns each `import()` into its own web chunk;
+ * on Android it is in the bundle as usual and resolves at once. The emergency path (Home, Request blood, My request,
+ * an alert) is never lazy.
  *
  * The admin and volunteer screens also load the admin copy (`admin.*` keys, Q-071) at the same time, so it is not
  * part of the start-up language file either.
@@ -77,10 +78,10 @@ function shownBy<P extends object>(Screen: ComponentType<P>, onShown: () => void
 }
 
 /**
- * A piece that two lazy screens show, as its own web chunk: Metro moves code that two lazy chunks both import into
- * `__common`, which loads at start-up. Only the screens' own code (and the admin copy) are needed by the time it
- * shows, so it loads on its own with a skeleton; a chunk that fails reaches the route's error boundary, and the next
- * try loads it again.
+ * A piece of a screen, as its own web chunk: one that two lazy screens show (Metro moves code that two lazy chunks
+ * both import into `__common`, which loads at start-up), or a part of a start-up screen that is not needed at start-up
+ * (Settings' Profile). It loads on its own with a skeleton; a chunk that fails reaches the route's error boundary, and
+ * the next try loads it again.
  */
 function lazyPart<P extends object>(load: () => Promise<ComponentType<P>>): ComponentType<P> {
   let Loaded: LazyExoticComponent<ComponentType<P>>;
@@ -143,13 +144,23 @@ export const DriveScreen = staffScreen(() => import('@/features/volunteer/DriveS
 export const VolunteerPostScreen = staffScreen(() =>
   import('@/features/volunteer/VolunteerPostScreen').then((m) => m.VolunteerPostScreen),
 );
+/** SCR-V06 (approved volunteers and admins); its copy is in the main language files, so no admin copy is needed. */
+export const VerifyInPersonScreen = lazyScreen(() =>
+  import('@/features/volunteer/VerifyInPersonScreen').then((m) => m.VerifyInPersonScreen),
+);
 export const SlipChecksScreen = staffScreen(() =>
   import('@/features/volunteer/SlipChecksScreen').then((m) => m.SlipChecksScreen),
 );
 /** The slip check, in Slip checks (SCR-V04) and a volunteer's request view (SCR-V03). */
 export const SlipReview = lazyPart(() => import('@/features/volunteer/SlipReview').then((m) => m.SlipReview));
+/** SCR-M06's Profile section (Q-086). */
+export const ProfileSection = lazyPart(() => import('@/features/account/ProfileSection').then((m) => m.ProfileSection));
 export const MyDataPanel = lazyScreen(() => import('@/features/account/MyData').then((m) => m.MyDataPanel));
 export const AlertGuideScreen = lazyScreen(() => import('@/features/push/AlertGuide').then((m) => m.AlertGuideScreen));
+/** SCR-D02 — filled in once, then opened again only to change the donor details. */
+export const DonorSetupScreen = lazyScreen(() =>
+  import('@/features/donor/DonorSetupScreen').then((m) => m.DonorSetupScreen),
+);
 export const DonorHistoryScreen = lazyScreen(() =>
   import('@/features/donor/DonorHistoryScreen').then((m) => m.DonorHistoryScreen),
 );

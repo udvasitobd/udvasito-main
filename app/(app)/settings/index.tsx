@@ -1,18 +1,30 @@
 /**
- * SCR-M06 · Settings: language, Privacy & my data (SCR-M07, P3), terms, privacy notice, sign out. Profile, phone
- * verification and notifications join with their features (specs §1.9).
+ * SCR-M06 · Settings: language, Profile (name, date of birth, number and its verification; "Edit profile" with the
+ * `editProfile` switch — Q-086), Privacy & my data (SCR-M07, P3), terms, privacy notice, sign out. Notifications join
+ * with their feature (specs §1.9). The Profile section loads on demand on the web (specs §7.1 first-load budget).
  */
-import { router } from 'expo-router';
+import { api } from '@convex/_generated/api';
+import { useMutation, useQuery } from 'convex/react';
+import { router, type Href } from 'expo-router';
 import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
-import { LanguageToggle, ListGroup, ListRow, Screen, Text } from '@/components';
+import { LanguageToggle, ListGroup, ListRow, Screen, SkeletonCard, Text } from '@/components';
 import { FileText, Shield, ShieldCheck } from '@/components/icons';
 import { SignOutButton } from '@/features/account/SignOutButton';
 import { LEGAL_READY } from '@/features/legal/LegalDoc';
+import { ProfileSection } from '@/features/navigation/lazyScreens';
+import { useAppConfig } from '@/lib/appConfig';
+import { canVerify } from '@/lib/verification';
+
+const SELF = '/settings';
 
 export default function SettingsScreen() {
   const { t } = useTranslation();
+  const me = useQuery(api.profiles.me);
+  const config = useAppConfig();
+  const updateProfile = useMutation(api.profiles.updateProfile);
+  const profile = me?.profile;
   return (
     <Screen title={t('settings.title')}>
       <View className="gap-s2">
@@ -21,6 +33,18 @@ export default function SettingsScreen() {
         </Text>
         <LanguageToggle large />
       </View>
+      {me === undefined ? <SkeletonCard /> : null}
+      {profile ? (
+        <ProfileSection
+          profile={profile}
+          canEdit={config?.features.editProfile === true}
+          canVerify={canVerify(config)}
+          verify={() => router.push(`/verify-phone?next=${encodeURIComponent(SELF)}` as Href)}
+          save={async (changes) => {
+            await updateProfile(changes);
+          }}
+        />
+      ) : null}
       <ListGroup>
         <ListRow label={t('settings.myData')} icon={Shield} onPress={() => router.push('/settings/my-data')} />
       </ListGroup>
