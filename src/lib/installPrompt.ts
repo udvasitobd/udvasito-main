@@ -1,7 +1,7 @@
 /**
  * Installing the web app (SCR-P08 "Computer"): browsers that can install it (Chrome, Edge) send
  * `beforeinstallprompt` once, soon after the page loads — so it is caught at start-up and kept until the download
- * page's button uses it. Browsers without it (Safari, Firefox) never show the button. Nothing on Android.
+ * page's button or the Home card (Q-094) uses it. Browsers without it (Safari, Firefox) never show the button. Nothing on Android.
  */
 import { useSyncExternalStore } from 'react';
 import { Platform } from 'react-native';

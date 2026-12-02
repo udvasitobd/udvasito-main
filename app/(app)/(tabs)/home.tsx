@@ -5,12 +5,13 @@
  * for you" (donors: how many wait for an answer, the top 3 → SCR-D04), "Did the donation happen?" (requests the
  * caller was asked about and still owes an answer for → SCR-M09; G-19's card on next app open, Q-033), the volunteer
  * duty card (approved volunteers: the switch and "Open board" → SCR-V02), "A volunteer posted a request with your
- * number" (item 6a, Q-080), and so on.
+ * number" (item 6a, Q-080), "Get the app" (item 7a, web only, Q-094), and so on.
  */
 import { api } from '@convex/_generated/api';
 import { useQuery } from 'convex/react';
 import { router } from 'expo-router';
-import { Pressable, View } from 'react-native';
+import { lazy, Suspense } from 'react';
+import { Platform, Pressable, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { Banner, Button, ListGroup, ListRow, Screen, Text, useLanguage } from '@/components';
@@ -30,6 +31,17 @@ import { colors } from '@/theme/tokens';
 const MINUTE = 60 * 1000;
 /** SCR-M01 §3: at most two open requests on Home; the rest are on the Requests tab. */
 const FIRST_TWO = { numItems: 2, cursor: null };
+
+function Nothing() {
+  return null;
+}
+/** Item 7a loads on demand (web, switch on); if its chunk fails (offline), Home simply goes without it. */
+const InstallCard = lazy(() =>
+  import('@/features/public/InstallCard').then(
+    (module) => ({ default: module.InstallCard }),
+    () => ({ default: Nothing }),
+  ),
+);
 
 export default function Home() {
   const { t } = useTranslation();
@@ -154,6 +166,11 @@ export default function Home() {
         <ListGroup>
           <ListRow label={t('home.becomeDonor')} icon={Droplet} onPress={() => router.push('/donor/setup')} />
         </ListGroup>
+      ) : null}
+      {Platform.OS === 'web' && config?.features.installPrompts ? (
+        <Suspense fallback={null}>
+          <InstallCard />
+        </Suspense>
       ) : null}
     </Screen>
   );

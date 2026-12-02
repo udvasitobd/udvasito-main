@@ -2367,3 +2367,22 @@ Points to settle together with them (recommendations):
 above behind `emailAlerts`.
 
 Status: ⏳ open — asked in the session report of 2026-12-03.
+
+### Q-094 · 2026-12-03 · P7 · Install prompts (F-1006, US-X07; switch `installPrompts`)
+The `/download` page (SCR-P08) already has the Android, iPhone and Computer guides, but the *prompts* of F-1006 /
+US-X07 ("install the web app to my home screen … where my device allows") have no screen, copy or rule in specs.
+Options: (a) one small card on Home (web only) that offers the single install that fits the device, with "Not now";
+(b) a banner on every screen; (c) leave it to the browser's own install bar (Chrome only, no Bangla, no iPhone).
+
+**Recommendation (a)** — SCR-M01 item 7a, last on Home so it never pushes "Need blood?" down:
+- Only on the web, only while `features.installPrompts` is on, never inside the installed web app (standalone).
+- **iPhone / iPad browser** → `alertGuide.ios` (alerts there need "Add to Home Screen"; the steps are in the text).
+- **Android browser while `settings.apkUrl` is set** → `install.apkWhy` + `download.apk` → `/download` (its guide and
+  checksum).
+- **A browser that offers installing** (Chrome, Edge) → `install.webWhy` + `download.install` (the browser's own
+  install dialog).
+- Anything else → no card.
+- **"Not now"** (`install.notNow`) hides it on that device for good (kept in the browser only); `/download` and the
+  alert guide stay. No new rule number, nothing sent to the server, no events (Home has none).
+
+**Decision (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied.
