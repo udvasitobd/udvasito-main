@@ -18,7 +18,12 @@ export function NotFound() {
         <Text variant="heading" className="text-center" accessibilityRole="header">
           {t('notFound.body')}
         </Text>
-        <Button label={t('common.back')} variant="primary" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
+        <Button
+          label={t('common.back')}
+          variant="primary"
+          className="self-center"
+          onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
+        />
       </View>
     </Screen>
   );
