@@ -3,6 +3,9 @@
  * disappears, the URL falls back to the group root and the gate loops); instead each *screen* is wrapped through
  * React Navigation's `screenLayout`, so the focused screen's content is replaced by a skeleton, a redirect or the
  * forbidden state. While a gate waits for data a skeleton is shown — never a blank screen (specs §1.5).
+ * A navigator nested in the group (the tabs) must stay mounted too: unmounting it drops which tab was open, so a link
+ * to /requests showed Home with /admin in the address (staging, 2026-12-10). Its own screens are gated instead
+ * (`gateScreens` without it in the Stack, `gateScreens` on the Tabs).
  */
 import { api } from '@convex/_generated/api';
 import { useConvexAuth, useQueries, type RequestForQueries } from 'convex/react';
@@ -99,16 +102,29 @@ function GateScreen({ group, focused, children }: { group: Group; focused: boole
   }
 }
 
-/** The Stack of a gated route group. */
-export function GatedStack({ group }: { group: Group }) {
+type LayoutArgs = { children: ReactElement; navigation: { isFocused: () => boolean }; route: { name: string } };
+
+/**
+ * A `screenLayout` that gates every screen of a navigator in `group`, except the routes named in `navigators` —
+ * nested navigators, which stay mounted and gate their own screens.
+ */
+export function gateScreens(group: Group, navigators: readonly string[] = []) {
+  return function GatedScreenLayout({ children, navigation, route }: LayoutArgs) {
+    if (navigators.includes(route.name)) return children;
+    return (
+      <GateScreen group={group} focused={navigation.isFocused()}>
+        {children}
+      </GateScreen>
+    );
+  };
+}
+
+/** The Stack of a gated route group; `navigators` are its nested navigators (gated screen by screen). */
+export function GatedStack({ group, navigators }: { group: Group; navigators?: readonly string[] }) {
   return (
     <Stack
       screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg.app } }}
-      screenLayout={({ children, navigation }) => (
-        <GateScreen group={group} focused={navigation.isFocused()}>
-          {children}
-        </GateScreen>
-      )}
+      screenLayout={gateScreens(group, navigators)}
     />
   );
 }
