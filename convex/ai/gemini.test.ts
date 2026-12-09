@@ -21,8 +21,11 @@ vi.mock('@google/genai', () => {
 
 const payload = intakePayload('B+ lagbe', '2026-12-03');
 
+const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
 beforeEach(() => {
   generateContent.mockReset();
+  warn.mockClear();
 });
 
 describe('generateJson', () => {
@@ -46,6 +49,7 @@ describe('generateJson', () => {
   it('an empty reply is "unavailable"', async () => {
     generateContent.mockResolvedValue({ text: '' });
     await expect(generateJson('key', 'm', payload, 8000)).resolves.toEqual({ ok: false, kind: 'unavailable' });
+    expect(warn).toHaveBeenCalledWith('[ai] Gemini sent an empty reply');
   });
 
   it('429 is "quota"; any other API error is "unavailable"', async () => {
@@ -56,11 +60,21 @@ describe('generateJson', () => {
     await expect(generateJson('key', 'm', payload, 8000)).resolves.toEqual({ ok: false, kind: 'unavailable' });
   });
 
+  it('logs only the status number or error type of a failure — never its message', async () => {
+    const { ApiError } = await import('@google/genai');
+    generateContent.mockRejectedValueOnce(new ApiError({ message: 'API key not valid B+ lagbe', status: 400 }));
+    await generateJson('key', 'm', payload, 8000);
+    generateContent.mockRejectedValueOnce(new TypeError('fetch failed B+ lagbe'));
+    await generateJson('key', 'm', payload, 8000);
+    expect(warn.mock.calls).toEqual([['[ai] Gemini call failed: HTTP 400'], ['[ai] Gemini call failed: TypeError']]);
+  });
+
   it('a reply slower than the limit is "timeout"', async () => {
     generateContent.mockImplementation(
       ({ config }: { config: { abortSignal: AbortSignal } }) =>
         new Promise((_, reject) => config.abortSignal.addEventListener('abort', () => reject(new Error('aborted')))),
     );
     await expect(generateJson('key', 'm', payload, 20)).resolves.toEqual({ ok: false, kind: 'timeout' });
+    expect(warn).not.toHaveBeenCalled();
   });
 });

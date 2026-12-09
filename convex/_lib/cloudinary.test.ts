@@ -1,6 +1,7 @@
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
+  AFTER_UPLOAD_WAITS_MS,
   CARD_FONT_SOURCE,
   cardTransformation,
   cardUrl,
@@ -124,6 +125,15 @@ function fakeCloudinary(answers: { head: number[]; upload?: number; throws?: boo
 
 describe('ensureCard', () => {
   const SITE = 'https://staging.udvasito.com/some/path';
+  const waits: number[] = [];
+  const wait = async (ms: number) => {
+    waits.push(ms);
+  };
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  beforeEach(() => {
+    waits.length = 0;
+    warn.mockClear();
+  });
 
   it('returns the card at once when Cloudinary can draw it', async () => {
     const { calls, fetcher } = fakeCloudinary({ head: [200] });
@@ -162,11 +172,28 @@ describe('ensureCard', () => {
     expect(await ensureCard(config, lines, SITE, failedUpload.fetcher, NOW)).toBeNull();
     expect(failedUpload.calls.map((c) => c.method)).toEqual(['HEAD', 'POST', 'POST']);
 
-    const stillMissing = fakeCloudinary({ head: [404, 400] });
-    expect(await ensureCard(config, lines, SITE, stillMissing.fetcher, NOW)).toBeNull();
+    const stillMissing = fakeCloudinary({ head: [404, 404, 404, 400] });
+    expect(await ensureCard(config, lines, SITE, stillMissing.fetcher, NOW, wait)).toBeNull();
+    expect(stillMissing.calls.map((c) => c.method)).toEqual(['HEAD', 'POST', 'POST', 'HEAD', 'HEAD', 'HEAD']);
 
     const offline = fakeCloudinary({ head: [], throws: true });
     expect(await ensureCard(config, lines, SITE, offline.fetcher, NOW)).toBeNull();
+    // Only HTTP statuses are logged — never a URL, a line of the card or a key.
+    expect(warn.mock.calls).toEqual([
+      ['[share card] image upload failed: HTTP 401'],
+      ['[share card] raw upload failed: HTTP 401'],
+      ['[share card] not drawn after the upload: HTTP 400'],
+      ['[share card] image upload failed: no answer'],
+      ['[share card] raw upload failed: no answer'],
+    ]);
+  });
+
+  it('right after the first upload, checks again after a short wait until Cloudinary draws the card', async () => {
+    const { calls, fetcher } = fakeCloudinary({ head: [404, 404, 200] });
+    expect(await ensureCard(config, lines, SITE, fetcher, NOW, wait)).toBe(await cardUrl(config, lines));
+    expect(calls.map((c) => c.method)).toEqual(['HEAD', 'POST', 'POST', 'HEAD', 'HEAD']);
+    expect(waits).toEqual([AFTER_UPLOAD_WAITS_MS[1]]);
+    expect(warn).not.toHaveBeenCalled();
   });
 });
 

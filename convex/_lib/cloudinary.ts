@@ -30,6 +30,13 @@ export const CARD_FONT_SOURCE =
 const CALL_TIMEOUT_MS = 8000;
 /** A technical limit, not a product rule: the link preview's one check, well inside the Worker's own 2.5 s wait. */
 export const PREVIEW_CHECK_MS = 1500;
+/**
+ * Technical, not a product rule: right after the first upload Cloudinary can still answer "not found" for a moment,
+ * so the card is checked again after these waits (staging, 2026-12-10: the very first share had no picture).
+ */
+export const AFTER_UPLOAD_WAITS_MS = [0, 1500, 3000];
+
+const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 const toHex = (bytes: Uint8Array) => Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
 
@@ -150,7 +157,10 @@ async function upload(
     method: 'POST',
     body,
   });
-  return response?.ok ?? false;
+  if (response?.ok) return true;
+  // Only the HTTP status: the answer's text is never logged.
+  console.warn(`[share card] ${resourceType} upload failed: ${response ? `HTTP ${response.status}` : 'no answer'}`);
+  return false;
 }
 
 /** Uploads the base picture (from the website) and the font, once — both with overwrite off. */
@@ -180,7 +190,8 @@ export async function uploadCardAssets(
 
 /**
  * The card for these lines, checked to exist: Cloudinary draws it on the first request. If it can't (the base picture
- * or the font is not there yet), both are uploaded and the card is checked once more. Any failure → null.
+ * or the font is not there yet), both are uploaded and the card is checked again after each of `AFTER_UPLOAD_WAITS_MS`.
+ * Any failure → null.
  */
 export async function ensureCard(
   config: CloudinaryConfig,
@@ -188,12 +199,20 @@ export async function ensureCard(
   siteUrl: string,
   fetcher: Fetch,
   now: number,
+  wait: (ms: number) => Promise<void> = pause,
 ): Promise<string | null> {
   const url = await cardUrl(config, lines);
-  const drawn = async () => (await timed(fetcher, url, { method: 'HEAD' }))?.ok ?? false;
-  if (await drawn()) return url;
+  const check = () => timed(fetcher, url, { method: 'HEAD' });
+  if ((await check())?.ok) return url;
   if (!(await uploadCardAssets(config, siteUrl, fetcher, now))) return null;
-  return (await drawn()) ? url : null;
+  let last: Response | null = null;
+  for (const ms of AFTER_UPLOAD_WAITS_MS) {
+    if (ms > 0) await wait(ms);
+    last = await check();
+    if (last?.ok) return url;
+  }
+  console.warn(`[share card] not drawn after the upload: ${last ? `HTTP ${last.status}` : 'no answer'}`);
+  return null;
 }
 
 /**
