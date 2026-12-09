@@ -3,7 +3,25 @@
 > Read this FIRST in every new context window, after CLAUDE.md. Keep it short and current.
 > Update it at the end of every slice. The human guide is `for_me.md`.
 
-Last updated: 2026-12-03 — P7 #1–#4, #7, #8, all of #9 and #10 settingsEdit + directoryUi + faqUi + weeklySummary + installPrompts merged into staging (PR #19–#34); dataImportExport ⏳ Q-091 and emailAlerts ⏳ Q-093 (developer); release 6 notes (PR #35) + EAS update a2f4db5d done; next: QA of the P7 switches (for_me 👉 21–35), #5/#6 when DEP-03 content arrives, Q-091/Q-093 answers; #11 pinMap only after asking.
+Last updated: 2026-12-10 (Chrome QA + PR #36). Before that: 2026-12-03 — P7 #1–#4, #7, #8, all of #9 and #10 settingsEdit + directoryUi + faqUi + weeklySummary + installPrompts merged into staging (PR #19–#34); dataImportExport ⏳ Q-091 and emailAlerts ⏳ Q-093 (developer); release 6 notes (PR #35) + EAS update a2f4db5d done; next: QA of the P7 switches (for_me 👉 21–35), #5/#6 when DEP-03 content arrives, Q-091/Q-093 answers; #11 pinMap only after asking.
+
+## NOW (2026-12-10) — Chrome QA pass done; PR #36 merged (0f463f0); staging Convex + website deployed
+- All `settings.features.*` are **false** on staging (reason "QA finished"). The QA Test Hospital is hidden. Test
+  request mh7fp3b9… is closed; drive TEST-DEC is ended. The team account is **signed out** in Chrome. Signing in goes
+  through accounts.google.com, so the developer does it.
+- PR #36 fixed: public/index.html comment (Expo replaces only the FIRST %WEB_TITLE%/%LANG_ISO_CODE% — never write them
+  in the comment, and no tags in it either, because worker/preview.ts strips the first `<title>…</title>`).
+  Gate: `gateScreens(group, navigators)`; GatedStack skips `(tabs)`, and the Tabs use `screenLayout={gateScreens('(app)')}`.
+  The tabs layout reads me/inbox via useQueries and has no tab bar until `me.profile`. Cause: unmounting a nested
+  navigator clears its state; expo-router then picks the first screen alphabetically (`admin`). The signed-in check
+  is the developer's (for_me 👉 36).
+- Gemini on staging answers **HTTP 403** (log `[ai] Gemini call failed: HTTP 403`, seen 2026-12-10 via ai/weekly:run).
+  The developer makes a new key (for_me 👉 37); after "new Gemini key in", re-run ai/weekly:run with weeklySummary
+  switched on briefly, then off.
+- Q-095 (new requests.emptyActive copy) waits for the developer. The team account is not an approved volunteer yet
+  (for_me 👉 38).
+- Local e2e: build with .env.local (dev); if a build ran without it, use `npx expo export --platform web --clear`
+  (the Metro cache keeps the missing EXPO_PUBLIC_*). 12 passed / 1 skipped on 2026-12-10.
 
 ## NOW (2026-12-01) — P7 building (one branch per feature from staging; Chrome still paused)
 - Developer: build every phase, code-review, merge (pre-approved). STILL ASK: prod deploy, EAS native build, new

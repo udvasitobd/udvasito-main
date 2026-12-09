@@ -3,6 +3,9 @@
 All notable changes, newest first. One line per slice; phase prefix as in commit messages.
 
 ## Unreleased
+- 2026-12-10 · P7 · Claude-in-Chrome QA pass on staging (public pages, P7 features 19–34). Every feature switch is off again (reason "QA finished"). for_me.md now lists only the developer's remaining steps. Q-095 (Active-tab empty text) logged, waiting.
+- 2026-12-10 · P7 · PR #36 merged into staging (0f463f0) after review. Staging Convex deployed (no schema change). The website rebuilt by Cloudflare.
+- 2026-12-10 · P7 · QA fixes (PR #36): the page title and `lang` are filled in (Expo replaced the placeholders in the template's own comment); a link or reload on a tab keeps that tab (the tabs navigator is no longer unmounted by the gate; it gates its own screens); "Back" is centred on page-not-found; the share card is checked again 0/1.5/3 s after its first upload; Gemini and Cloudinary failures log only their HTTP status. That log showed Gemini answering **403** to the staging key (for_me 👉 37).
 - 2026-12-03 · P7 · Release 6 (PR #35, b0bed47): release notes id 6 on the website, then EAS Update group a2f4db5d-1981-4d00-96b9-0c08a275f1e6 to the Android preview app (channel `preview`, runtime d48c5a7…, fingerprint unchanged — no new APK). It brings every P7 feature merged so far to phones for testing; all stay switched off until tested.
 - 2026-12-03 · P7 · PR #34 merged into staging (dcc9db8) after code review (no findings). Website only (no Convex change).
 - 2026-12-03 · P7 · "Get the app" card (F-1006, US-X07, Q-094; switch `installPrompts`, off): at the bottom of Home on the website, one card offers the install that fits the browser — iPhone: how to add UDVASITO to the Home Screen (alerts need it); Android once the APK link is set: the Android app; Chrome / Edge: "Install the web app". Never inside the installed app; "Not now" hides it on that browser for good. It loads separately, so the website's first load stays small.

@@ -2386,3 +2386,17 @@ Options: (a) one small card on Home (web only) that offers the single install th
   alert guide stay. No new rule number, nothing sent to the server, no events (Home has none).
 
 **Decision (developer's standing instruction "do the recommendations"): as recommended.** Status: 🟦 applied.
+
+### Q-095 · 2026-12-10 · P7 · "My requests" — the Active tab's empty text — ⏳ needs the developer
+Found in the Chrome QA pass on staging: someone whose requests are all closed opens **My requests** → **Active** and
+reads `requests.empty` "You haven't requested blood. We hope you never need to." That is not true for them. They have
+requests, all on the **Closed** tab. SCR-M04 defines only this one empty text, so the screen follows specs.
+Options:
+- (a) Keep it as specced.
+- (b) Add `requests.emptyActive` "No active requests." / "কোনো চলমান অনুরোধ নেই।". Show it on **Active** when the
+  person has closed requests. Keep `requests.empty` for someone with no requests at all and for an empty **Closed**
+  tab. This costs one small extra read: does a closed request exist?
+- (c) Show nothing but the **Request blood** button on an empty **Active** tab.
+
+**Recommendation (b).** It is a new copy string (EN + BN), so it waits for the developer's yes. Nothing is changed
+until then.

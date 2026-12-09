@@ -1,17 +1,16 @@
 # for_me.md — your checklist
 
-This file lists **only the things a human has to do**. Claude Code (the AI) does everything else.
-**It is a live checklist:** Claude updates it every time you finish something, so you always see what is
-finished and what to do next.
+This file lists **only the things a human still has to do**. Claude Code (the AI) does everything else, and it
+deletes each step here once it is done. On 10 Dec Claude also checked everything a browser can check by itself.
+Those steps are gone from this list, and what it found is in the chat report.
 
 | Sign | Meaning |
 |---|---|
 | 👉 | **Do this now** (in the order shown) |
-| ✅ | Finished — thank you! |
 | ⏳ | Later — Claude will tell you when |
 | 👥 | A job for another team member |
 
-_Last updated: Wed 2 Dec 2026._
+_Last updated: Thu 10 Dec 2026._
 
 > 🔒 **Golden rules**
 > 1. **Never enter a credit/debit card** on any website for this project. If a site asks for a card, stop and tell Claude.
@@ -19,92 +18,52 @@ _Last updated: Wed 2 Dec 2026._
 >    "secrets" or "environment variables" page). The code is public on GitHub — anything pasted into code is public.
 > 3. Use the team Gmail **udvasitobd@gmail.com** for every new account.
 
+> 🔀 **Every P7 feature is switched OFF on the test server** (Claude switched them all off after its checks on
+> 10 Dec). Each check below starts with switching its feature on ("A") and ends with switching it off again. How to
+> switch a feature, once: **https://dashboard.convex.dev** → project **udvasito-staging** → deployment menu at the
+> top → **Production** (`outstanding-grasshopper-711`, the **test** database) → **Functions** → **admin/ops** →
+> **setFeature** → **Run function** → replace the box with the text the step gives → **Run**.
+
 ---
 
 ## 👉 Do now
 
-### 👉 16. Check P6 yourself — the public website pages (about 15 minutes, no Claude in Chrome needed)
-Claude in Chrome is paused, so Claude checked P6 with automatic tests (13 website tests in a real Chrome, 2170 unit
-tests, Lighthouse). These steps let **you** see it with your own eyes. Claude tells you in the chat when P6 is merged;
-until then, use the preview link Claude gives you instead of `staging.udvasito.com`.
+### 👉 36. Sign in again, then check one fix (2 minutes, computer)
+Claude signed the team account out on 10 Dec to see the pages a visitor sees. Signing in on Google's own page is always
+yours, so Claude stopped there.
+1. **https://staging.udvasito.com** → **Sign in** → **Continue with Google** → the team Gmail ✔ Home opens.
+2. Click the address bar, type `staging.udvasito.com/requests` → **Enter** ✔ **"My requests"** opens and the address
+   still ends with **/requests**. (Before the fix of 10 Dec it showed Home with **/admin** in the address.)
+3. Press **F5** (reload) ✔ still **"My requests"**. Do the same with `staging.udvasito.com/donor` ✔ the **Donate** tab.
+Tell Claude **"tab links OK"** — or what you saw.
 
-**A. The pages (phone, on mobile data is best — that's how most people will open it)**
-1. Open **https://staging.udvasito.com** in Chrome.
-   ✔ The red UDVASITO drop shows on white **at once**, then **"One request. The right donor. Minutes, not hours."**
-   ✔ A moment later the letters change shape slightly — that is the Noto font arriving. Expected.
-2. Tap **বাংলা** (the language switch). ✔ Everything is in Bangla. Tap **English** to go back.
-3. Scroll down → **"Read all 7 commitments"**. ✔ The About page: the team's roles (no personal numbers), the 7
-   Responsible-AI commitments, data credits. Tap **"View the code on GitHub"** ✔ GitHub opens. Come back → **Back**.
-4. **"Download app"** ✔ "Get the UDVASITO app" with the iPhone steps ("Open udvasito.com in Safari.") and the computer
-   steps. The Android download button appears only after an admin sets the APK link (with the next release, Q-073).
-5. **Back** → **"Need blood"** ✔ the Welcome screen (terms and privacy to accept) — the same gate as the app.
-6. At the bottom of the landing page: **Privacy** ✔ the privacy notice opens; **Terms** ✔ the terms open.
+### 👉 37. Make a new Gemini AI key (about 5 minutes, computer) — the AI has been off since 4 Dec
+**What Claude found:** every AI call on the test server fails. Claude added a log line on 10 Dec and ran one call:
+Google answers **HTTP 403** ("permission denied") to our key. The key is refused itself: Google may have blocked it
+(for example as "leaked"), it may have been deleted or restricted, or its project lost access. A new key fixes all of
+these. Until then, everything still works without AI ("Fill the form for me" simply does nothing, and the weekly
+summary has numbers only).
+1. Open **https://aistudio.google.com/apikey** → sign in with the team Gmail (**udvasitobd@gmail.com**).
+   Look at the key list: a warning next to the old key (for example "leaked" or "blocked") explains the 403.
+2. **Create API key** → choose the existing **UDVASITO** project (or the one the old key is in) → **Create** → **Copy**.
+   ⚠ Never paste it into the chat or into any file.
+3. **https://dashboard.convex.dev** → project **udvasito-staging** → deployment menu at the top → **Production**
+   (`outstanding-grasshopper-711`, the test database) → **Settings** (left) → **Environment Variables** → the row
+   **GEMINI_API_KEY** → the pencil (edit) → paste the new key → **Save**.
+4. Same project → deployment menu → your **Development** deployment → **Settings** → **Environment Variables** →
+   **GEMINI_API_KEY** → paste the same key → **Save**.
+5. Back in AI Studio, delete the **old** key (the three dots ⋮ next to it → **Delete**).
+Tell Claude **"new Gemini key in"**. Claude then runs one AI call and checks that the log line is gone.
 
-**B. Install it like an app (computer, Chrome)** — at the right end of the address bar, click the small
-**install icon** (a screen with a down arrow) → **Install**. ✔ UDVASITO opens in its own window with the red drop icon.
-(On an Android phone: Chrome menu **⋮** → **Add to Home screen** → **Install**.)
-
-**C. The speed and accessibility score (computer, Chrome, about 5 minutes)**
-1. Chrome menu **⋮** → **New Incognito window** (add-ons change the score), open **https://staging.udvasito.com**.
-2. Press **F12** → at the top of the panel that opens, click **»** → **Lighthouse**.
-3. **Mode:** Navigation · **Device:** Mobile · tick **Performance**, **Accessibility**, **Best practices** →
-   **Analyze page load**. Wait about 30 seconds.
-4. What you should see: **Accessibility 100**, **Best practices 90+**, **Performance about 60–75**,
-   **Largest Contentful Paint about 4–5 s**. The documents ask for 3 s; a website built the way ours is can't reach
-   that on Lighthouse's slow phone network — Claude explains why and what to do in **Q-075** (`docs/questions.md`).
-   Run it twice: the numbers move by ±10 each time. Write both results in the chat if you like.
-
-**D. GitHub's automatic checks (any browser)** — open **https://github.com/udvasitobd/udvasito-main** → **Actions**
-tab → the newest **CI** run. ✔ A green tick. Click it → **Check**: every step is green, including **"Secrets audit"**
-(it searches the whole history of the code for leaked passwords or keys).
-
-### 👉 17. Let GitHub test "post → match → accept" by itself (one time, about 20 minutes — after 👉 8 A1)
-**Why:** before the real website goes live, GitHub signs in as two practice accounts on the test website, posts a
-practice request, the practice donor says **"I can help"**, and it checks that both sides see each other — every time,
-without a person. Practice requests never reach real donors.
-**You need:** the iQOO signed in with the team Gmail as **super-admin** (👉 8, step A1) and one more phone (the POCO).
-
-**A. Make two practice accounts (iQOO)**
-1. **Admin** tab → **Practice area** → switch **"Practice area enabled"** on.
-2. **"Create practice account"** → Name: `Smoke requester` → Role: **Member** → Donor group: **None** → create.
-   A card shows **Practice ID** (like `P-01`) and a **6-digit PIN**. Write both on paper → **"I have written it down"**.
-3. **"Create practice account"** again → Name: `Smoke donor` → Role: **Member** → Donor group: **B+** → create →
-   write down its ID and PIN.
-
-**B. Set up both accounts once (POCO, in Chrome — not the app)**
-1. Open **https://staging.udvasito.com/sign-in** → **"Practice sign-in (for judges and training)"** → the requester's
-   ID and PIN → accept the terms → fill in the profile with the POCO's number → sign out (**More** → **Sign out**).
-2. Sign in the same way with the **donor's** ID and PIN → profile with the POCO's number → **Home** →
-   **"Become a donor — it takes 2 minutes"** → District **Chattogram** → any area → tick the boxes → **"Start receiving
-   requests"**.
-3. Check the donor's number in person, like 👉 8 B3: **Home** → **Verify** → **"Verify in person (at a campus drive or
-   with a volunteer)"** shows a 6-character code → on the iQOO: **More** → **"Verify someone in person"** → type the
-   code → the POCO calls the iQOO → reject the call, check the last 4 digits → **"It matches"**.
-   (The POCO's number can be verified once as a real account and once as a practice account — they never meet.)
-
-**C. Give GitHub the IDs and PINs (they are secrets — never in the chat)**
-1. **https://github.com/udvasitobd/udvasito-main** → **Settings** (top right of the repository) → left menu
-   **Secrets and variables** → **Actions** → green **"New repository secret"**.
-2. Make these four, one at a time (Name exactly as written, Secret = what you wrote on paper) → **Add secret**:
-   `E2E_PRACTICE_REQUESTER_ID` · `E2E_PRACTICE_REQUESTER_PIN` · `E2E_PRACTICE_DONOR_ID` · `E2E_PRACTICE_DONOR_PIN`
-
-**D. Run it** (between 7 am and midnight) — **Actions** tab → left list **Practice smoke** → **Run workflow** →
-**Run workflow** (green). ✔ After about 3 minutes, a green tick. Between midnight and 7 am alerts are quiet, so it
-skips the test and still shows green — that run proves nothing; run it again in the day.
-If it's red, tell Claude — the log shows which step failed, never a number. It also runs by itself on every pull
-request into the real website.
-**Until C is done**, that check on a pull request into the real website is **red on purpose**, with the note
-"Practice smoke not run" — it reminds us the test has never really run. It is not a fault in the code.
-
-### ⏳ 18. Phone checks for P6 (member 3, about 30 minutes — after the release app, build #5)
-From the QA checklist (specs §7.9), on the POCO M2:
-1. **TalkBack** (the screen reader): **Settings** → **Accessibility** → **TalkBack** → on. Post a request and, on a
-   second phone, accept it — using only TalkBack (swipe right to move, double-tap to press). ✔ Every button says what
-   it does; nothing is skipped. Turn TalkBack off: hold both volume keys for 3 seconds.
-2. **Text at 200 %:** **Settings** → **Display** → **Font size** → largest, and **Display size** → largest. Open
-   **Home**, **Request blood now** and an alert. ✔ No button is cut off; every word can be read.
-3. **The usability test** (5 first-timers, a stopwatch): everything is in `docs/usability-test.md` — the script, the
-   task card and the results table.
+### 👉 38. Make the team account a volunteer (3 minutes — needed for 19 D, 21 F, 23 and 24 C)
+The team account is an admin. The **Volunteer** tab still shows **"Become a volunteer"**, because the volunteer
+tools appear only for an **approved** volunteer. An admin may approve their own application.
+1. **https://staging.udvasito.com** (team account) → **Volunteer** tab → **"Become a volunteer"**: under **"Areas you
+   can help with"** tick **Whole district** (or your areas) → one sentence under **"Why do you want to volunteer?"** →
+   **Send application** ✔ "Application received. An admin will review it soon."
+2. **Admin** tab → **Admin tools** → **People** → the tab **"Volunteer applications"** ✔ your own application →
+   **Approve** ✔ "Done. It's in the audit log."
+3. **Volunteer** tab ✔ now the volunteer board (open requests, "Verify someone in person", …).
 
 ### 👉 19. Check P7 feature 1 — "This may already be posted" and merging (about 20 minutes — ready now: merged into the test website on 1 Dec)
 **What it is:** when a family posts a blood request and an open request with the **same blood group at the same
@@ -113,6 +72,8 @@ hospital** was posted in the last 24 hours, the app asks first: _"This may alrea
 Every P7 feature is **switched off** until member 3 checks it, so you first switch it on — on the **test** server only.
 You need: a computer (Chrome) and your iQOO phone (or a second Chrome profile). Both signed in with Google on the
 **test website** `staging.udvasito.com` (or the test app).
+_Claude checked on 10 Dec:_ the warning on the computer (B) and the public page signed out. Left for you: a second
+account (C1) and merging (D).
 
 **A. Switch the feature on (test server only, 2 minutes)**
 1. Open **https://dashboard.convex.dev** → project **udvasito-staging** → deployment menu at the top → **Production**
@@ -123,25 +84,13 @@ You need: a computer (Chrome) and your iQOO phone (or a second Chrome profile). 
    ```
    → **Run**. ✔ The answer is the list of all switches with `"duplicateWarning": true` (all the others stay `false`).
 
-**B. The warning before posting (computer)**
-1. On **staging.udvasito.com**, signed in → **Need blood** → fill a request: group **B+**, a hospital (for example
-   _Chattogram Medical College Hospital_), 1 bag → **Post request**. ✔ It is posted as usual.
-2. Go back to Home → **Need blood** again → the **same group (B+)** and the **same hospital** → **Post request**.
-   ✔ Before anything is sent, a box opens: **"This may already be posted"** — _"A B+ request at Chattogram Medical
-   College Hospital was posted 1 min ago. Is it the same patient?"_ (or "just now")
-3. Tap **"Yes, open that request"** ✔ the first request opens; nothing new was posted.
-4. Repeat step 2 and tap **"No, post mine"** ✔ your second request is posted (the box does not come back for that
-   request). You now have **two** B+ requests at the same hospital — good, step C needs them.
-5. Try a **different group** (e.g. O+) at the same hospital ✔ no box: only the same group counts.
-6. Switch to **বাংলা** and repeat step 2 ✔ the box is in Bangla.
-
 **C. The same warning for a second person, and the public page `/r/…`** (a second Google account — a helper's, or a
 second Chrome profile; it must be on Google's test-user list, see 👉 8 A2)
 1. Sign in with the second account → **Need blood** → the same **B+** at the same hospital → **Post request**.
    ✔ The box opens → tap **"Yes, open that request"**. Because it is someone else's request, the **public page** opens
    (the address ends in `/r/` and a short code): group, bags, the hospital, "needed by" — **no names, no phone numbers**.
-2. Copy that address into an **Incognito window** (signed out) ✔ the same page.
-3. Change the last letters of the address → **Enter** ✔ "Page not found".
+   (Claude checked steps 2 and 3 on 10 Dec: signed out, the page shows group, bags and hospital with no
+   names or numbers, and a changed code shows "This page doesn't exist.")
 
 **D. Merging two requests (the team account = super-admin, which can do what volunteers do)**
 1. On the iQOO (team Gmail) → **Volunteer** tab → **Open requests** → tap one of the two B+ requests.
@@ -169,6 +118,9 @@ someone the app never alerted. They can also **report** a link that looks fake.
 Like every P7 feature it is **switched off** until member 3 checks it, so you switch it on — on the **test** server only.
 You need: a computer (Chrome), your iQOO phone, and a second Google account (a helper's, or a second Chrome profile —
 it must be on Google's test-user list, see 👉 8 A2).
+_Claude checked on 10 Dec:_ the share screen (B1–B4, B6), the link-preview tags, "No matching donor" (F) and
+"All bags arranged" / closed (G). Left for you: the Cloudinary switch (A1), the **Share** button (B5), the preview in
+WhatsApp (C1), "I can help" on an open request (C2), a second account (D, E) and the phone (H).
 
 **A. Two switches (5 minutes, once)**
 1. **Cloudinary safety switch** (stops strangers from using our free picture credits):
@@ -225,15 +177,6 @@ it must be on Google's test-user list, see 👉 8 A2).
    and you are back on the link page.
 2. On the iQOO (team account) → **Admin** → **Moderation** ✔ the report is there.
 
-**F. "No matching donor" (computer)** — post a request for a group nobody has on the test server (for example
-**AB−**) ✔ the box **"No matching donor is available yet"** now has a step **"Share your request on Facebook and
-WhatsApp"** with a **Share request** button.
-
-**G. All bags arranged, then close it** → when the helper's bag is confirmed and all bags are arranged ✔ the **Share
-request** button disappears (nothing left to ask for), and a new link preview says **"All bags arranged"** without a
-picture. Then tap **"No longer needed"** (or close the request) ✔ the link page says the request is closed (no "I can
-help").
-
 **H. On the phone (after Claude sends the app update — Claude will say when)** — repeat B2–B5 in the app ✔ **Share**
 opens Android's share list (WhatsApp, Messenger…).
 
@@ -249,6 +192,9 @@ Like every P7 feature it is **switched off** until member 3 checks it — switch
 You need: the computer (Chrome, signed in with the **team** account, which is an admin), your iQOO phone, and **one
 Google account that has never signed up on the test website** (a helper's — it must be on Google's test-user list, see
 👉 8 A2). Only brand-new sign-ups are counted, so an account that already finished sign-up will not change the number.
+_Claude checked on 10 Dec:_ starting, editing, ending and reopening a drive (B, C, E) and the audit rows. The
+test drive **TEST-DEC** is **ended** now: open it (**Admin** → **Admin tools** → **Campus drives** → **TEST-DEC**) and
+tap **Reopen drive** before D. Left for you: the QR file (C3), scanning with a phone (D) and the volunteer view (F).
 
 **A. The feature switch (2 minutes)** — **https://dashboard.convex.dev** → project **udvasito-staging** → deployment
 menu at the top → **Production** (`outstanding-grasshopper-711`, the **test** database) → **Functions** →
@@ -258,24 +204,9 @@ menu at the top → **Production** (`outstanding-grasshopper-711`, the **test** 
 ```
 → **Run**. ✔ The answer lists all switches with `"campaignStats": true`.
 
-**B. Start a drive (computer, staging.udvasito.com, team account)**
-1. **Admin** tab → scroll to the **Admin tools** card ✔ a new row **"Campus drives"** (with a small QR icon) → tap it.
-2. ✔ The page **"Campus drives"**: a short explanation, a **New drive** button, and _"No campus drive is open right
-   now."_ + _"Start a drive to get its QR code."_
-3. **New drive** → a panel opens. Type the name **Test drive December**, institution **Chittagong University**, and in
-   **"Code in the link"** type `test-dec` ✔ it turns into capitals **TEST-DEC** while you type.
-4. Try a wrong code first: clear it and type `ab` → **Start drive** ✔ a red message under the code (too short). Type
-   `TEST-DEC` again → **Start drive** ✔ "Drive saved" and the drive's page opens.
-
-**C. The drive's page (computer)**
-1. ✔ The name, "Chittagong University", a green **Open** label, a large **QR code** (black on white), _"Scan with a
-   phone camera to sign up as a blood donor."_, the link **https://staging.udvasito.com/?c=TEST-DEC**, and
-   **"0 signed up"**.
-2. **Copy link** ✔ "Copied" (paste in Notepad to see it). **Share link** ✔ the Windows share box (or "Copied").
-3. **Download QR code** ✔ a file **udvasito-test-dec.svg** is saved → open it (double-click; it opens in Chrome or
+**C3. The QR file (computer)**
+**Download QR code** ✔ a file **udvasito-test-dec.svg** is saved → open it (double-click; it opens in Chrome or
    Edge) ✔ the same QR code, big and sharp — this is the file to print on posters.
-4. Go back → **New drive** again with code `test-dec` ✔ the code is **already taken** (red message). Close the panel.
-5. Switch to **বাংলা** ✔ the drive pages are in Bangla ("ক্যাম্পাস ক্যাম্পেইন").
 
 **D. Scan and sign up (the helper's phone + the computer side by side)**
 1. Keep the drive's page open on the computer. On the helper's phone, open the **camera** (or Google Lens) and point it
@@ -284,66 +215,12 @@ menu at the top → **Production** (`outstanding-grasshopper-711`, the **test** 
 3. On the computer ✔ **"1 signed up"** appears by itself, without reloading (it can take a few seconds).
 4. Sign out on the phone and sign in again ✔ still **1** (one person counts once).
 
-**E. Edit, end and reopen (computer)**
-1. **Edit drive** → change the name to **Test drive Dec 2026** → **Save** ✔ "Drive saved", the new name shows. (The code
-   cannot be changed — the panel does not show it.)
-2. **End drive** → a box asks _"End this drive? …"_ → **End drive** ✔ "Drive saved", a grey **Ended** label, the
-   message _"This drive has ended…"_, and **no QR code** (and no share or download buttons).
-3. **Reopen drive** ✔ the QR code and the buttons come back.
-4. **Admin** tab → **Audit log** ✔ rows **"Campus drive saved"**, each with **"Drive TEST-DEC · started"**,
-   **"· renamed"**, **"· ended"** and **"· reopened"** in the "About" column.
-
 **F. As a volunteer (optional, if a volunteer account is handy)** → the **Volunteer** tab ✔ a row **"Campus drives"**
 under "Verify someone in person" → only the **open** drives, without "New drive", "Edit drive" or "End drive".
-
-**G. Without Chrome or a phone (quick check that the website is up to date)** — in PowerShell:
-`curl.exe -s -o NUL -w "%{http_code}" "https://staging.udvasito.com/volunteer/drives"` ✔ prints `200` (the page
-itself needs sign-in, so the real check is B–E).
 
 **H. End the test drive, then switch it off again** — first **End drive** on TEST-DEC (an open drive keeps counting
 sign-ups even while the switch is off). Then the same as A, with `"enabled": false` and the reason `"QA finished"`
 ✔ the "Campus drives" rows disappear. Then tell Claude: **"drives check done"** — or what looked wrong (a photo helps).
-
-### 👉 22. Check P7 feature 4 — live numbers on the home page (about 10 minutes — ready now: merged into the test website on 1 Dec)
-**What it is:** the public home page of the website shows a **"Live impact"** block: how many donors are active, how
-many requests were helped, how many donations were confirmed, and the donors for each blood group. The numbers never
-include the Practice area and are refreshed every 5 minutes. Website only — the phone app has no visitor home page.
-Like every P7 feature it is **switched off** until member 3 checks it — switch it on on the **test** server only.
-You need: the computer and Chrome. No sign-in is needed.
-_On the test website the numbers include made-up test donors — that is expected. The real website will count only real
-people._
-
-**A. The feature switch (2 minutes)** — the same as 👉 21 A (**dashboard.convex.dev** → **udvasito-staging** →
-**Production** → **Functions** → **admin/ops** → **setFeature** → **Run function**), with:
-```
-{"feature": "impactNumbers", "enabled": true, "reason": "QA on the test website"}
-```
-→ **Run**. ✔ The answer lists all switches with `"impactNumbers": true`.
-
-**B. The numbers themselves, without Chrome (1 minute)** — in PowerShell:
-`curl.exe -s "https://outstanding-grasshopper-711.eu-west-1.convex.site/public/stats"`
-✔ one line like `{"donorsByGroup":{"A+":…,"O-":…},"donorsLive":…,"requestsHelped":…,"donationsConfirmed":…,"updatedAt":…}`.
-Write down **donorsLive**, **requestsHelped** and **donationsConfirmed**. (It prints `{"error":"ERR_NOT_FOUND"}` only
-in the first 5 minutes of a brand-new server — then wait 5 minutes and try again.)
-
-**C. The home page (computer)**
-1. Open a **private window** (**Ctrl + Shift + N**) → **https://staging.udvasito.com**.
-2. ✔ The top of the page (the big sentence and the **Need blood** / **Become a donor** buttons) shows at once, as before.
-3. Scroll down to **"How it works"**. A moment later, under it ✔ a block **"Live impact"** with three large red
-   numbers — **Active donors**, **Requests helped**, **Donations confirmed** — the same numbers as in B (if they differ
-   by a little, the server updated in between: reload and compare again).
-4. ✔ Under them **"Donors by blood group"**: eight boxes **A+, A−, B+, B−, AB+, AB−, O+, O−**, each with **"… donors"**.
-5. ✔ At the bottom of the block, in small grey text: **"Updated every 5 minutes · last update 7:35 am"** (a time from
-   the last 5 minutes, Bangladesh time). A group with exactly one donor says **"1 donor"**, not "1 donors".
-6. Switch to **বাংলা** (top right) ✔ **"সরাসরি প্রভাব"**, the numbers in Bangla digits (১২৩), **"… জন রক্তদাতা"**.
-
-**D. Phone size (computer, 1 minute)** — press **F12**, then **Ctrl + Shift + M** (phone view), choose a phone such as
-**Pixel 7** at the top ✔ the three numbers are one under another, the blood-group boxes four in a row, nothing is cut
-off. Press **F12** again to close.
-
-**E. Switch it off again** — the same as A, with `"enabled": false` and the reason `"QA finished"` → reload the page ✔
-the **"Live impact"** block is gone and everything else looks the same. Then tell Claude: **"impact check done"** — or
-what looked wrong (a photo helps).
 
 ### 👉 23. Check P7 feature 7 — a volunteer posts for a family (about 25 minutes — ready now: merged into the test website on 1 Dec)
 **What it is:** many families ask for blood in a public Facebook or WhatsApp post and never open the app. A volunteer
@@ -355,6 +232,8 @@ Like every P7 feature it is **switched off** until member 3 checks it — switch
 You need: the computer (Chrome, **team** account — an admin, so it has the **Volunteer** tab) and the **POCO** (a
 helper's account whose phone number is **already checked** — 👉 8 B3; if not, do 8 B3 first). Ask the helper before
 you use their number; it stays on the test server.
+_Claude checked on 10 Dec:_ the page and its first message (B1–B3). Do 👉 38 first (the board needs an approved
+volunteer), and 👉 37 (B4 "Fill the form for me" needs the AI).
 
 **A. The feature switch (2 minutes)** — the same as 👉 21 A (**dashboard.convex.dev** → **udvasito-staging** →
 **Production** → **Functions** → **admin/ops** → **setFeature** → **Run function**), with:
@@ -405,10 +284,6 @@ request page also shows **"Posted by a volunteer from a public post"**, and **no
 line on the alert. Tap **"I can help"** before step C ✔ the contact card says **"The family (from the post)"** and the
 number is the helper's; after step C the card shows the helper's first name instead.
 
-**H. Without Chrome or a phone (quick check that the website is up to date)** — in PowerShell:
-`curl.exe -s -o NUL -w "%{http_code}" "https://staging.udvasito.com/volunteer/post"` ✔ prints `200` (the page itself
-needs sign-in, so the real check is B–F).
-
 **I. Tidy up and switch it off** — on the POCO, close the test request (**"No longer needed"** → **Confirm**). Then the
 same as A, with `"enabled": false` and the reason `"QA finished"` ✔ the **"Post for a family"** row disappears from
 the Volunteer tab (and `sharedLinks` off too, if you switched it on for E). Then tell Claude: **"family post check done"** — or what looked wrong (a photo helps; cover any
@@ -424,6 +299,8 @@ Like every P7 feature it is **switched off** until member 3 checks it — switch
 You need: the computer (Chrome, **team** account — an admin, so it has the **Volunteer** tab) and the **POCO** (a
 helper's account, as in 👉 23). **Never use a real patient's slip.** Write on a sheet of paper:
 `TEST SLIP — UDVASITO — O+ 1 bag` and use a photo of that.
+_Claude could not check this one:_ the photo picker needs a real camera or file choice. All of it is yours. Do 👉 38
+first (C needs the volunteer tools).
 
 **A. The feature switch (2 minutes)** — the same as 👉 21 A (**dashboard.convex.dev** → **udvasito-staging** →
 **Production** → **Functions** → **admin/ops** → **setFeature** → **Run function**), with:
@@ -470,10 +347,6 @@ admin gets `404` — the server never even says whether a slip exists.
 **E. The record (computer)** — **Admin** tab → **Audit log** ✔ rows **"Slip photo viewed"** (each time you opened
 the photo) and **"Slip checked"** (twice).
 
-**F. Without Chrome or a phone (quick check that the website is up to date)** — in PowerShell:
-`curl.exe -s -o NUL -w "%{http_code}" "https://staging.udvasito.com/volunteer/slips"` ✔ prints `200` (the page itself
-needs sign-in, so the real check is B–E).
-
 **G. Later, in the test app (after the next app update, 3 minutes)** — on the POCO's test app, a new test request →
 **"Take a photo"** → the first time Android asks for the camera: tap **"Don't allow"** ✔ the gallery opens instead
 (nothing breaks) → pick any photo of the TEST SLIP paper ✔ **"Slip sent — a volunteer will check it."**
@@ -490,6 +363,8 @@ type everything again. On a **closed** request of their own there is a button **
 always their own number now, and **"When is it needed?"** is empty — they choose it again.
 Like every P7 feature it is **switched off** until member 3 checks it — switch it on on the **test** server only.
 You need: the computer (Chrome, **team** account) and the **POCO** (a helper's account, as in 👉 23).
+_Claude checked on 10 Dec:_ B–D and G with the team account. Left for you: E (needs the AI, 👉 37) and F (needs the
+helper's account).
 
 **A. The feature switch (2 minutes)** — the same as 👉 21 A (**dashboard.convex.dev** → **udvasito-staging** →
 **Production** → **Functions** → **admin/ops** → **setFeature** → **Run function**), with:
@@ -498,36 +373,15 @@ You need: the computer (Chrome, **team** account) and the **POCO** (a helper's a
 ```
 → **Run**. ✔ The answer lists all switches with `"repeatRequest": true`.
 
-**B. A request to copy (the POCO's Chrome, staging.udvasito.com, the helper's account)** — the installed test app gets
-the button with the next app update (Claude will say when).
-1. **Requests** tab → **"Request blood"** → blood group **O−**, **2** bags, pick a hospital, **"When is it needed?"**
-   any time, open **"More details (optional)"** and type the patient name `Test Patient` → post it.
-2. On the request's page ✔ there is **no** "Request again" button yet (the request is still open).
-3. Close it: **"No longer needed"** → **Confirm** ✔ the page says the request is closed.
+**E. "Fill the form for me" keeps the copy (computer, team account)** — **Requests** tab → **"Closed"** → **"Request
+again"** on any closed request ✔ a filled form. Type into the paste box at the top `Need A+ blood 3 bags at Chevron
+today` → **"Fill the form for me"** ✔ the blood group, the bags and the hospital stay as they were; only **"When is it
+needed?"** gets filled. Go back without posting.
 
-**C. Request again from the request's page**
-1. ✔ At the bottom of the page there is a button **"Request again"** → tap it.
-2. ✔ **"Request blood"** opens with **O−**, **2** bags, the same hospital, and **"More details (optional)"** already
-   open with `Test Patient`. ✔ **"When is it needed?"** has nothing chosen. ✔ The contact number is the helper's own
-   number.
-3. Choose **"When is it needed?"** and post it ✔ a new request appears. Close it again (as in B3).
-
-**D. Request again from the list** — **Requests** tab → **"Closed"** ✔ each of the helper's closed requests has a
-**"Request again"** button. Tap one ✔ the same filled form as in C2. Go back without posting.
-
-**E. "Fill the form for me" keeps the copy** — on the filled form from D, type into the paste box at the top
-`Need A+ blood 3 bags at Chevron today` → **"Fill the form for me"** ✔ the blood group stays **O−**, the bags stay
-**2** and the hospital stays the same; only **"When is it needed?"** gets filled. Go back without posting.
-
-**F. Someone else gets an empty form (computer, staging.udvasito.com, team account)** — copy the address of the
-helper's form from the POCO (it ends with `/request/new?repeat=` and a code) and open it on the computer ✔ **"Request
-blood"** opens **empty** — the team account cannot copy someone else's request. Go back without posting.
-
-**G. Bangla** — on the POCO switch to **বাংলা** ✔ the button says **"আবার অনুরোধ করুন"**. Switch back to English.
-
-**H. Without Chrome or a phone (quick check that the website is up to date)** — in PowerShell:
-`curl.exe -s -o NUL -w "%{http_code}" "https://staging.udvasito.com/request/new?repeat=test"` ✔ prints `200` (the
-page itself needs sign-in, so the real check is B–G).
+**F. Someone else gets an empty form** — on the POCO (the helper's account) → **Requests** → **"Closed"** →
+**"Request again"** on one of the helper's closed requests → copy the address (it ends with `/request/new?repeat=` and
+a code) → send it to yourself → open it on the computer (team account) ✔ **"Request blood"** opens **empty** — the
+team account cannot copy someone else's request. Go back without posting.
 
 **I. Tidy up and switch it off** — the same as A, with `"enabled": false` and the reason `"QA finished"` ✔ the
 **"Request again"** buttons disappear. Then tell Claude: **"request again check done"** — or what looked wrong (a
@@ -543,6 +397,7 @@ You need: the computer (Chrome, **team** account) and the **POCO** (a helper's a
 finished **"Become a donor"**). ⚠ Do this check **after** the other checks that need the helper as a donor: answering
 "Yes, donated" puts the helper's **test-server** account on rest (no alerts) for some months, exactly as after a real
 donation. Nothing changes in real life or on the real website.
+_Claude checked on 10 Dec:_ the page before any donation (B). Left for you: a donation by the helper (C–E).
 
 **A. The feature switch (2 minutes)** — the same as 👉 21 A (**dashboard.convex.dev** → **udvasito-staging** →
 **Production** → **Functions** → **admin/ops** → **setFeature** → **Run function**), with:
@@ -550,14 +405,6 @@ donation. Nothing changes in real life or on the real website.
 {"feature": "donorHistory", "enabled": true, "reason": "QA on the test website"}
 ```
 → **Run**. ✔ The answer lists all switches with `"donorHistory": true`.
-
-**B. Before any donation (the POCO's Chrome, staging.udvasito.com, the helper's account)** — the installed test app
-gets this screen with the next app update (Claude will say when).
-1. **Donate** tab ✔ a new row **"Donation history"** (with a clock-and-arrow icon) → tap it.
-2. ✔ **"Milestones"** with four rows — **"First donation"**, **"5 donations"**, **"10 donations"**, **"25
-   donations"** — each with a clock icon and **"1 more donation to go"** / **"5 more donations to go"** … in words.
-3. ✔ The text **"Your confirmed donations will appear here."** and the line **"You can donate now"** (or **"You can
-   donate again from …"**).
 
 **C. A donation to confirm**
 1. Computer (team account): **Requests** tab → **"Request blood"** → the helper's blood group, **1** bag, a hospital
@@ -579,16 +426,12 @@ gets this screen with the next app update (Claude will say when).
 **E. Bangla** — switch to **বাংলা** ✔ the title says **"রক্তদানের ইতিহাস"**, the badge says **"অর্জিত"**, and the
 numbers are Bangla digits (১, ৫ …). Switch back to English.
 
-**F. Without Chrome or a phone (quick check that the website is up to date)** — in PowerShell:
-`curl.exe -s -o NUL -w "%{http_code}" "https://staging.udvasito.com/donor/history"` ✔ prints `200` (the page itself
-needs sign-in, so the real check is B–E).
-
 **G. Tidy up and switch it off** — computer: close the test request (**"No longer needed"** → **Confirm**). Then the
 same as A, with `"enabled": false` and the reason `"QA finished"` ✔ the **"Donation history"** row disappears from
 the Donate tab. Tell Claude: **"donation history check done"** — or what looked wrong (a photo helps; cover any phone
 number).
 
-### 👉 27. Check P7 feature 9 — "Helpful reminders" (5 minutes now; the full check in about 30 days)
+### ⏳ 27. Check P7 feature 9 — "Helpful reminders" (the full check, about 28–30 Dec)
 **What it is:** a donor who chose **"Available"** gets two kinds of reminder: **"You can donate again from today"** on
 the day their rest after a donation ends, and **"Still available to donate?"** when they have not touched their status
 for **90 days** (setting S-28; then again every 90 days until they answer). The **Donate** tab asks the same question
@@ -597,23 +440,12 @@ quiet hours (night) or the donor's own quiet hours.
 **Why the full check waits:** nobody on the test server has a 90-day-old answer yet (the shortest allowed is 30 days),
 and nobody's rest after a donation ends before March. The automated tests check every rule (they run on GitHub after
 each change and passed). What you can check today is that switching it on breaks nothing.
-
-**A. Today — switch it on and run the job by hand (5 minutes, computer, Chrome, team account)**
-1. The same as 👉 21 A (**dashboard.convex.dev** → **udvasito-staging** → **Production** → **Functions** →
-   **admin/ops** → **setFeature** → **Run function**), with:
-   ```
-   {"feature": "reminders", "enabled": true, "reason": "QA on the test website"}
-   ```
-   → **Run**. ✔ The answer lists all switches with `"reminders": true`.
-2. In the same **Functions** list open **reminders** → **daily** → **Run function** → leave `{}` → **Run**. ✔ The answer
-   is `null` and no red error appears in **Logs** (left menu). Nobody is due yet, so no phone gets anything.
-3. POCO (the helper's donor account, staging.udvasito.com or the test app) → **Donate** tab ✔ **no** "Still available
-   to donate?" box yet (it is too early) and everything else looks as before.
-4. Leave the switch **on** if you want to do part B later; otherwise switch it off (the same as step 1 with
-   `"enabled": false` and the reason `"QA finished"`).
+_Claude did part A on 10 Dec (the job runs without errors)._
 
 **B. In about 30 days — the real reminder (10 minutes)** ⚠ For this, the helper must **not** change their status
 (Available / Paused / Not available) in between: every change restarts the clock.
+0. Any day before about 28 Dec: switch `reminders` on again — `{"feature": "reminders", "enabled": true, "reason": "QA
+   on the test website"}` (Claude switched it off on 10 Dec; the 30 days count from the helper's status, not the switch).
 1. Make the wait 30 days instead of 90: dashboard → **Functions** → **admin/ops** → **setSetting** → **Run function**:
    ```
    {"key": "availabilityNudgeDays", "value": 30, "reason": "QA of reminders"}
@@ -639,6 +471,7 @@ number is verified. With the switch on, an **"Edit profile"** button lets you ch
 number has to be verified again; the date of birth can never be changed.
 **Use a helper's test account, not your own:** changing the number makes it "not verified", and verifying again needs
 the Telegram bot (👉 3) or a volunteer's in-person check.
+_Claude checked on 10 Dec:_ looking and changing the name (B). Left for you: a new number (C).
 
 **A. Switch it on (2 minutes, computer, team account)**
 1. The same as 👉 21 A (**dashboard.convex.dev** → **udvasito-staging** → **Production** → **Functions** →
@@ -647,18 +480,6 @@ the Telegram bot (👉 3) or a volunteer's in-person check.
    {"feature": "editProfile", "enabled": true, "reason": "QA on the test website"}
    ```
    → **Run**. ✔ The answer lists all switches with `"editProfile": true`.
-
-**B. Look and change the name (5 minutes, the POCO helper's account — website or test app)**
-1. Open **staging.udvasito.com** (or the test app) → **Settings** (the gear). ✔ A **Profile** box shows the
-   **Full name**, the **Date of birth**, the **Mobile number** and a green **"Number verified"** (or a yellow
-   **"Phone not yet verified"** with a **Verify** button).
-2. Tap **"Edit profile"** ✔ two boxes appear: **Full name** and **Mobile number** (with +88 in front), and under the
-   number the line **"Changing your number needs a new verification."**
-3. Add a letter to the name → **Save** ✔ the message **"Profile saved."**, the box closes and the new name shows.
-4. Edit again, clear the name → **Save** ✔ a red message under the name and nothing is saved. **Cancel** closes it.
-5. Change the name back (step 3 again).
-6. Bangla: switch to **বাংলা** at the top of Settings ✔ the box title **"প্রোফাইল"** and the button
-   **"প্রোফাইল সম্পাদনা করুন"**.
 
 **C. A new number (3 minutes — only with a helper who agrees to verify again)**
 1. **Edit profile** → change the **Mobile number** to the helper's second SIM (or any number they own) → **Save**
@@ -672,18 +493,6 @@ profile"** button is gone; the Profile box itself stays.
 
 Tell Claude: **"edit profile check done"** — or what looked wrong (a photo helps; cover any phone number).
 
-### 👉 35. Get release 6 on your phone (about 3 minutes, phone — ready now)
-**What it is:** the test app on your phone gets all the P7 work by an update over the internet — no new APK to
-install. You will see nothing new yet: every new feature stays switched off until it is checked (👉 21 – 34).
-1. Open the **UDVASITO** test app, then close it completely (swipe it away from the recent-apps screen) and open it
-   again. ✔ A bar **"New version available"** appears at the top. (No bar? Close and open it once more — the phone
-   downloads the update on one start and offers it on the next.)
-2. Press **"What's new"** ✔ one line: **"Behind the scenes: new features for donors, volunteers and the team are
-   ready. Each one appears after the team has tested it."** (in Bangla if the app is in Bangla).
-3. Press **"Update now"** ✔ the app restarts in a second or two and the bar is gone.
-
-Tell Claude: **"release 6 is on the phone"** — or what you saw instead (a photo helps).
-
 ### 👉 34. Check P7 feature 10 — "Get the app" card (about 10 minutes, computer + phone — on the test website now)
 **What it is:** at the bottom of **Home** on the **website** (not in the Android app), a small card **"Get the UDVASITO
 app"** suggests the one install that fits the browser:
@@ -693,6 +502,8 @@ app"** suggests the one install that fits the browser:
   app." with **Download for Android** (opens the download page).
 - **Computer (Chrome or Edge):** "Install UDVASITO to open it in one tap, like an app." with **Install the web app**.
 - Anything else, or inside the installed app: no card. **Not now** hides it in that browser for good.
+_Claude checked on 10 Dec:_ the card on the computer and "Not now" (B, E) — except pressing **Install**, which opens
+Chrome's own install window. Left for you: B (press **Install**), C and D (phones).
 
 **A. Switch it on (2 minutes)** — the same as 👉 21 A, with:
 ```
@@ -712,239 +523,76 @@ shows this card.
 **D. iPhone (if someone in the team has one, 2 minutes)** — Safari → staging.udvasito.com → sign in → **Home** →
 bottom ✔ the "Add to Home Screen" card.
 
-**E. "Not now" (1 minute)** — on any of them press **Not now** ✔ the card goes; reload the page ✔ it stays gone.
-
 **F. Switch it off again** — step A with `"enabled": false` and the reason `"QA finished"`.
 
 Tell Claude: **"install card check done"** — or what looked wrong (a photo helps).
 
-### 👉 33. Check P7 feature 10 — "Weekly summary" (about 8 minutes, computer — on the test website now)
-**What it is:** every Monday at 9 in the morning the admin dashboard gets a **Weekly summary** card: last week's
-numbers next to the week before. If the AI is on, it also writes two or three short paragraphs in English and Bangla
-(marked **"Written by AI from the numbers below — check them before you share it."**). Only the numbers go to the AI —
-no names, phone numbers or places. **Use the team account on staging.udvasito.com.**
+### 👉 35. Get release 6 on your phone (about 3 minutes, phone — ready now)
+**What it is:** the test app on your phone gets all the P7 work by an update over the internet — no new APK to
+install. You will see nothing new yet: every new feature stays switched off until it is checked (👉 21 – 34).
+1. Open the **UDVASITO** test app, then close it completely (swipe it away from the recent-apps screen) and open it
+   again. ✔ A bar **"New version available"** appears at the top. (No bar? Close and open it once more — the phone
+   downloads the update on one start and offers it on the next.)
+2. Press **"What's new"** ✔ one line: **"Behind the scenes: new features for donors, volunteers and the team are
+   ready. Each one appears after the team has tested it."** (in Bangla if the app is in Bangla).
+3. Press **"Update now"** ✔ the app restarts in a second or two and the bar is gone.
 
-**A. Switch it on (2 minutes)** — the same as 👉 21 A (**dashboard.convex.dev** → **udvasito-staging** →
-**Production** → **Functions** → **admin/ops** → **setFeature** → **Run function**), with:
-```
-{"feature": "weeklySummary", "enabled": true, "reason": "QA on the test website"}
-```
-→ **Run**. ✔ The answer lists all switches with `"weeklySummary": true`.
+Tell Claude: **"release 6 is on the phone"** — or what you saw instead (a photo helps).
 
-**B. Before Monday (1 minute)** — **Admin** tab ✔ at the top a card **"Weekly summary"** that says **"The first
-weekly summary comes on Monday morning."**
+### 👉 16. Install the website like an app, and its speed score (about 10 minutes, computer)
+_Claude checked the pages (A) and GitHub's checks (D) on 10 Dec. The Lighthouse tool is not installed for Claude, so C is yours._
 
-**C. Make one now instead of waiting for Monday (3 minutes)**
-1. In the Convex dashboard, still in **Functions**: switch on **"Show internal functions"** if you see that switch,
-   then open **ai/weekly** → **run** → **Run function** with `{}` → **Run**. ✔ It finishes with `null` (it can take
-   up to 10 seconds).
-2. Back on the test website, **Admin** tab ✔ the card now shows last week's dates (Monday to Sunday) and a list of
-   numbers, each with **"Week before: …"** under it. If the AI is on, a box above the numbers holds the short
-   report, in the language the app is in — switch the language in **Settings** and it changes too.
-3. **Admin** → **AI controls** ✔ the features list now has **"Weekly summary — puts the week's numbers into words"** with
-   **1** call today (or 0 if the AI was off or out of its daily limit — then the card has numbers only, which is
-   fine).
+**B. Install it like an app (computer, Chrome)** — at the right end of the address bar, click the small
+**install icon** (a screen with a down arrow) → **Install**. ✔ UDVASITO opens in its own window with the red drop icon.
+(On an Android phone: Chrome menu **⋮** → **Add to Home screen** → **Install**.)
 
-**D. Switch it off again** — step A with `"enabled": false` and the reason `"QA finished"` ✔ the card is gone.
+**C. The speed and accessibility score (computer, Chrome, about 5 minutes)**
+1. Chrome menu **⋮** → **New Incognito window** (add-ons change the score), open **https://staging.udvasito.com**.
+2. Press **F12** → at the top of the panel that opens, click **»** → **Lighthouse**.
+3. **Mode:** Navigation · **Device:** Mobile · tick **Performance**, **Accessibility**, **Best practices** →
+   **Analyze page load**. Wait about 30 seconds.
+4. What you should see: **Accessibility 100**, **Best practices 90+**, **Performance about 60–75**,
+   **Largest Contentful Paint about 4–5 s**. The documents ask for 3 s; a website built the way ours is can't reach
+   that on Lighthouse's slow phone network — Claude explains why and what to do in **Q-075** (`docs/questions.md`).
+   Run it twice: the numbers move by ±10 each time. Write both results in the chat if you like.
 
-Tell Claude: **"weekly summary check done"** — or what looked wrong (a photo helps).
+### 👉 17. Let GitHub test "post → match → accept" by itself (one time, about 20 minutes — after 👉 8 A1)
+**Why:** before the real website goes live, GitHub signs in as two practice accounts on the test website, posts a
+practice request, the practice donor says **"I can help"**, and it checks that both sides see each other — every time,
+without a person. Practice requests never reach real donors.
+**You need:** the iQOO signed in with the team Gmail as **super-admin** (👉 8, step A1) and one more phone (the POCO).
 
-### 👉 32. Check P7 feature 10 — "FAQ" (about 10 minutes, computer — on the test website now)
-**What it is:** a place in the admin panel to write the questions and answers for the future "Can I donate?"
-assistant, in English and Bangla. Anyone on the admin team can write; **only a super-admin approves** (after the
-medical reviewer has read the answer), and the app records who approved and when. If an approved answer is changed,
-it goes back to **Drafts** until it is approved again. **Use the team account (super-admin) on
-staging.udvasito.com.**
+**A. Make two practice accounts (iQOO)**
+1. **Admin** tab → **Practice area** → switch **"Practice area enabled"** on.
+2. **"Create practice account"** → Name: `Smoke requester` → Role: **Member** → Donor group: **None** → create.
+   A card shows **Practice ID** (like `P-01`) and a **6-digit PIN**. Write both on paper → **"I have written it down"**.
+3. **"Create practice account"** again → Name: `Smoke donor` → Role: **Member** → Donor group: **B+** → create →
+   write down its ID and PIN.
 
-**A. Switch it on (2 minutes)** — the same as 👉 21 A (**dashboard.convex.dev** → **udvasito-staging** →
-**Production** → **Functions** → **admin/ops** → **setFeature** → **Run function**), with:
-```
-{"feature": "faqUi", "enabled": true, "reason": "QA on the test website"}
-```
-→ **Run**. ✔ The answer lists all switches with `"faqUi": true`.
+**B. Set up both accounts once (POCO, in Chrome — not the app)**
+1. Open **https://staging.udvasito.com/sign-in** → **"Practice sign-in (for judges and training)"** → the requester's
+   ID and PIN → accept the terms → fill in the profile with the POCO's number → sign out (**More** → **Sign out**).
+2. Sign in the same way with the **donor's** ID and PIN → profile with the POCO's number → **Home** →
+   **"Become a donor — it takes 2 minutes"** → District **Chattogram** → any area → tick the boxes → **"Start receiving
+   requests"**.
+3. Check the donor's number in person, like 👉 8 B3: **Home** → **Verify** → **"Verify in person (at a campus drive or
+   with a volunteer)"** shows a 6-character code → on the iQOO: **More** → **"Verify someone in person"** → type the
+   code → the POCO calls the iQOO → reject the call, check the last 4 digits → **"It matches"**.
+   (The POCO's number can be verified once as a real account and once as a practice account — they never meet.)
 
-**B. Write a draft (3 minutes)** — **Admin** tab → **Admin tools** ✔ a new row **"FAQ"** (speech-bubble icon) → tap
-it ✔ a short intro, two tabs **Drafts** / **Approved**, and **Add question**.
-1. **Add question** → fill only **Question in English**: **QA: How often can I donate?** and **Answer in English**:
-   **QA test answer.** → tags **qa, interval** → **Save** ✔ **"FAQ saved."** and the card is in **Drafts** with
-   **"No Bangla yet"** under the question and two tag labels.
-2. Tap the card ✔ instead of an **Approve** button it says **"Both English and Bangla are required before
-   approval."**
-3. Fill **Question in Bangla**: **কিউএ: কত দিন পর পর রক্ত দেওয়া যায়?** and **Answer in Bangla**: **কিউএ পরীক্ষা।**
-   → **Save**. Tap the card again ✔ now there is **Approve** with the note **"Approve only after the medical reviewer
-   has read it."**
+**C. Give GitHub the IDs and PINs (they are secrets — never in the chat)**
+1. **https://github.com/udvasitobd/udvasito-main** → **Settings** (top right of the repository) → left menu
+   **Secrets and variables** → **Actions** → green **"New repository secret"**.
+2. Make these four, one at a time (Name exactly as written, Secret = what you wrote on paper) → **Add secret**:
+   `E2E_PRACTICE_REQUESTER_ID` · `E2E_PRACTICE_REQUESTER_PIN` · `E2E_PRACTICE_DONOR_ID` · `E2E_PRACTICE_DONOR_PIN`
 
-**C. Approve, change, delete (4 minutes)**
-1. **Approve** ✔ **"Entry approved."**; the card moves to the **Approved** tab with **"Approved by <your name> on
-   <today>"**.
-2. On the **Approved** tab tap it ✔ a note **"Saving a change sends this entry back to Drafts…"** → change the
-   English answer to **QA test answer 2.** → **Save** ✔ the card is back in **Drafts** (no "Approved by" line).
-3. Tap it → **Delete draft** ✔ the box asks **"Delete this draft? This cannot be undone."** → **Delete draft** ✔
-   **"Draft deleted."** and the card is gone.
-4. **Admin** → **Audit log** ✔ five rows **"FAQ changed"** with your name.
-
-**D. Switch it off again** — step A with `"enabled": false` and the reason `"QA finished"` ✔ the **FAQ** row is gone.
-
-Tell Claude: **"FAQ check done"** — or what looked wrong (a photo helps). (Member 3 and the medical reviewer can start
-writing the real ≥ 30 entries here once you switch it on for them — tell Claude first.)
-
-### 👉 31. Check P7 feature 10 — "Hospitals & blood banks" (about 10 minutes, computer — on the test website now)
-**What it is:** a new admin screen to keep the hospital list up to date without the developer: add a hospital, fix a
-name or a number, or hide one that closed. Hidden hospitals stop showing up when families search. Nothing is ever
-deleted, and every change is written in the **Audit log**. **Use the team account on staging.udvasito.com.** (This
-is the test website — the hospital you add here never reaches the real one.)
-
-**A. Switch it on (2 minutes)** — the same as 👉 21 A (**dashboard.convex.dev** → **udvasito-staging** →
-**Production** → **Functions** → **admin/ops** → **setFeature** → **Run function**), with:
-```
-{"feature": "directoryUi", "enabled": true, "reason": "QA on the test website"}
-```
-→ **Run**. ✔ The answer lists all switches with `"directoryUi": true`.
-
-**B. Look (2 minutes)** — **Admin** tab → **Admin tools** ✔ a new row **"Hospitals & blood banks"** (with a small
-hospital icon) → tap it ✔ a **Search by name or short name** box, an **Add hospital** button, and the hospitals of
-Chattogram sorted by English name — each card shows the English and Bangla names, a type label (**Hospital**,
-**Blood bank** or **Clinic**), the thana and, if there is one, the blood-bank number. (If no hospitals were loaded on
-the test website yet, it says **"No hospitals in this district yet."** — that is fine.)
-
-**C. Add, find, change, hide (5 minutes)**
-1. **Add hospital** ✔ a form opens. Fill in: English name **QA Test Hospital**, Bangla name **কিউএ পরীক্ষা হাসপাতাল**,
-   short names **QATH; কিউএ**, thana **any**, blood-bank number **031-619400**, latitude **22.3592**, longitude
-   **91.8317** → **Save** ✔ **"Hospital list saved."** and the card appears in the list.
-2. Type **qath** in the search box ✔ only **QA Test Hospital** is left. Clear the box.
-3. Wrong values are caught: tap the card → change the Bangla name to **QA** → **Save** ✔ red text **"Write this name
-   in Bangla."**; put the Bangla name back, change the number to **12345** → **Save** ✔ **"Enter a mobile number or
-   a landline number with its area code."**; put **031-619400** back, swap the two map numbers (latitude **91.8317**,
-   longitude **22.3592**) → **Save** ✔ **"Enter the latitude and longitude of a place in Bangladesh (from a map
-   app)."** Put them back.
-4. In the same form switch **Shown to families** off → **Save** ✔ the card now has a label **"Not shown to
-   families"**.
-5. Open a new **Request blood** form (you don't have to send it) → in the hospital box type **QATH** ✔ **QA Test
-   Hospital is not offered** (it is hidden). Leave the form.
-6. **Admin** → **Audit log** ✔ two rows **"Hospital list changed"** with your name.
-
-**D. Switch it off again** — step A with `"enabled": false` and the reason `"QA finished"` ✔ the **Hospitals & blood
-banks** row is gone from **Admin tools**. (The QA hospital stays hidden on the test website; that is fine.)
-
-Tell Claude: **"hospital list check done"** — or what looked wrong (a photo helps).
-
-### 👉 30. Check P7 feature 10 — "Edit rule settings" (about 10 minutes, computer — on the test website now)
-**What it is:** **Admin** → **Rule settings** used to be read-only. With the switch `settingsEdit` on, each setting an
-admin may change gets a **Change** button: you type the new value, give a reason, and it is saved and written in the
-**Audit log**. Medical (🩺) values only change for a super-admin (the team account is one). Some settings — the
-consent version, app versions, phone numbers, pilot districts — stay with the developer's tool, and their rows say so.
-**Use the team account (super-admin) on staging.udvasito.com.**
-
-**A. Switch it on (2 minutes)** — the same as 👉 21 A (**dashboard.convex.dev** → **udvasito-staging** →
-**Production** → **Functions** → **admin/ops** → **setFeature** → **Run function**), with:
-```
-{"feature": "settingsEdit", "enabled": true, "reason": "QA on the test website"}
-```
-→ **Run**. ✔ The answer lists all switches with `"settingsEdit": true`.
-
-**B. Look (2 minutes)** — **Admin** tab → **Admin tools** → **Rule settings** ✔ the text at the top now ends with
-"…Each change needs a reason and is kept in the audit log…"; most rows have a **Change** button; the row
-**"Consent version"** says **"Changed only with the developer's audit-logged tool."**; **"Practice area"** says
-**"Changed on the Practice area screen."**
-
-**C. Change one and put it back (4 minutes)**
-1. Row **"Alerts per donor per day"** → **Change** ✔ a box with the number **3**, "Allowed 1–10", a **Reason** box
-   and **Save**.
-2. Type **4**, reason **QA test**, → **Save** ✔ **"Setting saved."**, the row shows **4** and a **Changed** label.
-3. **Change** again → **Reset to default** ✔ the number goes back to **3** → reason **QA test done** → **Save** ✔
-   the **Changed** label is gone.
-4. A wrong value: row **"Usage warning from"** → **Change** → type **95** → reason **QA test** → **Save** ✔ a red
-   box: **"This value does not fit with: usageCriticalPct."** and nothing is saved. **Cancel** (or close the box).
-5. **Admin** → **Audit log** ✔ two rows **"Setting changed"** with your name and the reasons.
-
-**D. Switch it off again** — step A with `"enabled": false` and the reason `"QA finished"` ✔ the **Change** buttons
-are gone and the top text says "Read-only here…". (This switch can only be turned off from the dashboard — on
-purpose, so the screen cannot lock itself out.)
-
-Tell Claude: **"rule settings check done"** — or what looked wrong (a photo helps).
-
-### 👉 29. Check P7 feature 9 — "Alert & privacy settings" (about 10 minutes — on the test website now; in the test app after the next app update)
-**What it is:** the **Donate** tab has a new row, **"Alert & privacy settings"**. Four choices are always there:
-platelets, "I'll call families myself", **"Volunteers may call me directly in an emergency"** and **"Hide my donor
-profile"**. With the switch `alertLimits` on, three more appear: **"Maximum alerts per day"**, **"Quiet hours"** and
-**"Urgent requests may still reach me during quiet hours"**.
-**Use the POCO helper's donor test account** (any account that has finished donor setup).
-
-**A. The four choices that are always there (3 minutes, website)**
-1. Open **staging.udvasito.com** → **Donate** tab → **"Alert & privacy settings"** ✔ the title **"Alert & privacy
-   settings"**, four switches and the row **"Update my donor details"** at the bottom.
-2. Tap **"Volunteers may call me directly in an emergency"** ✔ the switch moves at once and a short message
-   **"Saved."** appears at the bottom. Tap it again to turn it back off ✔ **"Saved."** again.
-
-**B. Hide the profile (2 minutes)**
-1. Tap **"Hide my donor profile"** ✔ a box opens: **"You won't receive any requests until you show it again."** with
-   the buttons **"Hide my donor profile"** and **"Cancel"**.
-2. Tap **Cancel** ✔ the box closes and the switch stays off.
-3. Tap the switch again → **"Hide my donor profile"** ✔ **"Saved."**, and the same sentence now shows under the switch.
-4. Go back to the **Donate** tab ✔ a blue box near the top says the same sentence, with a button **"Alert & privacy
-   settings"**. Tap it ✔ you are back on the settings page.
-5. Tap **"Hide my donor profile"** once more to show the profile again ✔ **"Saved."**; on the Donate tab the blue box
-   is gone.
-
-**C. The alert limits (4 minutes, computer, team account)**
-1. Switch it on — the same as 👉 21 A (**dashboard.convex.dev** → **udvasito-staging** → **Production** →
-   **Functions** → **admin/ops** → **setFeature** → **Run function**), with:
-   ```
-   {"feature": "alertLimits", "enabled": true, "reason": "QA on the test website"}
-   ```
-   → **Run**. ✔ The answer lists all switches with `"alertLimits": true`.
-2. Reload the settings page ✔ **"Maximum alerts per day"** with **−**, **"3 alerts"** and **+**; **"Quiet hours"**
-   with **From** and **To** (12:00 AM and 07:00 AM, shown the way the browser shows times); the switch **"Urgent
-   requests may still reach me during quiet hours"**.
-3. Tap **+** ✔ **"4 alerts"** and **"Saved."** Tap **−** ✔ back to **"3 alerts"**.
-4. Change **From** to **10:00 PM** ✔ **"Saved."** Change it back to **12:00 AM** ✔ **"Saved."**
-5. Only if the helper's blood group is O−, A−, B− or AB−: ✔ a blue tip **"Rare group? Limits help you stay active for
-   longer without burning out."**
-6. Bangla: switch to **বাংলা** in Settings, come back ✔ the title **"অ্যালার্ট ও গোপনীয়তা সেটিংস"** and **"৩টি অ্যালার্ট"**.
-7. Switch it off again — step 1 with `"enabled": false` and the reason `"QA finished"` ✔ on reload the limit rows
-   are gone; the four switches stay.
-
-"Only alert me for verified requests" appears only while **both** `alertLimits` and `slips` (slip checks) are on —
-you can skip it today.
-
-Tell Claude: **"alert settings check done"** — or what looked wrong (a photo helps; cover any phone number).
-
-### ✅ 15. Test tool decision (30 Nov) — tests now run on GitHub
-You ran the command, thank you. Windows still can't run that test tool on your PC, so GitHub runs every test after
-each push instead (about 2 minutes). Nothing else is needed from you. Please keep Smart App Control on.
-
-### ✅ 1. Cloudflare connected to GitHub (28 Nov) — the test website is live
-You said yes and typed GitHub's email code. **https://staging.udvasito.com** now builds itself every time the
-`staging` code changes. You can open it and sign in with Google to look around (it is the test copy: nothing there is
-real, and real people should not use it yet).
-
-### ✅ 6. New screens on your phone (28 Nov) — consent and profile work
-You reopened the app, accepted the terms and filled in your profile. **From now on you never need the close-and-open
-trick:** when a new version is ready, a dark-blue bar at the top says **"New version available"**. Tap **What's new**
-to read what changed, then **Update now** — the app restarts by itself in a few seconds. Tap **✕** if you are busy;
-the bar comes back the next time you open the app. The website (staging.udvasito.com) shows the same bar.
-
-### ✅ 5. Test app installed on your iQOO phone (28 Nov) — Google sign-in worked
-The first phone version of UDVASITO is ready (a test copy: it talks to the test server, not the real one).
-1. On your **phone**, open **Chrome** and go to the build page:
-   **https://expo.dev/accounts/udvasitos-team/projects/udvasito/builds/2c7bb228-48f2-4e3e-a348-e2e6d675ec05**
-   If Expo asks you to log in, tap **Continue with Google** and pick the team Gmail.
-2. Tap **Install** (or the download button). Chrome downloads a file ending in **.apk**. If Chrome warns
-   "this type of file can harm your device", tap **Download anyway**: it is our own app.
-3. Open the downloaded file (tap the notification, or Chrome menu ⋮ → **Downloads**).
-4. Android asks to **allow Chrome to install unknown apps** → tap **Settings** → switch on **Allow from this source** →
-   press back.
-5. Tap **Install**. The iQOO phone may show a security check or say the app is "not from an app store": choose
-   **Continue installing** / **Install anyway**. If **Google Play Protect** says "unsafe app blocked", tap
-   **More details** → **Install anyway**. (This happens to every app that isn't in the Play Store yet.)
-6. Open **UDVASITO**. When it asks to **send notifications**, tap **Allow** — that is how blood requests reach you.
-7. Sign in with Google and pick the **team Gmail** (while we test, Google only lets that account in).
-8. Look around. Then write in the chat: **"app installed"** and anything that looked wrong or confusing. A screenshot
-   is fine — just cover any phone number on it.
-
-### ✅ 7. P2 merged (28 Nov) — the complete matching rules are on the test server
-You said "merge". The test server has the new rules, and your iQOO gets them through the bar at the top:
-**"New version available"** → **Update now**.
+**D. Run it** (between 7 am and midnight) — **Actions** tab → left list **Practice smoke** → **Run workflow** →
+**Run workflow** (green). ✔ After about 3 minutes, a green tick. Between midnight and 7 am alerts are quiet, so it
+skips the test and still shows green — that run proves nothing; run it again in the day.
+If it's red, tell Claude — the log shows which step failed, never a number. It also runs by itself on every pull
+request into the real website.
+**Until C is done**, that check on a pull request into the real website is **red on purpose**, with the note
+"Practice smoke not run" — it reminds us the test has never really run. It is not a fault in the code.
 
 ### 👉 8. Three-phone test of P2 (about 45 minutes, with two helpers)
 **Why:** the computer tests prove the rules; this proves them on real phones: alerts arrive, numbers show, and a
@@ -953,16 +601,7 @@ backup donor moves up by itself.
 Each phone needs its **own SIM** (own number) and its **own Google account**.
 
 **A. Once, before the test (about 15 minutes)**
-1. **Make the team account the test server's boss (super-admin)**, so the iQOO can check the donors' numbers in person.
-   Claude's safety system doesn't let it do this itself (it decides who controls the server), so you click it:
-   **https://dashboard.convex.dev** → project **udvasito-staging** → deployment menu at the top → **Production**
-   (`outstanding-grasshopper-711`, the **test** database) → **Functions** (left) → **admin/bootstrap** →
-   **bootstrapSuperAdmin** → **Run function** → replace the box with
-   ```
-   {"email": "udvasitobd@gmail.com"}
-   ```
-   → **Run**. An answer with `"role": "superadmin"` = done. On the iQOO, the **More** tab now shows
-   **"Verify someone in person"** (close and reopen the app if it doesn't).
+1. ✅ The team account is the test server's super-admin (done).
 2. **Let the helpers' Google accounts in** (Google only lets listed accounts sign in while we test):
    **https://console.cloud.google.com** → project **UDVASITO** → **Google Auth Platform** → **Audience** →
    **Test users** → **+ Add users** → type the two Gmail addresses that will sign in on the POCO and the Redmi → **Save**.
@@ -1019,33 +658,6 @@ checked — step 8 B3).
 7. Write in the chat: **"volunteer test done"**, with the seconds you measured in step 4 and anything that didn't
    work (cover any phone number on a screenshot).
 
-### ✅ 14. Gemini model set (29 Nov) — the AI works
-Claude tested it: the AI now reads the "Tell us quickly" messages. (It also found and fixed one more problem in the
-code: a time limit Google didn't accept. That fix is in pull request #16.)
-
-### ✅ 12. Gemini AI key made (29 Nov) — on the test server and the developer server
-
-### ⏳ 13. P4 phone tests (after pull request #16 is merged; Claude sends the exact steps)
-About 20 minutes on the test phones: post a request in **airplane mode**, then switch it off; the request must arrive
-exactly once. Website alerts in Chrome on an Android phone and on a computer. **"Send me a test alert"** on each phone
-with the screen locked.
-
-### ✅ 9. P3 merged (29 Nov) — on the test server and sent to the phones
-P3 (volunteers, "a human within 30 seconds", and "Privacy & my data") passed the careful review (9 problems found,
-all fixed, 1146 automatic tests). GitHub's size check then found the website 12 KB too heavy; Claude made the admin
-and volunteer screens load only when someone opens them, and it passed. Pull request #13 is merged, the test server
-and https://staging.udvasito.com have it, and the phones get it through the bar at the top (**"Update now"**). Next
-for you: step 8, then step 10.
-
-### ⏳ 11. Optional, 1 minute: add the 4 new settings rows to the test server
-Claude's safety system stopped Claude from running this one (the word `--prod` in it looks like the real server, but
-here it means the **test** server). Nothing breaks without it — the app uses the same values by default; the rows
-only matter later, when admins change settings on a screen. If you want it now, type this in the Claude chat box
-(the `!` runs it on your computer):
-```
-! npm run seed:settings -- --prod
-```
-
 ### 👉 2. Share the team to-do doc with members 2–5
 Open **https://claude.ai/artifact/PJT9GL12qaHMyQ63Tw2L6v** → **Share** → add the four members (or copy the link and send it in your team group). The most
 urgent jobs in it: **member 4 books the law teacher** to read the privacy notice + terms Claude wrote, **the hospital
@@ -1090,49 +702,33 @@ someone taps the button. You type it yourself because it is your personal number
 
 ---
 
-## ✅ Done
+## ⏳ Waiting (Claude will tell you when)
 
-| | What you did | When |
-|---|---|---|
-| ✅ | Created the team Gmail, the GitHub account + repository, the Convex and Expo accounts | before 27 Nov |
-| ✅ | Bought the domain **udvasito.com** (Namecheap) | 26 Nov |
-| ✅ | **Step 1** — Chrome signed in as the team Gmail, Claude extension connected | 27 Nov |
-| ✅ | Answered **Q-001** (dates), **Q-002** (use udvasito.com everywhere), **Q-003** (Claude decides) | 27 Nov |
-| ✅ | **Step 2** — logged in to Convex and Expo on this PC (Claude checked) | 27 Nov |
-| ✅ | Said yes: download the places files; Google Cloud + Firebase + AI Studio terms | 27 Nov |
-| ✅ | **Step 3b** — Google sign-in secrets into Convex (Claude tested: sign-in works) | 27 Nov |
-| ✅ | Said yes: merge pull request #1 after its review | 27 Nov |
-| ✅ | Said yes: set up Sentry (error reports), Cloudinary (share pictures), Firebase (phone alerts) | 27 Nov |
-| ✅ | **Step 3c** — Cloudinary keys into all three Convex servers (Claude checked) | 27 Nov |
-| ✅ | **Step 6** — Firebase file, push key and the app's signing key on Expo (Claude checked) | 27 Nov |
-| ✅ | Said yes: delete the two secret files (Claude deleted them for good) | 27 Nov |
-| ✅ | Decided: **Cloudflare instead of Vercel** for the website (written down as ADR-024) | 27 Nov |
-| ✅ | **Signed in to Namecheap** → Claude switched udvasito.com to Cloudflare (nameservers `jen` + `marvin`; the internet already sees it; email records kept) | 27 Nov |
-| ✅ | ~~Step 4 — Vercel account~~ → not needed any more (replaced by Cloudflare) | 27 Nov |
-| ✅ | **Step 5** — Expo robot `github-actions` + its key saved on GitHub as `EXPO_TOKEN` (Claude checked the name) | 27 Nov |
-| ✅ | **Namecheap contact email verified** (the domain can't be suspended for that any more) | 27 Nov |
-| ✅ | **Checked the promo videos:** they show **www.udvasito.com** — fine: Claude set Cloudflare to forward www.udvasito.com to udvasito.com and tested it | 27 Nov |
-| ✅ | Cloudflare confirmed: **"Your domain is now protected by Cloudflare"** (udvasito.com is active there) | 27 Nov |
-| ✅ | Said **merge** for pull request #2 after its review + fixes (Claude merged it once GitHub's checks passed) | 27 Nov |
-| ✅ | Told Claude your test phone: **iQOO Z10 Turbo Pro** | 27 Nov |
-| ✅ | Said **"do the recommendations"** → questions Q-004, Q-006, Q-007, Q-008, Q-009 settled | 27 Nov |
-| ✅ | Said **start the next phase** → P1 (the first real version) has started | 27 Nov |
-| ✅ | Said **merge** for pull request #3 (P1, after its review + 6 fixes) and **yes** to Cloudflare ↔ GitHub; typed GitHub's email code | 28 Nov |
-| ✅ | Answered **Q-022 … Q-026** ("your recommendation") | 28 Nov |
-| ✅ | Said **"yes build"** → the first phone app was built (the first try stopped on a setting; Claude fixed it and used the spare build) | 28 Nov |
-| ✅ | **Step 5** — installed the test app on the iQOO phone; Google sign-in worked; sent the screenshot of the "accept the terms" screen | 28 Nov |
-| ✅ | Decided: **Claude writes the privacy notice and terms** (English + Bangla); a law teacher reads them before the real website goes live | 28 Nov |
-| ✅ | **Step 6** — got the update on the phone, accepted the terms, filled in your profile ("profile done") | 28 Nov |
-| ✅ | Asked for the **"New version available" bar** with what's new — built and sent to the phone | 28 Nov |
-| ✅ | Said **continue with the next phases** → P2 (complete matching rules) has started | 28 Nov |
-| ✅ | Said **merge** for P2 and gave the two other test phones (**POCO M2**, **Redmi Note 12**); said **ok** to the P3 plan | 28 Nov |
+### ⏳ 18. Phone checks for P6 (member 3, about 30 minutes — after the release app, build #5)
+From the QA checklist (specs §7.9), on the POCO M2:
+1. **TalkBack** (the screen reader): **Settings** → **Accessibility** → **TalkBack** → on. Post a request and, on a
+   second phone, accept it — using only TalkBack (swipe right to move, double-tap to press). ✔ Every button says what
+   it does; nothing is skipped. Turn TalkBack off: hold both volume keys for 3 seconds.
+2. **Text at 200 %:** **Settings** → **Display** → **Font size** → largest, and **Display size** → largest. Open
+   **Home**, **Request blood now** and an alert. ✔ No button is cut off; every word can be read.
+3. **The usability test** (5 first-timers, a stopwatch): everything is in `docs/usability-test.md` — the script, the
+   task card and the results table.
 
-> 💡 Namecheap **auto-renew is off** — the domain is paid until **26 Nov 2027**. Turning it on is your choice (it uses
-> the card saved at Namecheap — the project's one yearly payment). Claude will remind you in October 2027.
+### ⏳ 13. P4 phone tests (after pull request #16 is merged; Claude sends the exact steps)
+About 20 minutes on the test phones: post a request in **airplane mode**, then switch it off; the request must arrive
+exactly once. Website alerts in Chrome on an Android phone and on a computer. **"Send me a test alert"** on each phone
+with the screen locked.
 
----
+### ⏳ 11. Optional, 1 minute: add the 4 new settings rows to the test server
+Claude's safety system stopped Claude from running this one (the word `--prod` in it looks like the real server, but
+here it means the **test** server). Nothing breaks without it — the app uses the same values by default; the rows
+only matter later, when admins change settings on a screen. If you want it now, type this in the Claude chat box
+(the `!` runs it on your computer):
+```
+! npm run seed:settings -- --prod
+```
 
-## ⏳ Later (Claude will tell you when)
+### ⏳ Before the real website goes live
 - ⏳ **One key for the real website:** you copy a "deploy key" from Convex and paste it into Cloudflare (Claude shows
   you exactly where). Before the real website **udvasito.com** goes live, Claude asks you first.
 - ⏳ **The real Telegram bot** (same taps as 👉 3, name `UDVASITO`, username `udvasito_bot` or similar) — just
@@ -1159,28 +755,17 @@ Every job for members 2–5 is now in one shared doc: **UDVASITO team to-do** �
 
 ## ❓ Questions waiting for you / the team
 See `docs/questions.md` — Claude writes each question with a recommended answer. You said "do the recommendations",
-so Claude follows them unless you say otherwise. Still waiting on people: **Q-005** (member 3's texts), **Q-009**
-(the law teacher's read of the draft Claude wrote — member 4 arranges it).
-- ✅ **Q-010** — the test phones: iQOO Z10 Turbo Pro, POCO M2, Redmi Note 12. **Q-038** — no 2 GB phone (your
-  decision, 28 Nov): the POCO M2 is the low-end test phone.
-- ✅ Q-011, Q-012, Q-013, Q-014 — you answered (recommended options; "default Bangla translation everywhere").
-- 🟦 **Q-015** (one verified account per phone number), **Q-017** (what the Telegram bot says), **Q-018** (donor
-  form words; the health-data consent follows the main consent version) and **Q-019** (request form words; a request
-  shows "verified" only when its contact number is your own verified number) — Claude used the
-  recommendation; just read them and say if you want something different.
-- 🟦 **Q-020, Q-021** — words Claude chose for push alerts and answering a request. Claude used the recommendation;
-  read them if you like.
-- ✅ **Q-022 … Q-026** — you said "your recommendation" (28 Nov): copy-number button on Android (arrives with the next
-  app build), "No longer needed" message to donors who already said yes, and Q-024/025/026 kept as built.
-- 🟦 **Q-029 … Q-036** — small rules Claude had to fill in while building P2 (waves, "still coming?", pausing,
-  reports, daily limits). Claude used the recommendation each time (you said "do the recommendations"); read them if
-  you like.
-- 🟦 **Q-039 … Q-050** — the same for P3: volunteers, the hotline, the board, finding donors, "Privacy & my data"
-  (what deleting an account removes and when) and the automatic flags (the list of money words like "bKash" and
-  "টাকা" that put a request in front of an admin). Read them if you like; say if you want something different.
+so Claude follows them unless the answer changes copy, a rule, a dependency or privacy. Those wait for you:
+- ❓ **Q-095** (new, 10 Dec) — "My requests" → **Active** says "You haven't requested blood…" even when the person has
+  closed requests. Claude suggests a new line "No active requests." / "কোনো চলমান অনুরোধ নেই।" (a copy change, so
+  it waits for your yes). Say **"Q-095 yes"** or what you prefer.
+- ❓ **Q-093** — e-mail copies of alerts: you install one package (`nodemailer`) and make a Gmail App Password; Claude
+  explains the steps when you say "start Q-093".
+- ❓ **Q-091** — importing / exporting donors: three points only you can decide (they touch phone numbers).
 - ❓ **Q-027** — how long the daily backups are kept (the privacy notice needs it). Not urgent: no backups exist yet.
-- ❓ **Q-016** — when a volunteer says "It doesn't match", should the person see a short message? Claude suggests yes
-  (option A, the text is in the file). Until you answer, the screen simply shows the button again.
+- ❓ **Q-016** — when a volunteer says "It doesn't match", should the person see a short message? Claude suggests yes.
+- 👥 Still waiting on people: **Q-005** (member 3's texts), **Q-009** (the law teacher's read — member 4 arranges it),
+  the hospital list (**DEP-01**) and the "Learn" page texts (**DEP-03**).
 
 ---
 
