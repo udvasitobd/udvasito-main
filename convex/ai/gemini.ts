@@ -3,7 +3,8 @@
  * The one place that talks to the Gemini API (ADR-010: Flash-Lite, the official `@google/genai` SDK, Convex Node
  * actions only). It sends exactly the payload `prompts.ts` built — redacted text only — with no retries and a hard
  * timeout, and never throws: an AI problem is a fallback, never an error (specs §6.7). Errors are reduced to a kind;
- * nothing from the request or the reply is logged.
+ * nothing from the request or the reply is logged — only a failure's HTTP status number or error type, so the Convex
+ * logs say why calls fail (a key, model or quota problem) without any text.
  */
 import { ApiError, GoogleGenAI } from '@google/genai';
 
@@ -34,9 +35,13 @@ export async function generateJson(
       },
     });
     const text = response.text;
-    return text ? { ok: true, text } : { ok: false, kind: 'unavailable' };
+    if (text) return { ok: true, text };
+    console.warn('[ai] Gemini sent an empty reply');
+    return { ok: false, kind: 'unavailable' };
   } catch (error) {
     if (controller.signal.aborted) return { ok: false, kind: 'timeout' };
+    const reason = error instanceof ApiError ? `HTTP ${error.status}` : error instanceof Error ? error.name : 'unknown';
+    console.warn(`[ai] Gemini call failed: ${reason}`);
     if (error instanceof ApiError && error.status === 429) return { ok: false, kind: 'quota' };
     return { ok: false, kind: 'unavailable' };
   } finally {
