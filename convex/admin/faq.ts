@@ -1,10 +1,12 @@
 /**
- * SCR-A12 · FAQ (F-907, US-A09, Q-090; switch `faqUi`): `admin.faq.list`, `save`, `setApproved` and `remove`. Admins
- * write and edit the entries the assistant (SCR-M08) will answer from; only a super-admin approves, after the medical
- * reviewer (DEP-03). Only approved entries are ever used.
+ * SCR-A12 · FAQ (F-907, US-A09, Q-090; switch `faqUi`): `admin.faq.list`, `save`, `addPrepared`, `setApproved` and
+ * `remove`. Admins write and edit the entries the assistant (SCR-M08) answers from; only a super-admin approves, after
+ * the medical reviewer (DEP-03). Only approved entries are ever used.
  *
  * - Saving a change to an approved entry sends it back to Drafts (approval cleared); an edit that changes nothing
  *   writes nothing.
+ * - `addPrepared` loads the prepared entries of `data/faq.csv` (bundled by `npm run content:build`) as drafts, each once
+ *   (Q-101).
  * - A draft can be deleted; an approved entry first goes back to Drafts.
  * - FAQ entries are shared content with no practice copy: a practice account sees nothing and cannot write
  *   (`ERR_DEMO_ISOLATION`).
@@ -12,13 +14,14 @@
  */
 import { v } from 'convex/values';
 
+import preparedFaq from '../../src/content/generated/faq.json';
 import type { Id } from '../_generated/dataModel';
-import type { MutationCtx } from '../_generated/server';
+import type { MutationCtx, QueryCtx } from '../_generated/server';
 import { writeAudit } from '../_lib/audit';
 import { adminMutation, adminQuery, superadminMutation, type Caller } from '../_lib/auth';
 import { appError, validationError } from '../_lib/errors';
 import { getSettings } from '../_lib/settings';
-import { checkFaqFields, faqChanged, readyToApprove } from '../rules/faq';
+import { checkFaqFields, faqChanged, notYetAdded, readyToApprove, type FaqFields } from '../rules/faq';
 
 /** The FAQ is a few dozen entries (DEP-03: ≥ 30). */
 const LIST_MAX = 500;
@@ -42,9 +45,23 @@ function audit(ctx: MutationCtx, caller: Caller, faqId: Id<'faqEntries'>, change
   });
 }
 
+/** The prepared entries of `data/faq.csv` that are in neither tab. */
+async function preparedLeft(ctx: QueryCtx): Promise<FaqFields[]> {
+  const existing = [];
+  for (const status of ['draft', 'approved'] as const) {
+    existing.push(
+      ...(await ctx.db
+        .query('faqEntries')
+        .withIndex('by_status', (q) => q.eq('status', status))
+        .take(LIST_MAX)),
+    );
+  }
+  return notYetAdded(preparedFaq as FaqFields[], existing);
+}
+
 /**
- * The drafts or the approved entries, newest first, with the approver's name; `canApprove` for a super-admin. Null
- * while the switch is off or for a practice account.
+ * The drafts or the approved entries, newest first, with the approver's name; `canApprove` for a super-admin;
+ * `prepared`: how many prepared entries can still be added. Null while the switch is off or for a practice account.
  */
 export const list = adminQuery({
   args: { status: v.union(v.literal('draft'), v.literal('approved')) },
@@ -76,7 +93,11 @@ export const list = adminQuery({
         ready: readyToApprove(row),
       });
     }
-    return { entries, canApprove: ctx.caller.role === 'superadmin' };
+    return {
+      entries,
+      canApprove: ctx.caller.role === 'superadmin',
+      prepared: (await preparedLeft(ctx)).length,
+    };
   },
 });
 
@@ -109,6 +130,21 @@ export const save = adminMutation({
     await ctx.db.replace(_id, { ...kept, ...fields, status: 'draft' });
     await audit(ctx, ctx.caller, _id, 'edited');
     return { faqId: _id, status: 'draft' as const };
+  },
+});
+
+/** Adds every prepared entry the list doesn't have yet, as a draft; says how many. Pressing twice adds nothing twice. */
+export const addPrepared = adminMutation({
+  args: {},
+  handler: async (ctx) => {
+    await checkOpen(ctx, ctx.caller);
+    // Newest first in the list, so the last one added comes out on top: the file's order is kept.
+    const left = (await preparedLeft(ctx)).reverse();
+    for (const { questionEn, questionBn, answerEn, answerBn, tags } of left) {
+      const fields = { questionEn, questionBn, answerEn, answerBn, tags };
+      await audit(ctx, ctx.caller, await ctx.db.insert('faqEntries', { ...fields, status: 'draft' }), 'created');
+    }
+    return { added: left.length };
   },
 });
 

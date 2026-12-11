@@ -2507,3 +2507,25 @@ practice row only, so real requests are untouched. An existing practice hospital
 Practice area page (switch on, new account, move to the venue). The script's sentence leaves only the time open, so AI has
 something to suggest; without AI the app asks for it.
 Status: ✅
+
+### Q-101 · 2026-12-12 · P7 #6 · "Can I donate?": how much may AI do, and what happens without it?
+PRD §6.1 lets AI choose **and rephrase** FAQ entries. Six points were open while building SCR-M08.
+
+1. **Who writes the answer?** (a) AI picks an entry and rewrites it; (b) AI only picks, and the approved text is shown word for
+   word. **Applied: (b).** A rewritten health answer could say something the doctor never approved, and nobody would see it
+   before the reader does. The prompt in specs §6.10 changed accordingly.
+2. **Illness in the question.** The redaction list (PRD §6.2) already knows the words. When it finds one, the fixed "ask a doctor or
+   the blood bank" reply comes at once and nothing is sent to AI. **Applied.**
+3. **Without AI** (switch off, daily cut-off, no answer, no network) the screen searches the FAQ on the phone itself; the question
+   never leaves it. **Applied.**
+4. **The limit S-29** counts only questions that reach AI. Opening the listed questions is never limited. **Applied.**
+5. **The privacy notice doesn't name this use.** Its AI section speaks only of request text. So `ai.features.assistant` now
+   starts **off**: the assistant goes out as a plain FAQ search. The line for the notice is in `docs/privacy-changes.md`, for
+   the law teacher; after the new version is in force the AI half may be switched on (Admin → AI controls). **Applied.**
+6. **Getting `data/faq.csv` into the app.** No script may run against production except the three in CLAUDE.md rule 17. So the
+   FAQ screen (SCR-A12) has a button that adds the prepared questions as drafts; a super-admin approves each one after the doctor
+   has read it. **Applied.**
+
+"Common answers are cached" (PRD §6.3) is met without a cache: the FAQ's own questions and the listed ones are answered
+without AI. Practice accounts may use the assistant (the FAQ holds no personal data); their AI log rows are marked practice.
+Status: 🟦 applied, reversible; point 5 waits for the law teacher.

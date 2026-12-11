@@ -129,6 +129,19 @@ describe('SCR-A07 status', () => {
     );
     expect(await listed()).toEqual(['intake', 'summary']);
   });
+
+  it('lists the assistant only while `assistant` is on, with its AI off at first (Q-101)', async () => {
+    const t = makeT();
+    const admin = await person(t, 'admin');
+    await t.run((ctx) =>
+      ctx.db.insert('settings', { key: 'features', value: { ...defaultSettings().features, assistant: true } }),
+    );
+    const assistant = async () =>
+      (await admin.as.query(api.admin.ai.status, {})).features.find((f) => f.feature === 'assistant');
+    expect(await assistant()).toMatchObject({ enabled: false, callsToday: 0, lastError: null });
+    await admin.as.mutation(api.admin.ai.setFeature, { feature: 'assistant', enabled: true });
+    expect(await assistant()).toMatchObject({ enabled: true });
+  });
 });
 
 describe('SCR-A07 switch', () => {
@@ -145,7 +158,7 @@ describe('SCR-A07 switch', () => {
         .unique(),
     );
     expect(row).toMatchObject({
-      value: { intake: false, duplicate: true, assistant: true, appeal: true, summary: true },
+      value: { intake: false, duplicate: true, assistant: false, appeal: true, summary: true },
       updatedBy: admin.profileId,
     });
     expect((await t.query(internal.ai.usage.intakeContext, { isDemo: false })).enabled).toBe(false);

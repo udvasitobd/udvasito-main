@@ -12,6 +12,7 @@ import { checkFaqFields, readyToApprove } from '../../convex/rules/faq';
 import { defaultSettings } from '../../convex/rules/settings';
 import { toBanglaDigits } from '../../src/lib/dates';
 import { parseCsv } from './csv';
+import { faqEntries } from './faq';
 
 const read = (...path: string[]) => readFileSync(join(process.cwd(), ...path), 'utf8');
 const COLUMNS = ['questionEn', 'questionBn', 'answerEn', 'answerBn', 'tags', 'reviewedBy', 'reviewedOn'];
@@ -79,6 +80,10 @@ describe('data/faq.csv', () => {
           if (!['Any group', 'যেকোনো গ্রুপ'].includes(label)) expect(labels, `${language}: ${label}`).toContain(label);
       }
     }
+  });
+
+  it('is the copy the FAQ page loads from (npm run content:build)', () => {
+    expect(JSON.parse(read('src', 'content', 'generated', 'faq.json'))).toEqual(faqEntries(read('data', 'faq.csv')));
   });
 
   it('holds no phone number', () => {

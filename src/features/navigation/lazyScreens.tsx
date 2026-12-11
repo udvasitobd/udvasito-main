@@ -188,6 +188,10 @@ export const DonorSettingsScreen = lazyScreen(() =>
 export const LearnScreen = lazyScreen(() =>
   Promise.all([import('@/features/public/LearnScreen'), loadCopyPart('info')]).then(([m]) => m.LearnScreen),
 );
+/** SCR-M08, with its own copy (Q-101). */
+export const AssistantScreen = lazyScreen(() =>
+  Promise.all([import('@/features/assistant/AssistantScreen'), loadCopyPart('info')]).then(([m]) => m.AssistantScreen),
+);
 export const AboutScreen = lazyScreen(() => import('@/features/public/AboutScreen').then((m) => m.AboutScreen));
 export const DownloadScreen = lazyScreen(() =>
   import('@/features/public/DownloadScreen').then((m) => m.DownloadScreen),

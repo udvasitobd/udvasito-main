@@ -8,7 +8,7 @@ deletes each step here once it is done.
 | 👉 | **Do this now** (in the order shown) |
 | ⏳ | Later — Claude will tell you when |
 
-_Last updated: Fri 11 Dec 2026._
+_Last updated: Sat 12 Dec 2026._
 
 ## 🗺 Your order (start at the top)
 
@@ -20,7 +20,7 @@ _Last updated: Fri 11 Dec 2026._
 | 4 | Sign in again, volunteer approval, release 6 on the phone | 👉 36, 38, 35 | 10 min |
 | 5 | Five Chattogram hospitals Claude couldn't find on a map | 👉 40 | 15 min |
 | 6 | Three-phone test with two helpers, then the volunteer test | 👉 8, 10 | 1 hour |
-| 7 | The extra features, one at a time | 👉 19 – 28, 34, 41 | 10–30 min each |
+| 7 | The extra features, one at a time | 👉 19 – 28, 34, 41, 43 | 10–30 min each |
 | 8 | Website install, speed score, GitHub's own test | 👉 16, 17 | 30 min |
 | 9 | Volunteers, the first campus drive, social pages | [Jobs with people](https://claude.ai/artifact/PJT9GL12qaHMyQ63Tw2L6v) 5 – 8 | spread over days |
 | 10 | Usability test | [Jobs with people](https://claude.ai/artifact/PJT9GL12qaHMyQ63Tw2L6v) 9 and 10 | before judging |
@@ -32,7 +32,7 @@ club, launch post). Only you can open it. Change the Status there as you go.
 **Ready for you (private pages, only you can open them):** the [slides for the judges](https://claude.ai/artifact/Hk1a5RTss8yD4bxcnhmzng) and the
 [campus poster and practice cards](https://claude.ai/artifact/KCjsxLhBn8en1gA8JAWRZq).
 
-**Claude is doing now:** the "Can I donate?" assistant, then the map itself (Q-096).
+**Next for Claude:** the map itself (Q-096). It needs your yes first; Claude asks in the chat.
 
 > 🔒 **Golden rules**
 > 1. **Never enter a credit/debit card** on any website for this project. If a site asks for a card, stop and tell Claude.
@@ -607,6 +607,37 @@ Claude checked the pages themselves; left for you are the links that appear only
 Tell Claude: **"learn pages check done"**. When the doctor has read the texts, give Claude the corrections, the doctor's
 name and the date.
 
+### 👉 43. Check P7 feature 6 — "Can I donate?" (about 15 minutes, computer)
+**What it is:** a page where people type a question about giving blood and get the answer from our own list of questions (the
+FAQ). The answer is always our own text, word for word. If the question names an illness, the page says "ask a doctor or the
+blood bank". For now it works **without AI**: the phone searches the list and the question goes nowhere.
+
+**A. Switch two things on (3 minutes)** — the same as 👉 21 A, one after the other:
+```
+{"feature": "faqUi", "enabled": true, "reason": "QA on the test website"}
+```
+```
+{"feature": "assistant", "enabled": true, "reason": "QA on the test website"}
+```
+
+**B. Put the prepared questions in (5 minutes)** — **staging.udvasito.com**, signed in:
+1. **Admin** → **Admin tools** → **FAQ** → **Add 38 prepared questions** ✔ "Prepared questions added to Drafts." and 38 drafts.
+2. Open three of them, for example the ones about a **tattoo**, **age** and **platelets** → **Approve**.
+   ⚠️ On the test website only. On the real one you approve a question **after the doctor has read it**.
+
+**C. Ask (5 minutes)**
+1. **More** → **Can I donate?** ✔ a blue note on top, the question box, and your three questions below.
+2. Type `tattoo` → **Ask** ✔ the tattoo answer opens, with "This is general guidance, not medical advice."
+3. Type `I have thalassemia, can I give blood?` ✔ a yellow box: ask a doctor or the blood bank.
+4. Type `football` ✔ "I couldn't find that in our FAQ…".
+5. Switch the language to **বাংলা** → type `ট্যাটু` ✔ the Bangla answer.
+6. **Admin** → **Admin tools** → **AI controls** ✔ the row **"Can I donate?"** is **off**. Leave it off until Claude says the
+   new privacy notice is in force. If it is on, switch it off with the reason "Waiting for the privacy notice".
+
+**D. Switch both off again** — step A with `"enabled": false` and the reason `"QA finished"`.
+
+Tell Claude: **"assistant check done"**, or what looked wrong.
+
 ### 👉 35. Get release 6 on your phone (about 3 minutes, phone — ready now)
 **What it is:** the test app on your phone gets all the P7 work by an update over the internet — no new APK to
 install. You will see nothing new yet: every new feature stays switched off until it is checked (👉 21 – 34).
@@ -842,7 +873,7 @@ so Claude follows them unless the answer changes copy, a rule, a dependency or p
 - ❓ **Q-091** — importing / exporting donors: three points only you can decide (they touch phone numbers).
 - ❓ **Q-027** — how long the daily backups are kept (the privacy notice needs it). Not urgent: no backups exist yet.
 - ❓ **Q-016** — when a volunteer says "It doesn't match", should the person see a short message? Claude suggests yes.
-- ⏳ Waiting on other people: **Q-009** and **Q-097** (the law teacher); the donation rules, the FAQ and the learn and dengue
+- ⏳ Waiting on other people: **Q-009**, **Q-097** and the AI line of **Q-101** (the law teacher); the donation rules, the FAQ and the learn and dengue
   pages (the doctor).
 
 ---

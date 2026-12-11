@@ -19,14 +19,22 @@ import { appError } from '../_lib/errors';
 import { getSettings } from '../_lib/settings';
 import { aiQuotaUsed } from '../_lib/usage';
 import { aiQuotaState, pacificDate, pacificDayBounds } from '../rules/aiQuota';
+import type { Settings } from '../rules/settings';
 
 /**
  * The AI features this version has; the others join the list with their features (P7) — no switch that does nothing.
- * The weekly summary is listed while `features.weeklySummary` is on (Q-092).
+ * The weekly summary is listed while `features.weeklySummary` is on (Q-092), the "Can I donate?" assistant while
+ * `features.assistant` is (Q-101).
  */
-export const BUILT_AI_FEATURES = ['intake', 'summary'] as const;
+const BUILT_AI_FEATURES = ['intake', 'assistant', 'summary'] as const;
 type BuiltFeature = (typeof BUILT_AI_FEATURES)[number];
 const feature = v.union(...BUILT_AI_FEATURES.map((f) => v.literal(f)));
+
+/** The AI features people can meet now: built, and their own switch on. */
+export function aiFeaturesInUse(settings: Settings): BuiltFeature[] {
+  const { assistant, weeklySummary } = settings.features;
+  return BUILT_AI_FEATURES.filter((name) => ({ intake: true, assistant, summary: weeklySummary })[name]);
+}
 
 /** SCR-A07 shows the first 200 characters of each text. */
 const LOG_PREVIEW = 200;
@@ -64,8 +72,7 @@ export const status = adminQuery({
     const fallbackPct = settings.aiFallbackPct;
 
     const features = [];
-    for (const name of BUILT_AI_FEATURES) {
-      if (name === 'summary' && !settings.features.weeklySummary) continue;
+    for (const name of aiFeaturesInUse(settings)) {
       features.push({
         feature: name,
         enabled: settings['ai.features'][name],

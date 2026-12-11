@@ -6,6 +6,9 @@ import { describe, expect, it } from 'vitest';
 
 import specs from '../../docs/specs.md?raw';
 import {
+  ASSISTANT_SCHEMA,
+  ASSISTANT_SYSTEM_PROMPT,
+  assistantPayload,
   INTAKE_SCHEMA,
   INTAKE_SYSTEM_PROMPT,
   intakePayload,
@@ -57,5 +60,20 @@ describe('weekly summary prompt (Q-092)', () => {
       config: { temperature: 0, responseMimeType: 'application/json', responseJsonSchema: SUMMARY_SCHEMA },
     });
     expect(SUMMARY_SCHEMA.required).toEqual(['en', 'bn']);
+  });
+});
+
+describe('assistant prompt (Q-101)', () => {
+  it('is the specs prompt, word for word; the payload holds the FAQ and the redacted question', () => {
+    const line = specs.split('\n').find((l) => l.startsWith('> System: "You choose which entry of a blood-donor FAQ'));
+    expect(line).toBe(`> System: "${ASSISTANT_SYSTEM_PROMPT}"`);
+    expect(assistantPayload('1. Who?\nAdults.', 'may [name] donate?')).toEqual({
+      systemInstruction: ASSISTANT_SYSTEM_PROMPT,
+      contents: 'FAQ entries:\n\n1. Who?\nAdults.\n\nQuestion:\nmay [name] donate?',
+      config: { temperature: 0, responseMimeType: 'application/json', responseJsonSchema: ASSISTANT_SCHEMA },
+    });
+    expect(ASSISTANT_SCHEMA.required).toEqual(['mode', 'entry']);
+    // It chooses an entry; there is no field for words of its own.
+    expect(Object.keys(ASSISTANT_SCHEMA.properties)).toEqual(['mode', 'entry']);
   });
 });

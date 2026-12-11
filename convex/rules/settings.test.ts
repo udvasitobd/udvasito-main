@@ -136,7 +136,8 @@ describe('settings definitions (specs §5.2)', () => {
     expect(s.emailSignInEnabled).toBe(false);
     expect(Object.keys(s.features).sort()).toEqual([...FEATURE_KEYS].sort());
     expect(Object.values(s.features).every((on) => on === false)).toBe(true);
-    expect(Object.values(s['ai.features']).every((on) => on === true)).toBe(true);
+    // The assistant's AI waits for the privacy notice that names it (Q-101).
+    expect(s['ai.features']).toEqual({ intake: true, duplicate: true, assistant: false, appeal: true, summary: true });
   });
 
   it('a switch missing from a stored row is off and leaves the others as they are (Q-096)', () => {

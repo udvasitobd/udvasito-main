@@ -1,5 +1,6 @@
 /**
  * npm run content:build — src/content/**\/*.md → src/content/generated/*.json + index.ts (specs §1.3.5).
+ * data/faq.csv → src/content/generated/faq.json: the prepared FAQ entries SCR-A12 adds as drafts (roadmap §5.3, Q-101).
  * File names: legal/privacy.en.md, legal/terms.bn.md, en/learn.md, bn/dengue.md … (roadmap §5.4).
  * The generated folder is never edited by hand; content ships with EAS Update.
  * Each page loads on demand (`import()`): on the web it is its own file, fetched the first time it is shown, so the
@@ -11,6 +12,7 @@ import { dirname, join, relative, sep } from 'node:path';
 import { LEGAL_IDS, type ContentDoc } from '../src/lib/content';
 import { defaultSettings } from '../convex/rules/settings';
 import { ContentError, learnProblems, learnReviewed, legalProblems, markdownToDoc } from './lib/content';
+import { faqEntries } from './lib/faq';
 
 const contentDir = join(process.cwd(), 'src', 'content');
 const outDir = join(contentDir, 'generated');
@@ -87,5 +89,10 @@ const index = [
 ].join('\n');
 writeFileSync(join(outDir, 'index.ts'), index);
 
-console.log(`Built ${ids.length} content page(s)${ids.length ? `: ${ids.join(', ')}` : ''}.`);
+const faq = faqEntries(readFileSync(join(process.cwd(), 'data', 'faq.csv'), 'utf8'));
+writeFileSync(join(outDir, 'faq.json'), `${JSON.stringify(faq)}\n`);
+
+console.log(
+  `Built ${ids.length} content page(s)${ids.length ? `: ${ids.join(', ')}` : ''}, ${faq.length} FAQ entries.`,
+);
 if (failed) process.exit(1);

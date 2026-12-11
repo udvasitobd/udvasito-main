@@ -111,7 +111,7 @@ export function Screen({
               <ChevronLeft size={26} color={colors.text.primary} aria-hidden />
             </Pressable>
             {title ? (
-              <Text variant="heading" accessibilityRole="header" numberOfLines={1} className="flex-1">
+              <Text variant="heading" accessibilityRole="header" numberOfLines={2} className="min-w-0 flex-1">
                 {title}
               </Text>
             ) : null}

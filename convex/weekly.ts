@@ -5,15 +5,13 @@
  * (`weekly_summary`, the last 12). The AI only words them — while `ai.features.summary` is on and the day's Flash-Lite
  * use is under the PRD §6.3 cut-off (the summary is the lowest priority); otherwise the numbers stand alone.
  */
-import { MINUTE } from '@convex-dev/rate-limiter';
 import { v } from 'convex/values';
 
-import { internalMutation, type MutationCtx, type QueryCtx } from './_generated/server';
+import { internalMutation, type QueryCtx } from './_generated/server';
 import { adminQuery } from './_lib/auth';
 import { logEvent } from './_lib/events';
-import { rateLimiter } from './_lib/rateLimits';
 import { getSettings } from './_lib/settings';
-import { aiQuotaState, pacificDate } from './rules/aiQuota';
+import { reserveLowPriorityAi } from './_lib/usage';
 import type { DaySummary } from './rules/stats';
 import { lastWeekStart, weekDays, weekNumbers, WEEKLY_KEEP, type WeeklySummary } from './rules/weekly';
 import { addDays } from './rules/time';
@@ -25,26 +23,6 @@ const HISTORY = { metric: 'stats_history', day: 'all' } as const;
 const LOG_TEXT_MAX = 2000;
 
 const rows = (ctx: QueryCtx) => ctx.db.query('dailyRollups').withIndex('by_metric_day', (q) => q.eq('metric', METRIC));
-
-/** One AI call for the summary, if the switch, the per-minute limit and the PRD §6.3 cut-off allow it. */
-async function reserveAi(ctx: MutationCtx, model: string): Promise<boolean> {
-  const settings = await getSettings(ctx);
-  if (!settings['ai.features'].summary) return false;
-  const { liteDaily, liteRpm } = settings['ai.limits'];
-  if (liteRpm < 1) return false;
-  const day = pacificDate(Date.now());
-  const quota = await ctx.db
-    .query('aiQuota')
-    .withIndex('by_day_model', (q) => q.eq('day', day).eq('model', model))
-    .unique();
-  if (aiQuotaState(quota?.count ?? 0, liteDaily, settings.aiFallbackPct) !== 'under') return false;
-  const minute = { key: model, config: { kind: 'fixed window', rate: liteRpm, period: MINUTE } } as const;
-  if (!(await rateLimiter.check(ctx, 'aiPerMinute', minute)).ok) return false;
-  await rateLimiter.limit(ctx, 'aiPerMinute', minute);
-  if (quota) await ctx.db.patch(quota._id, { count: quota.count + 1 });
-  else await ctx.db.insert('aiQuota', { day, model, count: 1 });
-  return true;
-}
 
 /**
  * The week to summarise and its numbers, with an AI call reserved when `wantAi` and allowed. Null while the switch is
@@ -67,7 +45,7 @@ export const prepare = internalMutation({
       numbers: weekNumbers(weekDays(week), days),
       previous: weekNumbers(weekDays(addDays(week, -7)), days),
       model,
-      ai: wantAi ? await reserveAi(ctx, model) : false,
+      ai: wantAi && settings['ai.features'].summary && (await reserveLowPriorityAi(ctx, settings, model)),
     };
   },
 });
