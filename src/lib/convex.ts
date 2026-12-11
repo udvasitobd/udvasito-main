@@ -50,6 +50,12 @@ export function hasStoredSession(): boolean {
   }
 }
 
+/** This session's Convex token, or null (signed out, or the request for it did not get through). */
+async function sessionToken(): Promise<string | null> {
+  const { data } = await authClient.convex.token({ fetchOptions: { throw: false } });
+  return data?.token ?? null;
+}
+
 /**
  * One query over HTTPS, signed in as the current session — the real-time fallback (`useLiveQuery`) when the
  * WebSocket is down but plain requests still get through.
@@ -59,7 +65,39 @@ export async function queryOverHttp<Query extends FunctionReference<'query'>>(
   args: FunctionArgs<Query>,
 ): Promise<FunctionReturnType<Query>> {
   const client = new ConvexHttpClient(convexUrl as string);
-  const { data } = await authClient.convex.token({ fetchOptions: { throw: false } });
-  if (data?.token) client.setAuth(data.token);
+  const token = await sessionToken();
+  if (token) client.setAuth(token);
   return client.query(query, args);
+}
+
+/** A token lives for 15 minutes; one is reused for this long. */
+const REUSE_TOKEN_MS = 5 * 60 * 1000;
+
+/**
+ * Many small changes over HTTPS that each either arrive now or fail now (a shared trip's positions): the live
+ * connection would keep them while offline and deliver them late. One token is reused for a few minutes.
+ */
+export function httpSession() {
+  let client: ConvexHttpClient | null = null;
+  let until = 0;
+  return {
+    async mutation<Mutation extends FunctionReference<'mutation'>>(
+      mutation: Mutation,
+      args: FunctionArgs<Mutation>,
+    ): Promise<FunctionReturnType<Mutation>> {
+      if (!client || Date.now() >= until) {
+        const token = await sessionToken();
+        if (!token) throw new Error('No session token');
+        client = new ConvexHttpClient(convexUrl as string);
+        client.setAuth(token);
+        until = Date.now() + REUSE_TOKEN_MS;
+      }
+      try {
+        return await client.mutation(mutation, args);
+      } catch (error) {
+        client = null;
+        throw error;
+      }
+    },
+  };
 }
