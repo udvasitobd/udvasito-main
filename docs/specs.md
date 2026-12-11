@@ -128,7 +128,7 @@ Text must scale with the OS font size up to 200 % without clipping (use `maxFont
 Spacing scale 4/8/12/16/24/32/48 px. Screen padding 16 (mobile) / 24 (≥ 768 px). Radius: 8 (inputs, chips), 12 (cards), 999 (pills). Elevation: cards use a 1 px `border.subtle` border, no heavy shadows (performance on low-end phones). Touch targets ≥ 48 × 48 dp; primary buttons 52 dp tall, full width on mobile.
 
 #### 1.3.4 Icons and imagery
-`lucide-react-native` icons (free, tree-shaken). Logo: v0 blood-drop + cross, redrawn as SVG in `brand.logoRed` + white. No stock photos of real people (ethics + bandwidth). Illustrations: simple flat SVG, ≤ 15 KB each.
+Icons: the app's own set (`src/components/ownIcons.tsx`, Q-103) where people look first — the tab bar, Home and the landing page: a 24 grid, round 2 px lines, a blood drop in each; the picked state fills in and the line gets heavier, so it is never told by colour alone. `lucide-react-native` (free, tree-shaken) for every other icon. Logo: v0 blood-drop + cross, redrawn as SVG in `brand.logoRed` + white. No stock photos of real people (ethics + bandwidth). Illustrations: simple flat SVG, ≤ 15 KB each.
 
 #### 1.3.5 Shared components (`src/components`)
 | Component | Purpose / rules |
@@ -234,7 +234,7 @@ Back button (when not a tab root) · screen title (wraps to two lines at most) �
 - Countdown chips announce only on minute changes; toasts are also announced.
 - Colour never carries meaning alone; contrast per §1.3.1.
 - Web: semantic headings (`role="heading"` with level), skip-to-content link, visible focus ring, all actions keyboard-reachable, no keyboard traps, `lang` attribute switches with the language.
-- Motion: respect "reduce motion" (no animated transitions when set).
+- Motion: respect "reduce motion" (no animated transitions when set). Used (Q-103): the picked tab's pill grows and its icon hops; tabs slide briefly when switched; buttons press in to 97 %; on the web a page's content rises 10 px into place in 240 ms. All of these are off with "reduce motion".
 
 ### 1.8 Event emission points (PRD §2.2)
 Events are written **only by the backend** (never trusted from the client) inside the mutation/action that causes them, via `convex/_lib/events.ts → recordEvent(name, {requestId, actorRole, props})`. `props` must never contain a phone number, a name or free text. Practice-area events carry `isDemo: true` and are excluded from all metrics.
@@ -2446,6 +2446,7 @@ These are design details not settled by earlier documents. SpecPilot proposes; a
 
 | Version | Date | Change |
 |---|---|---|
+| 1.6 | 2026-12-12 | Own icon set and motion (Q-103): §1.3.4 icons, §1.7 motion |
 | 1.5 | 2026-12-12 | The map drawn (Q-102): `CMP-Map` stays at the top with the rows sliding over it, own marks, rows move the map, `map.showAll` / `map.rowHint` / `map.credit` / `map.creditShort`; Android permissions for the trip's location service; §7.1 web size reported, no limit |
 | 1.4 | 2026-12-11 | Map view and shared trip (F-409, F-410, Q-096): SCR-M11, SCR-D08, `CMP-Map`, table `trips`, `consents.live_trip`, `responses.arrivedAt`, settings S-38–S-42, switches `mapView` / `liveTrip`, `maps.*`, `trips.*`, `rules/map.ts` |
 | 1.3 | 2026-11-27 | Web address `udvasito.com` everywhere (ADR-023, Q-002); Android notification channels fixed as `blood-requests` (MAX, urgent templates NTF-01/02/07/08/16) + `updates` (default) — §6.8 aligned with §1.2.1 (Q-003) |

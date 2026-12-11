@@ -1,6 +1,16 @@
 {
   "releases": [
     {
+      "id": 7,
+      "date": "2026-12-12",
+      "en": [
+        "A fresh look: the app's own icons, and smoother movement when you switch tabs and press buttons. If your phone is set to remove animations, the app keeps still."
+      ],
+      "bn": [
+        "নতুন রূপ: অ্যাপের নিজস্ব আইকন, আর ট্যাব বদলানো ও বোতাম চাপার সময় আরও মসৃণ নড়াচড়া। আপনার ফোনে অ্যানিমেশন বন্ধ করা থাকলে অ্যাপও স্থির থাকে।"
+      ]
+    },
+    {
       "id": 6,
       "date": "2026-12-03",
       "en": [

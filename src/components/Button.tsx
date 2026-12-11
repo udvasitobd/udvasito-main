@@ -1,16 +1,18 @@
 /**
  * CMP-Button — specs §1.3.5. Variants primary / secondary (navy outline) / ghost / danger (primary outline +
- * warning icon). States: pressed, disabled (40 % + aria-disabled), loading (spinner; the label stays
- * for screen readers). Touch target ≥ 48 dp; primary 52 dp tall.
+ * warning icon). States: pressed (darker, and pressed in a little unless "reduce motion" is on), disabled (40 % +
+ * aria-disabled), loading (spinner; the label stays for screen readers). Touch target ≥ 48 dp; primary 52 dp tall.
  */
 import { cva, type VariantProps } from 'class-variance-authority';
 import type { ReactNode } from 'react';
 import { ActivityIndicator, Pressable, View, type PressableProps } from 'react-native';
 
 import { cn } from '@/lib/cn';
+import { useReduceMotion } from '@/lib/motion';
 import { colors } from '@/theme/tokens';
 
 import { TriangleAlert, type LucideIcon } from './icons';
+import type { OwnIcon } from './ownIcons';
 import { Text } from './Text';
 
 const button = cva('flex-row items-center justify-center gap-s2 rounded-sm px-s4 web:focus-visible:outline-none', {
@@ -48,7 +50,7 @@ export type ButtonProps = Omit<PressableProps, 'children'> &
   VariantProps<typeof button> & {
     label: string;
     loading?: boolean;
-    icon?: LucideIcon;
+    icon?: LucideIcon | OwnIcon;
     /** Custom leading element (e.g. the Google "G" mark) instead of a lucide icon. */
     leading?: ReactNode;
     className?: string;
@@ -70,6 +72,7 @@ export function Button({
   const v = variant ?? 'primary';
   const isDisabled = Boolean(disabled) || loading;
   const Icon = v === 'danger' && !icon ? TriangleAlert : icon;
+  const still = useReduceMotion();
   return (
     <Pressable
       accessibilityRole="button"
@@ -79,7 +82,13 @@ export function Button({
       aria-busy={loading}
       disabled={isDisabled}
       hitSlop={4}
-      className={cn(button({ variant: v, size, block }), isDisabled && 'opacity-40', className)}
+      className={cn(
+        button({ variant: v, size, block }),
+        'web:transition web:duration-150',
+        !still && !isDisabled && 'active:scale-[0.97]',
+        isDisabled && 'opacity-40',
+        className,
+      )}
       {...rest}
     >
       {loading ? (

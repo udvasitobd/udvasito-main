@@ -9,12 +9,13 @@ import { toBanglaDigits } from '@/lib/dates';
 import { colors } from '@/theme/tokens';
 
 import { ChevronDown, ChevronRight, type LucideIcon } from './icons';
+import type { OwnIcon } from './ownIcons';
 import { Text, useLanguage } from './Text';
 
 type ListRowProps = {
   label: string;
   onPress: () => void;
-  icon?: LucideIcon;
+  icon?: LucideIcon | OwnIcon;
   /** `open` goes somewhere; `expand` shows more below the row (then pass `expanded`). */
   kind?: 'open' | 'expand';
   expanded?: boolean;
