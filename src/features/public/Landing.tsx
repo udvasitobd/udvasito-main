@@ -17,12 +17,12 @@ import {
   Check,
   Download,
   Droplet,
-  HandHeart,
   HeartHandshake,
   Send,
   ShieldCheck,
   type LucideIcon,
 } from '@/components/icons';
+import { DonateIcon, NeedBloodIcon } from '@/components/ownIcons';
 import { SkipLink, useMainArea } from '@/components/SkipLink';
 import { TextLink } from '@/components/TextLink';
 import { LEGAL_READY } from '@/features/legal/LegalDoc';
@@ -121,7 +121,7 @@ export function Landing() {
               </Text>
               <View className={cn('w-full max-w-content gap-s3 pt-s2', large && 'flex-row justify-center')}>
                 <Button
-                  icon={Droplet}
+                  icon={NeedBloodIcon}
                   label={t('landing.needBlood')}
                   block={!large}
                   className={large ? 'min-w-[220px]' : undefined}
@@ -129,7 +129,7 @@ export function Landing() {
                 />
                 <Button
                   variant="secondary"
-                  icon={HandHeart}
+                  icon={DonateIcon}
                   label={t('donor.intro.cta')}
                   block={!large}
                   className={large ? 'min-h-btn-primary min-w-[220px]' : 'min-h-btn-primary'}

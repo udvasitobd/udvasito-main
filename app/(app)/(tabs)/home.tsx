@@ -15,7 +15,8 @@ import { Platform, Pressable, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { Banner, Button, ListGroup, ListRow, Screen, Text, useLanguage } from '@/components';
-import { Bell, ChevronRight, Droplet, HeartHandshake } from '@/components/icons';
+import { ChevronRight, HeartHandshake } from '@/components/icons';
+import { AlertIcon, DonateIcon, NeedBloodIcon } from '@/components/ownIcons';
 import { TextLink } from '@/components/TextLink';
 import { InboxCard } from '@/features/alerts/InboxCard';
 import { requestLine } from '@/features/alerts/words';
@@ -86,7 +87,7 @@ export default function Home() {
           label={t('home.needBloodCta')}
           variant="inverse"
           block
-          icon={Droplet}
+          icon={NeedBloodIcon}
           onPress={() => router.push('/request/new')}
         />
         <TextLink href="/request/new?dengue=1" tone="inverse" className="self-start">
@@ -128,7 +129,7 @@ export default function Home() {
           <ListGroup>
             <ListRow
               label={language === 'bn' ? toBanglaDigits(waitingWords) : waitingWords}
-              icon={Bell}
+              icon={AlertIcon}
               onPress={() => router.push('/alerts')}
             />
           </ListGroup>
@@ -143,7 +144,7 @@ export default function Home() {
           onPress={() => router.push('/donor')}
           className="min-h-touch flex-row items-center gap-s3 rounded-md border border-line bg-app p-s4 active:bg-surface web:hover:bg-surface"
         >
-          <Droplet size={24} color={colors.brand.primary} aria-hidden />
+          <DonateIcon size={24} color={colors.brand.primary} />
           <View className="flex-1 gap-s1">
             <Text variant="bodyStrong">{availabilityText(mine.donor, t, language)}</Text>
             <EligibilityLine eligibleFrom={mine.eligibleFrom} />
@@ -160,7 +161,7 @@ export default function Home() {
       {config?.features.volunteerPost && me?.profile?.phoneVerified ? <FamilyPostCard /> : null}
       {mine === null ? (
         <ListGroup>
-          <ListRow label={t('home.becomeDonor')} icon={Droplet} onPress={() => router.push('/donor/setup')} />
+          <ListRow label={t('home.becomeDonor')} icon={DonateIcon} onPress={() => router.push('/donor/setup')} />
         </ListGroup>
       ) : null}
       {Platform.OS === 'web' && config?.features.installPrompts ? (

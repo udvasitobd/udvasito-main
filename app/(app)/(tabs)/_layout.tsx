@@ -15,6 +15,7 @@ import { useTranslation } from 'react-i18next';
 
 import { gateScreens, useMe } from '@/features/account/Gate';
 import { TabBar } from '@/features/navigation/TabBar';
+import { useReduceMotion } from '@/lib/motion';
 import { breakpoints, colors } from '@/theme/tokens';
 
 const GATE = gateScreens('(app)');
@@ -42,6 +43,7 @@ export default function TabsLayout() {
   const { t } = useTranslation();
   const sidebar = useWindowDimensions().width >= breakpoints.lg;
   const { ready, role, waiting } = useTabState();
+  const still = useReduceMotion();
   const admin = role === 'admin' || role === 'superadmin';
   const volunteer = admin || role === 'volunteer';
   return (
@@ -50,6 +52,8 @@ export default function TabsLayout() {
         headerShown: false,
         tabBarPosition: sidebar ? 'left' : 'bottom',
         sceneStyle: { backgroundColor: colors.bg.app },
+        // A short slide between tabs; none with "reduce motion".
+        animation: still ? 'none' : 'shift',
       }}
       // No tab bar until the account is read: a visitor the gate sends elsewhere never sees one.
       tabBar={(props) => (ready ? <TabBar {...props} sidebar={sidebar} /> : null)}

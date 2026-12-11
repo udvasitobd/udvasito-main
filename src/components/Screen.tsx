@@ -4,15 +4,17 @@
  * 720).
  */
 import { router, type Href } from 'expo-router';
-import type { ReactNode } from 'react';
-import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
+import { useEffect, useState, type ReactNode } from 'react';
+import { Animated, Easing, Platform, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 
 import { cn } from '@/lib/cn';
+import { useReduceMotion, USE_NATIVE_DRIVER } from '@/lib/motion';
 import { breakpoints, colors } from '@/theme/tokens';
 
+import { AnimatedView } from './AnimatedView';
 import { ChevronLeft } from './icons';
 import { LanguageToggle } from './LanguageToggle';
 import { OfflineBanner } from './OfflineBanner';
@@ -60,6 +62,33 @@ type Props = {
 };
 
 const NARROW_HEADER = 420;
+
+/** How far a page's content rises into place when it opens on the web (Android pages already slide in). */
+const RISE_FROM = 10;
+const RISE_MS = 240;
+
+/** The page content rises a few pixels into place as it opens — web only, and not with "reduce motion". */
+function useRise() {
+  const still = useReduceMotion();
+  const on = Platform.OS === 'web' && !still;
+  const [y] = useState(() => new Animated.Value(on ? RISE_FROM : 0));
+  useEffect(() => {
+    if (!on) {
+      y.setValue(0);
+      return;
+    }
+    const move = Animated.timing(y, {
+      toValue: 0,
+      duration: RISE_MS,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: USE_NATIVE_DRIVER,
+    });
+    move.start();
+    return () => move.stop();
+  }, [y, on]);
+  return on ? { transform: [{ translateY: y }] } : undefined;
+}
+
 /** The pinned part takes this much of the window's height, within limits; a lower window scrolls it with the rows. */
 const PINNED_PART = 0.44;
 const PINNED_MIN = 240;
@@ -123,13 +152,15 @@ export function Screen({
   const narrow = width < NARROW_HEADER;
 
   const back = () => (router.canGoBack() ? router.back() : router.replace(backHref));
+  const rise = useRise();
 
   const body = (
-    <View
+    <AnimatedView
       className={cn('w-full self-center gap-s4 py-s4', wide ? 'max-w-wide' : 'max-w-content', pad, contentClassName)}
+      style={rise}
     >
       {children}
-    </View>
+    </AnimatedView>
   );
 
   return (
