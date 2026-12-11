@@ -2,8 +2,8 @@
  * CMP-Markdown — renders a team-written page from src/content/generated (specs §1.3.5). External links open in
  * the browser; internal links (`/terms`) navigate inside the app.
  */
-import { router } from 'expo-router';
-import { Linking, View } from 'react-native';
+import { Link, type Href } from 'expo-router';
+import { View } from 'react-native';
 
 import type { Block, ContentDoc, Inline } from '@/lib/content';
 import { toBanglaDigits } from '@/lib/dates';
@@ -30,15 +30,11 @@ function renderInline(nodes: Inline[], keyPrefix: string): React.ReactNode[] {
         );
       case 'link':
         return (
-          <Text
-            key={key}
-            tone="info"
-            accessibilityRole="link"
-            className="underline"
-            onPress={() => (n.href.startsWith('/') ? router.push(n.href as never) : void Linking.openURL(n.href))}
-          >
-            {renderInline(n.c, key)}
-          </Text>
+          <Link key={key} href={n.href as Href} asChild>
+            <Text tone="info" className="underline">
+              {renderInline(n.c, key)}
+            </Text>
+          </Link>
         );
     }
   });

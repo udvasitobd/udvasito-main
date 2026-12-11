@@ -146,7 +146,7 @@ Spacing scale 4/8/12/16/24/32/48 px. Screen padding 16 (mobile) / 24 (≥ 768 px
 | `CMP-StatusTimeline` | Vertical steps for a request (posted → notified → opened → accepted → covered → closed) with counts and times. |
 | `CMP-ContactCard` | Name, role chip, area/distance, phone, **Call** and **WhatsApp** buttons (`tel:` and `https://wa.me/<number>`), copy-number button. |
 | `CMP-Banner` | `info` / `warning` / `success` / `error` with icon + text + optional action. |
-| `CMP-OfflineBanner` | Sticky top banner when offline; shows pending outbox count. |
+| `CMP-OfflineBanner` | Sticky top banner when offline; shows the pending outbox count when something is waiting (Q-005). |
 | `CMP-UpdateBanner` | Top bar on every screen (under `CMP-OfflineBanner`) when a newer version exists — rules and copy below the table (Q-028). |
 | `CMP-Skeleton` | Grey blocks matching the final layout. |
 | `CMP-EmptyState` | Icon + title + body + optional action. |
@@ -192,7 +192,7 @@ On screens ≥ 1024 px (desktop web) the tabs become a left sidebar; admin pages
 | `tabs.more` | More | আরও |
 
 #### 1.4.2 Header (every screen)
-Back button (when not a tab root) · screen title · `CMP-LanguageToggle` · `CMP-PracticeBadge` when applicable. No hamburger menus on mobile.
+Back button (when not a tab root) · screen title · `CMP-LanguageToggle` · `CMP-PracticeBadge` when applicable. No hamburger menus on mobile. On the web the first stop of the Tab key is a link, `common.skipToContent`, hidden until it has the focus; it moves the focus past the header to the page's main area (WCAG 2.4.1, Q-005).
 
 #### 1.4.3 Deep links
 - App scheme `udvasito://` and web `https://udvasito.com` map to the same routes.
@@ -338,6 +338,8 @@ Template per screen: **Purpose · Layout (top → bottom) · Copy · States · B
 | `common.copied` | Copied | কপি হয়েছে |
 | `common.lastUpdated` | Last updated {{time}} | সর্বশেষ আপডেট {{time}} |
 | `common.offline` | You're offline. We'll send your changes when you're back online. ({{count}} waiting) | আপনি অফলাইনে আছেন। অনলাইনে ফিরলে পরিবর্তনগুলো পাঠানো হবে। ({{count}}টি অপেক্ষায়) |
+| `common.offlineNoneWaiting` | You're offline. We'll send your changes when you're back online. | আপনি অফলাইনে আছেন। অনলাইনে ফিরলে পরিবর্তনগুলো পাঠানো হবে। |
+| `common.skipToContent` | Skip to main content | মূল বিষয়বস্তুতে যান |
 | `common.saving` | Saving… | সংরক্ষণ হচ্ছে… |
 | `common.sent` | Sent | পাঠানো হয়েছে |
 | `common.waitingNetwork` | Waiting for network | নেটওয়ার্কের অপেক্ষায় |
@@ -2312,7 +2314,7 @@ AI problems are **never** thrown as errors; `intake.parse` and `assistant.ask` r
 
 ### 7.2 Accessibility (WCAG 2.2 Level AA)
 Must pass, with evidence in the QA checklist:
-1.1.1 text alternatives · 1.3.1 info & relationships (semantic headings, lists, form labels) · 1.3.4 orientation (portrait and landscape) · 1.4.3 contrast (§1.3.1) · 1.4.4 resize text 200 % · 1.4.10 reflow at 320 px wide · 1.4.11 non-text contrast (input borders `#8A94A6`) · 1.4.12 text spacing · 2.1.1 keyboard (web) · 2.4.3 focus order · 2.4.7 focus visible · 2.4.11 focus not obscured · 2.5.8 target size (we use ≥ 48 dp) · 3.1.1/3.1.2 language of page and parts (`lang="bn"` / `"en"`) · 3.3.1 error identification · 3.3.2 labels or instructions · 3.3.7 redundant entry (never ask the same detail twice in one flow — e.g. contact number pre-filled) · 3.3.8 accessible authentication (Google sign-in, no puzzles) · 4.1.2 name, role, value · 4.1.3 status messages (toasts, countdowns, offline banner announced).
+1.1.1 text alternatives · 1.3.1 info & relationships (semantic headings, lists, form labels) · 1.3.4 orientation (portrait and landscape) · 1.4.3 contrast (§1.3.1) · 1.4.4 resize text 200 % · 1.4.10 reflow at 320 px wide · 1.4.11 non-text contrast (input borders `#8A94A6`) · 1.4.12 text spacing · 2.1.1 keyboard (web) · 2.4.1 skip link and landmarks (web) · 2.4.3 focus order · 2.4.7 focus visible · 2.4.11 focus not obscured · 2.5.8 target size (we use ≥ 48 dp) · 3.1.1/3.1.2 language of page and parts (`lang="bn"` / `"en"`) · 3.3.1 error identification · 3.3.2 labels or instructions · 3.3.7 redundant entry (never ask the same detail twice in one flow — e.g. contact number pre-filled) · 3.3.8 accessible authentication (Google sign-in, no puzzles) · 4.1.2 name, role, value · 4.1.3 status messages (toasts, countdowns, offline banner announced).
 **Automated:** `@axe-core/playwright` on `/`, `/welcome`, `/request/new`, `/request/[id]`, `/alerts/[id]`, `/donor/setup`, `/volunteer`, `/admin` — zero serious or critical violations.
 **Manual:** TalkBack walkthrough of the judging loop on every APK release; keyboard-only walkthrough of the same loop on web.
 

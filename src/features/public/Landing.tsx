@@ -23,6 +23,7 @@ import {
   ShieldCheck,
   type LucideIcon,
 } from '@/components/icons';
+import { SkipLink, useMainArea } from '@/components/SkipLink';
 import { TextLink } from '@/components/TextLink';
 import { LEGAL_READY } from '@/features/legal/LegalDoc';
 import { useAppConfig } from '@/lib/appConfig';
@@ -64,6 +65,7 @@ export function Landing() {
   const language = useLanguage();
   const config = useAppConfig();
   const learn = useLearnPages();
+  const main = useMainArea();
   const { width } = useWindowDimensions();
   const pad = width >= breakpoints.md ? 'px-s6' : 'px-s4';
   const large = width >= breakpoints.md;
@@ -74,6 +76,7 @@ export function Landing() {
 
   return (
     <SafeAreaView edges={['top', 'left', 'right']} className="flex-1 bg-app">
+      <SkipLink main={main} />
       <OfflineBanner />
       <UpdateBanner />
       <ScrollView className="flex-1 bg-app" contentContainerClassName="grow">
@@ -102,7 +105,7 @@ export function Landing() {
           </View>
         </View>
 
-        <View role="main" className="grow">
+        <View {...main} className="grow web:outline-none">
           <View className="bg-brand-primarySoft">
             <View className={cn(inner, 'items-center gap-s4', large ? 'py-s12' : 'py-s8')}>
               <LogoMark size={large ? 80 : 64} />

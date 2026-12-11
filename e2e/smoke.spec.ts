@@ -54,6 +54,41 @@ test('the landing page header fits a phone: no button past the edge, in both lan
     }
 });
 
+test('the first Tab stop skips to the main content, on the landing page and on a page with a header (Q-005)', async ({
+  page,
+}) => {
+  for (const path of ['/', '/sign-in']) {
+    await page.goto(path);
+    const skip = page.getByRole('link', { name: 'Skip to main content' });
+    await expect(skip).toBeAttached();
+    await expect(skip).not.toBeInViewport();
+    await page.keyboard.press('Tab');
+    await expect(skip).toBeFocused();
+    await expect(skip).toBeInViewport();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('main')).toBeFocused();
+    await expect(skip).not.toBeInViewport();
+  }
+});
+
+test('Space ticks a checkbox and picks a language, as on any web page', async ({ page }) => {
+  await page.goto('/welcome');
+  const box = page.getByRole('checkbox').first();
+  await expect(box).not.toBeChecked();
+  await box.focus();
+  await page.keyboard.press('Space');
+  await expect(box).toBeChecked();
+  await page.keyboard.press('Space');
+  await expect(box).not.toBeChecked();
+  await page.keyboard.press('Enter');
+  await expect(box).toBeChecked();
+
+  const bangla = page.getByRole('radio', { name: /বাংলা/ }).first();
+  await bangla.focus();
+  await page.keyboard.press('Space');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'bn');
+});
+
 test('the public pages — landing, About, Download, privacy — work and pass axe (WCAG 2.2 AA)', async ({ page }) => {
   const errors = collectErrors(page);
   await page.goto('/');

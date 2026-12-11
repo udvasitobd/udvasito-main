@@ -89,16 +89,9 @@ export default function Home() {
           icon={Droplet}
           onPress={() => router.push('/request/new')}
         />
-        <Pressable
-          accessibilityRole="link"
-          onPress={() => router.push('/request/new?dengue=1')}
-          className="min-h-touch justify-center self-start"
-          hitSlop={4}
-        >
-          <Text tone="inverse" className="underline">
-            {t('home.dengueCta')}
-          </Text>
-        </Pressable>
+        <TextLink href="/request/new?dengue=1" tone="inverse" className="self-start">
+          {t('home.dengueCta')}
+        </TextLink>
       </View>
       {active && active.page.length > 0 ? (
         <View className="gap-s3">

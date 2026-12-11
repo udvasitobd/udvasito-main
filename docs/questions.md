@@ -79,7 +79,10 @@ they are; 7 stays as it is unless the team wants keys. Then `npm run copy:extrac
 **Answer (2026-11-27, developer): "do the recommendations"** → 2, 4 and 7 stay as they are; member 3 writes 1, 3, 5 and the no-count variant of 6 (team job in for_me.md).
 **Update (2026-12-11):** Claude writes the rest itself, in standard Bangla (Q-014 rule), and the developer reads it in the
 “Bangla to check” list. 1 and 5 are already in the app.
-Status: 🟦 3 (skip link) and 6 (offline text without the count) still to add
+**Done (2026-12-11):** 3 — `common.skipToContent` "Skip to main content" / "মূল বিষয়বস্তুতে যান"; the header and the main area are
+landmarks on every page. 6 — `common.offlineNoneWaiting`, shown when nothing waits. Found on the way and fixed: five links
+did nothing on the Enter key (one was Home's dengue link), and Space didn't tick checkboxes, choices and switches.
+Status: ✅
 
 ### Q-006 · 2026-11-27 · P0 · Small additions made to the specs contracts (please confirm)
 1. `public.appConfig` (specs §6.1) also returns **`helplineAvailable: boolean`** (true when `fallbackContactPhone` is

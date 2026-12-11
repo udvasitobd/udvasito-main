@@ -226,7 +226,7 @@ function ActionWords({ row }: { row: AuditRow }) {
   );
 }
 
-/** The person who acted — a link that shows only their actions — and their role then; or "Automatic". */
+/** The person who acted — a button that shows only their actions — and their role then; or "Automatic". */
 function Actor({ row, onActor }: { row: AuditRow; onActor: (profileId: Id<'profiles'>) => void }) {
   const { t } = useTranslation();
   if (!row.actor) return <Text variant="small">{t('admin.automatic')}</Text>;
@@ -235,7 +235,7 @@ function Actor({ row, onActor }: { row: AuditRow; onActor: (profileId: Id<'profi
   return (
     <View className="items-start">
       <Pressable
-        accessibilityRole="link"
+        accessibilityRole="button"
         accessibilityLabel={t('admin.auditFilterBy', { name })}
         onPress={() => onActor(profileId)}
         className="min-h-touch justify-center"
