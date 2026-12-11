@@ -208,7 +208,12 @@ export const SETTING_DEFS = {
   ),
 
   // ── AI (F-902, ADR-010) ──
-  'ai.features': def(booleanRecord(AI_FEATURE_KEYS), allValues(AI_FEATURE_KEYS, true), 'F-902'),
+  /** The assistant starts as a FAQ search: the privacy notice must name its AI use before this is on (Q-101). */
+  'ai.features': def(
+    booleanRecord(AI_FEATURE_KEYS),
+    { ...allValues(AI_FEATURE_KEYS, true), assistant: false },
+    'F-902',
+  ),
   /** Model ids are confirmed by spike S4 (docs/spikes.md). */
   'ai.models': def(
     z.object({ lite: z.string().min(1), flash: z.string().min(1) }).strict(),

@@ -19,7 +19,7 @@ import { getSettings } from '../_lib/settings';
 import { aiQuotaUsed, latestCounter, putCounter } from '../_lib/usage';
 import { aiQuotaState, pacificDate, pacificDayBounds } from '../rules/aiQuota';
 import { dhakaMonth, usagePct, usageStatus, type UsageStatus } from '../rules/usage';
-import { BUILT_AI_FEATURES } from './ai';
+import { aiFeaturesInUse } from './ai';
 
 const CONVEX = 'https://dashboard.convex.dev';
 const AI_STUDIO = 'https://aistudio.google.com';
@@ -157,7 +157,7 @@ export const get = adminQuery({
     ];
 
     // PRD §7: AI is the first to go. Images (share cards) and non-essential pages have no switch yet.
-    const aiOff = BUILT_AI_FEATURES.filter((f) => !settings['ai.features'][f]);
+    const aiOff = aiFeaturesInUse(settings).filter((f) => !settings['ai.features'][f]);
     const aiState = aiQuotaState(liteUsed, aiLimits.liteDaily, settings.aiFallbackPct);
 
     return {

@@ -5,6 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
+import prepared from '../../src/content/generated/faq.json';
 import { api } from '../_generated/api';
 import type { Id } from '../_generated/dataModel';
 import { readAppError } from '../_lib/errors';
@@ -175,5 +176,40 @@ describe('admin.faq.remove', () => {
     await admin.as.mutation(api.admin.faq.save, { ...full, questionEn: 'Can I donate after dengue?' });
     const listed = await admin.as.query(api.admin.faq.list, { status: 'draft' });
     expect(listed?.entries.map((e) => e.questionEn)).toEqual(['Can I donate after dengue?', full.questionEn]);
+  });
+});
+
+describe('admin.faq.addPrepared (Q-101)', () => {
+  it('adds the questions of data/faq.csv as drafts in the order of the file, once; audited', async () => {
+    const { t, admin } = await setup();
+    const drafts = async () => (await admin.as.query(api.admin.faq.list, { status: 'draft' }))!;
+    expect((await drafts()).prepared).toBe(prepared.length);
+    expect(await admin.as.mutation(api.admin.faq.addPrepared, {})).toEqual({ added: prepared.length });
+    const after = await drafts();
+    expect(after.prepared).toBe(0);
+    expect(after.entries.map((e) => e.questionEn)).toEqual(prepared.map((e) => e.questionEn));
+    expect(after.entries.every((e) => e.status === 'draft' && e.ready && e.approvedAt === null)).toBe(true);
+    expect((await changes(t)).filter((c) => c === 'created')).toHaveLength(prepared.length);
+
+    expect(await admin.as.mutation(api.admin.faq.addPrepared, {})).toEqual({ added: 0 });
+    // Deleted on purpose: it can be added again, nothing else is.
+    await admin.as.mutation(api.admin.faq.remove, { faqId: after.entries[3]!._id });
+    expect((await drafts()).prepared).toBe(1);
+    expect(await admin.as.mutation(api.admin.faq.addPrepared, {})).toEqual({ added: 1 });
+  });
+
+  it('counts approved entries too, and is for real admins while `faqUi` is on', async () => {
+    const { t, admin, boss } = await setup();
+    await admin.as.mutation(api.admin.faq.addPrepared, {});
+    const first = (await boss.as.query(api.admin.faq.list, { status: 'draft' }))!.entries[0]!;
+    await boss.as.mutation(api.admin.faq.setApproved, { faqId: first._id, approved: true });
+    expect(await admin.as.query(api.admin.faq.list, { status: 'approved' })).toMatchObject({ prepared: 0 });
+
+    const member = await person(t, 'member');
+    expect(await codeOf(member.as.mutation(api.admin.faq.addPrepared, {}))).toBe('ERR_FORBIDDEN');
+    const practice = await person(t, 'admin', true);
+    expect(await codeOf(practice.as.mutation(api.admin.faq.addPrepared, {}))).toBe('ERR_DEMO_ISOLATION');
+    await setFeatures(t, false);
+    expect(await codeOf(admin.as.mutation(api.admin.faq.addPrepared, {}))).toBe('ERR_NOT_FOUND');
   });
 });

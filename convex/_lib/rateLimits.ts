@@ -28,6 +28,8 @@ export const rateLimiter = new RateLimiter(components.rateLimiter, {
   slipUploadsPerDay: { kind: 'fixed window', rate: 10, period: DAY },
   /** `trips.start`: 20 per day per person — Q-096. */
   tripStartsPerDay: { kind: 'fixed window', rate: 20, period: DAY },
+  /** `assistant.ask`: 60 per hour per person — Q-101. (Its AI limits, S-29 and `ai.limits`, are in `assistant.ts`.) */
+  assistantPerHour: { kind: 'fixed window', rate: 60, period: HOUR },
 });
 
 export type RateLimitName =
@@ -38,7 +40,8 @@ export type RateLimitName =
   | 'intakePerHour'
   | 'pushTestPerHour'
   | 'slipUploadsPerDay'
-  | 'tripStartsPerDay';
+  | 'tripStartsPerDay'
+  | 'assistantPerHour';
 
 /** Minutes to wait, rounded up, at least 1 — the `{{minutes}}` of ERR_RATE_LIMITED. */
 export function retryAfterMinutes(retryAfterMs: number | undefined): number {

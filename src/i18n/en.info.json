@@ -1,8 +1,18 @@
 {
+  "assistant.aiNote": "An AI service finds the matching answer. Phone numbers, names and illnesses are removed before it reads your question.",
+  "assistant.all": "See all questions",
+  "assistant.ask": "Ask",
   "assistant.askDoctor": "That's a question about your own health — please ask a doctor or the blood bank. They can check you properly.",
+  "assistant.asked": "You asked: {{question}}",
   "assistant.banner": "Answers come from our reviewed FAQ. Please don't type personal details. For anything about your own health, ask a doctor.",
+  "assistant.empty": "There are no questions here yet.",
   "assistant.limit": "You've reached today's limit of {{n}} questions. Browse the FAQ below.",
   "assistant.noMatch": "I couldn't find that in our FAQ. Try the questions below or ask a volunteer.",
+  "assistant.question": "Your question",
+  "assistant.results": "These answers may help:",
+  "assistant.searching": "Looking for an answer…",
+  "assistant.source": "From FAQ: {{question}}",
+  "assistant.suggested": "Common questions",
   "learn.askPlatelets": "Ask for platelets",
   "learn.becomePlateletDonor": "Become a platelet donor",
   "learn.reviewed": "Reviewed by {{name}} on {{date}}"

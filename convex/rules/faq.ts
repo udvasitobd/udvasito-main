@@ -58,6 +58,19 @@ export function readyToApprove(entry: Omit<FaqFields, 'tags'>): boolean {
   return [entry.questionEn, entry.questionBn, entry.answerEn, entry.answerBn].every((text) => text.trim() !== '');
 }
 
+/**
+ * The prepared entries (`data/faq.csv`) the list doesn't have yet. One that is there counts as the same entry while
+ * either of its questions is unchanged, so loading again never repeats an entry somebody has edited.
+ */
+export function notYetAdded<T extends Pick<FaqFields, 'questionEn' | 'questionBn'>>(
+  prepared: readonly T[],
+  existing: readonly Pick<FaqFields, 'questionEn' | 'questionBn'>[],
+): T[] {
+  const en = new Set(existing.map((entry) => entry.questionEn));
+  const bn = new Set(existing.map((entry) => entry.questionBn));
+  return prepared.filter((entry) => !en.has(entry.questionEn) && !bn.has(entry.questionBn));
+}
+
 /** Whether saving `next` over `before` changes anything (an edit that changes nothing writes nothing). */
 export function faqChanged(before: FaqFields, next: FaqFields): boolean {
   return (

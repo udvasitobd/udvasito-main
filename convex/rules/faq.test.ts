@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { checkFaqFields, faqChanged, readyToApprove, splitTags, type FaqInput } from './faq';
+import { checkFaqFields, faqChanged, notYetAdded, readyToApprove, splitTags, type FaqInput } from './faq';
 
 const entry: FaqInput = {
   questionEn: '  How often can I donate whole blood? ',
@@ -70,6 +70,22 @@ describe('readyToApprove (VAL-24)', () => {
     expect(readyToApprove(full)).toBe(true);
     for (const field of ['questionEn', 'questionBn', 'answerEn', 'answerBn'] as const)
       expect(readyToApprove({ ...full, [field]: '  ' }), field).toBe(false);
+  });
+});
+
+describe('notYetAdded', () => {
+  it('leaves out an entry while either of its questions is in the list', () => {
+    const prepared = [
+      { questionEn: 'One?', questionBn: 'এক?' },
+      { questionEn: 'Two?', questionBn: 'দুই?' },
+      { questionEn: 'Three?', questionBn: 'তিন?' },
+    ];
+    expect(notYetAdded(prepared, [])).toEqual(prepared);
+    const list = [
+      { questionEn: 'One?', questionBn: 'এক নম্বর?' },
+      { questionEn: 'The second?', questionBn: 'দুই?' },
+    ];
+    expect(notYetAdded(prepared, list)).toEqual([prepared[2]]);
   });
 });
 
