@@ -363,6 +363,7 @@ describe('trips.move', () => {
     const arrivedAt = (await t.run((ctx) => ctx.db.get(responseId)))?.arrivedAt;
     expect(arrivedAt).toBeGreaterThanOrEqual(NOW);
     expect(await family.query(api.maps.donors, { requestId })).toMatchObject([{ trip: null, arrivedAt }]);
+    expect(await nasrin.as.query(api.maps.forDonor, { requestId })).toMatchObject({ trip: null, arrived: true });
     expect(await nasrin.as.mutation(api.trips.move, { tripId, ...ON_THE_WAY })).toEqual({
       sharing: false,
       reason: 'ended',

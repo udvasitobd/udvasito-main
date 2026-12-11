@@ -184,3 +184,10 @@ export const ReportLinkScreen = lazyScreen(() =>
   import('@/features/safety/ReportLinkScreen').then((m) => m.ReportLinkScreen),
 );
 export const ShareScreen = lazyScreen(() => import('@/features/requests/ShareScreen').then((m) => m.ShareScreen));
+
+/** A map screen: its code (one chunk for both) and the map copy load together. */
+const mapScreen = (pick: (m: typeof import('@/features/map/screens')) => ComponentType) =>
+  lazyScreen(() => Promise.all([import('@/features/map/screens'), loadCopyPart('map')]).then(([m]) => pick(m)));
+/** SCR-M11 and SCR-D08 (Q-096). */
+export const RequestMapScreen = mapScreen((m) => m.RequestMapScreen);
+export const DonorMapScreen = mapScreen((m) => m.DonorMapScreen);

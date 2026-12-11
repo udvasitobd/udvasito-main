@@ -1,7 +1,8 @@
 /**
  * The request as a donor sees it on SCR-D04: group, component, bags, the place, area · distance, needed-by with the
  * time left, the badges (slip verified, or phone not yet verified), the requester's track record and their note.
- * A confirmed donor also gets **Directions** and the patient's name and ward.
+ * A confirmed donor also gets **Directions** and the patient's name and ward; every donor **See the map** (SCR-D08)
+ * while the request is open and `features.mapView` is on (`onMap`).
  */
 import type { api } from '@convex/_generated/api';
 import type { FunctionReturnType } from 'convex/server';
@@ -9,7 +10,7 @@ import { Linking, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { Button, Chip, Text, useLanguage } from '@/components';
-import { BadgeCheck, Droplet, Navigation, TriangleAlert } from '@/components/icons';
+import { BadgeCheck, Droplet, MapPin, Navigation, TriangleAlert } from '@/components/icons';
 import { VolunteerPostNote } from '@/features/requests/VolunteerPostNote';
 
 import { directionsUrl } from './links';
@@ -28,7 +29,7 @@ function Detail({ label, value }: { label: string; value: string }) {
   );
 }
 
-export function RequestDetails({ view, now }: { view: DonorView; now: number }) {
+export function RequestDetails({ view, now, onMap }: { view: DonorView; now: number; onMap?: () => void }) {
   const { t } = useTranslation();
   const language = useLanguage();
   const { request } = view;
@@ -66,6 +67,7 @@ export function RequestDetails({ view, now }: { view: DonorView; now: number }) 
           onPress={() => void Linking.openURL(directionsUrl(request.directionsTo, request.place.en, request.area.en))}
         />
       ) : null}
+      {onMap ? <Button label={t('request.map')} icon={MapPin} variant="secondary" onPress={onMap} /> : null}
       {confirmed && view.patientName ? <Detail label={t('request.patientName')} value={view.patientName} /> : null}
       {confirmed && view.ward ? <Detail label={t('request.ward')} value={view.ward} /> : null}
       {request.note ? <Detail label={t('request.note')} value={request.note} /> : null}

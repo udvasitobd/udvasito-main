@@ -8,11 +8,10 @@
 import { api } from '@convex/_generated/api';
 import type { Id } from '@convex/_generated/dataModel';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useSyncExternalStore } from 'react';
 
 import { httpSession } from '@/lib/convex';
 import { errorMessage } from '@/lib/errors';
-import { TRIP_KEY } from '@/lib/sharedTrip';
+import { onSignOut, TRIP_KEY } from '@/lib/sharedTrip';
 
 import { readTrip, tripStep, type Point, type TripRecord } from './trip';
 import { startWatch, stopWatch, STOPS_WITH_SCREEN } from './tripWatch';
@@ -20,30 +19,40 @@ import { startWatch, stopWatch, STOPS_WITH_SCREEN } from './tripWatch';
 type Notice = { title: string; body: string };
 
 let current: TripRecord | null = null;
-/** How this device's last trip ended, once the server said so. */
-let arrived = false;
+/** Storage is read only until `current` is known; a trip that ended can't come back from a late read. */
+let known = false;
+let reading: Promise<string | null> | null = null;
 let sending = false;
 let session = httpSession();
-const listeners = new Set<() => void>();
+
+function set(trip: TripRecord | null): void {
+  current = trip;
+  known = true;
+}
 
 async function load(): Promise<TripRecord | null> {
-  current ??= readTrip(await AsyncStorage.getItem(TRIP_KEY).catch(() => null), Date.now());
+  if (!known) {
+    reading ??= AsyncStorage.getItem(TRIP_KEY).catch(() => null);
+    const raw = await reading;
+    if (!known) set(readTrip(raw, Date.now()));
+  }
   return current;
 }
 
 async function keep(trip: TripRecord): Promise<void> {
-  current = trip;
+  set(trip);
   // Without storage (private browsing) the trip still works until the page is left.
   await AsyncStorage.setItem(TRIP_KEY, JSON.stringify(trip)).catch(() => undefined);
 }
 
-/** Stops following and forgets the trip, with where it started. */
+/** Stops following this device and forgets the trip, with where it started. */
 export async function forgetTrip(): Promise<void> {
-  current = null;
+  set(null);
   session = httpSession();
   await stopWatch().catch(() => undefined);
   await AsyncStorage.removeItem(TRIP_KEY).catch(() => undefined);
 }
+onSignOut(forgetTrip);
 
 /** Answers that mean this trip can't go on, whatever the next position is; anything else is a lost connection. */
 const OVER = new Set(['ERR_UNAUTHENTICATED', 'ERR_CONSENT_REQUIRED', 'ERR_FORBIDDEN', 'ERR_FROZEN', 'ERR_UNDERAGE']);
@@ -60,13 +69,8 @@ export async function onPoint(point: Point): Promise<void> {
   try {
     const result = await session.mutation(api.trips.move, { tripId: trip.tripId as Id<'trips'>, ...step.position });
     if (current?.tripId !== trip.tripId) return; // stopped meanwhile
-    if (result.sharing) {
-      await keep({ ...trip, sentAt: now });
-    } else {
-      arrived = result.reason === 'arrived';
-      listeners.forEach((listener) => listener());
-      await forgetTrip();
-    }
+    if (result.sharing) await keep({ ...trip, sentAt: now });
+    else await forgetTrip();
   } catch (error) {
     if (OVER.has(errorMessage(error).code) && current?.tripId === trip.tripId) await forgetTrip();
   } finally {
@@ -78,7 +82,6 @@ const follow = (notice: Notice) => startWatch((point) => void onPoint(point), no
 
 /** The trip the server just started, from where this device is now. */
 export async function beginTrip(trip: Omit<TripRecord, 'sentAt'>, notice: Notice): Promise<void> {
-  arrived = false;
   await keep({ ...trip, sentAt: null });
   await follow(notice);
 }
@@ -93,15 +96,3 @@ export async function resumeTrip(tripId: string, notice: Notice): Promise<void> 
 export async function leaveScreen(): Promise<void> {
   if (STOPS_WITH_SCREEN) await stopWatch();
 }
-
-const subscribe = (listener: () => void) => {
-  listeners.add(listener);
-  return () => void listeners.delete(listener);
-};
-/** True when this device's last trip ended by arriving (`trip.ended.arrived`). */
-export const useArrived = (): boolean =>
-  useSyncExternalStore(
-    subscribe,
-    () => arrived,
-    () => false,
-  );

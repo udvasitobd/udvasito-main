@@ -26,7 +26,7 @@ import {
   UnitsBar,
   useLanguage,
 } from '@/components';
-import { BadgeCheck, ChevronDown, ChevronUp, Droplet, Flag, Phone, Share2, TriangleAlert } from '@/components/icons';
+import { BadgeCheck, ChevronDown, ChevronUp, Droplet, Flag, MapPin, Phone, Share2, TriangleAlert } from '@/components/icons';
 import { telUrl } from '@/features/alerts/links';
 import { componentWords, deadlineWords, distanceWords, groupWords } from '@/features/alerts/words';
 import { useAppConfig } from '@/lib/appConfig';
@@ -362,6 +362,7 @@ export function MyRequestView({
   onNotResponding,
   onReport,
   onShare,
+  onMap,
 }: {
   view: OwnerView;
   now: number;
@@ -371,7 +372,10 @@ export function MyRequestView({
   onReport?: (person: ReportTarget) => void;
   /** Opens "Share your request" (SCR-M05) — only while the request is open and `features.sharedLinks` is on. */
   onShare?: () => void;
+  /** Opens "Donors near you" (SCR-M11) — only while the request is open and `features.mapView` is on. */
+  onMap?: () => void;
 }) {
+  const { t } = useTranslation();
   const { request } = view;
   return (
     <View className="gap-s6">
@@ -380,6 +384,7 @@ export function MyRequestView({
       <HelpComing view={view} {...(onNotResponding ? { onNotResponding } : {})} {...(onReport ? { onReport } : {})} />
       <VolunteerHelp view={view} {...(onReport ? { onReport } : {})} />
       <Progress view={view} />
+      {onMap ? <Button label={t('request.map')} icon={MapPin} variant="secondary" onPress={onMap} block /> : null}
       <NoDonors view={view} {...(onShare ? { onShare } : {})} />
       {view.slip ? (
         <Suspense fallback={null}>

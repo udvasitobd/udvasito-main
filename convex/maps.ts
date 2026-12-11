@@ -216,6 +216,8 @@ export const forDonor = donorQuery({
       km: home ? roundKm(distanceKm(home, { lat: request.approxLat, lng: request.approxLng })) : null,
       confirmed: response.state === 'confirmed',
       trip: trip ? { tripId: trip._id, endsAt: trip.endsAt } : null,
+      /** Their last trip ended near the hospital (S-40). */
+      arrived: response.arrivedAt !== undefined,
       share: mayShare
         ? {
             consented: await agreedToTrips(ctx, profile, settings),
