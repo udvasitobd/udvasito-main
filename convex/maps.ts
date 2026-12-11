@@ -16,6 +16,7 @@ import { roundKm } from './_lib/alertText';
 import { donorQuery, memberQuery, type Caller } from './_lib/auth';
 import { blockedEitherWay } from './_lib/blocks';
 import { isLiveNow } from './_lib/donors';
+import { followMerges } from './_lib/duplicates';
 import { appError } from './_lib/errors';
 import { heldByVolunteer } from './_lib/requestFacts';
 import { requestPoint, type Named } from './_lib/requestPlace';
@@ -33,12 +34,11 @@ import { agreedToTrips } from './trips';
 
 type Point = { lat: number; lng: number };
 
-/** The caller's own open request while the map is on; otherwise it is simply not found. */
+/** The caller's own request while the map is on, else not found; null once it is closed (nothing to show any more). */
 async function mapRequest(ctx: QueryCtx, requestId: Id<'requests'>, caller: Caller, settings: Settings) {
   if (!settings.features.mapView) throw appError('ERR_NOT_FOUND');
   const request = await ownRequest(ctx, requestId, caller);
-  if (request.status === 'closed') throw appError('ERR_NOT_FOUND');
-  return request;
+  return request.status === 'closed' ? null : request;
 }
 
 /**
@@ -111,6 +111,7 @@ export const ready = memberQuery({
   handler: async (ctx, { requestId }) => {
     const settings = await getSettings(ctx);
     const request = await mapRequest(ctx, requestId, ctx.caller, settings);
+    if (!request) return null;
     const place = await requestPoint(ctx, request);
     const searching = request.status === 'live' && ctx.caller.profile.status === 'active';
     const now = Date.now();
@@ -160,6 +161,7 @@ export const donors = memberQuery({
   handler: async (ctx, { requestId }) => {
     const settings = await getSettings(ctx);
     const request = await mapRequest(ctx, requestId, ctx.caller, settings);
+    if (!request) return null;
     const now = Date.now();
     const place = await requestPoint(ctx, request);
     const hospital = place.kind === 'hospital' ? place : null;
@@ -188,9 +190,10 @@ export const donors = memberQuery({
 });
 
 /**
- * `maps.forDonor` (SCR-D08) — where to go, for a donor alerted about this open request, and whether they may share
- * their trip now (`share`, a confirmed donor while `features.liveTrip` is on). The trip's positions are not returned:
- * the phone knows where it is.
+ * `maps.forDonor` (SCR-D08) — where to go, for a donor alerted about this request (null once it is closed), and
+ * whether they may share their trip now (`share`, a confirmed donor while `features.liveTrip` is on). A request merged
+ * into another shows the one the donor's answer moved to (Q-076). The trip's positions are not returned: the phone
+ * knows where it is.
  */
 export const forDonor = donorQuery({
   args: { requestId: v.id('requests') },
@@ -198,15 +201,19 @@ export const forDonor = donorQuery({
     const settings = await getSettings(ctx);
     if (!settings.features.mapView) throw appError('ERR_NOT_FOUND');
     const { profile } = ctx.caller;
-    const response = await myResponse(ctx, requestId, ctx.donor._id);
-    const request = await visibleRequest(ctx, requestId, profile.isDemo);
-    if (request.status === 'closed') throw appError('ERR_NOT_FOUND');
+    const posted = await ctx.db.get(requestId);
+    const current = (posted && (await followMerges(ctx, posted)))?._id ?? requestId;
+    const response = await myResponse(ctx, current, ctx.donor._id);
+    const request = await visibleRequest(ctx, current, profile.isDemo);
+    if (request.status === 'closed') return null;
     const [place, home] = await Promise.all([requestPoint(ctx, request), ctx.db.get(ctx.donor.upazilaId)]);
     const mayShare = settings.features.liveTrip && profile.status === 'active' && tripAllowed(request, response);
     const trip = mayShare ? await activeTrip(ctx, request, response, Date.now()) : null;
     return {
+      requestId: request._id,
       place,
-      km: home ? roundKm(distanceKm(home, place)) : null,
+      /** As on the alert (SCR-D04): from the donor's thana to the place. */
+      km: home ? roundKm(distanceKm(home, { lat: request.approxLat, lng: request.approxLng })) : null,
       confirmed: response.state === 'confirmed',
       trip: trip ? { tripId: trip._id, endsAt: trip.endsAt } : null,
       share: mayShare

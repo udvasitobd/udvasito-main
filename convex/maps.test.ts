@@ -134,7 +134,9 @@ describe('maps.ready', () => {
     expect(await codeOf(family.query(api.maps.ready, ask))).toBe('ERR_NOT_FOUND');
     await setFeatures(t, { mapView: true });
     await family.mutation(api.requests.close, { requestId, reason: 'not_needed' });
-    expect(await codeOf(family.query(api.maps.ready, ask))).toBe('ERR_NOT_FOUND');
+    expect(await family.query(api.maps.ready, ask)).toBeNull();
+    expect(await family.query(api.maps.donors, ask)).toBeNull();
+    expect(await nasrin.as.query(api.maps.forDonor, ask)).toBeNull();
   });
 
   it('counts ready donors per thana, nearest first, and gives no number below S-41', async () => {
@@ -155,7 +157,7 @@ describe('maps.ready', () => {
     await donor(t, where, { upazilaId: where.panchlaish });
     await donor(t, where, { isDemo: true });
 
-    const map = await family.query(api.maps.ready, { requestId });
+    const map = (await family.query(api.maps.ready, { requestId }))!;
     expect(map).toMatchObject({ searching: true, notSure: false, fewerThan: 3, practice: false });
     expect(map.place).toMatchObject({ kind: 'hospital', ...HOSPITAL });
     expect(map.place.name.en).toBe('Chattogram Medical College Hospital');
@@ -182,8 +184,8 @@ describe('maps.ready', () => {
     const { t, where } = await setupMatching();
     await setFeatures(t, { mapView: true });
     const { requestId, as } = await postRequest(t, where, { approxLat: 22.3411, approxLng: 91.8199 });
-    const { place } = await as.query(api.maps.ready, { requestId });
-    expect(place).toMatchObject({ kind: 'area', lat: 22.35, lng: 91.83 });
+    const map = await as.query(api.maps.ready, { requestId });
+    expect(map?.place).toMatchObject({ kind: 'area', lat: 22.35, lng: 91.83 });
   });
 });
 
@@ -210,7 +212,7 @@ describe('maps.donors', () => {
   it('shows a trip from its start, rounded, and hides it when paused, switched off or suspended', async () => {
     const { t, requestId, family, nasrin } = await scene();
     const { tripId } = await start(nasrin, requestId);
-    const seen = async () => (await family.query(api.maps.donors, { requestId }))[0]!.trip;
+    const seen = async () => (await family.query(api.maps.donors, { requestId }))![0]!.trip;
     expect(await seen()).toEqual({ position: null });
     expect(await nasrin.as.mutation(api.trips.move, { tripId, ...ON_THE_WAY })).toEqual({ sharing: true });
     expect(await seen()).toEqual({ position: { lat: 22.35, lng: 91.83, at: expect.any(Number), km: 1.1 } });
@@ -254,6 +256,24 @@ describe('maps.forDonor', () => {
     await setFeatures(t, { liveTrip: true });
     expect(await codeOf(nasrin.as.query(api.maps.forDonor, ask))).toBe('ERR_NOT_FOUND');
   });
+});
+
+it('a merge moves the donor and their trip to the other request; the old alert shows that one (Q-076)', async () => {
+  const { t, where, requestId, family, nasrin, responseId } = await scene();
+  const { tripId } = await start(nasrin, requestId);
+  const into = await postRequest(t, where);
+  await t.run(async (ctx) => {
+    await ctx.db.patch(responseId, { requestId: into.requestId, mergedFromId: requestId });
+    await ctx.db.patch(requestId, { status: 'closed', closeReason: 'merged', mergedIntoId: into.requestId });
+  });
+  expect(await nasrin.as.query(api.maps.forDonor, { requestId })).toMatchObject({
+    requestId: into.requestId,
+    trip: { tripId },
+  });
+  expect(await into.as.query(api.maps.donors, { requestId: into.requestId })).toMatchObject([
+    { firstName: 'Nasrin', trip: { position: null } },
+  ]);
+  expect(await family.query(api.maps.donors, { requestId })).toBeNull();
 });
 
 describe('trips.start', () => {
@@ -447,7 +467,7 @@ describe('every end of a trip deletes the position', () => {
   it('its time is over (S-38): hidden at once, deleted by the job', async () => {
     const s = await sharing();
     vi.setSystemTime(s.endsAt);
-    expect((await s.family.query(api.maps.donors, { requestId: s.requestId }))[0]?.trip).toBeNull();
+    expect((await s.family.query(api.maps.donors, { requestId: s.requestId }))?.[0]?.trip).toBeNull();
     await s.t.mutation(internal.trips.expire, {});
     expect(await tripRows(s.t)).toEqual([]);
     expect(await endReasons(s.t)).toEqual(['expired']);
