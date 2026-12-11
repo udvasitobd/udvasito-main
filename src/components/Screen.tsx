@@ -1,5 +1,5 @@
 /**
- * Screen frame — specs §1.4.2 header (back button when not a root · title · CMP-LanguageToggle · CMP-PracticeBadge)
+ * Screen frame — skip link (web) + specs §1.4.2 header (back button when not a root · title · CMP-LanguageToggle · CMP-PracticeBadge)
  * + CMP-OfflineBanner + CMP-UpdateBanner + scrollable content (16 px padding on phones, 24 px from 768 px, max width
  * 720).
  */
@@ -17,6 +17,7 @@ import { ChevronLeft } from './icons';
 import { LanguageToggle } from './LanguageToggle';
 import { OfflineBanner } from './OfflineBanner';
 import { PracticeBadge } from './PracticeBadge';
+import { SkipLink, useMainArea } from './SkipLink';
 import { Text } from './Text';
 import { UpdateBanner } from './UpdateBanner';
 
@@ -71,6 +72,7 @@ export function Screen({
 }: Props) {
   const { t } = useTranslation();
   const { width } = useWindowDimensions();
+  const main = useMainArea();
   const pad = width >= breakpoints.md ? 'px-s6' : 'px-s4';
   // Below this width the practice pill would squeeze the title to nothing, so it gets its own row under the header.
   const narrow = width < NARROW_HEADER;
@@ -87,9 +89,10 @@ export function Screen({
 
   return (
     <SafeAreaView edges={['top', 'left', 'right']} className="flex-1 bg-app">
+      <SkipLink main={main} />
       <OfflineBanner />
       <UpdateBanner />
-      <View className={cn('flex-row items-center gap-s2 border-b border-line bg-app py-s2', pad)}>
+      <View role="banner" className={cn('flex-row items-center gap-s2 border-b border-line bg-app py-s2', pad)}>
         {root ? (
           <View className="min-h-touch flex-row items-center gap-s2">
             <LogoMark />
@@ -123,13 +126,15 @@ export function Screen({
           <PracticeBadge />
         </View>
       ) : null}
-      {scroll ? (
-        <ScrollView className="flex-1 bg-app" contentContainerClassName="grow" keyboardShouldPersistTaps="handled">
-          {body}
-        </ScrollView>
-      ) : (
-        <View className="flex-1">{body}</View>
-      )}
+      <View {...main} className="flex-1 web:outline-none">
+        {scroll ? (
+          <ScrollView className="flex-1 bg-app" contentContainerClassName="grow" keyboardShouldPersistTaps="handled">
+            {body}
+          </ScrollView>
+        ) : (
+          body
+        )}
+      </View>
       {footer ? (
         <SafeAreaView edges={['bottom']} className={cn('border-t border-line bg-app py-s3', pad)}>
           {footer}

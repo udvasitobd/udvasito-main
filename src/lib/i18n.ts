@@ -58,7 +58,7 @@ const DICTIONARIES: Record<Language, () => Promise<Dictionary>> = {
 };
 
 /** The copy loaded later, by part (`COPY_PARTS` in scripts/lib/copy.ts decides which keys are in which). */
-type LaterPart = 'admin' | 'map';
+type LaterPart = 'admin' | 'map' | 'info';
 const LATER: Record<LaterPart, Record<Language, () => Promise<Dictionary>>> = {
   admin: {
     en: () => import('@/i18n/en.admin.json').then((m) => m.default),
@@ -67,6 +67,10 @@ const LATER: Record<LaterPart, Record<Language, () => Promise<Dictionary>>> = {
   map: {
     en: () => import('@/i18n/en.map.json').then((m) => m.default),
     bn: () => import('@/i18n/bn.map.json').then((m) => m.default),
+  },
+  info: {
+    en: () => import('@/i18n/en.info.json').then((m) => m.default),
+    bn: () => import('@/i18n/bn.info.json').then((m) => m.default),
   },
 };
 

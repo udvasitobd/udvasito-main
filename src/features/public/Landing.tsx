@@ -3,7 +3,7 @@
  * hero with **Need blood** and **Become a donor** (the gates take a visitor through consent and sign-in), how it
  * works in four steps, three of the Responsible-AI commitments, and the footer. Nothing here waits for the server:
  * the contact link joins when the app settings arrive. The live numbers (`ImpactNumbers`, Q-079) and their code load
- * after the page shows, only with `features.impactNumbers`; the dengue strip joins in P7 with `features.learnPages`.
+ * after the page shows, only with `features.impactNumbers`; the dengue strip with `features.learnPages` (Q-099).
  */
 import { router } from 'expo-router';
 import { lazy, Suspense } from 'react';
@@ -23,11 +23,13 @@ import {
   ShieldCheck,
   type LucideIcon,
 } from '@/components/icons';
+import { SkipLink, useMainArea } from '@/components/SkipLink';
 import { TextLink } from '@/components/TextLink';
 import { LEGAL_READY } from '@/features/legal/LegalDoc';
 import { useAppConfig } from '@/lib/appConfig';
 import { cn } from '@/lib/cn';
 import { toBanglaDigits } from '@/lib/dates';
+import { useLearnPages } from '@/lib/learnPages';
 import { breakpoints, colors } from '@/theme/tokens';
 
 const STEPS: { key: 'landing.how1' | 'landing.how2' | 'landing.how3' | 'landing.how4'; icon: LucideIcon }[] = [
@@ -62,6 +64,8 @@ export function Landing() {
   const { t } = useTranslation();
   const language = useLanguage();
   const config = useAppConfig();
+  const learn = useLearnPages();
+  const main = useMainArea();
   const { width } = useWindowDimensions();
   const pad = width >= breakpoints.md ? 'px-s6' : 'px-s4';
   const large = width >= breakpoints.md;
@@ -72,6 +76,7 @@ export function Landing() {
 
   return (
     <SafeAreaView edges={['top', 'left', 'right']} className="flex-1 bg-app">
+      <SkipLink main={main} />
       <OfflineBanner />
       <UpdateBanner />
       <ScrollView className="flex-1 bg-app" contentContainerClassName="grow">
@@ -83,8 +88,11 @@ export function Landing() {
                 {t('common.appName')}
               </Text>
             </View>
-            <View className="flex-row flex-wrap items-center justify-end gap-s2">
+            <View className="ml-auto">
               <LanguageToggle />
+            </View>
+            {/* On a phone the two buttons are the second line; `shrink` wraps them when even that is too narrow. */}
+            <View className={cn('shrink flex-row flex-wrap items-center justify-end gap-s2', !large && 'ml-auto')}>
               <Button
                 variant="ghost"
                 size="sm"
@@ -97,7 +105,7 @@ export function Landing() {
           </View>
         </View>
 
-        <View role="main" className="grow">
+        <View {...main} className="grow web:outline-none">
           <View className="bg-brand-primarySoft">
             <View className={cn(inner, 'items-center gap-s4', large ? 'py-s12' : 'py-s8')}>
               <LogoMark size={large ? 80 : 64} />
@@ -161,6 +169,17 @@ export function Landing() {
             <Suspense fallback={null}>
               <ImpactNumbers className={cn(inner, 'pb-s8')} large={large} />
             </Suspense>
+          ) : null}
+
+          {learn ? (
+            <View className={cn(inner, 'pb-s8')}>
+              <View className="flex-row items-center gap-s3 rounded-md bg-warning-bg px-s4 py-s2">
+                <Droplet size={24} color={colors.component.dengue} aria-hidden />
+                <TextLink href="/learn/dengue" variant="bodyStrong" className="flex-1">
+                  {t('landing.dengue')}
+                </TextLink>
+              </View>
+            </View>
           ) : null}
 
           <View className={cn(inner, 'pb-s8')}>

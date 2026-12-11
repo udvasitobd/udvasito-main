@@ -35,6 +35,20 @@ module.exports = defineConfig([
     },
   },
   {
+    // React Native Web leaves the Enter key of a "link" to the browser, so a link that isn't a real `<a>` does nothing
+    // on a keyboard (WCAG 2.1.1, Q-005).
+    files: ['app/**/*.tsx', 'src/**/*.tsx'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: 'JSXAttribute[name.name=/^(role|accessibilityRole)$/] Literal[value="link"]',
+          message: "Use TextLink or expo-router's Link for an address, or role \"button\" for an action.",
+        },
+      ],
+    },
+  },
+  {
     // Metro does not tree-shake: the lucide barrel ships all ~1,600 icons (icons come from src/components/icons.ts), and
     // the date-fns index ships all ~300 functions (import each from its own path, e.g. 'date-fns/format').
     files: ['app/**/*.{ts,tsx}', 'src/**/*.{ts,tsx}'],

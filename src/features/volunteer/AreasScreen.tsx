@@ -11,10 +11,11 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Banner, Button, Screen } from '@/components';
+import { AreaPicker } from '@/features/navigation/lazyScreens';
 import { errorMessage } from '@/lib/errors';
 
 import type { AreaValue } from './applyForm';
-import { AreaPicker, type AreaNames } from './AreaPicker';
+import type { AreaNames } from './areaNames';
 
 export function AreasScreen({ initial, initialNames }: { initial: AreaValue; initialNames: AreaNames }) {
   const { t } = useTranslation();

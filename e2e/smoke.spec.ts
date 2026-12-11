@@ -42,6 +42,53 @@ test('a first visit sees the landing page; Need blood goes through the consent g
   expect(errors).toEqual([]);
 });
 
+test('the landing page header fits a phone: no button past the edge, in both languages', async ({ page }) => {
+  for (const width of [320, 360, 412])
+    for (const lang of ['en', 'bn']) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto(`/?lang=${lang}`);
+      const signIn = page.getByRole('button', { name: lang === 'en' ? 'Sign in' : 'সাইন ইন করুন' });
+      await expect(signIn).toBeVisible();
+      const box = await signIn.boundingBox();
+      expect((box?.x ?? width) + (box?.width ?? 0), `${lang} ${width}`).toBeLessThanOrEqual(width);
+    }
+});
+
+test('the first Tab stop skips to the main content, on the landing page and on a page with a header (Q-005)', async ({
+  page,
+}) => {
+  for (const path of ['/', '/sign-in']) {
+    await page.goto(path);
+    const skip = page.getByRole('link', { name: 'Skip to main content' });
+    await expect(skip).toBeAttached();
+    await expect(skip).not.toBeInViewport();
+    await page.keyboard.press('Tab');
+    await expect(skip).toBeFocused();
+    await expect(skip).toBeInViewport();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('main')).toBeFocused();
+    await expect(skip).not.toBeInViewport();
+  }
+});
+
+test('Space ticks a checkbox and picks a language, as on any web page', async ({ page }) => {
+  await page.goto('/welcome');
+  const box = page.getByRole('checkbox').first();
+  await expect(box).not.toBeChecked();
+  await box.focus();
+  await page.keyboard.press('Space');
+  await expect(box).toBeChecked();
+  await page.keyboard.press('Space');
+  await expect(box).not.toBeChecked();
+  await page.keyboard.press('Enter');
+  await expect(box).toBeChecked();
+
+  const bangla = page.getByRole('radio', { name: /বাংলা/ }).first();
+  await bangla.focus();
+  await page.keyboard.press('Space');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'bn');
+});
+
 test('the public pages — landing, About, Download, privacy — work and pass axe (WCAG 2.2 AA)', async ({ page }) => {
   const errors = collectErrors(page);
   await page.goto('/');

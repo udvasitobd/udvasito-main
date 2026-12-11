@@ -13,7 +13,7 @@ import { Banner, Screen } from '@/components';
 import { LoadingScreen } from '@/features/account/Gate';
 import { ApplyScreen } from '@/features/navigation/lazyScreens';
 import { applyFormFrom, emptyApplyForm } from '@/features/volunteer/applyForm';
-import { namesOf } from '@/features/volunteer/AreaPicker';
+import { namesOf } from '@/features/volunteer/areaNames';
 
 export default function VolunteerApply() {
   const { t } = useTranslation();

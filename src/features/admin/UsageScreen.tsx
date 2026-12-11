@@ -149,7 +149,6 @@ function ServiceCard({ row, usage, fill }: { row: Row; usage: UsageData; fill: b
 
       <Button
         label={t('admin.usageOpenDashboard')}
-        accessibilityRole="link"
         accessibilityLabel={`${t('admin.usageOpenDashboard')}: ${name}`}
         icon={ExternalLink}
         variant="ghost"

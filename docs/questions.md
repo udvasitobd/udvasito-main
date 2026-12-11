@@ -79,7 +79,10 @@ they are; 7 stays as it is unless the team wants keys. Then `npm run copy:extrac
 **Answer (2026-11-27, developer): "do the recommendations"** → 2, 4 and 7 stay as they are; member 3 writes 1, 3, 5 and the no-count variant of 6 (team job in for_me.md).
 **Update (2026-12-11):** Claude writes the rest itself, in standard Bangla (Q-014 rule), and the developer reads it in the
 “Bangla to check” list. 1 and 5 are already in the app.
-Status: 🟦 3 (skip link) and 6 (offline text without the count) still to add
+**Done (2026-12-11):** 3 — `common.skipToContent` "Skip to main content" / "মূল বিষয়বস্তুতে যান"; the header and the main area are
+landmarks on every page. 6 — `common.offlineNoneWaiting`, shown when nothing waits. Found on the way and fixed: five links
+did nothing on the Enter key (one was Home's dengue link), and Space didn't tick checkboxes, choices and switches.
+Status: ✅
 
 ### Q-006 · 2026-11-27 · P0 · Small additions made to the specs contracts (please confirm)
 1. `public.appConfig` (specs §6.1) also returns **`helplineAvailable: boolean`** (true when `fallbackContactPhone` is
@@ -2468,3 +2471,39 @@ area and stay in `data/hospitals-to-check.csv`.
 
 **Recommendation:** leave them out for the pilot; add each city's thanas and hospitals when that city opens (vision §7). A
 family there can still post with "My place isn't in the list". Status: 🟦 applied.
+
+### Q-099 · 2026-12-11 · P7 #5 · Learn and dengue pages: what shows before a doctor has read them?
+The pages (SCR-P03/P04) and the FAQ are written, but no doctor has read them yet. Three things were open.
+
+**Options for the unread pages:** (a) keep the files out of the app until the review; (b) put them in the app, with a rule
+that production never shows them before all four files name their reviewer and the day; (c) rely on the switch alone.
+
+**Recommendation (applied, reversible): (b).** The test website can show the real pages for the review and the developer's
+check, and a switch turned on by mistake can't bring unread health information to real people.
+
+**Also settled while building:**
+1. *Links to the pages:* the dengue strip on the landing page, Home's footer, More, and under the component choice of the
+   request form while **Platelets** is chosen. All of them appear only together with the pages.
+2. *Words:* the two buttons and the "Reviewed by" line from the spec, in standard Bangla, and one new line for the landing
+   strip: "Dengue patient? Read when platelets help" / "ডেঙ্গু রোগী? কখন প্লাটিলেট লাগে, পড়ুন".
+3. *No hospital is named* as a place for platelet donation: no source confirms which Chattogram hospitals have a working
+   machine today. The page says to call the blood bank first.
+
+**For the doctor:** the pages `src/content/en/learn.md`, `dengue.md` (and `bn/`), and `data/faq.csv`. Sources used: WHO
+"Who can give blood"; WHO fact sheet "Dengue" (21 August 2025) and the 2025 WHO guideline on arboviral diseases; CDC
+"Clinical care of dengue"; NIH Blood Bank (aspirin, two days); the Safe Blood Transfusion Act 2002 (five tests).
+
+Status: 🟦 applied; the pages stay off until the review.
+
+### Q-100 · 2026-12-11 · Judging · Can a judge simply say "the practice hospital"?
+While writing the walkthrough (DEP-07) the sentence for the judges was tested with the app's own parser. It found the place only
+when the hospital's full name was said, "উদ্ভাসিত অনুশীলন হাসপাতাল". And a sentence with every detail in it never shows the mark
+"AI suggested", because the rules read it all and AI isn't asked (that is how it should be).
+
+**Options:** (a) make judges say the full name; (b) give the practice hospital four short names, as real hospitals have.
+
+**Recommendation (applied): (b).** "Practice Hospital", "অনুশীলন হাসপাতাল", "প্র্যাকটিস হাসপাতাল", "প্র্যাক্টিস হাসপাতাল". They belong to the
+practice row only, so real requests are untouched. An existing practice hospital gets them at the next change on the
+Practice area page (switch on, new account, move to the venue). The script's sentence leaves only the time open, so AI has
+something to suggest; without AI the app asks for it.
+Status: ✅

@@ -132,11 +132,12 @@ describe('buildDictionaries', () => {
 
   it('puts the admin.* keys in the admin copy and everything else in the start-up dictionary', () => {
     expect(
-      splitCopy({ 'admin.a': 'A', 'common.b': 'B', 'administer.c': 'C', 'admin.d': 'D', 'map.e': 'E', 'trip.f': 'F' }),
+      splitCopy({ 'admin.a': 'A', 'common.b': 'B', 'administer.c': 'C', 'admin.d': 'D', 'map.e': 'E', 'trip.f': 'F', 'learn.g': 'G', 'assistant.h': 'H', 'assistant.title': 'T' }),
     ).toEqual({
-      main: { 'common.b': 'B', 'administer.c': 'C' },
+      main: { 'common.b': 'B', 'administer.c': 'C', 'assistant.title': 'T' },
       admin: { 'admin.a': 'A', 'admin.d': 'D' },
       map: { 'map.e': 'E', 'trip.f': 'F' },
+      info: { 'learn.g': 'G', 'assistant.h': 'H' },
     });
   });
 });
@@ -148,8 +149,9 @@ describe('docs/specs.md → src/i18n (the real files)', () => {
     JSON.parse(readFileSync(join(root, 'src', 'i18n', file), 'utf8')) as Record<string, string>;
   const [enMain, bnMain, enAdmin, bnAdmin] = ['en.json', 'bn.json', 'en.admin.json', 'bn.admin.json'].map(read);
   const [enMap, bnMap] = ['en.map.json', 'bn.map.json'].map(read);
-  const en = { ...enMain, ...enAdmin, ...enMap };
-  const bn = { ...bnMain, ...bnAdmin, ...bnMap };
+  const [enInfo, bnInfo] = ['en.info.json', 'bn.info.json'].map(read);
+  const en = { ...enMain, ...enAdmin, ...enMap, ...enInfo };
+  const bn = { ...bnMain, ...bnAdmin, ...bnMap, ...bnInfo };
 
   it('parses cleanly: every key has English and Bangla, no conflicts', () => {
     const { entries, issues } = parseSpecs(specs);
@@ -168,6 +170,8 @@ describe('docs/specs.md → src/i18n (the real files)', () => {
     expect(Object.keys(bnMap ?? {}).sort()).toEqual(Object.keys(enMap ?? {}).sort());
     expect(Object.keys(enMap ?? {}).length).toBeGreaterThan(20);
     expect(Object.keys(enMain ?? {}).filter((key) => /^(map|trip)\./.test(key))).toEqual([]);
+    expect(Object.keys(bnInfo ?? {}).sort()).toEqual(Object.keys(enInfo ?? {}).sort());
+    expect(Object.keys(enMain ?? {}).filter((key) => /^(learn|assistant)\./.test(key))).toEqual(['assistant.title']);
     for (const [key, value] of Object.entries(en)) {
       expect(value.trim(), key).not.toBe('');
       expect((bn[key] ?? '').trim(), key).not.toBe('');
@@ -195,6 +199,11 @@ describe('docs/specs.md → src/i18n (the real files)', () => {
     const users = usersOf(/['"`]admin\.[a-zA-Z]/);
     expect(users.length).toBeGreaterThan(5);
     expect(users.filter((file) => !/^src\/features\/(admin|volunteer)\//.test(file))).toEqual([]);
+  });
+
+  it('the learn and assistant copy is used only by the screens that load it (Q-099)', () => {
+    const users = usersOf(/['"`](learn\.[a-zA-Z]|assistant\.(?!title))/);
+    expect(users.filter((file) => !/^src\/features\/(public\/LearnScreen|assistant\/)/.test(file))).toEqual([]);
   });
 
   it('the map copy is used only by the map screens, which load it (Q-096)', () => {

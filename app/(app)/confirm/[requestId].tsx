@@ -9,7 +9,7 @@ import { useLocalSearchParams, type ErrorBoundaryProps } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 
 import { ErrorState, Screen, SkeletonCard } from '@/components';
-import { OutcomeView } from '@/features/requests/OutcomeView';
+import { OutcomeView } from '@/features/navigation/lazyScreens';
 import { useLiveQuery } from '@/lib/useLiveQuery';
 
 export default function DonationOutcome() {

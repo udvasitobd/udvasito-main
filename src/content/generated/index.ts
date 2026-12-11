@@ -3,6 +3,14 @@ import type { ContentDoc } from '@/lib/content';
 
 /** The pages in this build, each loaded on demand. */
 export const content: Record<string, () => Promise<ContentDoc>> = {
+  "bn/dengue": () =>
+    import("./bn/dengue.json").then((m: { default: unknown }) => m.default as ContentDoc),
+  "bn/learn": () =>
+    import("./bn/learn.json").then((m: { default: unknown }) => m.default as ContentDoc),
+  "en/dengue": () =>
+    import("./en/dengue.json").then((m: { default: unknown }) => m.default as ContentDoc),
+  "en/learn": () =>
+    import("./en/learn.json").then((m: { default: unknown }) => m.default as ContentDoc),
   "legal/privacy.bn": () =>
     import("./legal/privacy.bn.json").then((m: { default: unknown }) => m.default as ContentDoc),
   "legal/privacy.en": () =>
@@ -15,3 +23,6 @@ export const content: Record<string, () => Promise<ContentDoc>> = {
 
 /** The legal files' version, equal to settings.consentVersion; the welcome screen uses it offline. */
 export const legalVersion: string | undefined = "2026-11-28-pilot";
+
+/** All four learn pages name their medical reviewer; production shows them only then (Q-099). */
+export const learnReviewed: boolean = false;

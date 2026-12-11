@@ -13,11 +13,12 @@ import type { Id } from '@convex/_generated/dataModel';
 import { useMutation, useQuery } from 'convex/react';
 import { Redirect, router, useLocalSearchParams, type Href } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Linking, Pressable, View } from 'react-native';
+import { ActivityIndicator, Linking, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { Banner, Button, Screen, Text } from '@/components';
 import { Send, ShieldCheck } from '@/components/icons';
+import { TextLink } from '@/components/TextLink';
 import { LoadingScreen } from '@/features/account/Gate';
 import { useAppConfig } from '@/lib/appConfig';
 import { errorMessage } from '@/lib/errors';
@@ -229,15 +230,9 @@ export default function VerifyPhone() {
 
       {status !== 'verified' ? (
         <View className="gap-s2">
-          <Pressable
-            accessibilityRole="link"
-            onPress={() => router.replace(next)}
-            className="min-h-touch justify-center self-start"
-          >
-            <Text variant="bodyStrong" tone="brand" className="underline">
-              {t('verify.later')}
-            </Text>
-          </Pressable>
+          <TextLink href={next} replace variant="bodyStrong" className="self-start">
+            {t('verify.later')}
+          </TextLink>
           <Text variant="small" tone="muted">
             {t('verify.laterNote')}
           </Text>

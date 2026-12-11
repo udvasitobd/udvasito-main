@@ -45,7 +45,7 @@ export function OfflineBanner() {
       <WifiOff size={20} color={colors.status.warning} aria-hidden />
       <View className="flex-1 gap-s1">
         <Text variant="small" tone="warning">
-          {t('common.offline', { count })}
+          {pending > 0 ? t('common.offline', { count }) : t('common.offlineNoneWaiting')}
         </Text>
         {droppedAt !== null ? <LastUpdated at={droppedAt} /> : null}
       </View>

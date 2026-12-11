@@ -1,0 +1,9 @@
+{
+  "assistant.askDoctor": "That's a question about your own health — please ask a doctor or the blood bank. They can check you properly.",
+  "assistant.banner": "Answers come from our reviewed FAQ. Please don't type personal details. For anything about your own health, ask a doctor.",
+  "assistant.limit": "You've reached today's limit of {{n}} questions. Browse the FAQ below.",
+  "assistant.noMatch": "I couldn't find that in our FAQ. Try the questions below or ask a volunteer.",
+  "learn.askPlatelets": "Ask for platelets",
+  "learn.becomePlateletDonor": "Become a platelet donor",
+  "learn.reviewed": "Reviewed by {{name}} on {{date}}"
+}

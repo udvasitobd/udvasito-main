@@ -332,14 +332,17 @@ export function buildDictionaries(
 
 /**
  * Parts of the copy that load with their screens, not at start, so the first web load stays inside the specs §7.1
- * budget: `admin` with the admin and volunteer screens (Q-071), `map` with the two map screens (Q-096). Everything
- * else is in `en.json` / `bn.json`.
+ * budget: `admin` with the admin and volunteer screens (Q-071), `map` with the two map screens (Q-096), `info` with
+ * the learn pages and the FAQ assistant (Q-099). Everything else is in `en.json` / `bn.json`.
  */
-export const COPY_PARTS = { admin: ['admin.'], map: ['map.', 'trip.'] } as const;
+export const COPY_PARTS = { admin: ['admin.'], map: ['map.', 'trip.'], info: ['learn.', 'assistant.'] } as const;
+/** Keys a start-up screen shows too: the name of the assistant's row on More. */
+const MAIN_KEYS: readonly string[] = ['assistant.title'];
 export type CopyPart = 'main' | keyof typeof COPY_PARTS;
 
 /** Which file a key belongs in. */
 export function copyPart(key: string): CopyPart {
+  if (MAIN_KEYS.includes(key)) return 'main';
   for (const part of Object.keys(COPY_PARTS) as (keyof typeof COPY_PARTS)[])
     if (COPY_PARTS[part].some((prefix) => key.startsWith(prefix))) return part;
   return 'main';
@@ -347,7 +350,7 @@ export function copyPart(key: string): CopyPart {
 
 /** Splits a dictionary into the start-up part and the parts loaded later, keeping the key order. */
 export function splitCopy(dictionary: Record<string, string>): Record<CopyPart, Record<string, string>> {
-  const parts: Record<CopyPart, Record<string, string>> = { main: {}, admin: {}, map: {} };
+  const parts: Record<CopyPart, Record<string, string>> = { main: {}, admin: {}, map: {}, info: {} };
   for (const [key, value] of Object.entries(dictionary)) parts[copyPart(key)][key] = value;
   return parts;
 }

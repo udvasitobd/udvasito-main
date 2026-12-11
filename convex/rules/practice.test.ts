@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { parseIntake } from './intakeParser';
 import {
   afterWrongPin,
   comparePracticeIds,
@@ -9,9 +10,29 @@ import {
   PIN_LOCK_MS,
   pinFromRandom,
   pinLocked,
+  PRACTICE_HOSPITAL,
   practiceEmail,
   practiceIdFromEmail,
 } from './practice';
+
+describe('a judge says the practice hospital in a request (PRD §2.3, Q-100)', () => {
+  const refData = { hospitals: [{ _id: 'practice', ...PRACTICE_HOSPITAL }], districts: [], upazilas: [] };
+  it.each([
+    'উদ্ভাসিত অনুশীলন হাসপাতালে এখনই এক ব্যাগ বি পজিটিভ রক্ত লাগবে',
+    'অনুশীলন হাসপাতালে এখনই এক ব্যাগ বি পজিটিভ রক্ত দরকার',
+    'এখনই প্র্যাকটিস হাসপাতালে বি পজিটিভ রক্ত লাগবে এক ব্যাগ',
+    'We need one bag of B positive blood right now at the practice hospital',
+  ])('%s → every field is filled without AI', (sentence) => {
+    const result = parseIntake(sentence, refData, Date.UTC(2026, 11, 12, 5));
+    expect(result.fields).toMatchObject({
+      bloodGroup: 'B+',
+      units: 1,
+      neededBy: { mode: 'now' },
+      hospitalId: 'practice',
+    });
+    expect(result.missing).toEqual([]);
+  });
+});
 
 describe('practice sign-in address (D-R4)', () => {
   it('turns a Practice ID into its address and back', () => {

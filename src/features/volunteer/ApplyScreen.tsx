@@ -13,12 +13,13 @@ import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { Banner, Button, Checkbox, FieldError, Input, Screen, Text } from '@/components';
+import { AreaPicker } from '@/features/navigation/lazyScreens';
 import { useAppConfig } from '@/lib/appConfig';
 import { errorMessage } from '@/lib/errors';
 import { canVerify } from '@/lib/verification';
 
 import { applyErrors, toApplyArgs, type ApplyErrors, type ApplyField, type ApplyForm } from './applyForm';
-import { AreaPicker, type AreaNames } from './AreaPicker';
+import type { AreaNames } from './areaNames';
 
 const SELF_HREF = '/volunteer/apply';
 const FIELDS: readonly ApplyField[] = ['areas', 'institution', 'motivation', 'consent'];

@@ -101,5 +101,12 @@ export function inBangladesh(lat: number, lng: number): boolean {
   );
 }
 
-/** The practice hospital's names (Q-061) — stored in `hospitals` like any other hospital. */
-export const PRACTICE_HOSPITAL = { nameEn: 'UDVASITO Practice Hospital', nameBn: 'উদ্ভাসিত অনুশীলন হাসপাতাল' } as const;
+/**
+ * The practice hospital's names (Q-061) — stored in `hospitals` like any other hospital. The short names let a judge
+ * say it the way people do, "অনুশীলন হাসপাতাল", and still get the place filled in (Q-100).
+ */
+export const PRACTICE_HOSPITAL = {
+  nameEn: 'UDVASITO Practice Hospital',
+  nameBn: 'উদ্ভাসিত অনুশীলন হাসপাতাল',
+  aliases: ['Practice Hospital', 'অনুশীলন হাসপাতাল', 'প্র্যাকটিস হাসপাতাল', 'প্র্যাক্টিস হাসপাতাল'],
+} as const;

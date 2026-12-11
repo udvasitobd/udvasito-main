@@ -31,6 +31,29 @@ export function legalReady(content: Readonly<Record<string, unknown>>): boolean 
   return LEGAL_IDS.every((id) => id in content);
 }
 
+export type LearnPage = 'learn' | 'dengue';
+
+/** The learn and dengue pages (SCR-P03/P04), in both languages. */
+export const LEARN_IDS = ['en/learn', 'bn/learn', 'en/dengue', 'bn/dengue'] as const;
+
+/** The content id of a learn page in a language. */
+export function learnId(page: LearnPage, lang: 'en' | 'bn'): string {
+  return `${lang}/${page}`;
+}
+
+/**
+ * Whether the learn pages may be shown (Q-099): `undefined` until the switch is known. Health information that nobody
+ * medical has read never reaches real people, so in production all four pages must name their reviewer as well.
+ */
+export function learnAllowed(
+  switchOn: boolean | undefined,
+  reviewed: boolean,
+  production: boolean,
+): boolean | undefined {
+  if (production && !reviewed) return false;
+  return switchOn;
+}
+
 /** The content id of a legal page in a language. */
 export function legalId(page: LegalPage, lang: 'en' | 'bn'): string {
   return `legal/${page}.${lang}`;

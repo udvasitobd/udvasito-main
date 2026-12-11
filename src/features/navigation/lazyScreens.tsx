@@ -16,6 +16,7 @@ import { lazy, Suspense, useEffect, type ComponentType, type LazyExoticComponent
 
 import { SkeletonCard } from '@/components';
 import { LoadingScreen } from '@/features/account/Gate';
+import type { AreaValue } from '@/features/volunteer/applyForm';
 import { loadCopyPart } from '@/lib/i18n';
 import { beginLoad } from '@/lib/pendingLoads';
 
@@ -155,10 +156,21 @@ export const VerifyInPersonScreen = lazyScreen(() =>
 export const SlipChecksScreen = staffScreen(() =>
   import('@/features/volunteer/SlipChecksScreen').then((m) => m.SlipChecksScreen),
 );
+/** The areas a volunteer covers, in the application (SCR-V01) and "Edit areas" (SCR-V02). */
+const AnyAreaPicker = lazyPart(() =>
+  import('@/features/volunteer/AreaPicker').then((m) => m.AreaPicker<AreaValue>),
+);
+export const AreaPicker = AnyAreaPicker as typeof import('@/features/volunteer/AreaPicker').AreaPicker;
 /** The slip check, in Slip checks (SCR-V04) and a volunteer's request view (SCR-V03). */
 export const SlipReview = lazyPart(() => import('@/features/volunteer/SlipReview').then((m) => m.SlipReview));
 /** SCR-M06's Profile section (Q-086). */
 export const ProfileSection = lazyPart(() => import('@/features/account/ProfileSection').then((m) => m.ProfileSection));
+/** SCR-M09's body: opened from a notification days after the request. */
+export const OutcomeView = lazyPart(() => import('@/features/requests/OutcomeView').then((m) => m.OutcomeView));
+/** SCR-O06 (gate G6): a paused or leaving account only. */
+export const AccountStatusScreen = lazyScreen(() =>
+  import('@/features/account/AccountStatusScreen').then((m) => m.AccountStatusScreen),
+);
 export const MyDataPanel = lazyScreen(() => import('@/features/account/MyData').then((m) => m.MyDataPanel));
 export const AlertGuideScreen = lazyScreen(() => import('@/features/push/AlertGuide').then((m) => m.AlertGuideScreen));
 /** SCR-D02 — filled in once, then opened again only to change the donor details. */
@@ -171,6 +183,10 @@ export const DonorHistoryScreen = lazyScreen(() =>
 /** SCR-D05 (Q-087). */
 export const DonorSettingsScreen = lazyScreen(() =>
   import('@/features/donor/DonorSettingsScreen').then((m) => m.DonorSettingsScreen),
+);
+/** SCR-P03 and SCR-P04, with their own copy (Q-099). */
+export const LearnScreen = lazyScreen(() =>
+  Promise.all([import('@/features/public/LearnScreen'), loadCopyPart('info')]).then(([m]) => m.LearnScreen),
 );
 export const AboutScreen = lazyScreen(() => import('@/features/public/AboutScreen').then((m) => m.AboutScreen));
 export const DownloadScreen = lazyScreen(() =>
