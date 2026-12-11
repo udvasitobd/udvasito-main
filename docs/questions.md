@@ -2436,3 +2436,23 @@ Still needed before it is switched on: the wording of the privacy notice with a 
 build (new native modules).
 
 Status: 🟦 decided, not built yet.
+
+### Q-097 · 2026-12-11 · Legal · Has the data-protection law changed its name and its duties? — ⏳ for the law teacher
+Our texts name the **Personal Data Protection Ordinance 2025**. The Daily Star (7 July 2026) writes that it became the
+**Personal Data Protection Act on 15 April 2026**. Two articles describe the duty after a leak differently: one quotes
+section 20(1) (tell the authority when significant damage is likely, time limit left to regulations), the other says there is
+no mandatory notice at all. The official text was not read, so nothing is changed yet.
+
+**For the law teacher:** (1) the present name to use in the privacy notice, the PRD and the app; (2) whom to tell after a
+leak, and how fast (`docs/breach-plan.md` §4); (3) whether health data and a donor's optional live trip (Q-096) need a
+separate consent; (4) whether data may be kept on servers outside Bangladesh.
+
+**Recommendation:** keep the present wording until the teacher answers, then change every place in one step together with
+the new consent version that Q-096 needs, so people are asked to agree only once.
+
+### Q-098 · 2026-12-11 · Data · Hospitals in Dhaka, Rajshahi and Khulna city
+The app has no city thanas outside Chattogram (the pilot area), so hospitals in those three cities can't be given an
+area and stay in `data/hospitals-to-check.csv`.
+
+**Recommendation:** leave them out for the pilot; add each city's thanas and hospitals when that city opens (vision §7). A
+family there can still post with "My place isn't in the list". Status: 🟦 applied.
