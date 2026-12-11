@@ -3,18 +3,23 @@
 > Read this FIRST in every new context window, after CLAUDE.md. Keep it short and current.
 > Update it at the end of every slice. The human guide is `for_me.md`.
 
-Last updated: 2026-12-11 (content drafts, judging material, keyboard use). Before that: 2026-12-10 (Chrome QA + PR #36). Before that: 2026-12-03 — P7 #1–#4, #7, #8, all of #9 and #10 settingsEdit + directoryUi + faqUi + weeklySummary + installPrompts merged into staging (PR #19–#34); dataImportExport ⏳ Q-091 and emailAlerts ⏳ Q-093 (developer); release 6 notes (PR #35) + EAS update a2f4db5d done; next: QA of the P7 switches (for_me 👉 21–35), #5/#6 when DEP-03 content arrives, Q-091/Q-093 answers; #11 pinMap only after asking.
+Last updated: 2026-12-12 (P7 #6 assistant). Before that: 2026-12-11 (content drafts, judging material, keyboard use). Before that: 2026-12-10 (Chrome QA + PR #36). Before that: 2026-12-03 — P7 #1–#4, #7, #8, all of #9 and #10 settingsEdit + directoryUi + faqUi + weeklySummary + installPrompts merged into staging (PR #19–#34); dataImportExport ⏳ Q-091 and emailAlerts ⏳ Q-093 (developer); release 6 notes (PR #35) + EAS update a2f4db5d done; next: QA of the P7 switches (for_me 👉 21–35), #5/#6 when DEP-03 content arrives, Q-091/Q-093 answers; #11 pinMap only after asking.
 
-## NOW (2026-12-11) — P7 #5 + drafts on `p7/content`; then #6 assistant; map second part waits for a yes
-- `p7/content`: FAQ draft (`data/faq.csv`, 38), learn pages (Q-099), keyboard use (Q-005), walkthrough script + practice
-  hospital short names (Q-100). **Has a Convex change (no schema change): run `npx convex deploy -y` to staging after the merge.**
+## NOW (2026-12-12) — P7 #6 assistant on `p7/assistant`; next: map second part (needs the developer's yes)
+- Assistant (Q-101): rules in `convex/rules/assistant.ts` (shared with the phone), server `convex/assistant.ts` +
+  `convex/ai/assistant.ts` (AI returns an entry number only), screen `src/features/assistant/`. `ai.features.assistant`
+  defaults to **false** until the new privacy notice (docs/privacy-changes.md) is in force. FAQ loader = the button on SCR-A12
+  (`admin.faq.addPrepared`, reads `src/content/generated/faq.json`, built by `npm run content:build`).
+- After the merge: `npx convex deploy -y` to staging (no schema change).
+- Web first load is now **599 KB of 600 KB**.
+
+## EARLIER (2026-12-11) — P7 #5 + drafts merged (PR #39, b9e741e), staging Convex deployed
 - Copy parts: `*.info.json` holds `learn.` and `assistant.` (except `assistant.title`, in the main file).
 - Private pages: poster + practice cards `93681a28-3a47-4a28-b6f0-4e713e5e7bc8`, slides `87938d57-8fba-433c-9945-1782acd0ba1d`
   (both made from a type: files under `project/`, publish with publish_files, base_version = the live one).
 - When the doctor answers: corrections → `data/faq.csv` + `src/content/*`, then `reviewedBy` / `effective` in all four files,
   `npm run content:build`.
-- Next: #6 assistant (SCR-M08; the FAQ needs a loader into the database; the 40 real messages of DEP-09 come from the
-  developer, never invent them).
+- The 40 real messages of DEP-09 come from the developer, never invent them.
 
 ## EARLIER (2026-12-11) — hospitals + About merged (PR #37, 5a47f2d); map first part merged (PR #38, 57f0ee1)
 - The developer does every job (recruitment, content, operations, presentation). Claude drafts them. Wording in every

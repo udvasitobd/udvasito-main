@@ -1,7 +1,7 @@
-# Privacy notice: changes for the map and the shared trip (draft)
+# Privacy notice: changes for the map, the shared trip and the AI in "Can I donate?" (draft)
 
 **Status:** draft by Claude, 2026-12-11, for the law teacher. **Not in force:** the app still shows the notice in
-`src/content/legal/`, which is true as long as both switches (`mapView`, `liveTrip`) are off.
+`src/content/legal/`, which is true as long as both switches (`mapView`, `liveTrip`) and the AI of the assistant (`ai.features.assistant`) are off.
 
 **How it goes live, in one step (Q-096, Q-097):** the teacher's corrections go in → these lines replace the old ones in
 English and Bangla → a new version and date at the top → the setting `consentVersion` gets the same version, so everyone
@@ -16,6 +16,10 @@ reads and agrees once → then the switches may be turned on.
   family does not learn where they live. The position is deleted when the donor arrives, stops, withdraws or is replaced,
   when the request closes, and after 120 minutes at the latest. No route is kept. The first time, the donor reads five
   short points and ticks "I agree to share my position during this trip".
+
+- **AI in "Can I donate?" (`ai.features.assistant`, Q-101).** The page answers questions about giving blood from our own
+  list of questions and answers. Without AI the phone searches that list and the question goes nowhere. With AI, the cleaned
+  question goes to Google's Gemini service, which only says which answer fits; the answer shown is always our own text.
 
 ## Questions for the law teacher
 1. Is the separate tick before the first shared trip enough as consent, next to the notice?
@@ -80,5 +84,13 @@ reads and agrees once → then the switches may be turned on.
 |---|---|---|
 | EN | Location — to find where blood is needed or your area (we never store your live location). | Location — to find where blood is needed or your area, and to show a family you are on the way if you choose to (we never keep where you have been). |
 | BN | অবস্থান — কোথায় রক্ত লাগবে বা আপনার এলাকা খুঁজতে (আপনার সরাসরি অবস্থান আমরা কখনো সংরক্ষণ করি না)। | অবস্থান — কোথায় রক্ত লাগবে বা আপনার এলাকা খুঁজতে, এবং আপনি চাইলে পরিবারকে দেখাতে যে আপনি আসছেন (আপনি আগে কোথায় ছিলেন তা আমরা কখনো রাখি না)। |
+
+### AI and voice (new line, after "AI")
+- **EN:** **Questions in "Can I donate?":** the question you type may also be sent to this AI service to find the matching
+  answer in our list, after the same cleaning. If it names an illness, nothing is sent and we suggest asking a doctor or the
+  blood bank. AI never writes the answer.
+- **BN:** **"আমি কি রক্ত দিতে পারব?" পাতার প্রশ্ন:** আপনার লেখা প্রশ্নটিও একইভাবে পরিষ্কার করার পর এই AI সেবায় পাঠানো হতে পারে, যাতে আমাদের
+  তালিকা থেকে মিলে যাওয়া উত্তরটি খুঁজে পাওয়া যায়। প্রশ্নে কোনো রোগের নাম থাকলে কিছুই পাঠানো হয় না; আমরা চিকিৎসক বা ব্লাড ব্যাংককে জিজ্ঞেস করতে
+  বলি। AI কখনো উত্তর লেখে না।
 
 The law's present name (Q-097) changes in the same step.

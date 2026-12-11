@@ -438,7 +438,7 @@ All numbers below are **defaults**, stored as settings (§5.10) and never hard-c
 |---|---|---|---|---|---|
 | F-206 Intake (typed / pasted / voice transcript) | Extract fields from messy English, Bangla, Banglish | Redacted text only | Blood group, units, whole blood/platelets, hospital name, area, needed-by, urgency | Requester reviews every "AI suggested" field and taps Post | Manual form; text kept |
 | F-208 Duplicate hint (Should) | "Probably the same request?" | Two redacted request summaries (group, hospital, area, time) | Yes / no + reason | Requester or volunteer decides | Rules-only warning |
-| F-604 FAQ assistant (Should) | Choose and rephrase approved FAQ entries; translate | The question (users warned not to include personal details; code redaction applied) + approved FAQ text | Answer citing the FAQ entry, or the fixed "ask a doctor" reply | Reader | Searchable FAQ list |
+| F-604 FAQ assistant (Should) | Choose the approved FAQ entry that answers (v1 does not rephrase it — Q-101) | The question (users warned not to include personal details; code redaction applied) + approved FAQ text | The approved entry word for word, or the fixed "ask a doctor" reply | Reader | Searchable FAQ list |
 | F-1005 Appeal text (Should) | Polish a short bilingual appeal | Group, units, hospital, area, needed-by | Short text | Requester edits before sharing | Fixed template |
 | F-908 Weekly summary (Should) | Plain-language summary | Aggregated numbers only | Paragraphs for admins | Admin reads | Numbers only |
 
@@ -455,7 +455,7 @@ All numbers below are **defaults**, stored as settings (§5.10) and never hard-c
 ### 6.3 Quota plan (free tier as of Oct–Nov 2026: Flash-Lite ≈ 500 requests/day, Flash ≈ 20/day — re-checked in Step 5)
 - **Flash-Lite** for every AI feature. Priority when quota is short: intake > duplicate hint > assistant > appeal text > weekly summary.
 - At 80 % of the daily limit, the assistant and appeal text switch to their non-AI fallbacks automatically; intake continues until 100 %.
-- Common assistant answers are cached.
+- Common assistant answers need no AI call: the FAQ's own questions and the listed ones show their entry directly (Q-101).
 - **Flash** reserved for nothing in v1 (kept as an emergency fallback model setting).
 
 ### 6.4 Responsible-AI commitments (shown on the About page and in the judging walkthrough)
