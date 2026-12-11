@@ -28,4 +28,4 @@ centre in any source is left out and printed as **LEFT OUT**.
 | Date | Who | What was checked |
 |---|---|---|
 | 2026-12-11 | Claude | All 16 Chattogram Metropolitan Police stations are covered: 15 city thanas here (Akbar Shah added, its point is the police station) and Karnaphuli as an upazila. Source: Wikipedia's CMP list; the CMP website was not checked. |
-| 2026-12-11 | Claude | Every hospital pin against OpenStreetMap or Google Maps. 13 Chattogram pins in the registry were wrong by 0.2 to 14 km and were replaced; a place neither map shows stays out. |
+| 2026-12-11 | Claude | Every hospital pin against OpenStreetMap or Google Maps. 80 of the 114 pins (24 of the 44 in Chattogram) come from a map instead of the registry, whose point was missing or too far off (Fatikchhari by about 14 km); a place neither map shows stays out. |
