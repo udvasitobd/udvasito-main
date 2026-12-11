@@ -104,15 +104,22 @@ async function hospitalPlace(ctx: QueryCtx, thana: Doc<'places'>) {
   return { divisionId: district.parentId, districtId: district._id, upazilaId: thana._id };
 }
 
-/** Makes the practice hospital if it does not exist yet (and places are loaded). */
+/** Makes the practice hospital if it does not exist yet (and places are loaded); gives an older one its short names. */
 async function ensurePracticeHospital(ctx: MutationCtx): Promise<void> {
-  if (await practiceHospital(ctx)) return;
+  const names = {
+    ...PRACTICE_HOSPITAL,
+    aliases: [...PRACTICE_HOSPITAL.aliases],
+    searchText: hospitalSearchText(PRACTICE_HOSPITAL.nameEn, PRACTICE_HOSPITAL.nameBn, PRACTICE_HOSPITAL.aliases),
+  };
+  const existing = await practiceHospital(ctx);
+  if (existing) {
+    if (existing.searchText !== names.searchText) await ctx.db.patch(existing._id, names);
+    return;
+  }
   const thana = await defaultThana(ctx);
   if (!thana) return;
   await ctx.db.insert('hospitals', {
-    ...PRACTICE_HOSPITAL,
-    aliases: [],
-    searchText: hospitalSearchText(PRACTICE_HOSPITAL.nameEn, PRACTICE_HOSPITAL.nameBn, []),
+    ...names,
     type: 'hospital',
     ...(await hospitalPlace(ctx, thana)),
     lat: thana.lat,

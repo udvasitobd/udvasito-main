@@ -2494,3 +2494,16 @@ check, and a switch turned on by mistake can't bring unread health information t
 "Clinical care of dengue"; NIH Blood Bank (aspirin, two days); the Safe Blood Transfusion Act 2002 (five tests).
 
 Status: 🟦 applied; the pages stay off until the review.
+
+### Q-100 · 2026-12-11 · Judging · Can a judge simply say "the practice hospital"?
+While writing the walkthrough (DEP-07) the sentence for the judges was tested with the app's own parser. It found the place only
+when the hospital's full name was said, "উদ্ভাসিত অনুশীলন হাসপাতাল". And a sentence with every detail in it never shows the mark
+"AI suggested", because the rules read it all and AI isn't asked (that is how it should be).
+
+**Options:** (a) make judges say the full name; (b) give the practice hospital four short names, as real hospitals have.
+
+**Recommendation (applied): (b).** "Practice Hospital", "অনুশীলন হাসপাতাল", "প্র্যাকটিস হাসপাতাল", "প্র্যাক্টিস হাসপাতাল". They belong to the
+practice row only, so real requests are untouched. An existing practice hospital gets them at the next change on the
+Practice area page (switch on, new account, move to the venue). The script's sentence leaves only the time open, so AI has
+something to suggest; without AI the app asks for it.
+Status: ✅

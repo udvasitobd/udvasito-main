@@ -327,6 +327,28 @@ describe('admin.demo.placeHospital', () => {
   });
 });
 
+describe("the practice hospital's short names (Q-100)", () => {
+  it('an older practice hospital without them gets them at the next change, and stays one hospital', async () => {
+    const { t, boss } = await setup();
+    await boss.as.mutation(api.admin.demo.setEnabled, { enabled: true });
+    const all = () =>
+      t.run((ctx) =>
+        ctx.db
+          .query('hospitals')
+          .withIndex('by_district', (q) => q.eq('isDemo', true))
+          .collect(),
+      );
+    const [made] = await all();
+    expect(made?.aliases).toContain('অনুশীলন হাসপাতাল');
+    await t.run((ctx) => ctx.db.patch(made!._id, { aliases: [], searchText: 'udvasito practice hospital' }));
+
+    await boss.as.mutation(api.admin.demo.setEnabled, { enabled: true });
+    const after = await all();
+    expect(after).toHaveLength(1);
+    expect(after[0]).toMatchObject({ _id: made!._id, aliases: made!.aliases, searchText: made!.searchText });
+  });
+});
+
 describe('admin.demo.reset', () => {
   async function practiceData(t: T, where: MatchPlaces, isDemo: boolean) {
     const { requestId } = await postRequest(t, where, {}, { isDemo });
