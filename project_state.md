@@ -5,12 +5,12 @@
 
 Last updated: 2026-12-12 (P7 #6 assistant). Before that: 2026-12-11 (content drafts, judging material, keyboard use). Before that: 2026-12-10 (Chrome QA + PR #36). Before that: 2026-12-03 — P7 #1–#4, #7, #8, all of #9 and #10 settingsEdit + directoryUi + faqUi + weeklySummary + installPrompts merged into staging (PR #19–#34); dataImportExport ⏳ Q-091 and emailAlerts ⏳ Q-093 (developer); release 6 notes (PR #35) + EAS update a2f4db5d done; next: QA of the P7 switches (for_me 👉 21–35), #5/#6 when DEP-03 content arrives, Q-091/Q-093 answers; #11 pinMap only after asking.
 
-## NOW (2026-12-12) — P7 #6 assistant on `p7/assistant`; next: map second part (needs the developer's yes)
+## NOW (2026-12-12) — P7 #6 assistant merged (PR #40, a922e1a), staging Convex deployed; next: map second part (needs the developer's yes)
 - Assistant (Q-101): rules in `convex/rules/assistant.ts` (shared with the phone), server `convex/assistant.ts` +
   `convex/ai/assistant.ts` (AI returns an entry number only), screen `src/features/assistant/`. `ai.features.assistant`
   defaults to **false** until the new privacy notice (docs/privacy-changes.md) is in force. FAQ loader = the button on SCR-A12
   (`admin.faq.addPrepared`, reads `src/content/generated/faq.json`, built by `npm run content:build`).
-- After the merge: `npx convex deploy -y` to staging (no schema change).
+- Staging's stored `ai.features` still has `assistant: true` (older row): for_me 👉 43 A switches it off before any question.
 - Web first load is now **599 KB of 600 KB**.
 
 ## EARLIER (2026-12-11) — P7 #5 + drafts merged (PR #39, b9e741e), staging Convex deployed
