@@ -24,6 +24,7 @@ import { logEvent } from './events';
 import { sendAlert } from './push';
 import { requestPlaceNames } from './requestPlace';
 import { getSettings } from './settings';
+import { endTrip } from './trips';
 import { donorNumbersShownToday, grantReveal } from './visibility';
 
 /**
@@ -263,6 +264,7 @@ export async function releasePlacesBetween(
         const request = await ctx.db.get(response.requestId);
         if (!request || request.requesterId !== requesterId || request.status === 'closed') continue;
         await ctx.db.patch(response._id, { state: 'withdrew' });
+        await endTrip(ctx, response, 'blocked');
         await logEvent(ctx, {
           name: 'donor_withdrew',
           isDemo: request.isDemo,
@@ -302,6 +304,7 @@ export async function releasePlacesOnTakeover(
       const place = state === 'confirmed' || state === 'standby';
       if (!own && !(place && (await blockedEitherWay(ctx, response.donorId, owner)))) continue;
       await ctx.db.patch(response._id, { state: 'withdrew' });
+      await endTrip(ctx, response, 'blocked');
       released.add(response.donorId);
       await logEvent(ctx, {
         name: 'donor_withdrew',

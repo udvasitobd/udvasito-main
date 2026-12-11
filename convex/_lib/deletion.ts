@@ -28,6 +28,7 @@ import { heldByVolunteer } from './requestFacts';
 import { closeRequest } from './requestLifecycle';
 import { getSettings } from './settings';
 import { deleteStoredFile } from './slips';
+import { endTripsOf } from './trips';
 import { volunteerProfileOf } from './volunteers';
 
 const OPEN = ['live', 'covered'] as const;
@@ -37,6 +38,7 @@ export async function startDeletion(ctx: MutationCtx, profile: Doc<'profiles'>, 
   const settings = await getSettings(ctx);
 
   await standDown(ctx, await volunteerProfileOf(ctx, profile._id));
+  await endTripsOf(ctx, profile._id, 'deleted');
 
   await refreshDonorLive(ctx, profile._id);
   if (await donorProfileOf(ctx, profile._id)) {
@@ -124,6 +126,7 @@ export async function purgeAccount(ctx: MutationCtx, profile: Doc<'profiles'>, n
       .collect())
       if (row.donatedOn !== undefined) await ctx.db.patch(row._id, { donatedOn: undefined });
 
+  await endTripsOf(ctx, profile._id, 'deleted');
   const donor = await donorProfileOf(ctx, profile._id);
   if (donor) await ctx.db.delete(donor._id);
   const volunteer = await volunteerProfileOf(ctx, profile._id);

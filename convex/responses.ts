@@ -27,6 +27,7 @@ import { requestPlaceNames, type Named } from './_lib/requestPlace';
 import { getSettings } from './_lib/settings';
 import { linkedPost, ownLinked, publicFacts, type PublicFacts } from './_lib/sharedLinks';
 import { afterConfirmed, replaceDonor, syncCoverage } from './_lib/slots';
+import { endTrip } from './_lib/trips';
 import { requestContactFor } from './_lib/visibility';
 import { scrubText } from '../src/lib/scrub';
 import type { NotLiveReason } from './rules/donor';
@@ -173,7 +174,7 @@ function must<T>(result: Checked<T>): T {
 }
 
 /** My response to this request (by index), or ERR_NOT_FOUND: only alerted donors see a request this way. */
-async function myResponse(ctx: QueryCtx, requestId: Id<'requests'>, donorProfileId: Id<'donorProfiles'>) {
+export async function myResponse(ctx: QueryCtx, requestId: Id<'requests'>, donorProfileId: Id<'donorProfiles'>) {
   const response = await ctx.db
     .query('responses')
     .withIndex('by_request_donor', (q) => q.eq('requestId', requestId).eq('donorProfileId', donorProfileId))
@@ -183,7 +184,7 @@ async function myResponse(ctx: QueryCtx, requestId: Id<'requests'>, donorProfile
 }
 
 /** The request, unless it is gone, removed by a moderator or from the other area (practice / real). */
-async function visibleRequest(ctx: QueryCtx, requestId: Id<'requests'>, isDemo: boolean) {
+export async function visibleRequest(ctx: QueryCtx, requestId: Id<'requests'>, isDemo: boolean) {
   const request = await ctx.db.get(requestId);
   if (!request || request.isDemo !== isDemo || request.hiddenByModerator) throw appError('ERR_NOT_FOUND');
   return request;
@@ -538,6 +539,7 @@ export async function withdrawResponse(
   if (request.status === 'closed') return;
   if (response.state !== 'confirmed' && response.state !== 'standby') return;
   await ctx.db.patch(response._id, { state: 'withdrew' });
+  await endTrip(ctx, response, 'withdrew');
   await logEvent(ctx, {
     name: 'donor_withdrew',
     isDemo: request.isDemo,
@@ -721,6 +723,7 @@ export const recordOutcome = memberMutation({
       if (!canChangeOutcome(response.outcomeRequester, response.outcomeRequesterAt, now, settings))
         throw appError('ERR_ALREADY_RESPONDED');
       await ctx.db.patch(response._id, { outcomeRequester: args.outcome, outcomeRequesterAt: now });
+      if (args.outcome !== 'not_yet') await endTrip(ctx, response, 'closed');
       await logEvent(ctx, {
         name: 'donation_reported_by_requester',
         isDemo: request.isDemo,
@@ -753,6 +756,7 @@ export const recordOutcome = memberMutation({
     const firstDonation = donated !== undefined && !(await donationConfirmedBefore(ctx, request._id));
     // `donatedOn` goes with the answer: kept for "Yes, I donated", removed by any other answer (Q-083).
     await ctx.db.patch(response._id, { outcomeDonor: args.outcome, outcomeDonorAt: now, donatedOn: donated });
+    if (args.outcome !== 'not_yet') await endTrip(ctx, response, 'closed');
     if (donated !== undefined) {
       await startRestPeriod(ctx, donor, donated, request.component, settings);
       if (firstDonation) await countSilentNoShows(ctx, request, response._id, now, settings);

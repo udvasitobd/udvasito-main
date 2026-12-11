@@ -17,6 +17,7 @@ import { sendAlert } from './push';
 import { closeRequest, scheduleBeforeNeededChecks, tellNoLongerNeeded, TOLD_ON_CLOSE } from './requestLifecycle';
 import { requestPlaceNames } from './requestPlace';
 import { moreBagsNeeded, shareContact, tellFamilyConfirmed } from './slots';
+import { endTrip } from './trips';
 import { slotRevealExists } from './visibility';
 
 /**
@@ -163,7 +164,11 @@ export async function mergeRequests(
   }
   const plan = planAnswerMerge(joining.map(answerOf), intoAnswers.map(answerOf));
   await keepDonorOutcomes(ctx, [...joining, ...intoAnswers], plan.remove);
-  for (const id of plan.remove) await ctx.db.delete(id as Id<'responses'>);
+  for (const id of plan.remove) {
+    const gone = [...joining, ...intoAnswers].find((r) => r._id === id);
+    if (gone) await endTrip(ctx, gone, 'closed');
+    await ctx.db.delete(id as Id<'responses'>);
+  }
 
   const sameFamily = from.requesterId === into.requesterId;
   const requester = await ctx.db.get(into.requesterId);

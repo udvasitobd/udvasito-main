@@ -43,6 +43,7 @@ import { findLinkedRequest, linkedPost, ownLinked, publicFacts, siteUrl, type Pu
 import { cardLines, shareLink, shareText } from './_lib/shareText';
 import { deleteStoredFile, ownerSlip } from './_lib/slips';
 import { moreBagsNeeded, promoteStandby, releasePlacesOnTakeover, replaceDonor, syncCoverage } from './_lib/slots';
+import { endTrip } from './_lib/trips';
 import {
   confirmedDonorPhoneFor,
   handOverReveals,
@@ -288,7 +289,11 @@ export const create = memberMutation({
 type Owner = { profile: Doc<'profiles'>; isDemo: boolean };
 
 /** The caller's own request. Anyone else's (or one across the practice / real line) is simply not found. */
-async function ownRequest(ctx: QueryCtx, requestId: Id<'requests'>, caller: Owner): Promise<Doc<'requests'>> {
+export async function ownRequest(
+  ctx: QueryCtx,
+  requestId: Id<'requests'>,
+  caller: Owner,
+): Promise<Doc<'requests'>> {
   const request = await ctx.db.get(requestId);
   if (!request || request.requesterId !== caller.profile._id || request.isDemo !== caller.isDemo)
     throw appError('ERR_NOT_FOUND');
@@ -1056,6 +1061,7 @@ export const markDonorNotResponding = memberMutation({
     const settings = await getSettings(ctx);
     const now = Date.now();
     await ctx.db.patch(responseId, { state: 'not_responding' });
+    await endTrip(ctx, response, 'withdrew');
     const donorProfile = await ctx.db.get(response.donorProfileId);
     if (donorProfile) {
       await ctx.db.patch(donorProfile._id, { noShowAt: withNoShow(donorProfile.noShowAt, now, settings) });

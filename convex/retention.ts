@@ -44,6 +44,7 @@ export const daily = internalMutation({
     await ctx.scheduler.runAfter(0, internal.retention.purgeAiLog, {});
     await ctx.scheduler.runAfter(0, internal.retention.deleteSlips, {});
     await ctx.scheduler.runAfter(0, internal.retention.sweepUploads, {});
+    await ctx.scheduler.runAfter(0, internal.trips.expire, {}); // shared trips a planned run missed (Q-096)
     return null;
   },
 });

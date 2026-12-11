@@ -10,6 +10,23 @@ import type { Language } from './alertText';
 
 export type Named = Record<Language, string>;
 
+/**
+ * Where a request is on a map (F-409): the listed hospital's own point, else the thana's centre — never the point a
+ * person may have picked for a place that is not on our list. `name` is as in `requestPlaceNames`.
+ */
+export async function requestPoint(
+  ctx: Pick<QueryCtx, 'db'>,
+  request: Doc<'requests'>,
+): Promise<{ kind: 'hospital' | 'area'; name: Named; area: Named; lat: number; lng: number }> {
+  const [hospital, thana, { place: name, area }] = await Promise.all([
+    request.hospitalId ? ctx.db.get(request.hospitalId) : null,
+    ctx.db.get(request.upazilaId),
+    requestPlaceNames(ctx, request),
+  ]);
+  const point = hospital ?? thana ?? { lat: request.approxLat, lng: request.approxLng };
+  return { kind: hospital ? 'hospital' : 'area', name, area, lat: point.lat, lng: point.lng };
+}
+
 export async function requestPlaceNames(
   ctx: Pick<QueryCtx, 'db'>,
   request: Doc<'requests'>,
