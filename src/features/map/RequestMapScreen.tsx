@@ -19,6 +19,7 @@ import { errorMessage, errorText } from '@/lib/errors';
 import { useLiveQuery } from '@/lib/useLiveQuery';
 import { useNow } from '@/lib/useNow';
 
+import { usePicking } from './canvas';
 import { FactList, type Fact } from './FactList';
 import { MapCredit } from './MapCredit';
 import { MapPanel } from './MapPanel';
@@ -108,7 +109,7 @@ export function RequestMapScreen() {
   const { ready, busy, error, refresh } = useReady(requestId);
   const closed = donors === null || ready === null;
   const loading = !closed && (donors === undefined || (ready === undefined && !error));
-  const [selected, setSelected] = useState<string | null>(null);
+  const { selected, picks, pick } = usePicking();
 
   const marks = useMemo(
     () =>
@@ -121,14 +122,14 @@ export function RequestMapScreen() {
         : [],
     [ready, donors, language],
   );
-  const picking = { selected, onSelect: setSelected };
+  const picking = { selected, onSelect: pick };
 
   return (
     <Screen
       title={t('map.title')}
       practice={ready?.practice ?? false}
       backHref={`/request/${requestId}` as Href}
-      pinned={closed || loading || !ready ? undefined : <MapPanel marks={marks} {...picking} onSelect={setSelected} />}
+      pinned={closed || loading || !ready ? undefined : <MapPanel marks={marks} {...picking} picks={picks} />}
     >
       {closed ? <Banner kind="info" title={t('alerts.closedItem')} text={t('publicRequest.closed')} /> : null}
       {loading ? <SkeletonCard /> : null}

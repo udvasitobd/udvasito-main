@@ -22,7 +22,8 @@ import { useGliding } from './useGliding';
 
 const ZOOM_MS = 250;
 
-export function MapCanvas({ marks, language, selected, onSelect, onReady, onFail, still, label, ref }: MapCanvasProps) {
+export function MapCanvas(props: MapCanvasProps) {
+  const { marks, language, selected, picks, onSelect, onReady, onFail, still, label, ref } = props;
   const map = useRef<MapRef>(null);
   const camera = useRef<CameraRef>(null);
   const drawn = useGliding(marks, still);
@@ -34,11 +35,16 @@ export function MapCanvas({ marks, language, selected, onSelect, onReady, onFail
   // The map's size: known after the first layout, and only then is the map drawn.
   const [size, setSize] = useState<{ width: number; height: number } | null>(null);
 
+  // The latest `onFail`, so a new one from the screen doesn't start the wait again.
+  const fail = useRef(onFail);
+  useEffect(() => {
+    fail.current = onFail;
+  });
   useEffect(() => {
     if (pictured) return;
-    const giveUp = setTimeout(onFail, GIVE_UP_MS);
+    const giveUp = setTimeout(() => fail.current(), GIVE_UP_MS);
     return () => clearTimeout(giveUp);
-  }, [pictured, onFail]);
+  }, [pictured]);
 
   const picked = marks.find((mark) => mark.key === selected);
   const { lat, lng } = picked ?? {};
@@ -48,7 +54,7 @@ export function MapCanvas({ marks, language, selected, onSelect, onReady, onFail
       const zoom = Math.max((await map.current?.getZoom()) ?? 0, CLOSE_ZOOM);
       camera.current?.flyTo({ center: [lng, lat], zoom, duration: still ? 0 : FLY_MS });
     })().catch(() => undefined);
-  }, [ready, lat, lng, still]);
+  }, [ready, lat, lng, still, picks]);
 
   useImperativeHandle(ref, () => {
     const zoomBy = async (step: number) => {

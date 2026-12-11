@@ -66,7 +66,8 @@ function PinAt({
   return createPortal(<Pin mark={mark} picked={picked} index={index} still={still} onPress={onPress} />, element);
 }
 
-export function MapCanvas({ marks, language, selected, onSelect, onReady, onFail, still, label, ref }: MapCanvasProps) {
+export function MapCanvas(props: MapCanvasProps) {
+  const { marks, language, selected, picks, onSelect, onReady, onFail, still, label, ref } = props;
   const holder = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<MapLibre | null>(null);
   const drawn = useGliding(marks, still);
@@ -163,7 +164,7 @@ export function MapCanvas({ marks, language, selected, onSelect, onReady, onFail
     const zoom = Math.max(map.getZoom(), CLOSE_ZOOM);
     if (still) map.jumpTo({ center: [lng, lat], zoom });
     else map.flyTo({ center: [lng, lat], zoom, duration: FLY_MS });
-  }, [map, lat, lng, still]);
+  }, [map, lat, lng, still, picks]);
 
   const actions = useMemo(
     () => ({

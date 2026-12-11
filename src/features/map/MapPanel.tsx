@@ -32,12 +32,13 @@ function MapButton({ label, icon: Icon, onPress }: { label: string; icon: Lucide
 type Props = {
   marks: readonly Mark[];
   selected: string | null;
+  picks: number;
   onSelect: (key: string | null) => void;
   /** Changes when the map should show everything again (the reader's own position came onto it). */
   fit?: string;
 };
 
-export function MapPanel({ marks, selected, onSelect, fit = '' }: Props) {
+export function MapPanel({ marks, selected, picks, onSelect, fit = '' }: Props) {
   const { t } = useTranslation();
   const language = useLanguage();
   const still = useReduceMotion();
@@ -94,6 +95,7 @@ export function MapPanel({ marks, selected, onSelect, fit = '' }: Props) {
           marks={marks}
           language={language}
           selected={selected}
+          picks={picks}
           onSelect={onSelect}
           onReady={() => setState('ready')}
           onFail={() => setState('failed')}

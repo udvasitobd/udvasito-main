@@ -1,5 +1,5 @@
 /** What both map canvases (`MapCanvas.web.tsx`: maplibre-gl; `MapCanvas.tsx`: MapLibre on Android) take and can do. */
-import type { Ref } from 'react';
+import { useCallback, useState, type Ref } from 'react';
 
 import type { Language } from '@/lib/language';
 
@@ -15,8 +15,9 @@ export type MapHandle = {
 export type MapCanvasProps = {
   marks: readonly Mark[];
   language: Language;
-  /** The mark the reader picked, here or in the rows; the map moves to it. */
+  /** The mark the reader picked, here or in the rows; the map moves to it, each time it is picked (`picks`). */
   selected: string | null;
+  picks: number;
   onSelect: (key: string | null) => void;
   /** The picture is on screen. */
   onReady: () => void;
@@ -27,6 +28,13 @@ export type MapCanvasProps = {
   label: string;
   ref: Ref<MapHandle>;
 };
+
+/** The picked mark, shared by the map and the rows. Picking the same one again moves the map back to it. */
+export function usePicking(): { selected: string | null; picks: number; pick: (key: string | null) => void } {
+  const [{ selected, picks }, set] = useState<{ selected: string | null; picks: number }>({ selected: null, picks: 0 });
+  const pick = useCallback((key: string | null) => set((was) => ({ selected: key, picks: was.picks + 1 })), []);
+  return { selected, picks, pick };
+}
 
 /**
  * Room around the marks, so none sits under the buttons, the credit or the rows' rounded edge — less on a small map,

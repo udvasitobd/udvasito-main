@@ -19,6 +19,7 @@ import { distanceWords } from '@/features/alerts/words';
 import { currentPoint, type Point } from '@/features/places/currentPoint';
 import { useLiveQuery } from '@/lib/useLiveQuery';
 
+import { usePicking } from './canvas';
 import { MapCredit } from './MapCredit';
 import { MapPanel } from './MapPanel';
 import { placeMark, type Mark } from './marks';
@@ -110,7 +111,7 @@ export function DonorMapScreen() {
   // Errors (not found) go to the route's error screen.
   const view = useLiveQuery(api.maps.forDonor, { requestId: requestId as Id<'requests'> });
   const [me, setMe] = useState<Point | null>(null);
-  const [selected, setSelected] = useState<string | null>(null);
+  const { selected, picks, pick } = usePicking();
 
   const place = view?.place;
   const marks = useMemo((): Mark[] => {
@@ -126,7 +127,13 @@ export function DonorMapScreen() {
       backHref={`/alerts/${requestId}` as Href}
       pinned={
         view ? (
-          <MapPanel marks={marks} selected={selected} onSelect={setSelected} fit={me ? `${me.lat},${me.lng}` : ''} />
+          <MapPanel
+            marks={marks}
+            selected={selected}
+            picks={picks}
+            onSelect={pick}
+            fit={me ? `${me.lat},${me.lng}` : ''}
+          />
         ) : undefined
       }
     >
