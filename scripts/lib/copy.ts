@@ -282,8 +282,8 @@ export type BuildResult = {
 };
 
 /**
- * Builds the two flat dictionaries. A Bangla value whose key is in `reviewed` is kept from `existingBn` (member 3
- * has reviewed it); if specs now says something else, the key is reported instead of being overwritten.
+ * Builds the two flat dictionaries. A Bangla value whose key is in `reviewed` is kept from `existingBn` (it
+ * was reviewed); if specs now says something else, the key is reported instead of being overwritten.
  */
 export function buildDictionaries(
   entries: CopyEntry[],

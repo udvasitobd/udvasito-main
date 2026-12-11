@@ -5821,6 +5821,16 @@
    "lat": 22.288951,
    "lng": 91.776794,
    "isMetroThana": true
+  },
+  {
+   "level": "upazila",
+   "code": "X-CTG-AKBARSHAH",
+   "nameEn": "Akbar Shah",
+   "nameBn": "আকবর শাহ",
+   "parentCode": "BD2015",
+   "lat": 22.37372,
+   "lng": 91.78103,
+   "isMetroThana": true
   }
  ]
 }

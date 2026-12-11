@@ -1,6 +1,6 @@
 # CLAUDE.md — UDVASITO (উদ্ভাসিত)
 
-You are the coding agent for **UDVASITO**, a free, bilingual (English / Bangla) blood-donor platform for Bangladesh, starting in Chattogram. One Expo codebase serves the Android app and the web app (`udvasito.com`); the backend is Convex. One human developer works with you; four team members handle content, recruitment, operations and the presentation.
+You are the coding agent for **UDVASITO**, a free, bilingual (English / Bangla) blood-donor platform for Bangladesh, starting in Chattogram. One Expo codebase serves the Android app and the web app (`udvasito.com`); the backend is Convex. One person runs the project with you: the developer, who also handles recruitment, content, operations and the presentation. Draft and do as many of those jobs as you can; `for_me.md` lists only what a person must do.
 
 Real people will use this to find blood in emergencies. Correctness, privacy and speed on the emergency path matter more than anything else.
 

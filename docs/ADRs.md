@@ -489,7 +489,7 @@ Pilot assumptions: ~500 donors, ~300 daily active users at peak, ~30 requests/da
 | 9 | Cloudinary | Share-card images | Developer |
 | 10 | Sentry | Error monitoring | Developer |
 | 11 | Telegram BotFather | **Two bots** — production `@UdvasitoBot` and staging `@UdvasitoStagingBot` (or similar): a bot has one webhook, so each environment needs its own | Developer |
-| 12 | Meta for Developers + WhatsApp (later, optional) | WhatsApp verification; needs a spare SIM | Member 4 + developer |
+| 12 | Meta for Developers + WhatsApp (later, optional) | WhatsApp verification; needs a spare SIM | Developer |
 
 ---
 

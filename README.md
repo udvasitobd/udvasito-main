@@ -40,7 +40,7 @@ npm run dev        # Expo dev server — press w for web
 
 ## Reference data
 Places come from open datasets (BBS / UN OCHA via nuhil/bangladesh-geocode, bd-geocode-with-lat-long) — sources,
-licences and credits in [`docs/data-licences.md`](docs/data-licences.md). Hospitals come from the team's own list,
+licences and credits in [`docs/data-licences.md`](docs/data-licences.md). Hospitals come from the DGHS facility registry, checked on a map,
 `data/hospitals.csv` ([`docs/roadmap.md`](docs/roadmap.md) §5.1).
 
 ## Documents

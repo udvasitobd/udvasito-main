@@ -1,7 +1,7 @@
 /**
- * SCR-P05 · About (Q-072): the mission, the seven Responsible-AI commitments (PRD §6.4, word for word), the team by
- * role, data credits, the medical reviewer (once named in `settings.medicalReviewer`), the open-source code and the
- * contact address. A public page, loaded on demand.
+ * SCR-P05 · About (Q-072): the mission, the seven Responsible-AI commitments (PRD §6.4, word for word), who
+ * runs UDVASITO, data credits, the medical reviewer (once named in `settings.medicalReviewer`), the open-source code and
+ * the contact address. A public page, loaded on demand.
  */
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
@@ -22,7 +22,6 @@ const COMMITMENTS = [
   'about.ai6',
   'about.ai7',
 ] as const;
-const ROLES = ['about.role1', 'about.role2', 'about.role3', 'about.role4', 'about.role5'] as const;
 const CREDITS = ['about.dataPlaces', 'about.dataHospitals', 'about.dataFonts'] as const;
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -63,14 +62,6 @@ export function AboutScreen() {
 
       <Section title={t('about.teamTitle')}>
         <Text>{t('about.team')}</Text>
-        <View role="list" className="gap-s1">
-          {ROLES.map((key) => (
-            <View key={key} role="listitem" className="flex-row items-center gap-s3">
-              <View className="h-2 w-2 rounded-pill bg-brand-primary" aria-hidden />
-              <Text className="flex-1">{t(key)}</Text>
-            </View>
-          ))}
-        </View>
       </Section>
 
       <Section title={t('about.dataTitle')}>

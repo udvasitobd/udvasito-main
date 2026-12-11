@@ -3,7 +3,7 @@
  * for me" gets right on the team's anonymised test set, with rules only and with the AI. Pure — `intake-eval.ts` reads
  * the files and runs the parser (or the test deployment's AI) and this module checks, scores and writes the report.
  *
- * - A field counts as right when the form, as it stands after filling, shows the value member 3 wrote down: an empty
+ * - A field counts as right when the form, as it stands after filling, shows the value written down for it: an empty
  *   group, hospital or time is right only when the message gives none; an empty component, bag count or dengue chip
  *   shows the form's default (whole blood, 1 bag, no dengue), as people see it.
  * - "When" is a label relative to the evaluation clock (a fixed time, so two runs compare): `now`, `today`,

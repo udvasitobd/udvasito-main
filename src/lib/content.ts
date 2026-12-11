@@ -24,7 +24,7 @@ export type LegalPage = 'privacy' | 'terms';
 export const LEGAL_IDS = ['legal/privacy.en', 'legal/privacy.bn', 'legal/terms.en', 'legal/terms.bn'] as const;
 
 /**
- * True once member 4's privacy notice and terms are in the build (DEP-02). Until then the consent screen, the legal
+ * True once the privacy notice and terms are in the build (DEP-02). Until then the consent screen, the legal
  * pages and onboarding stay hidden (specs §1.9) — there is no consent without the notice (Q-009).
  */
 export function legalReady(content: Readonly<Record<string, unknown>>): boolean {
