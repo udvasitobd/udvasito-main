@@ -16,6 +16,7 @@ import { useTranslation } from 'react-i18next';
 
 import { Banner, Button, ListGroup, ListRow, Screen, Text, useLanguage } from '@/components';
 import { Bell, ChevronRight, Droplet, HeartHandshake } from '@/components/icons';
+import { TextLink } from '@/components/TextLink';
 import { InboxCard } from '@/features/alerts/InboxCard';
 import { requestLine } from '@/features/alerts/words';
 import { availabilityText, EligibilityLine } from '@/features/donor/DonorStatus';
@@ -24,6 +25,7 @@ import { RequestCard } from '@/features/requests/RequestCard';
 import { DutySwitch } from '@/features/volunteer/DutySwitch';
 import { useAppConfig } from '@/lib/appConfig';
 import { toBanglaDigits } from '@/lib/dates';
+import { useLearnPages } from '@/lib/learnPages';
 import { useNow } from '@/lib/useNow';
 import { canVerify } from '@/lib/verification';
 import { colors } from '@/theme/tokens';
@@ -47,6 +49,7 @@ export default function Home() {
   const { t } = useTranslation();
   const language = useLanguage();
   const config = useAppConfig();
+  const learn = useLearnPages();
   const me = useQuery(api.profiles.me);
   const mine = useQuery(api.donors.getMine);
   const active = useQuery(api.requests.listMine, { status: 'active', paginationOpts: FIRST_TWO });
@@ -171,6 +174,13 @@ export default function Home() {
         <Suspense fallback={null}>
           <InstallCard />
         </Suspense>
+      ) : null}
+      {learn ? (
+        <View className="flex-row flex-wrap gap-x-s6">
+          <TextLink href="/learn">{t('more.learn')}</TextLink>
+          <TextLink href="/learn/dengue">{t('more.dengue')}</TextLink>
+          <TextLink href="/about">{t('more.about')}</TextLink>
+        </View>
       ) : null}
     </Screen>
   );

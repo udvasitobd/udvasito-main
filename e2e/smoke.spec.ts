@@ -42,6 +42,18 @@ test('a first visit sees the landing page; Need blood goes through the consent g
   expect(errors).toEqual([]);
 });
 
+test('the landing page header fits a phone: no button past the edge, in both languages', async ({ page }) => {
+  for (const width of [320, 360, 412])
+    for (const lang of ['en', 'bn']) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto(`/?lang=${lang}`);
+      const signIn = page.getByRole('button', { name: lang === 'en' ? 'Sign in' : 'সাইন ইন করুন' });
+      await expect(signIn).toBeVisible();
+      const box = await signIn.boundingBox();
+      expect((box?.x ?? width) + (box?.width ?? 0), `${lang} ${width}`).toBeLessThanOrEqual(width);
+    }
+});
+
 test('the public pages — landing, About, Download, privacy — work and pass axe (WCAG 2.2 AA)', async ({ page }) => {
   const errors = collectErrors(page);
   await page.goto('/');

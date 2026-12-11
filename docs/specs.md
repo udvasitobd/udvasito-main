@@ -505,7 +505,7 @@ Template per screen: **Purpose · Layout (top → bottom) · Copy · States · B
 **Query params:** `dengue=1` pre-selects Platelets + dengue chip; `repeat=<requestId>` pre-fills from an old request; `lang` respected.
 **Layout — one scrolling screen with three parts:**
 - **Part A · Tell us quickly (optional helper):** card with two buttons: 🎤 `request.speak` and ✍️ `request.write`. "Write" expands a multiline box (`request.writeLabel`, VAL-13) + `request.aiNotice` + button `request.fillForm`. "Speak" starts recognition (ADR-011): live transcript appears in the same box (editable), then `request.fillForm`.
-- **Part B · Request details (the form):** `CMP-BloodGroupPicker` (VAL-04) · `CMP-ComponentToggle` + dengue chip (VAL-05) · Units stepper 1–10 (VAL-06) · `CMP-PlacePicker` (VAL-07) · `CMP-NeededByPicker` (VAL-08) · Contact number (pre-filled with my number, editable, VAL-03, helper `request.contactHelp`) · **More details (optional)** collapsible: Patient name (VAL-09), Ward/bed (VAL-10), Note (VAL-11), Attach hospital slip (if-time, VAL-12).
+- **Part B · Request details (the form):** `CMP-BloodGroupPicker` (VAL-04) · `CMP-ComponentToggle` + dengue chip (VAL-05; while **Platelets** is chosen and `features.learnPages` is on, the link `more.dengue` → `/learn/dengue`, US-R14) · Units stepper 1–10 (VAL-06) · `CMP-PlacePicker` (VAL-07) · `CMP-NeededByPicker` (VAL-08) · Contact number (pre-filled with my number, editable, VAL-03, helper `request.contactHelp`) · **More details (optional)** collapsible: Patient name (VAL-09), Ward/bed (VAL-10), Note (VAL-11), Attach hospital slip (if-time, VAL-12).
 - **Part C · Review & post:** summary card (all chosen values, AI-suggested ones marked) · `common.notBloodBank` · primary button `request.post` · after tap: outbox state line.
 **Copy:**
 | Key | English | বাংলা |
@@ -1417,6 +1417,7 @@ List; editor: question EN/BN, answer EN/BN (VAL-24), tags; status Draft → Appr
 | `landing.privacy` | Privacy | গোপনীয়তা |
 | `landing.terms` | Terms | শর্তাবলি |
 | `landing.contact` | Contact | যোগাযোগ |
+| `landing.dengue` | Dengue patient? Read when platelets help | ডেঙ্গু রোগী? কখন প্লাটিলেট লাগে, পড়ুন |
 | `landing.student` | A student initiative, University of Chittagong | একটি শিক্ষার্থী উদ্যোগ, চট্টগ্রাম বিশ্ববিদ্যালয় |
 
 **Live impact (4)** (Q-079 — web only, with `features.impactNumbers`; fetched after the page shows and every 5 minutes while it stays open; no numbers (before the first stats run, offline, an error) → no block; zero is shown): the title, three large numbers (`donorsLive`, `requestsHelped`, `donationsConfirmed`), then the eight groups A+ … O− each with its count, then the updated line (Dhaka time, Bangla digits in Bangla).
@@ -1436,6 +1437,14 @@ Anonymised request (group, component, units, hospital name, area, needed-by, sta
 
 #### SCR-P03 · Learn · `/learn`, SCR-P04 · Dengue & platelets · `/learn/dengue` (if-time)
 Content pages from Markdown files in `src/content/<lang>/*.md` (drafted by Claude, reviewed by the medical reviewer; a "Reviewed by {{name}} on {{date}}" line at the bottom). Every page shows `common.notMedicalAdvice`. Dengue page CTAs: "Ask for platelets" → `/request/new?dengue=1`; "Become a platelet donor" → `/donor/setup`.
+
+**Rules (Q-099):** public, with `features.learnPages`. Production shows the pages only when all four files name their reviewer (`reviewedBy`) and the day (`effective`), whatever the switch says; until then the address is "not found" there and no link to it shows. The test website shows the drafts, without the "Reviewed by" line. Links to them: the landing page's dengue strip, Home's footer links, More, and under the component choice of the request form while **Platelets** is chosen (US-R14).
+**Copy:**
+| Key | English | বাংলা |
+|---|---|---|
+| `learn.askPlatelets` | Ask for platelets | প্লাটিলেটের অনুরোধ করুন |
+| `learn.becomePlateletDonor` | Become a platelet donor | প্লাটিলেট দাতা হোন |
+| `learn.reviewed` | Reviewed by {{name}} on {{date}} | {{date}} তারিখে পর্যালোচনা করেছেন {{name}} |
 
 #### SCR-P05 · About · `/about`
 Mission, who runs UDVASITO, the 7 Responsible-AI commitments (PRD §6.4) verbatim, data sources and licences (geodata, OpenFreeMap/OpenStreetMap attribution), medical reviewer credit, open-source link (GitHub), contact email.

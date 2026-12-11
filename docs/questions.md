@@ -2468,3 +2468,26 @@ area and stay in `data/hospitals-to-check.csv`.
 
 **Recommendation:** leave them out for the pilot; add each city's thanas and hospitals when that city opens (vision §7). A
 family there can still post with "My place isn't in the list". Status: 🟦 applied.
+
+### Q-099 · 2026-12-11 · P7 #5 · Learn and dengue pages: what shows before a doctor has read them?
+The pages (SCR-P03/P04) and the FAQ are written, but no doctor has read them yet. Three things were open.
+
+**Options for the unread pages:** (a) keep the files out of the app until the review; (b) put them in the app, with a rule
+that production never shows them before all four files name their reviewer and the day; (c) rely on the switch alone.
+
+**Recommendation (applied, reversible): (b).** The test website can show the real pages for the review and the developer's
+check, and a switch turned on by mistake can't bring unread health information to real people.
+
+**Also settled while building:**
+1. *Links to the pages:* the dengue strip on the landing page, Home's footer, More, and under the component choice of the
+   request form while **Platelets** is chosen. All of them appear only together with the pages.
+2. *Words:* the two buttons and the "Reviewed by" line from the spec, in standard Bangla, and one new line for the landing
+   strip: "Dengue patient? Read when platelets help" / "ডেঙ্গু রোগী? কখন প্লাটিলেট লাগে, পড়ুন".
+3. *No hospital is named* as a place for platelet donation: no source confirms which Chattogram hospitals have a working
+   machine today. The page says to call the blood bank first.
+
+**For the doctor:** the pages `src/content/en/learn.md`, `dengue.md` (and `bn/`), and `data/faq.csv`. Sources used: WHO
+"Who can give blood"; WHO fact sheet "Dengue" (21 August 2025) and the 2025 WHO guideline on arboviral diseases; CDC
+"Clinical care of dengue"; NIH Blood Bank (aspirin, two days); the Safe Blood Transfusion Act 2002 (five tests).
+
+Status: 🟦 applied; the pages stay off until the review.

@@ -8,7 +8,7 @@ import { Redirect } from 'expo-router';
 
 import { LoadingScreen } from '@/features/account/Gate';
 import { AreasScreen } from '@/features/navigation/lazyScreens';
-import { namesOf } from '@/features/volunteer/AreaPicker';
+import { namesOf } from '@/features/volunteer/areaNames';
 
 export default function VolunteerAreas() {
   const mine = useQuery(api.volunteers.getMine);

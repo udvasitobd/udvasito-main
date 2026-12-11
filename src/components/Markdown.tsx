@@ -6,8 +6,9 @@ import { router } from 'expo-router';
 import { Linking, View } from 'react-native';
 
 import type { Block, ContentDoc, Inline } from '@/lib/content';
+import { toBanglaDigits } from '@/lib/dates';
 
-import { Text } from './Text';
+import { Text, useLanguage } from './Text';
 
 function renderInline(nodes: Inline[], keyPrefix: string): React.ReactNode[] {
   return nodes.map((n, i) => {
@@ -44,6 +45,7 @@ function renderInline(nodes: Inline[], keyPrefix: string): React.ReactNode[] {
 }
 
 function BlockView({ block, index }: { block: Block; index: number }) {
+  const language = useLanguage();
   const key = `b${index}`;
   switch (block.t) {
     case 'heading':
@@ -60,7 +62,7 @@ function BlockView({ block, index }: { block: Block; index: number }) {
           {block.items.map((item, i) => (
             <View key={`${key}.${i}`} role="listitem" className="flex-row gap-s2">
               <Text aria-hidden className="min-w-6">
-                {block.ordered ? `${block.start + i}.` : '•'}
+                {block.ordered ? (language === 'bn' ? toBanglaDigits(`${block.start + i}.`) : `${block.start + i}.`) : '•'}
               </Text>
               <Text className="flex-1">{renderInline(item, `${key}.${i}`)}</Text>
             </View>

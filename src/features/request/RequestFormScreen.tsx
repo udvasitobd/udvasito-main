@@ -53,6 +53,7 @@ import {
   useToast,
   WaitingForNetwork,
 } from '@/components';
+import { TextLink } from '@/components/TextLink';
 import { timeAgoWords } from '@/features/alerts/words';
 import {
   applyIntake,
@@ -84,6 +85,7 @@ import { useConnected } from '@/lib/connection';
 import { formatDhakaDateTime, toBanglaDigits, todayInDhaka } from '@/lib/dates';
 import { errorMessage, type ErrorMessage } from '@/lib/errors';
 import { intlLocale } from '@/lib/language';
+import { useLearnPages } from '@/lib/learnPages';
 import { useOutboxSend } from '@/lib/outbox';
 import { displayPhone, normalisePhone } from '@/lib/phone';
 import { useNow } from '@/lib/useNow';
@@ -173,6 +175,7 @@ export function RequestFormScreen({
   const language = useLanguage();
   const toast = useToast();
   const config = useAppConfig();
+  const learn = useLearnPages();
   const { send } = useOutboxSend();
   const connected = useConnected();
   // The answer can arrive after the person left this screen: the outbox runner reports it then, not this screen.
@@ -511,6 +514,9 @@ export function RequestFormScreen({
               checked={form.isDengue}
               onChange={(isDengue) => edit('component')((f) => ({ ...f, isDengue }))}
             />
+            {learn && form.component === 'platelets' ? (
+              <TextLink href="/learn/dengue">{t('more.dengue')}</TextLink>
+            ) : null}
           </Section>
         </AiSuggested>
 

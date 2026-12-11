@@ -5,7 +5,7 @@
  */
 import { marked, type Token, type Tokens } from 'marked';
 
-import { LEGAL_IDS, type Block, type ContentDoc, type ContentMeta, type Inline } from '../../src/lib/content';
+import { LEARN_IDS, LEGAL_IDS, type Block, type ContentDoc, type ContentMeta, type Inline } from '../../src/lib/content';
 
 export class ContentError extends Error {}
 
@@ -128,6 +128,27 @@ export function markdownToDoc(markdown: string, where: string): ContentDoc {
 }
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * The learn and dengue pages (SCR-P03/P04, Q-099) come together: one that is missing, or a review noted without its
+ * day (or on some pages only), stops the build.
+ */
+export function learnProblems(docs: Readonly<Record<string, ContentDoc>>): string[] {
+  const present = LEARN_IDS.filter((id) => id in docs);
+  if (present.length === 0) return [];
+  const problems = LEARN_IDS.filter((id) => !present.includes(id)).map((id) => `${id}.md is missing — the learn pages ship together`);
+  const reviewed = present.filter((id) => docs[id]?.meta?.reviewedBy);
+  for (const id of reviewed) {
+    if (!DATE.test(docs[id]?.meta?.effective ?? '')) problems.push(`${id}.md: effective must be the day of the review, like 2026-12-11`);
+  }
+  if (reviewed.length > 0 && reviewed.length < present.length) problems.push('learn pages: reviewedBy must be in all four files or in none');
+  return problems;
+}
+
+/** True once all four learn pages name who reviewed them and when. */
+export function learnReviewed(docs: Readonly<Record<string, ContentDoc>>): boolean {
+  return LEARN_IDS.every((id) => Boolean(docs[id]?.meta?.reviewedBy)) && learnProblems(docs).length === 0;
+}
 
 /**
  * The legal pages are all-or-nothing (Q-009): none yet → the consent flow stays hidden; some but not all → the build

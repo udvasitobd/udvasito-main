@@ -10,7 +10,7 @@ import { dirname, join, relative, sep } from 'node:path';
 
 import { LEGAL_IDS, type ContentDoc } from '../src/lib/content';
 import { defaultSettings } from '../convex/rules/settings';
-import { ContentError, legalProblems, markdownToDoc } from './lib/content';
+import { ContentError, learnProblems, learnReviewed, legalProblems, markdownToDoc } from './lib/content';
 
 const contentDir = join(process.cwd(), 'src', 'content');
 const outDir = join(contentDir, 'generated');
@@ -60,6 +60,10 @@ if (legal.length > 0) {
   }
 }
 
+const learn = learnProblems(docs);
+for (const problem of learn) console.error(problem);
+if (learn.length > 0) failed = true;
+
 const legalSet = LEGAL_IDS.every((id) => ids.includes(id));
 const version = legalSet ? docs['legal/privacy.en']?.meta?.version : undefined;
 const index = [
@@ -76,6 +80,9 @@ const index = [
   '',
   "/** The legal files' version, equal to settings.consentVersion; the welcome screen uses it offline. */",
   `export const legalVersion: string | undefined = ${version === undefined ? 'undefined' : JSON.stringify(version)};`,
+  '',
+  '/** All four learn pages name their medical reviewer; production shows them only then (Q-099). */',
+  `export const learnReviewed: boolean = ${learnReviewed(docs)};`,
   '',
 ].join('\n');
 writeFileSync(join(outDir, 'index.ts'), index);

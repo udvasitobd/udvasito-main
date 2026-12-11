@@ -1,7 +1,8 @@
 /**
  * npm run copy:extract — regenerates src/i18n/en.json and bn.json from docs/specs.md (CLAUDE.md §4). The admin
  * copy (`admin.*` keys) goes to en.admin.json and bn.admin.json, loaded with the admin and volunteer screens (Q-071);
- * the map copy (`map.*`, `trip.*`) to en.map.json and bn.map.json, loaded with the map screens (Q-096).
+ * the map copy (`map.*`, `trip.*`) to en.map.json and bn.map.json, loaded with the map screens (Q-096);
+ * `learn.*` and the assistant's own words to en.info.json and bn.info.json (Q-099).
  *
  * - Every key gets English and Bangla; keys missing one language, conflicting duplicates and copy without a key are
  *   reported, and the script exits with code 1 if there are conflicts or missing languages.
@@ -11,11 +12,11 @@
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { buildDictionaries, parseSpecs, splitCopy, type CopyPart } from './lib/copy';
+import { buildDictionaries, COPY_PARTS, parseSpecs, splitCopy, type CopyPart } from './lib/copy';
 
 const root = process.cwd();
 const specsPath = join(root, 'docs', 'specs.md');
-const PARTS: readonly CopyPart[] = ['main', 'admin', 'map'];
+const PARTS: readonly CopyPart[] = ['main', ...(Object.keys(COPY_PARTS) as (keyof typeof COPY_PARTS)[])];
 const pathOf = (language: 'en' | 'bn', part: CopyPart) =>
   join(root, 'src', 'i18n', part === 'main' ? `${language}.json` : `${language}.${part}.json`);
 const reviewedPath = join(root, 'src', 'i18n', 'reviewed.json');
@@ -57,7 +58,8 @@ for (const [path, contents] of outputs) writeFileSync(path, contents);
 
 console.log(
   `Wrote ${Object.keys(result.en).length} keys to src/i18n/en.json and bn.json ` +
-    `(${Object.keys(en.admin).length} of them in *.admin.json, ${Object.keys(en.map).length} in *.map.json).`,
+    `(${Object.keys(en.admin).length} of them in *.admin.json, ${Object.keys(en.map).length} in *.map.json, ` +
+    `${Object.keys(en.info).length} in *.info.json).`,
 );
 print('Parse problems', issues);
 print('Keys missing a language', result.missing);
