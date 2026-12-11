@@ -42,6 +42,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       'android.permission.ACCESS_FINE_LOCATION',
       'android.permission.CAMERA',
       'android.permission.INTERNET',
+      // A shared trip goes on with the screen off (SCR-D08, Q-096): a location service with its own notice.
+      'android.permission.FOREGROUND_SERVICE',
+      'android.permission.FOREGROUND_SERVICE_LOCATION',
     ],
     blockedPermissions: [
       'android.permission.ACCESS_BACKGROUND_LOCATION',
@@ -74,7 +77,18 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       // White-only status-bar icon tinted with Signal red; default channel per specs §1.2.1 (Q-003).
       { icon: './assets/notification-icon.png', color: '#C1121F', defaultChannel: 'blood-requests' },
     ],
-    ['expo-location', { isAndroidBackgroundLocationEnabled: false, isAndroidForegroundServiceEnabled: false }],
+    // A shared trip runs as a location service while the app is in the background, started from the open app — so no
+    // "all the time" location permission (blocked above).
+    [
+      'expo-location',
+      {
+        isAndroidBackgroundLocationEnabled: false,
+        isAndroidForegroundServiceEnabled: true,
+        androidForegroundServiceIcon: './assets/notification-icon.png',
+      },
+    ],
+    // The Android map (MapLibre Native); no settings.
+    '@maplibre/maplibre-react-native',
     // Camera only for slip photos. (Do not set microphonePermission:false — it would strip RECORD_AUDIO, which voice
     // intake needs.)
     'expo-image-picker',

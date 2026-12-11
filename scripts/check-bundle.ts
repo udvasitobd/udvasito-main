@@ -1,12 +1,13 @@
 /**
- * `npm run bundle:check` — run after `npm run build:web` (CI does both). Fails when the initial web shell is over
- * the specs §7.1 budget, or when any phone number other than the VAL-03 format example is in the build output.
+ * `npm run bundle:check` — run after `npm run build:web` (CI does both). Reports the size of the initial web shell
+ * and of each lazy chunk (specs §7.1, no limit since Q-102), and fails when any phone number other than the VAL-03
+ * format example is in the build output.
  */
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { gzipSync } from 'node:zlib';
 
-import { checkBundle, initialScripts, SHELL_BUDGET_BYTES, type BundleFile } from './lib/bundle';
+import { checkBundle, initialScripts, type BundleFile } from './lib/bundle';
 
 const dist = join(process.cwd(), 'dist');
 
@@ -37,16 +38,12 @@ const files: BundleFile[] = walk(dist)
 const report = checkBundle(files);
 const kb = (n: number) => `${(n / 1024).toFixed(0)} KB`;
 
-console.log(`Initial web shell: ${kb(report.initialGzipBytes)} gzip with the start-up language file (budget ${kb(SHELL_BUDGET_BYTES)}).`);
+console.log(`Initial web shell: ${kb(report.initialGzipBytes)} gzip with the start-up language file.`);
 for (const f of files.filter((x) => x.path.endsWith('.js'))) {
   console.log(`  ${f.initial ? 'initial' : 'lazy   '}  ${kb(f.gzipBytes).padStart(7)}  ${f.path}`);
 }
 
 let failed = false;
-if (report.overBudget) {
-  console.error('✖ The initial web shell is over budget (specs §7.1). Lazy-load the new code or remove a dependency.');
-  failed = true;
-}
 if (report.phoneHits.length > 0) {
   // Print where, never the number itself (it may be the helpline).
   for (const hit of report.phoneHits) console.error(`✖ A phone number is in ${hit.path} (${hit.number.length} characters). Phone numbers must never ship in the app.`);

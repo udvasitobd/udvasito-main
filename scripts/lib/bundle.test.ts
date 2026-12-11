@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { checkBundle, initialScripts, isLanguageChunk, SHELL_BUDGET_BYTES } from './bundle';
+import { checkBundle, initialScripts, isLanguageChunk } from './bundle';
 
 const file = (path: string, text: string, gzipBytes = 100, initial = true) => ({ path, text, gzipBytes, initial });
 
@@ -10,7 +10,7 @@ describe('checkBundle', () => {
       file('index.html', '<html></html>'),
       file('entry.js', 'msg="Enter a Bangladeshi mobile number like 01712345678."; bn="০১৭১২৩৪৫৬৭৮-এর মতো"; h=7101637617190'),
     ]);
-    expect(report).toEqual({ initialGzipBytes: 200, overBudget: false, phoneHits: [] });
+    expect(report).toEqual({ initialGzipBytes: 200, phoneHits: [] });
   });
 
   it('flags any other phone number, in Latin or Bangla digits', () => {
@@ -21,10 +21,9 @@ describe('checkBundle', () => {
     ]);
   });
 
-  it('counts only initial files against the budget', () => {
-    const report = checkBundle([file('entry.js', '', SHELL_BUDGET_BYTES), file('sentry.js', '', 300_000, false)]);
-    expect(report.overBudget).toBe(false);
-    expect(checkBundle([file('entry.js', '', SHELL_BUDGET_BYTES + 1)]).overBudget).toBe(true);
+  it('counts only the initial files', () => {
+    const report = checkBundle([file('entry.js', '', 500_000), file('sentry.js', '', 300_000, false)]);
+    expect(report.initialGzipBytes).toBe(500_000);
   });
 
   it('adds the larger language dictionary, which loads at start', () => {
@@ -36,7 +35,6 @@ describe('checkBundle', () => {
       file('_expo/static/js/web/PeopleScreen-c2991a22.js', '', 2, false),
     ]);
     expect(report.initialGzipBytes).toBe(217);
-    expect(checkBundle([file('entry.js', '', SHELL_BUDGET_BYTES - 10), file('bn-a2aabdfc.js', '', 11, false)]).overBudget).toBe(true);
   });
 });
 

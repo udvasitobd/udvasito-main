@@ -8,7 +8,7 @@ import { api } from '@convex/_generated/api';
 import type { Id } from '@convex/_generated/dataModel';
 import { distanceKm } from '@convex/rules/places';
 import { useLocalSearchParams, type Href } from 'expo-router';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Linking, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
@@ -19,6 +19,10 @@ import { distanceWords } from '@/features/alerts/words';
 import { currentPoint, type Point } from '@/features/places/currentPoint';
 import { useLiveQuery } from '@/lib/useLiveQuery';
 
+import { MapCredit } from './MapCredit';
+import { MapPanel } from './MapPanel';
+import { placeMark, type Mark } from './marks';
+import { MarkIcon } from './Pins';
 import { TripPanel } from './TripPanel';
 import type { DonorMap } from './words';
 
@@ -34,9 +38,12 @@ function Place({ view }: { view: DonorMap }) {
   const where = [area !== name ? area : null, km !== null ? distanceWords(km, language, t) : null];
   return (
     <View className="gap-s3 rounded-md border border-line bg-app p-s4">
-      <View className="gap-s1">
-        <Text variant="heading">{name}</Text>
-        {where.some(Boolean) ? <Text tone="muted">{where.filter(Boolean).join(' · ')}</Text> : null}
+      <View className="flex-row items-center gap-s3">
+        <MarkIcon kind={place.kind} size={40} />
+        <View className="min-w-0 flex-1 gap-s1">
+          <Text variant="heading">{name}</Text>
+          {where.some(Boolean) ? <Text tone="muted">{where.filter(Boolean).join(' · ')}</Text> : null}
+        </View>
       </View>
       {place.kind === 'area' ? <Text>{t('map.areaOnly')}</Text> : null}
       {confirmed ? (
@@ -73,8 +80,9 @@ function WhereIAm({ place, me, onMe }: { place: Point; me: Point | null; onMe: (
   return (
     <View className="gap-s2">
       {me ? (
-        <View accessibilityLiveRegion="polite" className="rounded-md bg-surface p-s4">
-          <Text variant="bodyStrong">
+        <View accessibilityLiveRegion="polite" className="flex-row items-center gap-s3 rounded-md bg-surface p-s4">
+          <MarkIcon kind="me" />
+          <Text variant="bodyStrong" className="min-w-0 flex-1">
             {`${t('map.youAreHere')} · ${distanceWords(shortKm(distanceKm(me, place)), language, t)}`}
           </Text>
         </View>
@@ -97,13 +105,31 @@ function WhereIAm({ place, me, onMe }: { place: Point; me: Point | null; onMe: (
 
 export function DonorMapScreen() {
   const { t } = useTranslation();
+  const language = useLanguage();
   const { requestId } = useLocalSearchParams<{ requestId: string }>();
   // Errors (not found) go to the route's error screen.
   const view = useLiveQuery(api.maps.forDonor, { requestId: requestId as Id<'requests'> });
   const [me, setMe] = useState<Point | null>(null);
+  const [selected, setSelected] = useState<string | null>(null);
+
+  const place = view?.place;
+  const marks = useMemo((): Mark[] => {
+    if (!place) return [];
+    const own: Mark[] = me ? [{ key: 'me', kind: 'me', lat: me.lat, lng: me.lng, text: '' }] : [];
+    return [placeMark(place, language), ...own];
+  }, [place, me, language]);
 
   return (
-    <Screen title={t('map.placeTitle')} practice={view?.practice ?? false} backHref={`/alerts/${requestId}` as Href}>
+    <Screen
+      title={t('map.placeTitle')}
+      practice={view?.practice ?? false}
+      backHref={`/alerts/${requestId}` as Href}
+      pinned={
+        view ? (
+          <MapPanel marks={marks} selected={selected} onSelect={setSelected} fit={me ? `${me.lat},${me.lng}` : ''} />
+        ) : undefined
+      }
+    >
       {view === undefined ? <SkeletonCard /> : null}
       {view === null ? <Banner kind="info" title={t('alerts.closedItem')} text={t('publicRequest.closed')} /> : null}
       {view ? (
@@ -111,6 +137,7 @@ export function DonorMapScreen() {
           <Place view={view} />
           <TripPanel view={view} />
           <WhereIAm place={view.place} me={me} onMe={setMe} />
+          <MapCredit />
         </>
       ) : null}
     </Screen>

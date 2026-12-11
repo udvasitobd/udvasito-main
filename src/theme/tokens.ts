@@ -48,13 +48,32 @@ export const colors = {
   focus: {
     ring: '#1D4ED8',
   },
+  /** UDVASITO's own map look (src/features/map/mapStyle.ts): quiet land and water, so the marks stand out. */
+  map: {
+    land: '#F6F4EF',
+    homes: '#EFEBE4',
+    green: '#D9EBD0',
+    water: '#B5DBEA',
+    hospital: '#FBDDE0',
+    building: '#E4DFD6',
+    road: '#FFFFFF',
+    roadEdge: '#DCD7CD',
+    mainRoad: '#FFE3A8',
+    mainRoadEdge: '#E9C272',
+    rail: '#B9B4AA',
+    border: '#A9A3B5',
+    placeName: '#2B3A55',
+    roadName: '#5B6475',
+    waterName: '#2F6F8A',
+    halo: '#FFFFFF',
+  },
 } as const;
 
 /** Spacing scale (px / dp). */
 export const spacing = { 1: 4, 2: 8, 3: 12, 4: 16, 6: 24, 8: 32, 12: 48 } as const;
 
-/** Radius: 8 inputs/chips, 12 cards, 999 pills. */
-export const radius = { sm: 8, md: 12, pill: 999 } as const;
+/** Radius: 8 inputs/chips, 12 cards, 20 rows sliding over the map, 999 pills. */
+export const radius = { sm: 8, md: 12, sheet: 20, pill: 999 } as const;
 
 /** Minimum touch target and primary button height (dp). */
 export const touch = { min: 48, primaryButton: 52 } as const;

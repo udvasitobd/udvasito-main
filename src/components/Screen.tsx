@@ -55,9 +55,53 @@ type Props = {
   contentClassName?: string;
   /** Where the back button goes when there is no page to go back to (a link opened directly); Home by default. */
   backHref?: Href;
+  /** Stays in place, edge to edge, while the rows scroll under it (the map); beside the rows from 1024 px. */
+  pinned?: ReactNode;
 };
 
 const NARROW_HEADER = 420;
+/** The pinned part takes this much of the window's height, within limits; a lower window scrolls it with the rows. */
+const PINNED_PART = 0.44;
+const PINNED_MIN = 240;
+const PINNED_MAX = 480;
+const LOW_WINDOW = 560;
+
+/** The pinned part above its rows, whose rounded edge slides over it — or beside them in a wide window. */
+function WithPinned({
+  pinned,
+  wide,
+  windowHeight,
+  children,
+}: {
+  pinned: ReactNode;
+  wide: boolean;
+  windowHeight: number;
+  children: ReactNode;
+}) {
+  const height = Math.round(Math.min(PINNED_MAX, Math.max(PINNED_MIN, windowHeight * PINNED_PART)));
+  if (!wide && windowHeight < LOW_WINDOW) {
+    return (
+      <ScrollView className="flex-1 bg-app" keyboardShouldPersistTaps="handled">
+        <View style={{ height: PINNED_MIN }}>{pinned}</View>
+        {children}
+      </ScrollView>
+    );
+  }
+  return (
+    <View className={cn('flex-1', wide && 'flex-row-reverse')}>
+      <View className={wide ? 'flex-1' : undefined} style={wide ? undefined : { height }}>
+        {pinned}
+      </View>
+      <ScrollView
+        className={cn('bg-app', wide ? 'max-w-rows border-r border-line' : '-mt-s4 flex-1 rounded-t-sheet shadow-lg')}
+        contentContainerClassName="grow"
+        keyboardShouldPersistTaps="handled"
+      >
+        {children}
+      </ScrollView>
+    </View>
+  );
+}
 
 export function Screen({
   title,
@@ -69,9 +113,10 @@ export function Screen({
   wide = false,
   contentClassName,
   backHref = '/home',
+  pinned,
 }: Props) {
   const { t } = useTranslation();
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const main = useMainArea();
   const pad = width >= breakpoints.md ? 'px-s6' : 'px-s4';
   // Below this width the practice pill would squeeze the title to nothing, so it gets its own row under the header.
@@ -92,42 +137,48 @@ export function Screen({
       <SkipLink main={main} />
       <OfflineBanner />
       <UpdateBanner />
-      <View role="banner" className={cn('flex-row items-center gap-s2 border-b border-line bg-app py-s2', pad)}>
-        {root ? (
-          <View className="min-h-touch flex-row items-center gap-s2">
-            <LogoMark />
-            <Text variant="heading" tone="brand" accessibilityRole="header">
-              {title ?? t('common.appName')}
-            </Text>
-          </View>
-        ) : (
-          <>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t('common.back')}
-              onPress={back}
-              className="min-h-touch min-w-touch items-center justify-center rounded-pill active:bg-surface web:hover:bg-surface"
-            >
-              <ChevronLeft size={26} color={colors.text.primary} aria-hidden />
-            </Pressable>
-            {title ? (
-              <Text variant="heading" accessibilityRole="header" numberOfLines={2} className="min-w-0 flex-1">
-                {title}
+      <View role="banner" className="border-b border-line bg-app">
+        <View className={cn('flex-row items-center gap-s2 py-s2', pad)}>
+          {root ? (
+            <View className="min-h-touch flex-row items-center gap-s2">
+              <LogoMark />
+              <Text variant="heading" tone="brand" accessibilityRole="header">
+                {title ?? t('common.appName')}
               </Text>
-            ) : null}
-          </>
-        )}
-        {root || !title ? <View className="flex-1" /> : null}
-        {practice && !narrow ? <PracticeBadge /> : null}
-        <LanguageToggle />
-      </View>
-      {practice && narrow ? (
-        <View className={cn('items-center border-b border-line bg-app py-s1', pad)}>
-          <PracticeBadge />
+            </View>
+          ) : (
+            <>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t('common.back')}
+                onPress={back}
+                className="min-h-touch min-w-touch items-center justify-center rounded-pill active:bg-surface web:hover:bg-surface"
+              >
+                <ChevronLeft size={26} color={colors.text.primary} aria-hidden />
+              </Pressable>
+              {title ? (
+                <Text variant="heading" accessibilityRole="header" numberOfLines={2} className="min-w-0 flex-1">
+                  {title}
+                </Text>
+              ) : null}
+            </>
+          )}
+          {root || !title ? <View className="flex-1" /> : null}
+          {practice && !narrow ? <PracticeBadge /> : null}
+          <LanguageToggle />
         </View>
-      ) : null}
+        {practice && narrow ? (
+          <View className={cn('items-center border-t border-line py-s1', pad)}>
+            <PracticeBadge />
+          </View>
+        ) : null}
+      </View>
       <View {...main} className="flex-1 web:outline-none">
-        {scroll ? (
+        {pinned ? (
+          <WithPinned pinned={pinned} wide={width >= breakpoints.lg} windowHeight={height}>
+            {body}
+          </WithPinned>
+        ) : scroll ? (
           <ScrollView className="flex-1 bg-app" contentContainerClassName="grow" keyboardShouldPersistTaps="handled">
             {body}
           </ScrollView>

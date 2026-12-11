@@ -82,7 +82,7 @@ docs/                         all SpecPilot documents
 | EAS build profiles | `development` (dev client, internal), `preview` (APK, channel `preview`, points at **staging**), `production` (APK, channel `production`, points at **production**) |
 | Environment per build | `EXPO_PUBLIC_CONVEX_URL`, `EXPO_PUBLIC_CONVEX_SITE_URL`, `EXPO_PUBLIC_SENTRY_DSN` set per EAS profile; web uses the same names from the Cloudflare Worker build variables (ADR-024) |
 | Android notification channel | id `blood-requests`, importance MAX, sound default, vibration on, lock-screen visibility PUBLIC — safe because alert text never contains names or numbers (P-13), and a donor should see "B+ needed · 3 km" without unlocking — created at first launch |
-| Permissions declared | `POST_NOTIFICATIONS`, `RECORD_AUDIO`, `ACCESS_COARSE_LOCATION`, `ACCESS_FINE_LOCATION`, `CAMERA` (slip photo), `INTERNET`. No background location, no contacts, no SMS, no call-log permissions |
+| Permissions declared | `POST_NOTIFICATIONS`, `RECORD_AUDIO`, `ACCESS_COARSE_LOCATION`, `ACCESS_FINE_LOCATION`, `CAMERA` (slip photo), `INTERNET`, `FOREGROUND_SERVICE` + `FOREGROUND_SERVICE_LOCATION` (a shared trip's location service, SCR-D08, Q-096). No background location, no contacts, no SMS, no call-log permissions |
 
 ### 1.3 Design system
 
@@ -140,7 +140,7 @@ Spacing scale 4/8/12/16/24/32/48 px. Screen padding 16 (mobile) / 24 (≥ 768 px
 | `CMP-ComponentToggle` | Segmented: "Whole blood" / "Platelets"; + "Dengue patient" chip that selects Platelets. |
 | `CMP-NeededByPicker` | Chips: Now (urgent) / Today / Tomorrow / Pick date & time. |
 | `CMP-PlacePicker` | Entry points: "Use my current location" button (nearest hospitals), hospital search (names + aliases), "My place isn't in the list" (thana + text). **"Drop a pin on the map" only when `features.pinMap` is on** (if-time, D-R2 — MapLibre is installed only when this is built). Shows the chosen place as a card with Change. |
-| `CMP-Map` | A MapLibre map of OpenStreetMap data from OpenFreeMap (ADR-012), used by SCR-M11 and SCR-D08. Markers and circles come from the screen; it opens fitted around them, can be moved and zoomed (buttons ≥ 48 dp named `map.zoomIn` / `map.zoomOut`; one-finger drag scrolls the page, two fingers move the map) and shows the OpenStreetMap credit. Its accessible name is `map.label`: everything on it also stands in the list on the page, so nothing depends on seeing the map. Its code loads only when a map screen opens |
+| `CMP-Map` | A MapLibre map of OpenStreetMap data from OpenFreeMap (ADR-012) in UDVASITO's own colours, used by SCR-M11 and SCR-D08. It stays in place at the top while the rows slide over it (about 44 % of the window's height, 240–480 px); from 1024 px it fills the space beside the rows; in a window lower than 560 px it scrolls with them. So one finger moves the map. Its marks are the app's own pictures (hospital pin, thana circle, count bubble, donor drop, donor on the way with a dotted curve to the place, "You are here" dot) — the same pictures lead the rows. It opens fitted around them; buttons ≥ 48 dp `map.zoomIn` / `map.zoomOut` / `map.showAll`; tapping a row (`map.rowHint`) moves the map to its mark. Donors on the way glide to a new position; with "reduce motion" nothing glides or flies. Street and place names: in the reader's language on the web; in English on Android, whose map can't join Bangla letters. Credit: `map.creditShort` on the map, `map.credit` as a link to openstreetmap.org/copyright under the rows. Its accessible name is `map.label`: everything on it also stands in the list on the page, so nothing depends on seeing the map. Its code loads only when a map screen opens; if the picture can't load, `map.failed` with **Try again** (`common.retry`) takes its place |
 | `CMP-AISuggestedField` | Wraps any form field filled by AI: small sparkle icon + label "AI suggested" until the user edits or confirms the field. |
 | `CMP-SafetyCard` | Fixed copy `safety.money` with shield icon; shown at every number reveal. |
 | `CMP-StatusTimeline` | Vertical steps for a request (posted → notified → opened → accepted → covered → closed) with counts and times. |
@@ -677,7 +677,7 @@ Template per screen: **Purpose · Layout (top → bottom) · Copy · States · B
 **States:** loading — skeleton; location refused — `trip.refused`; location not found — `trip.notFound`; offline — the next position is sent when the connection is back; ended by the server — the banner for the reason (`trip.ended.*`).
 **Events:** `trip_started`, `trip_ended{reason: arrived | stopped | withdrew | closed | blocked | expired | deleted}` — never a position.
 
-**Copy (SCR-M11 and SCR-D08; its own lazily loaded files `en.map.json` / `bn.map.json`, so the first load stays inside the §7.1 budget):**
+**Copy (SCR-M11 and SCR-D08; its own lazily loaded files `en.map.json` / `bn.map.json`, so the first load stays small, §7.1):**
 | Key | English | বাংলা |
 |---|---|---|
 | `map.title` | Donors near you | কাছের রক্তদাতা |
@@ -685,6 +685,10 @@ Template per screen: **Purpose · Layout (top → bottom) · Copy · States · B
 | `map.label` | Map. The list on this page has the same information. | মানচিত্র। এই পাতার তালিকায় একই তথ্য আছে। |
 | `map.zoomIn` | Zoom in | কাছে আনুন |
 | `map.zoomOut` | Zoom out | দূরে নিন |
+| `map.showAll` | Show everything | সব দেখান |
+| `map.rowHint` | Shows it on the map | মানচিত্রে দেখায় |
+| `map.credit` | Map: © OpenStreetMap contributors, OpenMapTiles and OpenFreeMap | মানচিত্র: © OpenStreetMap-এর অবদানকারীরা, OpenMapTiles ও OpenFreeMap |
+| `map.creditShort` | © OpenStreetMap · OpenMapTiles · OpenFreeMap | © OpenStreetMap · OpenMapTiles · OpenFreeMap |
 | `map.failed` | The map picture couldn't load. The list below has the same information. | মানচিত্রের ছবি লোড করা যায়নি। নিচের তালিকায় একই তথ্য আছে। |
 | `map.yourDonors` | Donors who said yes | যাঁরা রাজি হয়েছেন |
 | `map.donorFrom` | {{name}} · from {{area}} | {{name}} · {{area}} থেকে |
@@ -2329,7 +2333,7 @@ AI problems are **never** thrown as errors; `intake.parse` and `assistant.ask` r
 | Metric | Target | How measured |
 |---|---|---|
 | Web landing `/` on Lighthouse mobile ("Slow 4G", mid-tier device) | LCP ≤ 3.0 s · INP ≤ 200 ms · CLS ≤ 0.1 · Performance score ≥ 70 · Accessibility score ≥ 95 | Lighthouse CI on the Cloudflare preview URL |
-| Web app shell JS (gzip) | ≤ 600 KB initial; map, assistant and admin code **lazy-loaded** | Bundle report in CI |
+| Web app shell JS (gzip) | Reported, no fixed limit (Q-102); map, assistant and admin code **lazy-loaded**; first screen ≤ 3 s | Bundle report in CI |
 | Android cold start → Home interactive | ≤ 3 s on the slowest test phone (POCO M2, Android 10 class — Q-038) | Manual timing, QA checklist |
 | APK size | ≤ 45 MB (universal APK) | Build output |
 | `requests.create` server time | p95 ≤ 1.5 s | Convex logs |
@@ -2442,6 +2446,7 @@ These are design details not settled by earlier documents. SpecPilot proposes; a
 
 | Version | Date | Change |
 |---|---|---|
+| 1.5 | 2026-12-12 | The map drawn (Q-102): `CMP-Map` stays at the top with the rows sliding over it, own marks, rows move the map, `map.showAll` / `map.rowHint` / `map.credit` / `map.creditShort`; Android permissions for the trip's location service; §7.1 web size reported, no limit |
 | 1.4 | 2026-12-11 | Map view and shared trip (F-409, F-410, Q-096): SCR-M11, SCR-D08, `CMP-Map`, table `trips`, `consents.live_trip`, `responses.arrivedAt`, settings S-38–S-42, switches `mapView` / `liveTrip`, `maps.*`, `trips.*`, `rules/map.ts` |
 | 1.3 | 2026-11-27 | Web address `udvasito.com` everywhere (ADR-023, Q-002); Android notification channels fixed as `blood-requests` (MAX, urgent templates NTF-01/02/07/08/16) + `updates` (default) — §6.8 aligned with §1.2.1 (Q-003) |
 | 1.2 | 2026-11-23 | Step 8 decisions: §1.9 real-platform rule and the user-facing rename **demo area → practice area** (code names unchanged); D-R1 in-person verification (SCR-V06, VAL-26, 3 functions, `ERR_SELF_VERIFICATION`, schema, setting `inPersonVerificationsPerDay`, admin undo); D-R2 pin map behind `features.pinMap`; D-R3 helpline fetched on tap (`GET /public/helpline`, `support.helpline`, `useHelpline()`, removed from 404); D-R4 practice sign-in (SCR-O02, SCR-A09 rewritten — real phones and real numbers only, VAL-27, auth rules); D-R5 pilot consent version; `public.appConfig` (how the app reads public settings — was missing) |

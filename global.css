@@ -1,3 +1,19 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* The web map (src/features/map/MapCanvas.web.tsx): only the parts of maplibre-gl.css we use — no controls or popups,
+   we draw our own. `.maplibregl-canary` tells the library its CSS is here. */
+.maplibregl-canary { background-color: salmon; }
+.maplibregl-map { overflow: hidden; position: relative; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; }
+.maplibregl-canvas { position: absolute; left: 0; top: 0; }
+.maplibregl-canvas:focus-visible { outline: 3px solid #1D4ED8; outline-offset: -3px; }
+.maplibregl-canvas-container.maplibregl-interactive { cursor: grab; }
+.maplibregl-canvas-container.maplibregl-interactive:active { cursor: grabbing; }
+.maplibregl-canvas-container.maplibregl-touch-zoom-rotate,
+.maplibregl-canvas-container.maplibregl-touch-zoom-rotate .maplibregl-canvas { touch-action: pan-x pan-y; }
+.maplibregl-canvas-container.maplibregl-touch-drag-pan,
+.maplibregl-canvas-container.maplibregl-touch-drag-pan .maplibregl-canvas { touch-action: pinch-zoom; }
+.maplibregl-canvas-container.maplibregl-touch-zoom-rotate.maplibregl-touch-drag-pan,
+.maplibregl-canvas-container.maplibregl-touch-zoom-rotate.maplibregl-touch-drag-pan .maplibregl-canvas { touch-action: none; }
+.maplibregl-marker { position: absolute; top: 0; left: 0; will-change: transform; cursor: pointer; }
