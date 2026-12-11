@@ -17,10 +17,10 @@ _Last updated: Sat 12 Dec 2026._
 | 1 | Load the hospital list into the test website | 👉 39 | 2 min |
 | 2 | Send the message to the **law teacher** and to the **doctor** (the answers take days, so send them today) | [Jobs with people](https://claude.ai/artifact/PJT9GL12qaHMyQ63Tw2L6v) 1 and 2 | 20 min |
 | 3 | New Gemini key, helpline number, test Telegram bot | 👉 37, 4, 3 | 15 min |
-| 4 | Sign in again, volunteer approval, release 6 on the phone | 👉 36, 38, 35 | 10 min |
+| 4 | Sign in again, volunteer approval, the **new test app** on the three phones | 👉 36, 38, 44 | 40 min |
 | 5 | Five Chattogram hospitals Claude couldn't find on a map | 👉 40 | 15 min |
 | 6 | Three-phone test with two helpers, then the volunteer test | 👉 8, 10 | 1 hour |
-| 7 | The extra features, one at a time | 👉 19 – 28, 34, 41, 43 | 10–30 min each |
+| 7 | The extra features, one at a time (the map: 👉 45) | 👉 19 – 28, 34, 41, 43, 45 | 10–40 min each |
 | 8 | Website install, speed score, GitHub's own test | 👉 16, 17 | 30 min |
 | 9 | Volunteers, the first campus drive, social pages | [Jobs with people](https://claude.ai/artifact/PJT9GL12qaHMyQ63Tw2L6v) 5 – 8 | spread over days |
 | 10 | Usability test | [Jobs with people](https://claude.ai/artifact/PJT9GL12qaHMyQ63Tw2L6v) 9 and 10 | before judging |
@@ -32,7 +32,7 @@ club, launch post). Only you can open it. Change the Status there as you go.
 **Ready for you (private pages, only you can open them):** the [slides for the judges](https://claude.ai/artifact/Hk1a5RTss8yD4bxcnhmzng) and the
 [campus poster and practice cards](https://claude.ai/artifact/KCjsxLhBn8en1gA8JAWRZq).
 
-**Next for Claude:** the map is drawn (PR on its way); then a new Android test app (the one build you said yes to) and a polish round for the whole app (own icons, smooth movement).
+**Next for Claude:** the map, the new test app and the new look (own icons, smooth movement) are done; Claude waits for your answers from 👉 44 and 45.
 
 > 🔒 **Golden rules**
 > 1. **Never enter a credit/debit card** on any website for this project. If a site asks for a card, stop and tell Claude.
@@ -49,6 +49,77 @@ club, launch post). Only you can open it. Change the Status there as you go.
 ---
 
 ## 👉 Do now
+
+### 👉 44. Put the new test app on your phones (about 10 minutes per phone — ready now)
+**What it is:** the map and "keep sharing my trip with the screen off" need new parts inside the app, and an update over
+the internet can't add those. So this time you install a new app file (APK) **over** the old test app. Your sign-in and
+settings stay. The old test app gets **no more updates** after today, so do this on all three test phones (iQOO Z10
+Turbo Pro, POCO M2, Redmi Note 12).
+1. On the **phone**, open **Chrome** and go to the build page:
+   **https://expo.dev/accounts/udvasitos-team/projects/udvasito/builds/9a3b5d35-33c3-4fb1-b8f8-850cdd23adfe**
+   If Expo asks you to log in, tap **Continue with Google** and pick the team Gmail.
+2. Tap **Install** (or the download button). Chrome downloads a file ending in **.apk**. If Chrome warns "this type of
+   file can harm your device", tap **Download anyway**: it is our own app.
+3. Open the downloaded file (tap the notification, or Chrome menu ⋮ → **Downloads**).
+4. Android asks **"Do you want to install an update to this existing app?"** → **Install** (or **Update**). If it asks to
+   allow Chrome to install unknown apps: **Settings** → switch on **Allow from this source** → back. If **Google Play
+   Protect** says "unsafe app blocked": **More details** → **Install anyway**.
+5. Open **UDVASITO** ✔ you are still signed in.
+6. **The new look (release 7, already sent):** close the app completely (swipe it away from the recent-apps screen),
+   open it, close it, open it again ✔ the bar **"New version available"** → **What's new** ✔ one
+   line: **"A fresh look: the app's own icons, and smoother movement when you switch tabs and press buttons. …"** →
+   **Update now** ✔ the tab bar has the new icons (a drop in each); tapping a tab makes its icon hop with a soft pink pill
+   behind it; buttons press in a little.
+7. Optional: phone **Settings** → **Accessibility** → **Remove animations** (the name differs a little per phone) on →
+   open the app ✔ nothing hops, slides or presses in. Switch it off again.
+
+Tell Claude: **"new app installed"** (and on which phones) — or what you saw instead (a photo helps; never one that
+shows a phone number).
+
+### 👉 45. Check the map and the trip (about 40 minutes — two phones with the new app from 👉 44, best with a helper)
+**What it is:** a family sees, on a map, the areas where donors are ready (numbers only, never who), and later the donors
+who said yes. A donor sees where the hospital is. A donor on the way can share their trip; it keeps going with the
+screen off. You need: **phone 1** (the person asking for blood) and **phone 2** (a donor account: donor profile set up,
+number verified, **available**, same blood group as the request). Both signed in on the **test** app.
+
+**A. Switch the two features on (test server only, 3 minutes)** — as in 👉 19 A, run **setFeature** twice:
+```
+{"feature": "mapView", "enabled": true, "reason": "QA on the test website"}
+```
+```
+{"feature": "liveTrip", "enabled": true, "reason": "QA on the test website"}
+```
+✔ Each answer lists all switches with that one `true`.
+
+**B. The family's map (phone 1)**
+1. **Request blood now** → phone 2's blood group → a hospital in Chattogram → **Post request**.
+2. On the request page, under the search progress: **See the map** ✔ a map at the top with the hospital pin (a cross) and
+   circles for the thanas with numbers ("Fewer than … donors" when there are only a few); the list slides up over the map.
+3. Move the map with **one finger** ✔ it moves, the page doesn't. Tap **+**, **−** and **Show everything** ✔ each works.
+4. Tap a row in the list ✔ the map flies there. Move the map away, tap the same row again ✔ it flies back.
+5. Street names on the map are in **English** on Android (expected — Android maps can't join Bangla letters); our own
+   marks and the list follow the app's language.
+
+**C. The donor's map (phone 2)**
+1. The blood-request alert arrives → open it → **See the map** ✔ **Where to go** with the hospital.
+2. **Show where I am** → allow location **While using the app** ✔ a blue dot **You are here**.
+
+**D. The trip (phone 2, then phone 1)**
+1. Phone 2: **I can help** → **Share my trip** → ✔ a sheet **"Share your trip with the family?"** with five points → tick
+   **"I agree to share my position during this trip."** → **Start sharing** ✔ a notification **"Sharing your trip"**.
+2. Phone 2: go more than **500 metres** from where you started (walk, rickshaw or bike — nothing is sent closer than that,
+   so the family never learns where the donor lives). On the way, **turn the screen off** for two minutes, and once
+   **swipe the app away** from the recent-apps screen ✔ the notification stays.
+3. Phone 1: open the map again ✔ a navy scooter mark on a dotted curve towards the hospital, and a row **"… is on the
+   way"** with **"… km from the hospital"**; it moves to a new place every so often.
+4. Phone 2: open UDVASITO → **Stop sharing** ✔ **"Sharing has ended. Your position is deleted."** Phone 1 ✔ the scooter
+   is gone.
+
+**E. Finish:** phone 1 → the request → **No longer needed**. Then switch both features off again (as A, with
+`"enabled": false` and the reason `"QA finished"`).
+
+Tell Claude: **"map checked"** and what you saw on each phone — especially D2 (did the trip keep going with the screen off
+and after swiping the app away?) and any text cut off inside a map mark.
 
 ### 👉 39. Load the hospital list into the test website (2 minutes, computer)
 **What it is:** the list is ready: 114 hospitals and blood banks, 44 of them in Chattogram, every map pin checked. The test
@@ -639,18 +710,6 @@ correct.)
 **D. Switch both off again** — the two texts of step A with `"enabled": false` and the reason `"QA finished"`.
 
 Tell Claude: **"assistant check done"**, or what looked wrong.
-
-### 👉 35. Get release 6 on your phone (about 3 minutes, phone — ready now)
-**What it is:** the test app on your phone gets all the P7 work by an update over the internet — no new APK to
-install. You will see nothing new yet: every new feature stays switched off until it is checked (👉 21 – 34).
-1. Open the **UDVASITO** test app, then close it completely (swipe it away from the recent-apps screen) and open it
-   again. ✔ A bar **"New version available"** appears at the top. (No bar? Close and open it once more — the phone
-   downloads the update on one start and offers it on the next.)
-2. Press **"What's new"** ✔ one line: **"Behind the scenes: new features for donors, volunteers and the team are
-   ready. Each one appears after the team has tested it."** (in Bangla if the app is in Bangla).
-3. Press **"Update now"** ✔ the app restarts in a second or two and the bar is gone.
-
-Tell Claude: **"release 6 is on the phone"** — or what you saw instead (a photo helps).
 
 ### 👉 16. Install the website like an app, and its speed score (about 10 minutes, computer)
 _Claude checked the pages (A) and GitHub's checks (D) on 10 Dec. The Lighthouse tool is not installed for Claude, so C is yours._
