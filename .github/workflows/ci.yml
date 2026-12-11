@@ -1,6 +1,6 @@
 # CI (ADR-019, build-prompts P0 item 11): every push and pull request.
 # Type check, lint (incl. the i18n no-literal-string rule), copy keys vs specs, Vitest + convex-test,
-# production dependency audit (specs §7.4), web build + bundle check (specs §7.1 budget; no phone numbers shipped),
+# production dependency audit (specs §7.4), web build + bundle check (specs §7.1 size reported; no phone numbers shipped),
 # secrets audit of the whole git history (roadmap P6; the repository is public).
 name: CI
 
@@ -62,5 +62,5 @@ jobs:
           EXPO_PUBLIC_CONVEX_SITE_URL: ${{ vars.EXPO_PUBLIC_CONVEX_SITE_URL || 'https://ci-bundle-check.convex.site' }}
           EXPO_PUBLIC_APP_ENV: ci
 
-      - name: Bundle check (size budget, no phone numbers)
+      - name: Bundle check (size report, no phone numbers)
         run: npm run bundle:check

@@ -2548,3 +2548,17 @@ no longer counts ("we will modify it later"). Choices made while drawing the map
    number. The map's code (about 300 KB gzip) loads only when a map opens. The first screen ≤ 3 s stays the goal. **Applied.**
 
 Status: 🟦 applied, reversible.
+
+### Q-103 · 2026-12-12 · P7 · Own icons and motion across the app
+The developer asked for the app and website to be interactive and smooth, with custom icons ("we will modify it later").
+
+1. **Icons.** (a) Keep lucide everywhere; (b) our own set where people look first, lucide for the rest; (c) replace every
+   icon. **Applied: (b).** Tab bar (Home, My requests, Donate, Volunteer, Admin, More), Home's "Need blood" button, alerts
+   row and donor card, and the landing page's two main buttons. One family: 24 grid, round 2 px lines, a blood drop in each;
+   the picked tab fills in and its line gets heavier (not colour alone). Drawn in code (`react-native-svg`, already used).
+2. **Motion.** The picked tab's soft pill grows and its icon hops (a spring); tabs slide briefly when switched; buttons press
+   in to 97 %; on the web a page's content rises 10 px into place in 240 ms (no fade, so text never shows half-drawn).
+   Android pages keep their own slide. All of it is off with "reduce motion", and the web reads that setting at once.
+   **Applied.**
+
+Status: 🟦 applied, reversible; shapes and timings can change later without touching product rules.
