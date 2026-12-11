@@ -2529,3 +2529,22 @@ PRD §6.1 lets AI choose **and rephrase** FAQ entries. Six points were open whil
 "Common answers are cached" (PRD §6.3) is met without a cache: the FAQ's own questions and the listed ones are answered
 without AI. Practice accounts may use the assistant (the FAQ holds no personal data); their AI log rows are marked practice.
 Status: 🟦 applied, reversible; point 5 waits for the law teacher.
+
+### Q-102 · 2026-12-12 · P7 · The map drawn: how it looks and moves
+The developer asked for an app and website that are interactive and smooth, with custom icons, and said the web size limit
+no longer counts ("we will modify it later"). Choices made while drawing the map (Q-096 (b)):
+
+1. **Layout.** (a) The map scrolls with the page and needs two fingers; (b) the map stays at the top and the rows slide over it,
+   like ride apps; side by side from 1024 px. **Applied: (b).** One finger moves the map, nothing fights the page's scroll. In
+   a very low window (landscape phone) the map scrolls with the rows so they stay reachable.
+2. **Marks.** Our own pictures (hospital pin with a cross, thana circle, green count bubble sized by the number, red drop for a
+   donor who said yes, navy scooter for one on the way with a dotted curve — not streets, which we don't know — and a blue dot
+   for "You are here"). The rows use the same pictures, and tapping a row moves the map to its mark. **Applied.**
+3. **Base-map names on Android.** MapLibre Native can't join Bangla letters, so Android shows street and place names in English;
+   our marks and rows are in the reader's language. The web map shows Bangla names with our own font. **Applied.**
+4. **Motion.** Marks pop in, a picked one grows, donors on the way glide to a new position, the map flies to a picked row. All of
+   it stops with "reduce motion". **Applied.**
+5. **Web size.** The 600 KB first-load limit (specs §7.1) is dropped; the check reports the size and still fails on any phone
+   number. The map's code (about 300 KB gzip) loads only when a map opens. The first screen ≤ 3 s stays the goal. **Applied.**
+
+Status: 🟦 applied, reversible.

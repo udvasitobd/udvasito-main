@@ -32,7 +32,7 @@ club, launch post). Only you can open it. Change the Status there as you go.
 **Ready for you (private pages, only you can open them):** the [slides for the judges](https://claude.ai/artifact/Hk1a5RTss8yD4bxcnhmzng) and the
 [campus poster and practice cards](https://claude.ai/artifact/KCjsxLhBn8en1gA8JAWRZq).
 
-**Next for Claude:** the map itself (Q-096). It needs your yes first; Claude asks in the chat.
+**Next for Claude:** the map is drawn (PR on its way); then a new Android test app (the one build you said yes to) and a polish round for the whole app (own icons, smooth movement).
 
 > 🔒 **Golden rules**
 > 1. **Never enter a credit/debit card** on any website for this project. If a site asks for a card, stop and tell Claude.
