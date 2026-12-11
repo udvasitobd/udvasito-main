@@ -1,18 +1,19 @@
 /**
  * SCR-A12 · FAQ · `/admin/faq` (F-907, US-A09, Q-090; while `features.faqUi` is on). The questions and answers the
  * "Can I donate?" assistant will answer from: Drafts and Approved tabs (newest first), **Add question**, and a tap on
- * an entry to change it, approve it (super-admin), move it back to Drafts or delete a draft (`FaqSheet`). Gate: admins
- * (G-admin); the server answers nothing while the switch is off or for a practice account.
+ * an entry to change it, approve it (super-admin), move it back to Drafts or delete a draft (`FaqSheet`). While entries
+ * of data/faq.csv are missing, Drafts offers to add them (Q-101). Gate: admins (G-admin); the server answers nothing while the switch is off or for a practice account.
  */
 import { api } from '@convex/_generated/api';
-import { useQuery } from 'convex/react';
+import { useMutation, useQuery } from 'convex/react';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
-import { Banner, Button, Chip, Screen, SegmentedTabs, SkeletonCard, Text, useLanguage } from '@/components';
-import { Plus } from '@/components/icons';
-import { formatDhakaDate } from '@/lib/dates';
+import { Banner, Button, Chip, Screen, SegmentedTabs, SkeletonCard, Text, useLanguage, useToast } from '@/components';
+import { FileText, Plus } from '@/components/icons';
+import { formatDhakaDate, toBanglaDigits } from '@/lib/dates';
+import { errorMessage, errorText } from '@/lib/errors';
 
 import { FaqSheet, type FaqEntry } from './FaqSheet';
 
@@ -64,6 +65,7 @@ export function FaqScreen() {
         ]}
       />
       <Button label={t('admin.faq.add')} icon={Plus} onPress={() => setEditing('new')} />
+      {tab === 'draft' && data && data.prepared > 0 ? <AddPrepared count={data.prepared} /> : null}
       {content}
       {editing && data ? (
         <FaqSheet
@@ -73,6 +75,46 @@ export function FaqScreen() {
         />
       ) : null}
     </Screen>
+  );
+}
+
+/** Q-101: the prepared questions (data/faq.csv), all at once, as drafts. */
+function AddPrepared({ count }: { count: number }) {
+  const { t } = useTranslation();
+  const language = useLanguage();
+  const toast = useToast();
+  const add = useMutation(api.admin.faq.addPrepared);
+  const [busy, setBusy] = useState(false);
+  const [failure, setFailure] = useState<string | null>(null);
+  const label = t('admin.faq.addPrepared', { count });
+
+  const run = async () => {
+    setFailure(null);
+    setBusy(true);
+    try {
+      await add({});
+      toast.show(t('admin.faq.preparedAdded'));
+    } catch (error) {
+      setFailure(errorText(errorMessage(error), t, language));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <View className="gap-s2">
+      <Button
+        label={language === 'bn' ? toBanglaDigits(label) : label}
+        variant="secondary"
+        icon={FileText}
+        loading={busy}
+        onPress={() => void run()}
+      />
+      <Text variant="small" tone="muted">
+        {t('admin.faq.preparedNote')}
+      </Text>
+      {failure ? <Banner kind="error" text={failure} /> : null}
+    </View>
   );
 }
 

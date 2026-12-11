@@ -1,7 +1,7 @@
 /**
- * SCR-M10 · More. Rows for features that are not built yet stay hidden (specs §1.9): Can I donate? joins when its screen
- * exists. Learn and Dengue & platelets show with `features.learnPages` (Q-099). "Apply to volunteer" shows to members (SCR-V01; a pending or rejected
- * application is seen there too). "Download / install app" shows on the web always and in the Android app once a
+ * SCR-M10 · More. Rows for features that are switched off stay hidden (specs §1.9): Can I donate? shows with
+ * `features.assistant` (Q-101), Learn and Dengue & platelets with `features.learnPages` (Q-099). "Apply to volunteer"
+ * shows to members (SCR-V01; a pending or rejected application is seen there too). "Download / install app" shows on the web always and in the Android app once a
  * release is published (`settings.apkUrl`, Q-073) — before that the page would be empty there.
  * "Verify someone in person" (SCR-V06) is here for admins (specs) and, until the Volunteer tab exists, for volunteers.
  */
@@ -12,7 +12,7 @@ import { Platform } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { HelplineButton, ListGroup, ListRow, Screen } from '@/components';
-import { Download, Droplet, FileText, HandHeart, Info, Settings, ShieldCheck } from '@/components/icons';
+import { Download, Droplet, FileText, HandHeart, Info, MessageCircle, Settings, ShieldCheck } from '@/components/icons';
 import { SignOutButton } from '@/features/account/SignOutButton';
 import { useAppConfig } from '@/lib/appConfig';
 import { useLearnPages } from '@/lib/learnPages';
@@ -36,6 +36,9 @@ export default function More() {
           />
         ) : null}
         <ListRow label={t('settings.title')} icon={Settings} onPress={() => router.push('/settings')} />
+        {config?.features.assistant ? (
+          <ListRow label={t('assistant.title')} icon={MessageCircle} onPress={() => router.push('/assistant')} />
+        ) : null}
         {learn ? <ListRow label={t('more.learn')} icon={FileText} onPress={() => router.push('/learn')} /> : null}
         {learn ? (
           <ListRow label={t('more.dengue')} icon={Droplet} onPress={() => router.push('/learn/dengue')} />
