@@ -77,7 +77,9 @@ These strings are needed but specs has no exact English + Bangla text. Until the
 **Recommendation:** member 3 (Bangla content) writes 1, 3, 5 and the no-count variant of 6 in both languages; 2 and 4 stay as
 they are; 7 stays as it is unless the team wants keys. Then `npm run copy:extract` picks them up from specs.
 **Answer (2026-11-27, developer): "do the recommendations"** → 2, 4 and 7 stay as they are; member 3 writes 1, 3, 5 and the no-count variant of 6 (team job in for_me.md).
-Status: ⏳ waiting for member 3's copy (1, 3, 5, 6)
+**Update (2026-12-11):** Claude writes the rest itself, in standard Bangla (Q-014 rule), and the developer reads it in the
+“Bangla to check” list. 1 and 5 are already in the app.
+Status: 🟦 3 (skip link) and 6 (offline text without the count) still to add
 
 ### Q-006 · 2026-11-27 · P0 · Small additions made to the specs contracts (please confirm)
 1. `public.appConfig` (specs §6.1) also returns **`helplineAvailable: boolean`** (true when `fallbackContactPhone` is
@@ -2401,7 +2403,7 @@ Options:
 **Recommendation (b).** It is a new copy string (EN + BN), so it waits for the developer's yes. Nothing is changed
 until then.
 
-### Q-096 · 2026-12-11 · P7 · Map view: donors near the patient, the patient's place for the donor (switch `pinMap`)
+### Q-096 · 2026-12-11 · P7 · Map view: donors near the patient, the patient's place for the donor (switches `mapView`, `liveTrip`)
 Asked by the developer: an "Uber-like" map. The requester sees the nearest donors around the patient's area; the donor
 sees where the patient is and finds the way easily.
 
