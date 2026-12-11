@@ -121,7 +121,7 @@ donation, and the donor would have to wait months for the next one.
 | Is this a demo? | No. It is the live platform. Only the request you posted was practice. |
 | Where do the numbers on the dashboard come from? | From events the app records when something really happens. Nobody types them in. |
 | What stops fake requests? | Verified phone numbers, a limit on open requests, reports, volunteers who check, and hospital slips a volunteer looks at. |
-| Who can see a donor's number? | Only the family that donor said yes to. An admin needs a written reason, and it is logged. |
+| Who can see a donor's number? | The family that donor said yes to. A volunteer sees it only if that donor allowed it, an admin only with a written reason. Every look is logged. |
 | What does AI do? | It fills in a form that a person checks. It never chooses who is contacted and gives no medical advice. |
 | Is it a blood bank? | No. It connects people. The hospital's blood bank tests the blood and decides. |
 | What does it cost? | Nothing for users. It runs on free tiers. |

@@ -20,16 +20,19 @@ _Last updated: Fri 11 Dec 2026._
 | 4 | Sign in again, volunteer approval, release 6 on the phone | 👉 36, 38, 35 | 10 min |
 | 5 | Five Chattogram hospitals Claude couldn't find on a map | 👉 40 | 15 min |
 | 6 | Three-phone test with two helpers, then the volunteer test | 👉 8, 10 | 1 hour |
-| 7 | The extra features, one at a time | 👉 19 – 28, 34 | 10–30 min each |
+| 7 | The extra features, one at a time | 👉 19 – 28, 34, 41 | 10–30 min each |
 | 8 | Website install, speed score, GitHub's own test | 👉 16, 17 | 30 min |
 | 9 | Volunteers, the first campus drive, social pages | [Jobs with people](https://claude.ai/artifact/PJT9GL12qaHMyQ63Tw2L6v) 5 – 8 | spread over days |
-| 10 | Usability test and the judging material | [Jobs with people](https://claude.ai/artifact/PJT9GL12qaHMyQ63Tw2L6v) 9 – 11 | before judging |
+| 10 | Usability test | [Jobs with people](https://claude.ai/artifact/PJT9GL12qaHMyQ63Tw2L6v) 9 and 10 | before judging |
+| 11 | Rehearse for the judges, print the cards | 👉 42 | half a day |
 
 **Jobs with people** is your private page with the messages ready to copy (law teacher, doctor, helpers, volunteers, blood
 club, launch post). Only you can open it. Change the Status there as you go.
 
-**Claude is doing now:** the map (Q-096), the FAQ and dengue drafts, the walkthrough script, the practice cards, the
-slides and the poster.
+**Ready for you (private pages, only you can open them):** the [slides for the judges](https://claude.ai/artifact/Hk1a5RTss8yD4bxcnhmzng) and the
+[campus poster and practice cards](https://claude.ai/artifact/KCjsxLhBn8en1gA8JAWRZq).
+
+**Claude is doing now:** the "Can I donate?" assistant, then the map itself (Q-096).
 
 > 🔒 **Golden rules**
 > 1. **Never enter a credit/debit card** on any website for this project. If a site asks for a card, stop and tell Claude.
@@ -580,6 +583,30 @@ bottom ✔ the "Add to Home Screen" card.
 
 Tell Claude: **"install card check done"** — or what looked wrong (a photo helps).
 
+### 👉 41. Check P7 feature 5 — "Learn about donating" and "Dengue & platelets" pages (about 10 minutes, computer)
+**What it is:** two pages that explain blood donation and dengue, in English and Bangla. They are **drafts until a doctor
+has read them**: the real website hides them until then, even if the switch is on. The test website shows them.
+Claude checked the pages themselves; left for you are the links that appear only after signing in.
+
+**A. Switch it on (2 minutes)** — the same as 👉 21 A, with:
+```
+{"feature": "learnPages", "enabled": true, "reason": "QA on the test website"}
+```
+
+**B. The links (5 minutes)** — open **staging.udvasito.com**, signed in:
+1. **Home**, at the very bottom ✔ the links **Learn about donating** and **Dengue & platelets** → each opens its page.
+2. **More** ✔ the same two names as rows.
+3. **Request blood now** → in **Request details** choose **Platelets** ✔ a link **Dengue & platelets** appears
+   below the choice. Choose **Whole blood** again ✔ the link goes away.
+4. Sign out → the first page ✔ the line **"Dengue patient? Read when platelets help"** → it opens the dengue page →
+   **Ask for platelets** ✔ it asks you to sign in (that is correct).
+5. Switch the language to **বাংলা** ✔ both pages are in Bangla.
+
+**C. Switch it off again** — step A with `"enabled": false` and the reason `"QA finished"`.
+
+Tell Claude: **"learn pages check done"**. When the doctor has read the texts, give Claude the corrections, the doctor's
+name and the date.
+
 ### 👉 35. Get release 6 on your phone (about 3 minutes, phone — ready now)
 **What it is:** the test app on your phone gets all the P7 work by an update over the internet — no new APK to
 install. You will see nothing new yet: every new feature stays switched off until it is checked (👉 21 – 34).
@@ -750,6 +777,21 @@ someone taps the button. You type it yourself because it is your personal number
 
 ---
 
+### 👉 42. Rehearse for the judges (half a day, with the two helpers)
+1. Read `docs/walkthrough-script.md` once: what you say and what you press, minute by minute.
+2. Open the [slides](https://claude.ai/artifact/Hk1a5RTss8yD4bxcnhmzng) and read the notes under each slide (English and Bangla). On the slide
+   **"Now the real platform"** you stop, show the app, and then come back for the last three. Your own name is on the first
+   slide: change it there if you want it written differently.
+3. Print the [practice cards](https://claude.ai/artifact/KCjsxLhBn8en1gA8JAWRZq): the two card pages on one sheet, **both sides**, "flip on long edge". Cut them.
+   Write the practice ID and the PIN **by hand**. Never type a PIN anywhere.
+4. Do section 2 of the script ("The day before"), then rehearse twice. Record the second one with a phone: that is the backup
+   video.
+5. **The poster** on the same page waits for the first campus drive: fill in the place, the date and the drive's QR code (👉 21 C3).
+   Print it only when udvasito.com is live, because the code opens the real website.
+6. Look in the contest rules: must every person who registered be named on the slides or the form?
+
+Tell Claude: **"rehearsal done"** and what felt slow or unclear.
+
 ## ⏳ Waiting (Claude will tell you when)
 
 ### ⏳ 18. Phone checks for P6 (about 30 minutes — after the release app, build #5)
@@ -800,7 +842,8 @@ so Claude follows them unless the answer changes copy, a rule, a dependency or p
 - ❓ **Q-091** — importing / exporting donors: three points only you can decide (they touch phone numbers).
 - ❓ **Q-027** — how long the daily backups are kept (the privacy notice needs it). Not urgent: no backups exist yet.
 - ❓ **Q-016** — when a volunteer says "It doesn't match", should the person see a short message? Claude suggests yes.
-- ⏳ Waiting on other people: **Q-009** and **Q-097** (the law teacher), the donation rules (the doctor).
+- ⏳ Waiting on other people: **Q-009** and **Q-097** (the law teacher); the donation rules, the FAQ and the learn and dengue
+  pages (the doctor).
 
 ---
 
