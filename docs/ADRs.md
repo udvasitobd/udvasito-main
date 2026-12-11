@@ -243,11 +243,12 @@
 | Need | Recommended | Rejected and why |
 |---|---|---|
 | "Use my current location" | `expo-location`, one reading, used only to compute nearest hospitals/area on the device; never stored | Continuous tracking (privacy) |
+| Shared trip (F-410, Q-096) | `expo-location` `startLocationUpdatesAsync` with an Android **foreground service** (its own notification; only the "while using the app" permission) through `expo-task-manager`; on the web the browser's position while the page is open. Started and stopped by the donor, S-38 at most | "Allow all the time" location; a background service outside a trip |
 | Nearest hospitals | Local distance calculation over the seeded hospital list | Paid places APIs |
 | Optional pin map | **MapLibre** (`@maplibre/maplibre-react-native` on Android, `maplibre-gl` on web) with **OpenFreeMap** tiles — free, no key, no request limits, OpenStreetMap attribution shown | Google Maps SDK (needs an API key with a billing account → card); direct OpenStreetMap tile servers (usage policy) |
 | Directions for donors | Link that opens Google Maps / the phone's maps app at the hospital's coordinates | In-app routing |
 
-**Consequences:** the map is lazy-loaded and never on the emergency path; GPS + list is the primary place picker (F-202). **D-R2:** the pin map is an "if time" feature (`features.pinMap`); MapLibre is installed only when it is built, at the cost of one native build.
+**Consequences:** the map is lazy-loaded and never on the emergency path; GPS + list is the primary place picker (F-202). **D-R2:** the pin map is an "if time" feature (`features.pinMap`); MapLibre is installed only when it is built, at the cost of one native build. **Q-096 (2026-12-11):** the map view (`features.mapView`) and the shared trip (`features.liveTrip`) use the same library; on the web the page works from a first version, on Android both wait for that native build. The APK keeps its size limit (specs §7.1) by leaving out the processor types no phone in use needs (x86).
 
 ---
 
@@ -545,3 +546,4 @@ Pilot assumptions: ~500 donors, ~300 daily active users at peak, ~30 requests/da
 | 1.3 | 2026-11-27 | ADR-023: own domain `udvasito.com` replaces `udvasito.vercel.app` everywhere (developer decision, Q-002) |
 | 1.4 | 2026-11-27 | ADR-024: web hosting on Cloudflare Workers, DNS on Cloudflare (developer decision — Vercel sign-up failed); ADR-006/019/020/022/023, budget table and accounts updated |
 | 1.5 | 2026-11-28 | §0: `expo-clipboard` for the copy-number button (developer decision, Q-022) |
+| 1.6 | 2026-12-11 | ADR-012: map view and shared trip; `expo-task-manager` for the trip on Android (Q-096) |

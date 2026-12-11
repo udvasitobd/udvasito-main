@@ -103,6 +103,47 @@ export function recentNoShows(
   return noShowAt.filter((at) => at > since && at <= now).length;
 }
 
+/** What a donor needs to fit a request at all — the map's numbers (F-409) count these donors, alerts limit them further. */
+export type Fitting = DonationHistory &
+  Pick<
+    Candidate,
+    | 'profileId'
+    | 'bloodGroup'
+    | 'districtId'
+    | 'upazilaId'
+    | 'travelRange'
+    | 'availability'
+    | 'plateletOptIn'
+    | 'live'
+    | 'isDemo'
+    | 'dateOfBirth'
+    | 'blocked'
+    | 'verifiedRequestsOnly'
+  >;
+export type FittingRequest = Pick<
+  MatchRequest,
+  'requesterId' | 'component' | 'verified' | 'districtId' | 'upazilaId' | 'isDemo'
+>;
+
+/** True when this donor could give for this request today: every rule except the alert limits of the moment. */
+export function fitsRequest(
+  c: Fitting,
+  request: FittingRequest,
+  allowed: ReadonlySet<string>,
+  rules: EligibilityRules,
+  now: number,
+): boolean {
+  if (c.isDemo !== request.isDemo) return false; // practice and real never meet (CLAUDE.md rule 6)
+  if (!c.live || c.availability !== 'available') return false;
+  if (c.profileId === request.requesterId || c.blocked) return false;
+  if (!allowed.has(c.bloodGroup)) return false;
+  if (request.component === 'platelets' && !c.plateletOptIn) return false;
+  if (c.districtId !== request.districtId) return false;
+  if (c.travelRange === 'thana' && c.upazilaId !== request.upazilaId) return false;
+  if (c.verifiedRequestsOnly && !request.verified) return false;
+  return canDonate(c, request.component, now, rules, c.dateOfBirth).ok;
+}
+
 /** True when the filter above leaves this donor out. */
 function leftOut(
   c: Candidate,
@@ -112,17 +153,10 @@ function leftOut(
   now: number,
   options: RankOptions,
 ): boolean {
-  if (c.isDemo !== request.isDemo) return true; // practice and real never meet (CLAUDE.md rule 6)
-  if (!c.live || c.availability !== 'available') return true;
-  if (c.profileId === request.requesterId || c.blocked || options.alreadyNotified.has(c.donorProfileId)) return true;
-  if (!allowed.has(c.bloodGroup)) return true;
-  if (request.component === 'platelets' && !c.plateletOptIn) return true;
-  if (c.districtId !== request.districtId) return true;
-  if (c.travelRange === 'thana' && c.upazilaId !== request.upazilaId) return true;
-  if (c.verifiedRequestsOnly && !request.verified) return true;
+  if (options.alreadyNotified.has(c.donorProfileId)) return true;
   if (c.alertsToday >= c.alertCapPerDay) return true;
   if (inQuietHours(now, c.quietStart, c.quietEnd) && !(request.urgency === 'now' && c.urgentOverride)) return true;
-  return !canDonate(c, request.component, now, rules, c.dateOfBirth).ok;
+  return !fitsRequest(c, request, allowed, rules, now);
 }
 
 const byId = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);

@@ -20,6 +20,7 @@ import { appError, validationError } from '../_lib/errors';
 import { getSettings } from '../_lib/settings';
 import {
   checkSetting,
+  checkStored,
   crossCheck,
   FEATURE_KEYS,
   isSettingKey,
@@ -85,7 +86,7 @@ export const list = adminQuery({
       let current: unknown = def.default;
       let state: SettingState = 'default';
       if (stored.has(key)) {
-        const check = checkSetting(key, stored.get(key));
+        const check = checkStored(key, stored.get(key));
         if (!check.ok) state = 'invalid';
         else {
           current = check.value;

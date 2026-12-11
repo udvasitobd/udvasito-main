@@ -331,20 +331,23 @@ export function buildDictionaries(
 }
 
 /**
- * Keys of the admin copy: loaded with the admin and volunteer screens, not at start, so the first web load stays
- * inside the specs §7.1 budget (Q-071). Everything else is in `en.json` / `bn.json`.
+ * Parts of the copy that load with their screens, not at start, so the first web load stays inside the specs §7.1
+ * budget: `admin` with the admin and volunteer screens (Q-071), `map` with the two map screens (Q-096). Everything
+ * else is in `en.json` / `bn.json`.
  */
-export const ADMIN_COPY_PREFIX = 'admin.';
+export const COPY_PARTS = { admin: ['admin.'], map: ['map.', 'trip.'] } as const;
+export type CopyPart = 'main' | keyof typeof COPY_PARTS;
 
-/** Splits a dictionary into the start-up part and the admin copy, keeping the key order. */
-export function splitAdminCopy(dictionary: Record<string, string>): {
-  main: Record<string, string>;
-  admin: Record<string, string>;
-} {
-  const main: Record<string, string> = {};
-  const admin: Record<string, string> = {};
-  for (const [key, value] of Object.entries(dictionary)) {
-    (key.startsWith(ADMIN_COPY_PREFIX) ? admin : main)[key] = value;
-  }
-  return { main, admin };
+/** Which file a key belongs in. */
+export function copyPart(key: string): CopyPart {
+  for (const part of Object.keys(COPY_PARTS) as (keyof typeof COPY_PARTS)[])
+    if (COPY_PARTS[part].some((prefix) => key.startsWith(prefix))) return part;
+  return 'main';
+}
+
+/** Splits a dictionary into the start-up part and the parts loaded later, keeping the key order. */
+export function splitCopy(dictionary: Record<string, string>): Record<CopyPart, Record<string, string>> {
+  const parts: Record<CopyPart, Record<string, string>> = { main: {}, admin: {}, map: {} };
+  for (const [key, value] of Object.entries(dictionary)) parts[copyPart(key)][key] = value;
+  return parts;
 }

@@ -6,7 +6,8 @@
  * Only the language in use is loaded: on the web each dictionary is its own chunk (specs §7.1 budget — a Bangla
  * reader never downloads the English one, and the other way round); on Android both are in the bundle and load at
  * once. The two dictionaries always have the same keys (scripts/lib/copy.test.ts), so no fallback is needed.
- * The admin copy (`admin.*` keys, Q-071) is in its own pair of files, loaded only by the admin and volunteer screens.
+ * Copy few people need is in its own pairs of files, loaded with the screens that use it: the admin copy (`admin.*`
+ * keys, Q-071) and the map copy (`map.*` and `trip.*` keys, Q-096).
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { getLocales } from 'expo-localization';
@@ -56,9 +57,17 @@ const DICTIONARIES: Record<Language, () => Promise<Dictionary>> = {
   bn: () => import('@/i18n/bn.json').then((m) => m.default),
 };
 
-const ADMIN_DICTIONARIES: Record<Language, () => Promise<Dictionary>> = {
-  en: () => import('@/i18n/en.admin.json').then((m) => m.default),
-  bn: () => import('@/i18n/bn.admin.json').then((m) => m.default),
+/** The copy loaded later, by part (`COPY_PARTS` in scripts/lib/copy.ts decides which keys are in which). */
+type LaterPart = 'admin' | 'map';
+const LATER: Record<LaterPart, Record<Language, () => Promise<Dictionary>>> = {
+  admin: {
+    en: () => import('@/i18n/en.admin.json').then((m) => m.default),
+    bn: () => import('@/i18n/bn.admin.json').then((m) => m.default),
+  },
+  map: {
+    en: () => import('@/i18n/en.map.json').then((m) => m.default),
+    bn: () => import('@/i18n/bn.map.json').then((m) => m.default),
+  },
 };
 
 /** Loads a dictionary, trying once more if the network dropped; `null` when it can't be fetched. */
@@ -85,16 +94,16 @@ async function ensureLanguage(language: Language): Promise<boolean> {
   return true;
 }
 
-/** Languages whose admin copy is loaded; once a screen has asked for it, a language switch loads it too. */
-const adminLoaded = new Set<Language>();
-let adminWanted = false;
+/** What is loaded (`part:language`); once a screen has asked for a part, a language switch loads it too. */
+const laterLoaded = new Set<string>();
+const laterWanted = new Set<LaterPart>();
 
-async function ensureAdminCopy(language: Language): Promise<boolean> {
-  if (adminLoaded.has(language)) return true;
-  const dictionary = await fetchDictionary(language, ADMIN_DICTIONARIES);
+async function ensureLaterCopy(part: LaterPart, language: Language): Promise<boolean> {
+  if (laterLoaded.has(`${part}:${language}`)) return true;
+  const dictionary = await fetchDictionary(language, LATER[part]);
   if (!dictionary) return false;
   i18n.addResourceBundle(language, 'translation', dictionary, true, false);
-  adminLoaded.add(language);
+  laterLoaded.add(`${part}:${language}`);
   return true;
 }
 
@@ -135,19 +144,19 @@ export function currentLanguage(): Language {
   return isLanguage(i18n.language) ? i18n.language : 'en';
 }
 
-/** The admin and volunteer screens load the admin copy with their code (Q-071). Rejects when it can't be fetched
- * (offline), so the screen's error boundary offers "Try again" instead of showing bare keys. */
-export async function loadAdminCopy(): Promise<void> {
-  adminWanted = true;
+/** A screen that needs a later part of the copy loads it with its code (Q-071, Q-096). Rejects when it can't be
+ * fetched (offline), so the screen's error boundary offers "Try again" instead of showing bare keys. */
+export async function loadCopyPart(part: LaterPart): Promise<void> {
+  laterWanted.add(part);
   await initI18n();
-  if (!(await ensureAdminCopy(currentLanguage()))) throw new Error('The admin copy could not be loaded.');
+  if (!(await ensureLaterCopy(part, currentLanguage()))) throw new Error(`The ${part} copy could not be loaded.`);
 }
 
 /** The person picked a language: load its strings, switch and remember it on this device. Offline and not yet
  * loaded → nothing changes (the toggle stays on the current language). */
 export async function setLanguage(language: Language): Promise<boolean> {
   if (!(await ensureLanguage(language))) return false;
-  if (adminWanted && !(await ensureAdminCopy(language))) return false;
+  for (const part of laterWanted) if (!(await ensureLaterCopy(part, language))) return false;
   await i18n.changeLanguage(language);
   applyDocumentLanguage(language);
   try {

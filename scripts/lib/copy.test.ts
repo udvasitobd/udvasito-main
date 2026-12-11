@@ -8,8 +8,8 @@ import {
   parseNotificationCell,
   parseSpecs,
   parseValidationCell,
-  splitAdminCopy,
   splitBilingual,
+  splitCopy,
   splitRow,
 } from './copy';
 
@@ -131,9 +131,12 @@ describe('buildDictionaries', () => {
   });
 
   it('puts the admin.* keys in the admin copy and everything else in the start-up dictionary', () => {
-    expect(splitAdminCopy({ 'admin.a': 'A', 'common.b': 'B', 'administer.c': 'C', 'admin.d': 'D' })).toEqual({
+    expect(
+      splitCopy({ 'admin.a': 'A', 'common.b': 'B', 'administer.c': 'C', 'admin.d': 'D', 'map.e': 'E', 'trip.f': 'F' }),
+    ).toEqual({
       main: { 'common.b': 'B', 'administer.c': 'C' },
       admin: { 'admin.a': 'A', 'admin.d': 'D' },
+      map: { 'map.e': 'E', 'trip.f': 'F' },
     });
   });
 });
@@ -144,8 +147,9 @@ describe('docs/specs.md → src/i18n (the real files)', () => {
   const read = (file: string) =>
     JSON.parse(readFileSync(join(root, 'src', 'i18n', file), 'utf8')) as Record<string, string>;
   const [enMain, bnMain, enAdmin, bnAdmin] = ['en.json', 'bn.json', 'en.admin.json', 'bn.admin.json'].map(read);
-  const en = { ...enMain, ...enAdmin };
-  const bn = { ...bnMain, ...bnAdmin };
+  const [enMap, bnMap] = ['en.map.json', 'bn.map.json'].map(read);
+  const en = { ...enMain, ...enAdmin, ...enMap };
+  const bn = { ...bnMain, ...bnAdmin, ...bnMap };
 
   it('parses cleanly: every key has English and Bangla, no conflicts', () => {
     const { entries, issues } = parseSpecs(specs);
@@ -161,6 +165,9 @@ describe('docs/specs.md → src/i18n (the real files)', () => {
     expect(Object.keys(bnAdmin ?? {}).sort()).toEqual(Object.keys(enAdmin ?? {}).sort());
     expect(Object.keys(enMain ?? {}).filter((key) => key.startsWith('admin.'))).toEqual([]);
     expect(Object.keys(enAdmin ?? {}).filter((key) => !key.startsWith('admin.'))).toEqual([]);
+    expect(Object.keys(bnMap ?? {}).sort()).toEqual(Object.keys(enMap ?? {}).sort());
+    expect(Object.keys(enMap ?? {}).length).toBeGreaterThan(20);
+    expect(Object.keys(enMain ?? {}).filter((key) => /^(map|trip)\./.test(key))).toEqual([]);
     for (const [key, value] of Object.entries(en)) {
       expect(value.trim(), key).not.toBe('');
       expect((bn[key] ?? '').trim(), key).not.toBe('');
@@ -172,16 +179,26 @@ describe('docs/specs.md → src/i18n (the real files)', () => {
     for (const key of Object.keys(en)) expect(vars(bn[key] ?? ''), key).toEqual(vars(en[key] ?? ''));
   });
 
-  it('the admin copy is used only by the admin and volunteer screens, which load it (Q-071)', () => {
+  /** Files in src/ and app/ (tests left out) with text matching `key`. */
+  const usersOf = (key: RegExp): string[] => {
     const files = (dir: string): string[] =>
       readdirSync(dir, { withFileTypes: true }).flatMap((d) =>
         d.isDirectory() ? files(join(dir, d.name)) : /\.tsx?$/.test(d.name) ? [join(dir, d.name)] : [],
       );
-    const users = [...files(join(root, 'src')), ...files(join(root, 'app'))]
+    return [...files(join(root, 'src')), ...files(join(root, 'app'))]
       .map((file) => relative(root, file).split('\\').join('/'))
       .filter((file) => !/\.test\.tsx?$/.test(file) && !file.startsWith('app/zz'))
-      .filter((file) => /['"`]admin\.[a-zA-Z]/.test(readFileSync(join(root, file), 'utf8')));
+      .filter((file) => key.test(readFileSync(join(root, file), 'utf8')));
+  };
+
+  it('the admin copy is used only by the admin and volunteer screens, which load it (Q-071)', () => {
+    const users = usersOf(/['"`]admin\.[a-zA-Z]/);
     expect(users.length).toBeGreaterThan(5);
     expect(users.filter((file) => !/^src\/features\/(admin|volunteer)\//.test(file))).toEqual([]);
+  });
+
+  it('the map copy is used only by the map screens, which load it (Q-096)', () => {
+    const users = usersOf(/\bt\(\s*['"`](map|trip)\.[a-zA-Z]/);
+    expect(users.filter((file) => !/^src\/features\/map\//.test(file))).toEqual([]);
   });
 });

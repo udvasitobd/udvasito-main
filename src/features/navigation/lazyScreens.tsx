@@ -16,7 +16,7 @@ import { lazy, Suspense, useEffect, type ComponentType, type LazyExoticComponent
 
 import { SkeletonCard } from '@/components';
 import { LoadingScreen } from '@/features/account/Gate';
-import { loadAdminCopy } from '@/lib/i18n';
+import { loadCopyPart } from '@/lib/i18n';
 import { beginLoad } from '@/lib/pendingLoads';
 
 export function lazyScreen<P extends object>(load: () => Promise<ComponentType<P>>): ComponentType<P> {
@@ -110,7 +110,7 @@ function lazyPart<P extends object>(load: () => Promise<ComponentType<P>>): Comp
 
 /** An admin or volunteer screen: its code and the admin copy load together. */
 function staffScreen<P extends object>(load: () => Promise<ComponentType<P>>): ComponentType<P> {
-  return lazyScreen(() => Promise.all([load(), loadAdminCopy()]).then(([component]) => component));
+  return lazyScreen(() => Promise.all([load(), loadCopyPart('admin')]).then(([component]) => component));
 }
 
 export const DashboardScreen = staffScreen(() =>
