@@ -72,3 +72,56 @@ export function boundsOf(marks: readonly Point[]): { west: number; south: number
   const [west, east] = around(lngs);
   return { west, south, east, north };
 }
+
+/** The mark of a donor's row: their own during a trip, else the one they share with others from the same thana. */
+export const donorMarkKey = ({ responseId, area, trip }: MapDonor): string =>
+  trip?.position ? `trip:${responseId}` : `donor:${area.lat},${area.lng}`;
+
+/** How far the curve bends away from the straight line, as a part of its length. */
+const BEND = 0.16;
+const STEPS = 32;
+
+/**
+ * A gentle curve from a donor on the way to the hospital, as [longitude, latitude] points. A curve, not streets: we
+ * don't know which way they take and don't pretend to.
+ */
+export function curve(from: Point, to: Point): [lng: number, lat: number][] {
+  const dLng = to.lng - from.lng;
+  const dLat = to.lat - from.lat;
+  // The middle, moved sideways; always bending up on the map, whichever way the trip goes.
+  const side = dLng >= 0 ? 1 : -1;
+  const bend = { lng: (from.lng + to.lng) / 2 - dLat * BEND * side, lat: (from.lat + to.lat) / 2 + dLng * BEND * side };
+  return Array.from({ length: STEPS + 1 }, (_, step) => {
+    const t = step / STEPS;
+    const mix = (a: number, b: number, d: number) => (1 - t) ** 2 * a + 2 * (1 - t) * t * b + t ** 2 * d;
+    return [mix(from.lng, bend.lng, to.lng), mix(from.lat, bend.lat, to.lat)];
+  });
+}
+
+/** A point part of the way from one to the other: `t` 0–1, starting and ending softly. */
+export function between(from: Point, to: Point, t: number): Point {
+  const part = t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t);
+  return { lat: from.lat + (to.lat - from.lat) * part, lng: from.lng + (to.lng - from.lng) * part };
+}
+
+type Line = {
+  type: 'Feature';
+  properties: Record<string, never>;
+  geometry: { type: 'LineString'; coordinates: [lng: number, lat: number][] };
+};
+
+/** The curves of everyone on the way to the hospital or thana circle, as map data. */
+export function tripLines(marks: readonly Mark[]): { type: 'FeatureCollection'; features: Line[] } {
+  const place = marks.find(({ kind }) => kind === 'hospital' || kind === 'area');
+  if (!place) return { type: 'FeatureCollection', features: [] };
+  return {
+    type: 'FeatureCollection',
+    features: marks
+      .filter(({ kind }) => kind === 'trip')
+      .map((trip) => ({
+        type: 'Feature',
+        properties: {},
+        geometry: { type: 'LineString', coordinates: curve(trip, place) },
+      })),
+  };
+}

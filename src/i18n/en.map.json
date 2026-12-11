@@ -1,6 +1,8 @@
 {
   "map.areaOnly": "The family named an area, not a hospital on our list. The circle shows the area — ask them for the exact place.",
   "map.arrived": "{{name}} arrived near the hospital · {{time}}",
+  "map.credit": "Map: © OpenStreetMap contributors, OpenMapTiles and OpenFreeMap",
+  "map.creditShort": "© OpenStreetMap · OpenMapTiles · OpenFreeMap",
   "map.donorFrom": "{{name}} · from {{area}}",
   "map.failed": "The map picture couldn't load. The list below has the same information.",
   "map.label": "Map. The list on this page has the same information.",
@@ -14,6 +16,8 @@
   "map.readyFew": "Fewer than {{count}} donors",
   "map.readyNote": "Donors with this blood group who can give today. We show how many there are in each area — never who they are or where they live.",
   "map.refresh": "Update the numbers",
+  "map.rowHint": "Shows it on the map",
+  "map.showAll": "Show everything",
   "map.showMe": "Show where I am",
   "map.showMeNote": "Used only on this phone. We don't receive it.",
   "map.title": "Donors near you",

@@ -581,7 +581,7 @@ BUILD / DO, IN THIS ORDER
 2. Final privacy/terms from DEP-02b → new consentVersion → everyone re-consents once (G3).
 3. Accessibility: axe in Playwright on 10 key pages, TalkBack run of QA steps 1 and 3,
    200 % text — fix everything found.
-4. Performance: Lighthouse throttled mobile ≤ 3 s first screen; web shell ≤ 600 KB gzip;
+4. Performance: Lighthouse throttled mobile ≤ 3 s first screen; web shell size reported (Q-102);
    admin and assistant code lazy-loaded.
 5. Security: access-test matrix for every public function (visitor, member, donor,
    volunteer, admin, practice account); headers; secrets audit of git history; Sentry

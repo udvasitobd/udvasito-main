@@ -363,7 +363,7 @@ Status column (update as you go): ⬜ not started · 🟦 in progress · ✅ don
 **In scope**
 - SCR-P01 landing (static shell; live numbers are P7), SCR-P05 About (team without personal numbers, the 7 Responsible-AI commitments, data credits, medical reviewer), SCR-P08 download page final, **final privacy/terms** after the law review (new `consentVersion` → everyone re-consents once through gate G3).
 - Accessibility (X04): axe checks in Playwright on 10 key pages, TalkBack run of QA steps 1 and 3, 200 % text size.
-- Performance (X03): Lighthouse throttled mobile ≤ 3 s first screen; web shell ≤ 600 KB gzip; admin and assistant code lazy-loaded.
+- Performance (X03): Lighthouse throttled mobile ≤ 3 s first screen; web shell size reported (no fixed limit since Q-102); map, admin and assistant code lazy-loaded.
 - Security: access-test matrix for every public function; headers; secrets audit (`git log` for leaked keys); Sentry scrubber check; rate limits verified.
 - Playwright web smoke test (post → match → accept in the practice area) in CI before every production deploy.
 - **Usability test (G4):** 5 non-technical people. Task card: "Your cousin needs 2 bags of B+ at CMCH tomorrow morning. Ask for blood." Measure (a) returning user, from tapping **Need blood** to **Post** — target ≤ 60 s unaided for ≥ 4 of 5; (b) first-timer on a fresh phone, from opening the link to a live request — target ≤ 2 min. Results in `docs/usability-test.md`.

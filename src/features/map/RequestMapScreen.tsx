@@ -8,7 +8,7 @@ import { api } from '@convex/_generated/api';
 import type { Id } from '@convex/_generated/dataModel';
 import { useConvex } from 'convex/react';
 import { useLocalSearchParams, type Href } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
@@ -19,7 +19,11 @@ import { errorMessage, errorText } from '@/lib/errors';
 import { useLiveQuery } from '@/lib/useLiveQuery';
 import { useNow } from '@/lib/useNow';
 
-import { FactList } from './FactList';
+import { usePicking } from './canvas';
+import { FactList, type Fact } from './FactList';
+import { MapCredit } from './MapCredit';
+import { MapPanel } from './MapPanel';
+import { countMarks, donorMarkKey, donorMarks, placeMark } from './marks';
 import { donorWords, readyWords, type MapDonor, type ReadyMap } from './words';
 
 const MINUTE = 60 * 1000;
@@ -56,21 +60,25 @@ function useReady(requestId: Id<'requests'>) {
   return { ready, busy, error, refresh };
 }
 
+type Picking = { selected: string | null; onSelect: (mark: string) => void };
+
 /** Thanas with donors who could give today, nearest first, or why there are none to show. */
-function ReadyToday({ ready }: { ready: ReadyMap }) {
+function ReadyToday({ ready, ...picking }: { ready: ReadyMap } & Picking) {
   const { t } = useTranslation();
   const language = useLanguage();
   if (!ready.searching) return null;
   if (ready.notSure) return <Banner kind="info" text={t('map.notSure')} />;
   if (ready.areas.length === 0) return <Banner kind="info" text={t('map.none')} />;
-  const facts = ready.areas.map((area) => ({
+  const facts = ready.areas.map((area): Fact => ({
     key: area.placeId,
+    kind: 'count',
+    mark: `count:${area.placeId}`,
     title: area.name[language],
     detail: `${readyWords(area.count, ready.fewerThan, language, t)} · ${distanceWords(area.km, language, t)}`,
   }));
   return (
     <View className="gap-s2">
-      <FactList title={t('map.ready')} facts={facts} />
+      <FactList title={t('map.ready')} facts={facts} {...picking} />
       <Text variant="small" tone="muted">
         {t('map.readyNote')}
       </Text>
@@ -78,12 +86,17 @@ function ReadyToday({ ready }: { ready: ReadyMap }) {
   );
 }
 
-function SaidYes({ donors }: { donors: readonly MapDonor[] }) {
+function SaidYes({ donors, ...picking }: { donors: readonly MapDonor[] } & Picking) {
   const { t } = useTranslation();
   const language = useLanguage();
   const now = useNow(MINUTE);
-  const facts = donors.map((donor) => ({ key: donor.responseId, ...donorWords(donor, now, language, t) }));
-  return <FactList title={t('map.yourDonors')} facts={facts} />;
+  const facts = donors.map((donor): Fact => ({
+    key: donor.responseId,
+    kind: donor.trip?.position ? 'trip' : 'donor',
+    mark: donorMarkKey(donor),
+    ...donorWords(donor, now, language, t),
+  }));
+  return <FactList title={t('map.yourDonors')} facts={facts} {...picking} />;
 }
 
 export function RequestMapScreen() {
@@ -96,17 +109,37 @@ export function RequestMapScreen() {
   const { ready, busy, error, refresh } = useReady(requestId);
   const closed = donors === null || ready === null;
   const loading = !closed && (donors === undefined || (ready === undefined && !error));
+  const { selected, picks, pick } = usePicking();
+
+  const marks = useMemo(
+    () =>
+      ready
+        ? [
+            placeMark(ready.place, language),
+            ...countMarks(ready.areas, ready.fewerThan, language),
+            ...donorMarks(donors ?? []),
+          ]
+        : [],
+    [ready, donors, language],
+  );
+  const picking = { selected, onSelect: pick };
 
   return (
-    <Screen title={t('map.title')} practice={ready?.practice ?? false} backHref={`/request/${requestId}` as Href}>
+    <Screen
+      title={t('map.title')}
+      practice={ready?.practice ?? false}
+      backHref={`/request/${requestId}` as Href}
+      pinned={closed || loading || !ready ? undefined : <MapPanel marks={marks} {...picking} picks={picks} />}
+    >
       {closed ? <Banner kind="info" title={t('alerts.closedItem')} text={t('publicRequest.closed')} /> : null}
       {loading ? <SkeletonCard /> : null}
-      {!closed && donors ? <SaidYes donors={donors} /> : null}
-      {!closed && ready ? <ReadyToday ready={ready} /> : null}
+      {!closed && donors ? <SaidYes donors={donors} {...picking} /> : null}
+      {!closed && ready ? <ReadyToday ready={ready} {...picking} /> : null}
       {closed || !error ? null : <Banner kind="error" text={errorText(errorMessage(error), t, language)} />}
       {closed || loading || (ready && (!ready.searching || ready.notSure)) ? null : (
         <Button label={t('map.refresh')} icon={RefreshCw} variant="secondary" loading={busy} onPress={refresh} block />
       )}
+      {closed || loading || !ready ? null : <MapCredit />}
     </Screen>
   );
 }

@@ -1,7 +1,7 @@
 /**
  * Screens most members never open, or open once — the admin and volunteer areas, "Privacy & my data", the alert
- * guide and the donor form — load on demand on the web, so the first load stays inside the specs §7.1 budget
- * (initial web shell ≤ 600 KB gzip; "admin code lazy-loaded"). Metro turns each `import()` into its own web chunk;
+ * guide and the donor form — load on demand on the web, so the first load stays small (specs §7.1: "map, assistant
+ * and admin code lazy-loaded"). Metro turns each `import()` into its own web chunk;
  * on Android it is in the bundle as usual and resolves at once. The emergency path (Home, Request blood, My request,
  * an alert) is never lazy.
  *

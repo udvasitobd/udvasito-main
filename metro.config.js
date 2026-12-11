@@ -1,6 +1,6 @@
 // Sentry's Expo Metro config (source maps + debug IDs) wrapped by NativeWind v4.
-// Three imports are redirected below: two because Metro does not tree-shake (keeps the web shell inside the specs
-// §7.1 budget, ≤ 600 KB gzip), one for a security fix. All are app-bundle only: Convex bundles its functions
+// Three imports are redirected below: two because Metro does not tree-shake (keeps the web's first load small, specs
+// §7.1), one for a security fix. All are app-bundle only: Convex bundles its functions
 // separately and is unaffected.
 const path = require('node:path');
 
