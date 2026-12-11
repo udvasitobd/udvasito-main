@@ -612,13 +612,17 @@ name and the date.
 FAQ). The answer is always our own text, word for word. If the question names an illness, the page says "ask a doctor or the
 blood bank". For now it works **without AI**: the phone searches the list and the question goes nowhere.
 
-**A. Switch two things on (3 minutes)** — the same as 👉 21 A, one after the other:
+**A. Switches (4 minutes)** — do all of it before typing a question. First the same as 👉 21 A, one after the other:
 ```
 {"feature": "faqUi", "enabled": true, "reason": "QA on the test website"}
 ```
 ```
 {"feature": "assistant", "enabled": true, "reason": "QA on the test website"}
 ```
+Then **staging.udvasito.com**, signed in → **Admin** → **Admin tools** → **AI controls** → the row **"Can I donate?" — finds the FAQ
+answer for a question** → switch it **off** ✔ "Off — the app uses the non-AI version". The test server still had it on from
+before. Leave it off until Claude says the new privacy notice is in force. (The dashboard then says "AI is off: …". That is
+correct.)
 
 **B. Put the prepared questions in (5 minutes)** — **staging.udvasito.com**, signed in:
 1. **Admin** → **Admin tools** → **FAQ** → **Add 38 prepared questions** ✔ "Prepared questions added to Drafts." and 38 drafts.
@@ -631,10 +635,8 @@ blood bank". For now it works **without AI**: the phone searches the list and th
 3. Type `I have thalassemia, can I give blood?` ✔ a yellow box: ask a doctor or the blood bank.
 4. Type `football` ✔ "I couldn't find that in our FAQ…".
 5. Switch the language to **বাংলা** → type `ট্যাটু` ✔ the Bangla answer.
-6. **Admin** → **Admin tools** → **AI controls** ✔ the row **"Can I donate?"** is **off**. Leave it off until Claude says the
-   new privacy notice is in force. If it is on, switch it off with the reason "Waiting for the privacy notice".
 
-**D. Switch both off again** — step A with `"enabled": false` and the reason `"QA finished"`.
+**D. Switch both off again** — the two texts of step A with `"enabled": false` and the reason `"QA finished"`.
 
 Tell Claude: **"assistant check done"**, or what looked wrong.
 

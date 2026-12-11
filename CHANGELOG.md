@@ -3,6 +3,7 @@
 All notable changes, newest first. One line per slice; phase prefix as in commit messages.
 
 ## Unreleased
+- 2026-12-12 · P7 · PR #40 merged into staging (a922e1a) after review. Staging Convex deployed (no schema change). The staging settings still hold `ai.features.assistant: true` from before; the developer switches it off first (for_me 👉 43 A).
 - 2026-12-12 · P7 · "Can I donate?" assistant (F-604, US-D10, SCR-M08, Q-101; switch `assistant`, off): **More** → **Can I donate?** answers questions about giving blood from the approved FAQ, word for word. A question that names an illness gets "ask a doctor or the blood bank". It starts as a search on the phone itself; the AI half (it only picks the entry, never writes) stays off until the new privacy notice names it. Admin → FAQ can add the 38 prepared questions as drafts with one tap. Long screen titles wrap to two lines instead of being cut off.
 - 2026-12-11 · P7 · PR #39 merged into staging (b9e741e) after review. Staging Convex deployed (no schema change).
 - 2026-12-11 · P7 · Judging and drive material (DEP-06, DEP-07, DEP-12, DEP-15): `docs/walkthrough-script.md` with the words to say in English and Bangla (a test checks that every quoted button exists), 11 slides, practice cards and the campus poster as private pages. The practice hospital has short names for voice (Q-100).
