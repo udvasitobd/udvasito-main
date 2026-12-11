@@ -60,7 +60,7 @@
 - **Goals:** one shared board; know which requests are stuck; stop duplicate work with other clubs.
 - **Frustrations:** the same request posted five times with different numbers; no idea which ones are already solved.
 
-### P4 — Admin: **Operations team member** (and the developer as super-admin)
+### P4 — Admin: **the person who runs operations** (the developer, as super-admin)
 - **Goals:** keep the network safe and trustworthy with little time; see real numbers for the judges and partners; never touch data they don't need.
 - **Frustrations (from v0):** manual approval of every availability change; drifting counters; risky Apps Script sync.
 

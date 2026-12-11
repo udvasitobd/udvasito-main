@@ -2400,3 +2400,39 @@ Options:
 
 **Recommendation (b).** It is a new copy string (EN + BN), so it waits for the developer's yes. Nothing is changed
 until then.
+
+### Q-096 · 2026-12-11 · P7 · Map view: donors near the patient, the patient's place for the donor (switch `pinMap`)
+Asked by the developer: an "Uber-like" map. The requester sees the nearest donors around the patient's area; the donor
+sees where the patient is and finds the way easily.
+
+**What the documents say today:** ADR-012 already chose MapLibre + OpenFreeMap (৳0, no key), and the web's security
+headers already allow it. PRD §3.3 stores no person's GPS position and shows a donor's first name and area to the
+requester only after that donor confirms. PRD §8 item 9 puts live tracking out of scope. So the donor's side breaks no
+rule (the hospital is already visible to an alerted donor); what the **requester** sees of donors is a visibility
+decision.
+
+**The donor's map (the same in every option):** the hospital as an exact pin, or a shaded circle when the request only
+has an area; "you are here" read once on the phone and never sent; the distance; the **Directions** button.
+
+**The requester's map — options:**
+- (a) The hospital pin and one circle per thana with the number of matching donors who are ready today. When a donor
+  says yes, their first name appears on their thana. Never a home or a live position. Needs a new aggregated number in
+  PRD §3.3 and nothing else.
+- (b) As (a), and a donor who said yes may tap "Share my trip": the requester sees them moving until they arrive, then
+  the position is deleted. Changes PRD §3.3 and §8, the privacy notice and the consent version (everyone agrees again).
+- (c) Every donor's own position before they say yes. Anyone who posts a request could then learn where a stranger
+  lives or is right now. Not recommended in any form.
+
+**Recommendation (a)** now; (b) can be added later on top of it without redoing anything. In both, the map opens from a
+button, loads only then, and a list with the same facts stays next to it (slow phones, screen readers, map server down).
+
+**Decision (developer, 2026-12-11): (b)** — areas and counts, names after the yes, plus the optional live trip. On
+Android the trip must keep running when the app is in the background, so the phone does not close it: a location
+foreground service with its own ongoing notification, started by the donor's tap and stopped by arrival, "Stop sharing",
+the end of the request or a time limit. Nothing runs in the background at any other time; alerts already arrive by push
+with the app closed.
+
+Still needed before it is switched on: the wording of the privacy notice with a new consent version, and an Android
+build (new native modules).
+
+Status: 🟦 decided, not built yet.

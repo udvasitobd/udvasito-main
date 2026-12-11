@@ -48,7 +48,7 @@ if (parseTarget(argv).prod) {
   process.exit(1);
 }
 if (!existsSync(path.resolve(root, file))) {
-  console.error(`${file} is not there yet. It is DEP-09: member 3's 40 anonymised messages (roadmap §5.6).`);
+  console.error(`${file} is not there yet. It is DEP-09: 40 real, anonymised messages (roadmap §5.6).`);
   process.exit(1);
 }
 

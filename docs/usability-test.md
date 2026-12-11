@@ -1,6 +1,6 @@
 # Usability test (G4) — protocol and results
 
-**Status:** ⬜ not run yet. **Phase:** P6 (roadmap §3 "P6", vision G4, specs §7.9 step 1). **Run by:** member 3 (facilitator)
+**Status:** ⬜ not run yet. **Phase:** P6 (roadmap §3 "P6", vision G4, specs §7.9 step 1). **Run by:** the developer (facilitator)
 with one helper (note-taker). **Planned:** Day 14, Mon 7 Dec 2026 (roadmap §5).
 
 This file holds the protocol and the results. Fill in the results table only with what really happened in the test —

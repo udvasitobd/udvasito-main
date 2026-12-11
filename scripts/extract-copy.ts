@@ -67,7 +67,7 @@ print('Conflicting duplicate keys', result.conflicts);
 print('Copy without a key (add it to UNKEYED_COPY in scripts/lib/copy.ts when a screen needs it)', unkeyed);
 if (result.duplicates.length > 0) console.log(`\n${result.duplicates.length} keys appear twice with the same text (fine).`);
 if (result.reviewedDiffers.length > 0) {
-  console.log('\nReviewed Bangla kept, but specs.md now differs (ask member 3):');
+  console.log('\nReviewed Bangla kept, but specs.md now differs (ask the developer):');
   for (const key of result.reviewedDiffers) console.log(`  ${key}`);
 }
 if (result.missing.length > 0 || result.conflicts.length > 0 || issues.length > 0) process.exit(1);

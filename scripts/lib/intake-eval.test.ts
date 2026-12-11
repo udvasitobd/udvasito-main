@@ -1,6 +1,6 @@
 /**
  * The intake evaluation's checks and scoring. The messages here are invented for the tests (Q-052 #7) and are never
- * the official score: that comes only from member 3's real, anonymised set (DEP-09).
+ * the official score: that comes only from the real, anonymised set (DEP-09).
  */
 import { describe, expect, it } from 'vitest';
 

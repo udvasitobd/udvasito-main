@@ -33,12 +33,12 @@ describe('data/places.json', () => {
     expect(places.every((p) => p.nameEn.trim() && /[ঀ-৿]/.test(p.nameBn))).toBe(true);
   });
 
-  it('has Chattogram with its 15 upazilas and the metropolitan thanas (Akbar Shah waits for a centre)', () => {
+  it('has Chattogram with its 15 upazilas and the 15 metropolitan thanas', () => {
     const children = places.filter((p) => p.parentCode === ctg.code);
     expect(children.filter((p) => !p.isMetroThana)).toHaveLength(15);
     const metro = children.filter((p) => p.isMetroThana).map((p) => p.nameEn);
-    expect(metro).toHaveLength(14);
-    for (const name of ['Kotwali', 'Panchlaish', 'Chandgaon', 'Khulshi', 'Pahartali', 'Halishahar', 'Patenga', 'Double Mooring']) {
+    expect(metro).toHaveLength(15);
+    for (const name of ['Kotwali', 'Panchlaish', 'Chandgaon', 'Khulshi', 'Pahartali', 'Halishahar', 'Patenga', 'Akbar Shah']) {
       expect(metro).toContain(name);
     }
   });

@@ -43,7 +43,7 @@ Open the folder in a terminal, run `claude`, and paste the **kickoff line** of t
 - **One phase can take several sessions.** Start a fresh session when the context gets long or a usage limit resets; use the Resume line.
 - **Approve the plan** before code is written. Correct it if it adds anything the phase lists as out of scope.
 - When Claude Code lists **human steps**, do them in order and paste back any output it asks for (never paste secrets into chat if it asks you to put them in an env var instead — put them in the env var).
-- At the end of each phase, member 3 runs the QA items and you merge `staging` → `main` only when the Definition of Done is all ✅.
+- At the end of each phase, you run the QA items and you merge `staging` → `main` only when the Definition of Done is all ✅.
 
 ### 0.4 What the agent must never do without asking (repeat of `CLAUDE.md` §3)
 Add a dependency not named in ADRs/specs · change a table with production data · change a rule number, copy string or visibility rule · skip a test · weaken practice-area isolation · deploy to production · start a native build.
@@ -264,7 +264,7 @@ HUMAN STEPS TO ASK FOR
   (RB-11) → apkUrl, apkSha256, latestAppVersion, minimumAppVersion in settings
 - Go-live steps 1–7 in roadmap P1 (merge to main, settings, seeds, smoke test with two
   accounts flagged as practice accounts via internal.admin.ops.setDemo, first drive)
-- `internal.admin.ops.setRole` to make member 4 an admin for in-person verification
+- `internal.admin.ops.setRole` to make a second person an admin for in-person verification, when there is one
 
 DEFINITION OF DONE (each ✅/❌ with evidence)
 [ ] 3-phone run on staging: post → push ≤ 60 s on a locked phone → accept → both see numbers
@@ -342,7 +342,7 @@ OUT OF SCOPE IN P2
 Volunteer features (the 30-second path still shows the helpline), AI, admin screens.
 
 HUMAN STEPS
-3-phone staging run of the full lifecycle; member 5 announces request posting after M2.
+3-phone staging run of the full lifecycle; the developer announces request posting after M2.
 
 DEFINITION OF DONE
 [ ] All tests above pass; manual 3-phone lifecycle run on staging passes
@@ -408,7 +408,7 @@ OUT OF SCOPE IN P3
 Moderation queue screen, dashboard, AI, practice-area screens.
 
 HUMAN STEPS
-Roster from DEP-04 applies in the app; member 4 approves; duty rota set. QA step 4
+Roster from DEP-04 applies in the app; the developer approves; duty rota set. QA step 4
 (30-second volunteer) on real phones.
 
 DEFINITION OF DONE
@@ -462,7 +462,7 @@ BUILD, IN THIS ORDER
    donor.alertsOff when checks fail.
 8. Offline outbox (src/lib/outbox.ts): persisted queue, "Waiting for network", dedupe by
    clientId; cached last data with "Last updated"; 15 s polling fallback.
-9. Bangla polish with member 3: walk every screen in Bangla; Bangla digits and dates.
+9. Bangla polish: walk every screen in Bangla; Bangla digits and dates.
 
 TESTS TO WRITE FIRST
 - redaction: 500 generated messages with planted numbers/names/emails → zero reach the AI
@@ -646,7 +646,7 @@ RULES
 - Fix production bugs before starting the next feature.
 - A feature not finished by the end of Day 20 stays switched off — never shown half-done.
 - Every feature: tests, EN/BN copy from specs, access tests, isDemo isolation, no phone
-  numbers in logs, member 3 QA, then switch on in production.
+  numbers in logs, QA by the developer, then switch on in production.
 
 DEFINITION OF DONE (per feature, and for the phase)
 [ ] Feature's acceptance criteria (user-stories.md) all pass on a phone and in a browser

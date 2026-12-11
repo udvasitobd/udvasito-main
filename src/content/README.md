@@ -1,4 +1,4 @@
-# Content pages (team-written)
+# Content pages
 
 Legal pages, Learn articles and the dengue guide are written here in Markdown, in both languages.
 `npm run content:build` turns them into `generated/*.json`, which the app shows with `CMP-Markdown`

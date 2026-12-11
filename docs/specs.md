@@ -224,7 +224,7 @@ Back button (when not a tab root) · screen title · `CMP-LanguageToggle` · `CM
 3. Numbers and dates: `Intl.NumberFormat(lang === 'bn' ? 'bn-BD' : 'en-BD')`; dates with `date-fns` locale `bn` / `enGB`, time zone **Asia/Dhaka**. Formats: date `d MMM yyyy`, time `h:mm a`, relative "in 2 h" / "২ ঘণ্টার মধ্যে".
 4. Plurals with i18next plural keys (`_one`, `_other`).
 5. Blood groups are always written in Latin letters (A+, O−) in both languages — that is how they appear on hospital slips — with the Bangla name in accessibility labels ("এ পজিটিভ").
-6. **Bangla copy in this file is a draft.** Member 3 reviews every Bangla string before public launch; keys never change after review.
+6. **Bangla copy in this file is a draft.** The developer reviews every Bangla string before public launch; keys never change after review.
 
 ### 1.7 Accessibility rules (apply to every screen)
 - Every interactive element has `accessibilityRole`, `accessibilityLabel` (from i18n) and, where useful, `accessibilityHint`.
@@ -243,7 +243,7 @@ Judges and users see the **live production platform**. These rules apply to ever
 1. **Production holds only real data.** Real people, real requests, real reference data (places, hospitals, settings, reviewed FAQ). No sample records, invented numbers, placeholder donors, fake phone numbers or made-up testimonials — not even "for the presentation". Seed scripts other than `seed-places`, `seed-settings` and `import-hospitals` never run against production.
 2. **Every visible control works.** No "coming soon" labels, placeholder screens, lorem ipsum, disabled-forever buttons or links to nowhere. A feature that is not finished is **invisible** (its `settings.features` switch is off) — never shown half-working.
 3. **The practice area is the live system, not a simulation.** Same code paths, real push notifications, real AI calls, real Telegram, real phone calls — only the audience is limited to practice accounts, so a test request never wakes real donors. Code name `demo` (`isDemo`, `demoAreaEnabled`, `admin.demo.*`, `/admin/demo`, `ERR_DEMO_ISOLATION`); user-facing name **Practice area / অনুশীলন এলাকা**. Every practice screen shows `CMP-PracticeBadge` so nobody mistakes a practice request for a real emergency.
-4. **Practice accounts belong to real phones** held by team members or judges and carry those phones' **real, verified numbers**, so Call and WhatsApp buttons really connect. There are no accounts without a person behind them.
+4. **Practice accounts belong to real phones** held by people we know or judges and carry those phones' **real, verified numbers**, so Call and WhatsApp buttons really connect. There are no accounts without a person behind them.
 5. **Real numbers are shown as real.** Dashboards and public pages show only measured values from real data, labelled with their update time; practice data is always excluded from them and shown separately, labelled "Practice".
 
 ---
@@ -550,7 +550,7 @@ Template per screen: **Purpose · Layout (top → bottom) · Copy · States · B
 | `time.justNow` | just now | এইমাত্র |
 | `time.minutesAgo` | {{count}} min ago | {{count}} মিনিট আগে |
 | `time.hoursAgo` | {{count}} h ago | {{count}} ঘণ্টা আগে |
-**Copy — labels the layout names in English only, or not at all** (Q-019, 2026-11-27; member 3 reviews the Bangla):
+**Copy — labels the layout names in English only, or not at all** (Q-019, 2026-11-27):
 | Key | English | বাংলা |
 |---|---|---|
 | `request.unitsIncrease` | Increase bags | ব্যাগ বাড়ান |
@@ -739,7 +739,7 @@ Four steps with a progress indicator "Step x of 4"; Back keeps entries; data sav
 | `donor.setup.consentHealth` | I agree that UDVASITO stores my blood group, donation dates and area to match me with requests, and shares my number only as described above. | আমি সম্মত যে উদ্ভাসিত আমার রক্তের গ্রুপ, রক্তদানের তারিখ ও এলাকা সংরক্ষণ করবে অনুরোধের সঙ্গে মেলাতে, এবং উপরে বর্ণিতভাবে শুধু আমার নম্বর শেয়ার করবে। |
 | `donor.setup.finish` | Start receiving requests | অনুরোধ পাওয়া শুরু করুন |
 | `donor.setup.done` | You're a donor now. Thank you! We'll alert you only when you can help. | আপনি এখন একজন রক্তদাতা। ধন্যবাদ! শুধু যখন সাহায্য করতে পারবেন, তখনই জানাব। |
-**Copy — labels the layout names in English only** (Q-018, 2026-11-27; member 3 reviews the Bangla):
+**Copy — labels the layout names in English only** (Q-018, 2026-11-27):
 | Key | English | বাংলা |
 |---|---|---|
 | `donor.setup.dontKnowGroup` | I don't know my group | আমি আমার গ্রুপ জানি না |
@@ -855,7 +855,7 @@ thana only; a merge keeps the donor's answer; deleting the account removes `dona
 | `alertGuide.openSettings` | Open settings | সেটিংস খুলুন |
 | `alertGuide.webBlocked` | Your browser is blocking alerts. Tap the icon left of the web address, then allow Notifications. | আপনার ব্রাউজার অ্যালার্ট আটকে রেখেছে। ওয়েব ঠিকানার বাঁ পাশের আইকনে চাপ দিয়ে Notifications চালু করুন। |
 
-**Brand steps** (`alertGuide.brand.<brand>.stepN`, roadmap §5.5, detected from the phone's brand — Redmi/POCO → `xiaomi`, iQOO → `vivo`, OnePlus → `oppo_realme`, itel → `tecno_infinix`): drafted by Claude (Q-052 point 6), member 3 checks each one on a real phone (DEP-08) and fixes the wording before production.
+**Brand steps** (`alertGuide.brand.<brand>.stepN`, roadmap §5.5, detected from the phone's brand — Redmi/POCO → `xiaomi`, iQOO → `vivo`, OnePlus → `oppo_realme`, itel → `tecno_infinix`): drafted by Claude (Q-052 point 6), the developer checks each one on a real phone (DEP-08) before production.
 | Key | English | বাংলা |
 |---|---|---|
 | `alertGuide.brand.xiaomi.step1` | Tap “Open settings”, then “Battery saver” (or “Battery”). | “সেটিংস খুলুন” চাপুন, তারপর “Battery saver” (বা “Battery”)। |
@@ -1355,11 +1355,11 @@ Anonymised request (group, component, units, hospital name, area, needed-by, sta
 **Notes (Q-077):** **I can help** → `/help/<slug>` (signed in; the usual gates with `?next=`): `responses.linkCheck` decides — own request → SCR-M03; closed → the closed text; blocked → `errors.ERR_BLOCKED`; not a donor → donor setup with the request's group (`?group=`, never "Any" or "Not sure") and `?next=/help/<slug>`; alerted already → SCR-D04; not eligible → the reason (`errors.ERR_NOT_ELIGIBLE`), the not-live banner with its fix, and **Share request**; else the request card and **I can help** → the accept sheet (self-check, call mode) → `responses.acceptFromLink` → SCR-D04. **Report a problem** → `/report/<slug>` → `reports.createForLink`. Link preview title `publicRequest.ogTitle` "{{group}} {{component}} needed · {{hospital}}" / "{{group}} {{component}} প্রয়োজন · {{hospital}}"; description: bags · area · `alert.neededBy` (closed: `publicRequest.closed`); image: the appeal card.
 
 #### SCR-P03 · Learn · `/learn`, SCR-P04 · Dengue & platelets · `/learn/dengue` (if-time)
-Content pages from Markdown files in `src/content/<lang>/*.md` (written by member 3, reviewed by the medical reviewer; a "Reviewed by {{name}} on {{date}}" line at the bottom). Every page shows `common.notMedicalAdvice`. Dengue page CTAs: "Ask for platelets" → `/request/new?dengue=1`; "Become a platelet donor" → `/donor/setup`.
+Content pages from Markdown files in `src/content/<lang>/*.md` (drafted by Claude, reviewed by the medical reviewer; a "Reviewed by {{name}} on {{date}}" line at the bottom). Every page shows `common.notMedicalAdvice`. Dengue page CTAs: "Ask for platelets" → `/request/new?dengue=1`; "Become a platelet donor" → `/donor/setup`.
 
 #### SCR-P05 · About · `/about`
-Mission, team (5 members, roles — no personal phone numbers), the 7 Responsible-AI commitments (PRD §6.4) verbatim, data sources and licences (geodata, OpenFreeMap/OpenStreetMap attribution), medical reviewer credit, open-source link (GitHub), contact email.
-**Copy** (Q-072; title = `more.about`; team members are listed by role until the team sends the names they want shown; the medical-review line is hidden while `settings.medicalReviewer.name` is empty; the OpenFreeMap/OpenStreetMap credit appears with the pin map, P7):
+Mission, who runs UDVASITO, the 7 Responsible-AI commitments (PRD §6.4) verbatim, data sources and licences (geodata, OpenFreeMap/OpenStreetMap attribution), medical reviewer credit, open-source link (GitHub), contact email.
+**Copy** (Q-072; title = `more.about`; the medical-review line is hidden while `settings.medicalReviewer.name` is empty; the OpenFreeMap credit appears with the map, P7):
 | Key | English | বাংলা |
 |---|---|---|
 | `about.missionTitle` | Our mission | আমাদের লক্ষ্য |
@@ -1372,16 +1372,11 @@ Mission, team (5 members, roles — no personal phone numbers), the 7 Responsibl
 | `about.ai5` | 18+ only. | শুধু ১৮ বছর বা তার বেশি বয়সীদের জন্য। |
 | `about.ai6` | Every AI feature can be switched off instantly; the app works without AI. | প্রতিটি AI সুবিধা সঙ্গে সঙ্গে বন্ধ করা যায়; AI ছাড়াও অ্যাপ কাজ করে। |
 | `about.ai7` | AI inputs (redacted) and outputs are logged for 30 days for review. | যাচাইয়ের জন্য AI-এর ইনপুট (ব্যক্তিগত তথ্য মুছে ফেলার পর) ও আউটপুট ৩০ দিন সংরক্ষণ করা হয়। |
-| `about.teamTitle` | The team | আমাদের দল |
-| `about.team` | Team T37, a student initiative of the University of Chittagong: | টিম T37, চট্টগ্রাম বিশ্ববিদ্যালয়ের একটি শিক্ষার্থী উদ্যোগ: |
-| `about.role1` | Developer & product lead | ডেভেলপার ও প্রোডাক্ট লিড |
-| `about.role2` | Donor recruitment & partnerships | রক্তদাতা সংগ্রহ ও অংশীদারত্ব |
-| `about.role3` | Bangla content, FAQ & testing | বাংলা কনটেন্ট, প্রশ্নোত্তর ও পরীক্ষা |
-| `about.role4` | Operations & moderation | পরিচালনা ও মডারেশন |
-| `about.role5` | Presentation & community | উপস্থাপনা ও কমিউনিটি |
+| `about.teamTitle` | Who runs UDVASITO | উদ্ভাসিত কে পরিচালনা করে |
+| `about.team` | A student initiative of the University of Chittagong, designed, built and run by one student. | চট্টগ্রাম বিশ্ববিদ্যালয়ের একটি শিক্ষার্থী উদ্যোগ। একজন শিক্ষার্থী এটি পরিকল্পনা, তৈরি ও পরিচালনা করেন। |
 | `about.dataTitle` | Data and credits | তথ্যসূত্র ও কৃতজ্ঞতা |
 | `about.dataPlaces` | Place names and locations: “bangladesh-geocode” by Nuhil Mehdy and “bd-geocode-with-lat-long” by MD. Tanjil Hasan, both under the MIT licence. | স্থানের নাম ও অবস্থান: Nuhil Mehdy-এর “bangladesh-geocode” এবং MD. Tanjil Hasan-এর “bd-geocode-with-lat-long”, দুটিই MIT লাইসেন্সে। |
-| `about.dataHospitals` | Hospitals and blood banks: a list collected and checked by our team. | হাসপাতাল ও ব্লাড ব্যাংক: আমাদের দলের সংগ্রহ ও যাচাই করা তালিকা। |
+| `about.dataHospitals` | Hospitals and blood banks: the facility registry of the Directorate General of Health Services (DGHS), with locations checked against OpenStreetMap (© OpenStreetMap contributors, ODbL) and Google Maps. | হাসপাতাল ও ব্লাড ব্যাংক: স্বাস্থ্য অধিদপ্তরের (DGHS) ফ্যাসিলিটি রেজিস্ট্রি; অবস্থান OpenStreetMap (© OpenStreetMap contributors, ODbL) ও Google Maps-এর সঙ্গে মিলিয়ে দেখা। |
 | `about.dataFonts` | Fonts: Noto Sans and Noto Sans Bengali (SIL Open Font License). | ফন্ট: Noto Sans ও Noto Sans Bengali (SIL Open Font License)। |
 | `about.reviewerTitle` | Medical review | চিকিৎসা পর্যালোচনা |
 | `about.reviewer` | Health information is reviewed by {{name}}. | স্বাস্থ্য-তথ্য পর্যালোচনা করেছেন {{name}}। |
@@ -1391,7 +1386,7 @@ Mission, team (5 members, roles — no personal phone numbers), the 7 Responsibl
 | `about.contactTitle` | Contact | যোগাযোগ |
 
 #### SCR-P06 / SCR-P07 · Privacy / Terms · `/privacy`, `/terms`
-Versioned Markdown (`src/content/legal/privacy.<lang>.md`, `terms.<lang>.md`, rendered by `CMP-Markdown`) with version + effective date at the top; the version string equals `settings.consentVersion`. Content drafted by member 4 (data-protection lead) and reviewed per NFR-08. **Must cover:** who we are (OQ-09), what we collect and why (per field), legal basis (consent), who sees what (PRD §3.3 in plain words), AI processing and voice notice, processors (Convex, Cloudflare, Google — sign-in, Gemini, FCM; Expo; Telegram; Cloudinary; Sentry), hosting outside Bangladesh, retention (PRD §5.9), your rights (access, correction, deletion, withdraw consent), 18+ only, contact, changes.
+Versioned Markdown (`src/content/legal/privacy.<lang>.md`, `terms.<lang>.md`, rendered by `CMP-Markdown`) with version + effective date at the top; the version string equals `settings.consentVersion`. Content drafted by Claude and reviewed per NFR-08. **Must cover:** who we are (OQ-09), what we collect and why (per field), legal basis (consent), who sees what (PRD §3.3 in plain words), AI processing and voice notice, processors (Convex, Cloudflare, Google — sign-in, Gemini, FCM; Expo; Telegram; Cloudinary; Sentry), hosting outside Bangladesh, retention (PRD §5.9), your rights (access, correction, deletion, withdraw consent), 18+ only, contact, changes.
 **Copy** (Q-012, 2026-11-27):
 | Key | English | বাংলা |
 |---|---|---|
@@ -2082,7 +2077,7 @@ already verified on another account gets `errors.ERR_PHONE_IN_USE` and nothing c
 | `internal.lifecycle.stillComingTimeout` | +S-16 | If unanswered → promote first standby (NTF-16) — or run next wave now; original donor stays confirmed |
 | `internal.lifecycle.autoClose` | neededBy + S-17 | If not closed → close `expired`; NTF-10 to requester |
 | `internal.flags.checkRequest` | `requests.create` (now); `requests.update` with a changed note | Never blocks the request (F-803). `moneyWords` in patient name, ward, place or note → one open `money_mention` item (medium) per request. On a member's own posting: their requests of the last `requestFarmingFlag.days` days with ≥ `groups` blood groups, ≥ `places` hospitals (or thanas without one), ≥ `donors` donors' numbers received or ≥ `unclosed` auto-closed requests → one open `request_farming` item (medium) per person. No notification (Q-050) |
-| `internal.admin.ops.setStatus` / `setRole` / `setDemo` / `closeRequest` (`convex/admin/ops.ts`) | Run from the CLI by the super-admin **until the admin screens exist** (P3/P5) | Same rules and audit entries as the matching admin screens (`status_changed`, `role_changed`, `demo_account_created`, `request_closed` by admin, reason required). `setRole` is how the operations admin (member 4) gets the admin role for in-person verification at the first drives. The Convex dashboard's data editor is never used to change live rows by hand — it skips audit and validation |
+| `internal.admin.ops.setStatus` / `setRole` / `setDemo` / `closeRequest` (`convex/admin/ops.ts`) | Run from the CLI by the super-admin **until the admin screens exist** (P3/P5) | Same rules and audit entries as the matching admin screens (`status_changed`, `role_changed`, `demo_account_created`, `request_closed` by admin, reason required). `setRole` is how a second person gets the admin role for in-person verification at the first drives. The Convex dashboard's data editor is never used to change live rows by hand — it skips audit and validation |
 | `internal.admin.bootstrap.bootstrapSuperAdmin` (`convex/admin/bootstrap.ts`) | Run **once per deployment from the CLI** by the developer: `npx convex run admin/bootstrap:bootstrapSuperAdmin '{"email":"<team Google email>"}'` (add `--prod` for production) | Refuses if any super-admin exists or the account has not finished onboarding; sets `role: "superadmin"`; audit `role_changed` with actor `system`. Internal only — never callable from the app |
 | `internal.lifecycle.confirmationPrompt` | first contact shared + S-19; reminder + S-19b | NTF-10 to requester and confirmed donors without an outcome |
 | `crons: every 5 min` | — | `stats.computeSnapshots` (public + admin) |
@@ -2260,7 +2255,7 @@ Implements PRD §3.3 (visibility), §5.9 (retention), consent versioning (NFR-10
 | Install | APK (`/download`) | PWA install | Add to Home Screen | PWA install |
 | App update | EAS Update (JS) + `minimumAppVersion` gate + `CMP-UpdateBanner` | `CMP-UpdateBanner` (reload) | `CMP-UpdateBanner` (reload) | `CMP-UpdateBanner` (reload) |
 
-### 7.9 QA checklist per build (NFR-06 — run by member 3, results posted in the PR)
+### 7.9 QA checklist per build (NFR-06 — run by the developer, results posted in the PR)
 1. Fresh install on the low-end test phone (POCO M2, Q-038) → welcome in Bangla (phone set to Bangla) → consent → sign in → onboarding → post a request **by voice** in Bangla. Two timings: first-timer end-to-end ≤ 2 min (US-X01); the request form itself — from tapping **Need blood** to **Post**, already signed in — ≤ 60 s (G4).
 2. Second phone (donor) receives the push ≤ 60 s with the screen locked; lock-screen text has no names or numbers.
 3. Donor accepts → requester sees contact + safety card; Call and WhatsApp buttons work.

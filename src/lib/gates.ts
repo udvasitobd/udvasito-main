@@ -15,7 +15,7 @@ export type Role = 'member' | 'volunteer' | 'admin' | 'superadmin';
 export const AVAILABLE_ROUTES = new Set<string>(['/sign-in', '/home', '/update-required', '/account-status']);
 
 /**
- * Built, but reachable only once member 4's privacy notice and terms are in the build (DEP-02): the consent screen,
+ * Built, but reachable only once the privacy notice and terms are in the build (DEP-02): the consent screen,
  * and onboarding, which stores that consent (Q-009). Without them nobody can give valid consent, so neither exists.
  */
 export const CONSENT_ROUTES = ['/welcome', '/onboarding'] as const;

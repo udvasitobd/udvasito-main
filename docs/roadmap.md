@@ -9,7 +9,7 @@
 1. Plan at a glance
 2. How every phase runs (build loop, Definition of Done, native-build budget, environments, live-data rules, pilot operations)
 3. Phases P0–P7
-4. Team workstreams (members 2–5) and deliverables
+4. Work outside the code and deliverables
 5. Content and data contracts (file formats the code expects)
 6. One-time setup runbooks
 7. Issue check (contradictions, missing specs, wrong ordering, underestimated risks, scope creep)
@@ -79,24 +79,24 @@ gantt
 3. Build in **vertical slices**: Convex function + tests → screen → EN/BN strings → wire-up. Commit after each slice (`P1: requests.create with idempotency + tests`).
 4. `npm run check` (type check, lint, i18n lint, Vitest, convex-test) must be green before every push.
 5. Push to `staging` → Cloudflare staging (`staging.udvasito.com`) + Convex staging deploy automatically.
-6. Member 3 runs the QA checklist items for the phase (`specs.md` §7.9) on two Android phones and one browser the same evening. Bugs become GitHub issues labelled `P<n>` and `sev1` (blocks the loop) / `sev2` / `sev3`.
+6. The developer runs the QA checklist items for the phase (`specs.md` §7.9) on two Android phones and one browser the same evening. Bugs become GitHub issues labelled `P<n>` and `sev1` (blocks the loop) / `sev2` / `sev3`.
 7. Fix `sev1`/`sev2`, then merge `staging` → `main` → production (web + Convex). JavaScript changes reach installed apps by **EAS Update**; a new APK only when the native layer changes (§2.3).
 8. Update the status column in §3 of this file and `CHANGELOG.md`.
 
 ### 2.2 Daily rhythm
 | Time | What |
 |---|---|
-| 09:00 | 15-minute stand-up in the team WhatsApp group: yesterday · today · blocked |
+| 09:00 | Plan the day: yesterday · today · blocked (`for_me.md`) |
 | 09:30–13:30 | Developer deep work 1 — heaviest generation with Claude Code |
 | 14:30–18:00 | Developer deep work 2 — finish slices, tests, deploy to staging by 18:00 |
-| 18:00–21:00 | Member 3 tests staging; members 2/4 report drive and moderation numbers |
+| 18:00–21:00 | Test staging on a phone; check drive and moderation numbers |
 | 21:00 | Developer triages bugs for tomorrow, then stops coding. Never start a new phase at night |
 
 **Claude Code usage limits:** the Max plan has rolling usage windows. Put the big generation tasks in the morning; when a limit is reached, switch to manual work (device testing, account setup, reviewing diffs, writing issues) rather than waiting.
 
 ### 2.3 Definition of Done — applies to every phase (each phase adds its own)
 - CI green: `tsc --noEmit`, ESLint (including `i18next/no-literal-string`), Vitest, convex-test.
-- Every new string exists in `en.json` **and** `bn.json`; member 3 reviews new Bangla within 24 hours.
+- Every new string exists in `en.json` **and** `bn.json`; new Bangla uses the standard translation and is read once before launch.
 - Every new public Convex function uses the `convex/_lib/auth.ts` wrappers and has at least one **access test** (wrong role or wrong owner → `ERR_FORBIDDEN` / `ERR_NOT_FOUND`).
 - Every query uses an **index** (no full-table `.filter()` scans) — the free plan depends on it.
 - Every row that can belong to the practice area carries `isDemo`, and a test proves real and practice data never meet.
@@ -137,11 +137,11 @@ Rules: changing `app.config.ts` plugins, a native module, permissions, the icon/
 | Duty | Who | How |
 |---|---|---|
 | Helpline / fallback phone (24/7) | Developer (super-admin) | `settings.fallbackContactPhone`; phone on loud at night |
-| Reports and freezes until the moderation queue exists (P5) | Member 4, twice a day + on any "asked for money" report | Convex dashboard (read-only) for `reports`; actions through `internal.admin.ops.setStatus` run by the developer |
+| Reports and freezes until the moderation queue exists (P5) | Developer, twice a day + on any "asked for money" report | Convex dashboard (read-only) for `reports`; actions through `internal.admin.ops.setStatus` run by the developer |
 | Errors | Developer | Sentry email alerts to the team account |
 | Free-tier usage until the usage monitor exists (P5) | Developer, daily | Convex, Cloudflare, Expo, AI Studio, Cloudinary dashboards |
 | Backups | Automatic | Daily export cron (NFR-03), checked once on Day 6 |
-| Personal-data incident | Member 4 leads | One-page breach plan (DEP-02c): contain → assess → inform affected people → record |
+| Personal-data incident | Developer (data-protection lead) | One-page breach plan (DEP-02c, `docs/breach-plan.md`): contain → assess → inform affected people → record |
 
 ---
 
@@ -182,7 +182,7 @@ Status column (update as you go): ⬜ not started · 🟦 in progress · ✅ don
 
 **Out of scope:** any feature screen beyond sign-in and the empty Home.
 **Spec references:** `specs.md` §1 (all), §5, §6.0, §6.6 (bootstrap, ops), §7.4, §7.6; ADR-001 to ADR-022.
-**Depends on:** accounts (Day 0); app icon, adaptive icon and splash from member 5 (DEP-11, placeholder allowed in build #1); test phones (DEP-14).
+**Depends on:** accounts (Day 0); app icon, adaptive icon and splash (DEP-11, placeholder allowed in build #1); test phones (DEP-14).
 **Phase Definition of Done**
 - Google sign-in works on the Android dev build and in Chrome, on staging **and** production; a `profiles` row is created.
 - Switching language changes every visible string; Bangla text renders without empty boxes on the low-end test phone (POCO M2, Q-038).
@@ -210,7 +210,7 @@ Status column (update as you go): ⬜ not started · 🟦 in progress · ✅ don
 |---|---|---|
 | F-101 Consent & permissions | X08 | SCR-O01; SCR-P06/P07 with the **draft** notice (DEP-02); `consents.accept` |
 | F-102 Sign-in + 18+ gate | X01 | SCR-O02, SCR-O03; `profiles.completeOnboarding`; `?c=<code>` campaign capture (V07 attribution only) |
-| F-103 Telegram + in-person verification | X01 | SCR-O04 (Telegram and "In person" cards); `phoneVerification.*` incl. `startInPerson` / `lookupInPerson` / `confirmInPerson`; `POST /telegram/webhook` (production bot, RB-5); **SCR-V06** for admins at the first drives — volunteers get it with their role in P3 (D-R1); member 4 made admin with `internal.admin.ops.setRole` |
+| F-103 Telegram + in-person verification | X01 | SCR-O04 (Telegram and "In person" cards); `phoneVerification.*` incl. `startInPerson` / `lookupInPerson` / `confirmInPerson`; `POST /telegram/webhook` (production bot, RB-5); **SCR-V06** for admins at the first drives — volunteers get it with their role in P3 (D-R1); a second admin, when there is one, with `internal.admin.ops.setRole` |
 | F-104 Language | X02 | done in P0; used everywhere |
 | F-601 Donor opt-in | D01 | SCR-D01, SCR-D02 (platelet opt-in, health-data consent, travel range); `donors.upsert`, `donors.getMine` |
 | F-404 "I'll call them" | D16 | call mode in donor setup and on accept |
@@ -250,7 +250,7 @@ Status column (update as you go): ⬜ not started · 🟦 in progress · ✅ don
 4. Set the production Telegram webhook (RB-5).
 5. Build #3 → GitHub Release `v0.1.0` → set `apkUrl`, `apkSha256`, `latestAppVersion`, `minimumAppVersion` = `0.1.0`.
 6. Smoke test on production with two accounts flagged as practice accounts (never real requests).
-7. Member 2 opens donor sign-up at the first University of Chittagong drive.
+7. Open donor sign-up at the first University of Chittagong drive.
 
 **Launch posture until M2:** donor sign-up is promoted; requests work but are **not promoted** until report & block and the full rules ship (Day 7).
 
@@ -280,7 +280,7 @@ Status column (update as you go): ⬜ not started · 🟦 in progress · ✅ don
 
 **Out of scope:** volunteers (the 30-second path still shows the helpline), AI, admin screens.
 **Phase Definition of Done** — convex-test with fake timers proves: wave 1 → 2 → 3 at the right minutes for each urgency; the next wave shrinks by opened-but-unanswered; the final wave adds compatible groups with the label; still-coming timeout promotes standby; withdraw promotes at once; auto-close at needed-by + S-17; cooldown starts only from the donor's confirmation; the alert cap and quiet hours hold; a frozen account cannot post but can view its own request. Manual three-phone run on staging.
-**Release:** production; member 5 announces request posting; members 2 and 4 explain it at drives.
+**Release:** production; announce request posting and explain it at drives.
 **Milestone M2 — "Rules complete".**
 
 ---
@@ -303,7 +303,7 @@ Status column (update as you go): ⬜ not started · 🟦 in progress · ✅ don
 | In-person verification by volunteers | — | SCR-V06 opens to approved volunteers automatically (built in P1) |
 
 **Out of scope:** the moderation queue screen, dashboard, AI.
-**Depends on:** DEP-04 roster (Day 7) — those people apply in the app on Day 9 and member 4 approves them.
+**Depends on:** DEP-04 roster (Day 7) — those people apply in the app on Day 9 and the developer approves them.
 **Phase Definition of Done:** a volunteer gets the requester's number only through `openCase` (logged once per request) or the hotline; a volunteer never receives a donor's number except opt-in donors with a typed reason; hotline rotation picks the least-recently-shown volunteer; escalation fires once; deletion anonymises exactly as PRD §5.9; the export file contains only the caller's own data; QA checklist step 4 (30-second volunteer) passes on phones.
 **Milestone M3 — "A human within 30 seconds".**
 
@@ -321,9 +321,9 @@ Status column (update as you go): ⬜ not started · 🟦 in progress · ✅ don
 | F-1103 AI always a suggestion | X05 | Nothing AI-filled is posted without the person pressing Post |
 | F-205 Voice | R02 | `expo-speech-recognition` (bn-BD, en) and the browser Speech API where present; editable transcript → intake |
 | F-303 Web push | D02 | VAPID keys, service worker, `push.registerWebSubscription`, Node action sender; iPhone note (iOS 16.4+, Home Screen) |
-| F-304 Alert-reliability guide | D02 | SCR-D07 with member 3's brand steps (DEP-08); `push.sendTest` |
+| F-304 Alert-reliability guide | D02 | SCR-D07 with the brand steps (DEP-08); `push.sendTest` |
 | F-207 Offline outbox + F-1101 rest | X03 | Persisted queue, "Waiting for network", dedupe by `clientId`; cached last data with "Last updated" |
-| Bangla polish | X02 | Member 3 walks every screen in Bangla; Bangla digits and date formats |
+| Bangla polish | X02 | Walk every screen in Bangla; Bangla digits and date formats |
 
 **Out of scope:** FAQ assistant, appeal text, duplicate hint (all P7).
 **Depends on:** DEP-08 brand steps (Day 9), DEP-09 intake test messages (Day 9), spike S4 result.
@@ -368,7 +368,7 @@ Status column (update as you go): ⬜ not started · 🟦 in progress · ✅ don
 - Playwright web smoke test (post → match → accept in the practice area) in CI before every production deploy.
 - **Usability test (G4):** 5 non-technical people. Task card: "Your cousin needs 2 bags of B+ at CMCH tomorrow morning. Ask for blood." Measure (a) returning user, from tapping **Need blood** to **Post** — target ≤ 60 s unaided for ≥ 4 of 5; (b) first-timer on a fresh phone, from opening the link to a live request — target ≤ 2 min. Results in `docs/usability-test.md`.
 - Release APK v1.0.0 (build #5), GitHub Release, checksum on `/download`.
-- Judging: three presentation phones set up, walkthrough script rehearsed twice, fallback video recorded (member 5).
+- Judging: three presentation phones set up, walkthrough script rehearsed twice, fallback video recorded.
 
 **Phase Definition of Done:** PRD §2.3 passes **on production's practice area**, on Android and in a browser, on mobile data, twice in a row; QA checklist 10/10; no open `sev1` or `sev2` bugs.
 **Milestone M6 — Judging-ready = T0 (Tue 8 Dec).**
@@ -377,7 +377,7 @@ Status column (update as you go): ⬜ not started · 🟦 in progress · ✅ don
 
 ### P7 — Should features, all working by Day 20 · Day 16–20 · Wed 9 – Sun 13 Dec · 🟦 started 2026-11-30
 **Goal:** every Should story works on the live platform (§1.1). About 4–5 features a day: most are small because P0–P6 already built their data, functions and screens' neighbours.
-**Rules:** fix pilot bugs first. Then build Should features **in this order**. Each ships with its `settings.features.<name>` switch **off**, is turned on only after member 3's QA, and is never merged after 18:00 on the day before judging.
+**Rules:** fix pilot bugs first. Then build Should features **in this order**. Each ships with its `settings.features.<name>` switch **off**, is turned on only after the developer's QA, and is never merged after 18:00 on the day before judging.
 
 | # | Feature(s) | Stories | Why this rank |
 |---|---|---|---|
@@ -400,51 +400,44 @@ Status column (update as you go): ⬜ not started · 🟦 in progress · ✅ don
 
 ---
 
-## 4. Team workstreams and deliverables
+## 4. Work outside the code and deliverables
 
-### 4.1 Deliverables (owners, due dates, format)
+### 4.1 Deliverables (who, due dates, format)
 DEP-01 to DEP-07 are from `PRD.md` §10.1; DEP-02b onwards were added while planning the build.
 
-| ID | Deliverable | Owner | Due | Needed by | Format |
+| ID | Deliverable | Who | Due | Needed by | Format |
 |---|---|---|---|---|---|
-| DEP-01 | Chattogram hospitals & blood banks (≥ 40 rows, with aliases) | Members 2 + 4 | **Day 3 (Thu 26 Nov)** | P1 place picker | `data/hospitals.csv` (§5.1) |
+| DEP-01 | Chattogram hospitals & blood banks (≥ 40 rows, with aliases) | Developer ✅ 2026-12-11 (114 places, 44 in Chattogram) | **Day 3 (Thu 26 Nov)** | P1 place picker | `data/hospitals.csv` (§5.1) |
 | DEP-02 | Privacy notice, terms, consent text — EN/BN **draft** | Claude (developer decision 2026-11-28, Q-009) ✅ | **Day 4** | P1 consent | `src/content/legal/*.md` (§5.4) |
-| DEP-02a | 30-minute first read of the draft by the law-faculty teacher — **required before production** | Member 4 arranges | Day 4 | P1 go-live (D-R5) | Notes → fixes in the draft; `reviewedBy` in the front matter |
-| DEP-02b | Full law review → final privacy/terms | Member 4 + law teacher | **Day 12** | P6 final consent version | Same files, new version |
-| DEP-02c | One-page breach-response plan (NFR-08) | Member 4 | Day 5 | Pilot | `docs/breach-plan.md` |
-| DEP-03 | FAQ ≥ 30 entries + dengue page EN/BN, medically reviewed | Member 3 + medical reviewer | **Day 8** | P7 #5, #6 | `data/faq.csv` (§5.3), `src/content/<lang>/dengue.md` |
-| DEP-04 | Volunteer roster ≥ 10 (areas, duty hours, Telegram-verified phones) | Member 4 | **Day 7** | P3 (apply + approve Day 9) | Sheet → in-app applications |
+| DEP-02a | 30-minute first read of the draft by the law-faculty teacher — **required before production** | Developer arranges | Day 4 | P1 go-live (D-R5) | Notes → fixes in the draft; `reviewedBy` in the front matter |
+| DEP-02b | Full law review → final privacy/terms | Developer + law teacher | **Day 12** | P6 final consent version | Same files, new version |
+| DEP-02c | One-page breach-response plan (NFR-08) | Claude drafts ✅ 2026-12-11; developer reads | Day 5 | Pilot | `docs/breach-plan.md` |
+| DEP-03 | FAQ ≥ 30 entries + dengue page EN/BN, medically reviewed | Claude drafts; medical reviewer checks | **Day 8** | P7 #5, #6 | `data/faq.csv` (§5.3), `src/content/<lang>/dengue.md` |
+| DEP-04 | Volunteer roster ≥ 10 (areas, duty hours, Telegram-verified phones) | Developer | **Day 7** | P3 (apply + approve Day 9) | Sheet → in-app applications |
 | DEP-05 | Fallback number in settings | Developer | Day 5 | P1 | `settings.fallbackContactPhone` |
-| DEP-06 | Donor drives with campaign QR posters | Member 2 | From **Day 5** | G3 | `campaigns` rows + posters |
-| DEP-07 | Presentation phones (≥ 3), walkthrough script (PRD §2.3 parts 1 and 2), backup video | Member 5 | **Day 14** | P6 | `docs/walkthrough-script.md`, video file |
-| DEP-15 | Practice cards for judges: practice ID + PIN + the 3-step walkthrough, EN/BN, printed | Member 5 + super-admin | Day 14 | Judging | Card PDF; PINs written by hand, never stored in the repo |
-| DEP-08 | Alert-guide steps per phone brand (6 brands), EN/BN, optional screenshots | Member 3 | **Day 9** | P4 | §5.5 |
-| DEP-09 | 40 real request messages, anonymised (20 Bangla/Banglish, 10 English, 10 pasted posts) | Member 3 | **Day 9** | P4 tests | `tests/fixtures/intake.jsonl` (§5.6) |
-| DEP-10 | Medical confirmation of eligibility defaults (§5.1–5.2 🩺) — quick check | Medical reviewer via member 3 | Day 4 | P1 | Name + date in `settings.medicalReviewer` |
-| DEP-11 | App icon 1024 px, adaptive icon (foreground + background), splash, favicon, social preview image, logo SVG | Member 5 | **Day 4** (final before build #3) | P0/P1 | `assets/` (§5.7) |
-| DEP-12 | Slides and public-voting campaign | Member 5 | Day 14 | Judging | — |
-| DEP-13 | Bangla review of each phase's new strings | Member 3 | Within 24 h, rolling | Every phase | Comments on the PR / issue |
-| DEP-14 | Test devices: a low-end Android (Xiaomi/Redmi preferred), a Samsung, one other brand, an iPhone on iOS 16.4+ — **have:** iQOO Z10 Turbo Pro, POCO M2, Redmi Note 12 (no 2 GB phone, Q-038) | Team | **Day 1** | P0 spikes, all QA | — |
+| DEP-06 | Donor drives with campaign QR posters | Developer; Claude drafts the poster | From **Day 5** | G3 | `campaigns` rows + posters |
+| DEP-07 | Presentation phones (≥ 3), walkthrough script (PRD §2.3 parts 1 and 2), backup video | Claude drafts the script; developer records | **Day 14** | P6 | `docs/walkthrough-script.md`, video file |
+| DEP-15 | Practice cards for judges: practice ID + PIN + the 3-step walkthrough, EN/BN, printed | Claude designs; developer prints | Day 14 | Judging | Card PDF; PINs written by hand, never stored in the repo |
+| DEP-08 | Alert-guide steps per phone brand (6 brands), EN/BN, optional screenshots | Claude drafted (Q-052); developer checks on phones | **Day 9** | P4 | §5.5 |
+| DEP-09 | 40 real request messages, anonymised (20 Bangla/Banglish, 10 English, 10 pasted posts) | Developer collects; Claude anonymises the format | **Day 9** | P4 tests | `tests/fixtures/intake.jsonl` (§5.6) |
+| DEP-10 | Medical confirmation of eligibility defaults (§5.1–5.2 🩺) — quick check | Medical reviewer, booked by the developer | Day 4 | P1 | Name + date in `settings.medicalReviewer` |
+| DEP-11 | App icon 1024 px, adaptive icon (foreground + background), splash, favicon, social preview image, logo SVG | Claude ✅ | **Day 4** (final before build #3) | P0/P1 | `assets/` (§5.7) |
+| DEP-12 | Slides and public-voting campaign | Claude drafts; developer presents | Day 14 | Judging | — |
+| DEP-13 | Bangla review of each phase's new strings | Claude (standard translation); developer reads once | Before launch | Every phase | `for_me.md` |
+| DEP-14 | Test devices: a low-end Android (Xiaomi/Redmi preferred), a Samsung, one other brand, an iPhone on iOS 16.4+ — **have:** iQOO Z10 Turbo Pro, POCO M2, Redmi Note 12 (no 2 GB phone, Q-038) | Developer | **Day 1** | P0 spikes, all QA | — |
 
-### 4.2 Day-by-day (members 2–5)
-| Day | Member 2 — recruitment | Member 3 — Bangla, FAQ, QA | Member 4 — operations, data protection | Member 5 — presentation |
-|---|---|---|---|---|
-| 0 Mon 23 | Start hospital list; contact campus blood clubs | Collect test phones; Bangla glossary (donor, request, bag, platelets…) | Start privacy/terms draft; book law teacher for Day 4 and Day 12 | Export logo SVG from v0; icon sketches |
-| 1 Tue 24 | Hospital list 50 %; plan drive dates and venues | Spike help: Bangla voice on 3 phones | Draft continues; volunteer call-out | Icon + splash draft |
-| 2 Wed 25 | Campaign codes and QR posters | Review generated `bn.json` (all keys) | Draft complete; breach plan started | Social pages; poster design |
-| 3 Thu 26 | **DEP-01 due** | Test P0 build | Volunteer interviews | Poster print files |
-| 4 Fri 27 | Drive logistics | Medical reviewer quick check (DEP-10) | **DEP-02 due**; law teacher first read | **Final icon (DEP-11)** |
-| 5 Sat 28 | **First drive (CU) — sign-ups open** | QA on production; help people install | Watch reports; breach plan done | Launch post |
-| 6 Sun 29 | Drive | QA P2 on staging | Moderation watch | Daily donor-count post |
-| 7 Mon 30 | Drive — target **60 verified donors** | Start intake test set | **DEP-04 roster due** | Requests announced (M2) |
-| 8 Tue 1 | Drive | **DEP-03 FAQ + dengue due** | Approve volunteers when P3 is ready | Story videos of donors (with consent) |
-| 9 Wed 2 | Other campuses begin | **DEP-08 + DEP-09 due** | Volunteers apply + approved; duty rota | — |
-| 10 Thu 3 | Target **150** | Bangla polish pass (P4) | Duty rota live | Walkthrough script draft |
-| 11 Fri 4 | Drive | QA P4: voice, paste | Moderation watch | Walkthrough script v2 |
-| 12 Sat 5 | Target **250** | QA P5 admin | **Law review done (DEP-02b)** | Presentation phones set up |
-| 13 Sun 6 | Drive | Rehearsal 1 (staging) | Final legal text in | Rehearsal 1; slides |
-| 14 Mon 7 | Drive | **Usability test (5 people)** | Rehearsal 2 | **Fallback video, slides (DEP-07, DEP-12)** |
-| 15 Tue 8 | Target **300** (stretch 400 by Day 20) | QA 10/10 on release APK | On duty | **Core complete — live platform ready to show** |
+### 4.2 Order of the remaining work
+One person does this work, so it runs in priority order instead of four parallel columns. `for_me.md` holds the steps and
+is updated the moment one is done. Drive targets stay **60 → 150 → 250 → 300** verified donors.
+
+| Order | Work | Claude prepares | A person must |
+|---|---|---|---|
+| 1 | Before the real website opens | Breach plan, legal drafts, production runbook | Book the law teacher (DEP-02a) and the medical check (DEP-10); confirm the helpline number |
+| 2 | Release app on the phones | Build, QA list | Install it, run the phone checks (specs §7.9) |
+| 3 | Volunteers (DEP-04) | Call-out message, roster sheet | Find and approve people |
+| 4 | First drive (DEP-06) | Campaign code, poster, message to the blood clubs, checklist | Agree the date and venue, run it |
+| 5 | Judging (DEP-07, DEP-12, DEP-15) | Walkthrough script, slides, practice cards | Rehearse, record the backup video, print the cards |
+| 6 | Extra features (P7) | FAQ and dengue drafts (DEP-03) | Get them checked; collect 40 real messages (DEP-09) |
 
 ---
 
@@ -468,10 +461,10 @@ UTF-8, comma-separated, header row, one row per place. Import is idempotent by `
 | `source` | ✅ | Where the information came from | `hospital website` |
 | `checkedOn` | ✅ | `YYYY-MM-DD` | `2026-11-25` |
 
-The importer writes `searchText` (lower-case names + aliases), rejects rows with unknown district/upazila names or coordinates outside Bangladesh, and prints a report. Example values above are illustrative — member 2 checks every value.
+The importer writes `searchText` (lower-case names + aliases), rejects rows with unknown district/upazila names or coordinates outside Bangladesh, and prints a report. Example values above are illustrative.
 
 ### 5.2 Places dataset (P0)
-The agent picks one dataset from ADR-013's candidates after checking its licence, and records the licence and source in `docs/data-licences.md` (credited on the About page). Requirements: divisions, districts and upazilas with English **and** Bangla names and centre coordinates; **all Chattogram metropolitan thanas** (member 2 checks the list against an official source on Day 2). Output: `places` rows + `src/data/places.min.json` for offline pickers; `neighbourIds` pre-computed (centres within S-32 km).
+The agent picks one dataset from ADR-013's candidates after checking its licence, and records the licence and source in `docs/data-licences.md` (credited on the About page). Requirements: divisions, districts and upazilas with English **and** Bangla names and centre coordinates; **all Chattogram metropolitan thanas** (checked against the Chattogram Metropolitan Police list). Output: `places` rows + `src/data/places.min.json` for offline pickers; `neighbourIds` pre-computed (centres within S-32 km).
 
 ### 5.3 `data/faq.csv` (DEP-03)
 Columns: `questionEn, questionBn, answerEn, answerBn, tags` (`;`-separated), `reviewedBy`, `reviewedOn` (`YYYY-MM-DD`). Rows without `reviewedBy` import as `draft` and are never used by the assistant. Answers are general guidance; personal-health questions are answered by the fixed "ask a doctor / the blood bank" reply, not by FAQ rows.
@@ -553,7 +546,7 @@ Status: ✅ fixed in the named document · 🗺 handled by this roadmap. (No ope
 | M-09 | No quality bar or test data for AI intake | P4 Definition of Done + DEP-09 | 🗺 |
 | M-10 | Donor profiles go live only with a verified phone, and Telegram is the only ৳0 method — people without Telegram cannot become donors | In-person verification (SCR-V06) from P1 | ✅ D-R1 → specs v1.2 |
 | M-13 | The app had no defined way to read public settings (minimum app version, consent version, which sign-in and verification methods are on, feature switches) | `public.appConfig` query | ✅ specs v1.2 |
-| M-14 | No way to give member 4 the admin role (needed for in-person verification at the first drives) before the admin screens exist | `internal.admin.ops.setRole` | ✅ specs v1.2 |
+| M-14 | No way to give a second person the admin role (needed for in-person verification at the first drives) before the admin screens exist | `internal.admin.ops.setRole` | ✅ specs v1.2 |
 | M-11 | No rules for changing data once real people use production | §2.6 | 🗺 |
 | M-12 | No pilot operations plan (who answers, who watches reports, incident steps) | §2.7 + DEP-02c | 🗺 |
 
@@ -568,22 +561,22 @@ Status: ✅ fixed in the named document · 🗺 handled by this roadmap. (No ope
 | O-06 | The "nobody answered" path empty until volunteers exist | P1 shows the helpline after 30 s; P3 adds volunteers in front of it |
 | O-07 | Requests promoted before report & block and freezes exist | Requests promoted only after M2 (Day 7) |
 | O-08 | Alert cap and quiet hours only arrive with their settings UI (P7) | Defaults enforced by matching in P2 |
-| O-09 | Bangla reviewed at the end → a flood of fixes before judging | Member 3 reviews within 24 h of every phase (DEP-13) |
+| O-09 | Bangla reviewed at the end → a flood of fixes before judging | Standard translations from the start, one read-through before launch (DEP-13) |
 | O-10 | Final app icon after the first public APK → an extra native build | Final icon due Day 4, before build #3 |
 
 ### 7.4 Underestimated risks
 | ID | Risk | Likelihood / impact | Early warning | Mitigation | Owner |
 |---|---|---|---|---|---|
-| R-01 | **Telegram adoption at drives** — people without Telegram cannot go live as donors | High / High (G3) | First drive: share of sign-ups that finish verification | D-R1 (in-person verification); count `phone verified ÷ donor profiles` daily | Member 2 |
+| R-01 | **Telegram adoption at drives** — people without Telegram cannot go live as donors | High / High (G3) | First drive: share of sign-ups that finish verification | D-R1 (in-person verification); count `phone verified ÷ donor profiles` daily | Developer |
 | R-02 | Better Auth + Expo native setup takes longer than planned | Medium / High | Sign-in not working on the dev build by Day 2 evening | Pin versions from the Convex guide; web OAuth flow inside the app as fallback; last resort Convex Auth (ADR-003 option C) — needs a new ADR | Developer |
 | R-03 | EAS free queue slow or the 15-build quota runs out | Medium / Medium | Queue > 60 min | Build budget §2.4; GitHub Actions local build | Developer |
-| R-04 | Push blocked by battery savers (Xiaomi, Oppo, Vivo…) | High / High (G1) | Spike S2; `notification_sent` without `opened` | Alert guide (P4), inbox on every open, waves sized on real opens, 30-second human path | Developer + member 3 |
-| R-05 | Bangla speech recognition missing on some phones or browsers | Medium / Low | Spike S1 | Typing, pasting and the form always work; the judging walkthrough on a phone that passed S1 | Member 3 |
+| R-04 | Push blocked by battery savers (Xiaomi, Oppo, Vivo…) | High / High (G1) | Spike S2; `notification_sent` without `opened` | Alert guide (P4), inbox on every open, waves sized on real opens, 30-second human path | Developer |
+| R-05 | Bangla speech recognition missing on some phones or browsers | Medium / Low | Spike S1 | Typing, pasting and the form always work; the judging walkthrough on a phone that passed S1 | Developer |
 | R-06 | Gemini free-tier model IDs or limits change; quota hit during judging | Medium / Medium | Spike S4; `ai_call{quota}` events | Model IDs in settings; rules parser first; AI off keeps every flow working; the judging walkthrough uses ≤ 10 AI calls | Developer |
-| R-07 | One developer, 40 Must stories, Claude Code usage limits, fatigue — plus 24/7 helpline duty | High / High | A phase ends > 1 day late | Phase gates, cut list (§9) used early, daily stop at 21:00, all non-code work with members 2–5 | Developer |
-| R-08 | Team content late (hospitals, legal, FAQ, alert steps) | Medium / High | Due date passes | Owners and dates in §4; placeholders allowed in staging only; P1 cannot go live without DEP-01/02 | Each owner |
-| R-09 | Legal or medical review late | Medium / Medium | Day 4 quick reads not booked by Day 1 | D-R5; consent versioning re-asks everyone once | Member 4 |
-| R-10 | Venue network fails at judging | Medium / High | — | Two phone hotspots on different operators; fallback video; practice area pre-seeded | Member 5 |
+| R-07 | One developer, 40 Must stories, Claude Code usage limits, fatigue — plus 24/7 helpline duty | High / High | A phase ends > 1 day late | Phase gates, cut list (§9) used early, daily stop at 21:00, Claude drafts all non-code work, `for_me.md` in priority order | Developer |
+| R-08 | Content late (hospitals, legal, FAQ, alert steps) | Medium / High | Due date passes | Owners and dates in §4; placeholders allowed in staging only; P1 cannot go live without DEP-01/02 | Developer |
+| R-09 | Legal or medical review late | Medium / Medium | Day 4 quick reads not booked by Day 1 | D-R5; consent versioning re-asks everyone once | Developer |
+| R-10 | Venue network fails at judging | Medium / High | — | Two phone hotspots on different operators; fallback video; practice area pre-seeded | Developer |
 | R-11 | APK install friction: "unknown app" warnings. Google's developer-verification rule for sideloaded apps started on 30 Sep 2026 in Brazil, Indonesia, Singapore and Thailand and is planned globally for 2027 — not yet in Bangladesh | Low now / High later | Google announcements | Install guide on `/download`; web app as the zero-install path; register for verification after the competition | Developer |
 | R-12 | Google's sign-in screen shows the Convex address instead of ours — looks untrustworthy | Medium / Medium | Spike S3 | Route the callback through `udvasito.com` if S3 works; otherwise explain on the sign-in screen (`signin.why`) | Developer |
 | R-13 | Free-tier limits hit by a spike of sign-ups at a drive | Low / Medium | Convex/Cloudflare dashboards (later F-911) | Indexes everywhere, stats snapshots, rate limits | Developer |
@@ -620,7 +613,7 @@ All five were approved with option **A**. Team rule added on approval: **show ju
 
 ## 9. Cut list and protected core
 
-**A cut hides or simplifies a feature — it never fakes one** (§1.1). **When to cut:** at the end of any phase that finishes more than one day late, the developer and member 4 pick the next items from this list, record the cut in `docs/later.md` and tell the team. Cuts are taken **from the top**.
+**A cut hides or simplifies a feature — it never fakes one** (§1.1). **When to cut:** at the end of any phase that finishes more than one day late, the developer picks the next items from this list and records the cut in `docs/later.md`. Cuts are taken **from the top**.
 
 | # | Cut or simplification | Saves | Cost |
 |---|---|---|---|
