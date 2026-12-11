@@ -3,6 +3,7 @@
 All notable changes, newest first. One line per slice; phase prefix as in commit messages.
 
 ## Unreleased
+- 2026-12-11 · P7 · Map view and shared trip (F-409, F-410, Q-096; switches `mapView` and `liveTrip`, off), first part: **See the map** on an open request shows the family who said yes and how many donors per thana could give today (a number only, "fewer than 3" below three); on an alert it shows the donor where to go, with Directions and "Show where I am" (stays on the phone). A donor who said yes may **share the trip**: own agreement first, rounded positions, nothing near where they started, deleted on arrival, on Stop, or after 120 minutes. Signing out ends it. The map picture and the Android background service come next. Draft privacy texts in `docs/privacy-changes.md`.
 - 2026-12-11 · P7 · Data-leak plan (`docs/breach-plan.md`, DEP-02c); Q-097 (the law's present name and leak duties, for the law teacher) and Q-098 (hospitals of other cities) logged; `for_me.md` starts with one ordered list.
 - 2026-12-11 · P7 · PR #37 merged into staging (5a47f2d) after review. No Convex change; the website rebuilt by Cloudflare. The test server gets the hospitals when the import is run (for_me 👉 39).
 - 2026-12-11 · P7 · Hospital list: 114 hospitals and blood banks (44 in Chattogram) with a checked map position, the new Akbar Shah thana, and 43 places still to confirm in `data/hospitals-to-check.csv`. The About page says who runs UDVASITO and credits the map and hospital sources.

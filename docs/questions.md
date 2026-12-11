@@ -2437,7 +2437,16 @@ with the app closed.
 Still needed before it is switched on: the wording of the privacy notice with a new consent version, and an Android
 build (new native modules).
 
-Status: 🟦 decided, not built yet.
+**Details settled while building (in specs SCR-M11 / SCR-D08, S-38 – S-42):** a trip lasts 120 minutes at most; the phone
+sends a position every 15 seconds at most, rounded to about 100 m; nothing is sent within 500 m of where the donor
+started (often their home) unless the hospital is that near; within 200 m of a listed hospital the trip ends by itself
+and only the time of arrival is kept; a thana with fewer than 3 ready donors shows "fewer than 3". Donors who already
+answered are not counted as ready. The first trip needs its own agreement. Positions reach nobody but the requester.
+
+The privacy texts are drafted in `docs/privacy-changes.md` for the law teacher.
+
+Status: 🟦 server, both screens and the web trip built (switches off); the map picture and the Android background service
+wait for the new packages and one Android build.
 
 ### Q-097 · 2026-12-11 · Legal · Has the data-protection law changed its name and its duties? — ⏳ for the law teacher
 Our texts name the **Personal Data Protection Ordinance 2025**. The Daily Star (7 July 2026) writes that it became the
@@ -2447,7 +2456,8 @@ no mandatory notice at all. The official text was not read, so nothing is change
 
 **For the law teacher:** (1) the present name to use in the privacy notice, the PRD and the app; (2) whom to tell after a
 leak, and how fast (`docs/breach-plan.md` §4); (3) whether health data and a donor's optional live trip (Q-096) need a
-separate consent; (4) whether data may be kept on servers outside Bangladesh.
+separate consent; (4) whether data may be kept on servers outside Bangladesh; (5) the four questions and the new lines in
+`docs/privacy-changes.md` (map and shared trip).
 
 **Recommendation:** keep the present wording until the teacher answers, then change every place in one step together with
 the new consent version that Q-096 needs, so people are asked to agree only once.

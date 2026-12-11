@@ -13,6 +13,10 @@ Last updated: 2026-12-11 (hospitals, one task list, map plan). Before that: 2026
   server gets them when the developer runs for_me 👉 39 (Claude may not run `--prod` mutations).
 - Map (Q-096 b): two new switches `mapView` (areas, counts, names after yes) and `liveTrip` (trip sharing, Android
   foreground service, deleted after). `pinMap` is a different, older idea (drop a pin in the place picker).
+  Built on `p7/map`: server, both screens (`src/features/map/`, opened only through `screens.ts` so the map code never
+  enters the start-up bundle), web trip. Missing: `MapCanvas` (native + web), the Android trip task (`tripWatch.android`
+  + a task defined at app start), then the consent version with `docs/privacy-changes.md`.
+- Web first load is 599 KB of 600 KB (2026-12-11): new start-up code must replace something or load on demand.
 - Q-097 law name/leak duties → law teacher. Q-098 other cities later.
 
 ## EARLIER (2026-12-10) — Chrome QA pass done; PR #36 merged (0f463f0); staging Convex + website deployed
