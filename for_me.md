@@ -1,16 +1,35 @@
 # for_me.md — your checklist
 
 This file lists **only the things a human still has to do**. Claude Code (the AI) does everything else, and it
-deletes each step here once it is done. On 10 Dec Claude also checked everything a browser can check by itself.
-Those steps are gone from this list, and what it found is in the chat report.
+deletes each step here once it is done.
 
 | Sign | Meaning |
 |---|---|
 | 👉 | **Do this now** (in the order shown) |
 | ⏳ | Later — Claude will tell you when |
-| 👥 | A job for another team member |
 
-_Last updated: Thu 10 Dec 2026._
+_Last updated: Fri 11 Dec 2026._
+
+## 🗺 Your order (start at the top)
+
+| Order | What | Where | Time |
+|---|---|---|---|
+| 1 | Load the hospital list into the test website | 👉 39 | 2 min |
+| 2 | Send the message to the **law teacher** and to the **doctor** (the answers take days, so send them today) | [Jobs with people](https://claude.ai/artifact/PJT9GL12qaHMyQ63Tw2L6v) 1 and 2 | 20 min |
+| 3 | New Gemini key, helpline number, test Telegram bot | 👉 37, 4, 3 | 15 min |
+| 4 | Sign in again, volunteer approval, release 6 on the phone | 👉 36, 38, 35 | 10 min |
+| 5 | Five Chattogram hospitals Claude couldn't find on a map | 👉 40 | 15 min |
+| 6 | Three-phone test with two helpers, then the volunteer test | 👉 8, 10 | 1 hour |
+| 7 | The extra features, one at a time | 👉 19 – 28, 34 | 10–30 min each |
+| 8 | Website install, speed score, GitHub's own test | 👉 16, 17 | 30 min |
+| 9 | Volunteers, the first campus drive, social pages | [Jobs with people](https://claude.ai/artifact/PJT9GL12qaHMyQ63Tw2L6v) 5 – 8 | spread over days |
+| 10 | Usability test and the judging material | [Jobs with people](https://claude.ai/artifact/PJT9GL12qaHMyQ63Tw2L6v) 9 – 11 | before judging |
+
+**Jobs with people** is your private page with the messages ready to copy (law teacher, doctor, helpers, volunteers, blood
+club, launch post). Only you can open it. Change the Status there as you go.
+
+**Claude is doing now:** the map (Q-096), the FAQ and dengue drafts, the walkthrough script, the practice cards, the
+slides and the poster.
 
 > 🔒 **Golden rules**
 > 1. **Never enter a credit/debit card** on any website for this project. If a site asks for a card, stop and tell Claude.
@@ -27,6 +46,40 @@ _Last updated: Thu 10 Dec 2026._
 ---
 
 ## 👉 Do now
+
+### 👉 39. Load the hospital list into the test website (2 minutes, computer)
+**What it is:** the list is ready: 114 hospitals and blood banks, 44 of them in Chattogram, every map pin checked. The test
+website still has the old, almost empty list. Claude isn't allowed to run commands with `--prod` in them. Here that word
+means the **test** server (`udvasito-staging`), not the real one, which has never been opened.
+1. In the Claude chat box type this and press **Enter** (the `!` runs it on your computer):
+   ```
+   ! npm run seed:places -- --prod
+   ```
+   ✔ The last line says places were added or updated (1 added: Akbar Shah).
+2. Then this:
+   ```
+   ! npm run import:hospitals -- --prod
+   ```
+   ✔ "114 good, 0 rejected" and "114 added".
+3. **https://staging.udvasito.com** → sign in → **Request blood now** → the hospital box → type `parkview` ✔ Parkview
+   Hospital appears. Go back without posting.
+
+### 👉 40. Five Chattogram hospitals Claude couldn't place (about 15 minutes)
+Claude leaves a hospital out when no map confirms where it is: a wrong pin would send a donor to the wrong place.
+
+| Hospital | What to find out |
+|---|---|
+| Boalkhali Upazila Health Complex | its pin (no map shows it) |
+| Mount Hospital | does it exist, and its pin |
+| Modern Blood Bank & Transfusion Centre | does it exist, and its pin |
+| Chattogram Infectious Disease Hospital (next to BITID, Faujdarhat) | its pin |
+| Divisional Police Hospital (Dampara) | is it in **Khulshi** or **Kotwali** thana? (the pin is known) |
+
+**To get a pin:** Google Maps on the computer → find the building → **right-click** it → click the two numbers at the top
+(they are copied) → paste them in the chat with the hospital's name. A hospital you don't know: ask someone who lives
+nearby, or skip it. The other 38 places still waiting are outside Chattogram (`data/hospitals-to-check.csv`) and not urgent.
+**Later, one call each:** the blood-bank phone number of the big hospitals. Only a number the hospital itself publishes,
+never a person's own. Until then the app shows no number for them.
 
 ### 👉 36. Sign in again, then check one fix (2 minutes, computer)
 Claude signed the team account out on 10 Dec to see the pages a visitor sees. Signing in on Google's own page is always
@@ -69,7 +122,7 @@ tools appear only for an **approved** volunteer. An admin may approve their own 
 **What it is:** when a family posts a blood request and an open request with the **same blood group at the same
 hospital** was posted in the last 24 hours, the app asks first: _"This may already be posted"_. Volunteers can also
 **merge** two requests for the same patient, so donors gather on one request instead of two.
-Every P7 feature is **switched off** until member 3 checks it, so you first switch it on — on the **test** server only.
+Every P7 feature is **switched off** until you have checked it, so you first switch it on — on the **test** server only.
 You need: a computer (Chrome) and your iQOO phone (or a second Chrome profile). Both signed in with Google on the
 **test website** `staging.udvasito.com` (or the test app).
 _Claude checked on 10 Dec:_ the warning on the computer (B) and the public page signed out. Left for you: a second
@@ -107,7 +160,7 @@ second Chrome profile; it must be on Google's test-user list, see 👉 8 A2)
    yours"** (if both requests were posted by the same account, only this one).
 6. On the iQOO: **Admin** tab → **Audit log** ✔ a row **"Requests merged"** with who did it and when.
 
-**E. Switch it off again (until member 3's full check)** — same as A2, with `"enabled": false` and the reason
+**E. Switch it off again ** — same as A2, with `"enabled": false` and the reason
 `"QA finished"`. Then tell Claude in the chat: **"duplicate check done"** — or what looked wrong (a photo helps; never
 a photo that shows someone's phone number).
 
@@ -115,7 +168,7 @@ a photo that shows someone's phone number).
 **What it is:** a family can **share** their request (WhatsApp, Facebook, Messenger…) as a picture plus a short text
 with a link. Anyone who opens the link sees the request (no names, no phone numbers) and can tap **"I can help"** — even
 someone the app never alerted. They can also **report** a link that looks fake.
-Like every P7 feature it is **switched off** until member 3 checks it, so you switch it on — on the **test** server only.
+Like every P7 feature it is **switched off** until you have checked it, so you switch it on — on the **test** server only.
 You need: a computer (Chrome), your iQOO phone, and a second Google account (a helper's, or a second Chrome profile —
 it must be on Google's test-user list, see 👉 8 A2).
 _Claude checked on 10 Dec:_ the share screen (B1–B4, B6), the link-preview tags, "No matching donor" (F) and
@@ -188,7 +241,7 @@ that shows someone's phone number).
 **What it is:** at a university stall, a volunteer shows a **QR code**. Students scan it with their phone camera, sign
 up as donors, and every sign-up is **counted for that drive**. Admins start a drive (name, institution, a short code
 like `CU-SCI-DEC`), print or show its QR code, and end it afterwards. Volunteers see the open drives.
-Like every P7 feature it is **switched off** until member 3 checks it — switch it on on the **test** server only.
+Like every P7 feature it is **switched off** until you have checked it — switch it on on the **test** server only.
 You need: the computer (Chrome, signed in with the **team** account, which is an admin), your iQOO phone, and **one
 Google account that has never signed up on the test website** (a helper's — it must be on Google's test-user list, see
 👉 8 A2). Only brand-new sign-ups are counted, so an account that already finished sign-up will not change the number.
@@ -228,7 +281,7 @@ can now copy that post into **"Post for a family"**: the form fills itself, the 
 donors are alerted as usual. Donors who agree to help call the **family's** number from the post. Every view of the
 request says **"Posted by a volunteer from a public post"**. When the family later verifies that number in the app,
 their Home page offers **"This is my request"**, and the request becomes theirs.
-Like every P7 feature it is **switched off** until member 3 checks it — switch it on on the **test** server only.
+Like every P7 feature it is **switched off** until you have checked it — switch it on on the **test** server only.
 You need: the computer (Chrome, **team** account — an admin, so it has the **Volunteer** tab) and the **POCO** (a
 helper's account whose phone number is **already checked** — 👉 8 B3; if not, do 8 B3 first). Ask the helper before
 you use their number; it stays on the test server.
@@ -295,7 +348,7 @@ the photo inside the app (never as a link anyone could open) and taps **"Looks g
 shows a **"Hospital slip verified"** badge, and donors trust it more. If the photo is not clear, the volunteer taps
 **"Can't verify"** and writes why; the family sees the reason and can send a new photo. The photo is deleted a few
 days after the request closes.
-Like every P7 feature it is **switched off** until member 3 checks it — switch it on on the **test** server only.
+Like every P7 feature it is **switched off** until you have checked it — switch it on on the **test** server only.
 You need: the computer (Chrome, **team** account — an admin, so it has the **Volunteer** tab) and the **POCO** (a
 helper's account, as in 👉 23). **Never use a real patient's slip.** Write on a sheet of paper:
 `TEST SLIP — UDVASITO — O+ 1 bag` and use a photo of that.
@@ -361,7 +414,7 @@ Then tell Claude: **"slip check done"** — or what looked wrong (a photo helps;
 type everything again. On a **closed** request of their own there is a button **"Request again"**: it opens
 **"Request blood"** already filled with the same blood group, type, bags, hospital and patient details. The contact is
 always their own number now, and **"When is it needed?"** is empty — they choose it again.
-Like every P7 feature it is **switched off** until member 3 checks it — switch it on on the **test** server only.
+Like every P7 feature it is **switched off** until you have checked it — switch it on on the **test** server only.
 You need: the computer (Chrome, **team** account) and the **POCO** (a helper's account, as in 👉 23).
 _Claude checked on 10 Dec:_ B–D and G with the team account. Left for you: E (needs the AI, 👉 37) and F (needs the
 helper's account).
@@ -392,7 +445,7 @@ photo helps; cover any phone number).
 type — with the total, four milestone badges (1st, 5th, 10th and 25th donation: **"Earned"**, or how many are still to
 go) and the date they can donate again. It is in the **Donate** tab → **"Donation history"**. A donation counts when the
 donor answered **"Yes, donated"** on **"Did the donation happen?"**.
-Like every P7 feature it is **switched off** until member 3 checks it — switch it on on the **test** server only.
+Like every P7 feature it is **switched off** until you have checked it — switch it on on the **test** server only.
 You need: the computer (Chrome, **team** account) and the **POCO** (a helper's account that is a **donor** — it
 finished **"Become a donor"**). ⚠ Do this check **after** the other checks that need the helper as a donor: answering
 "Yes, donated" puts the helper's **test-server** account on rest (no alerts) for some months, exactly as after a real
@@ -520,7 +573,7 @@ sign in, **Home** → bottom ✔ if the APK link is set: the Android-app card wi
 download page; if the link is not set: the "Install UDVASITO …" card (or no card). The **UDVASITO app** itself ✔ never
 shows this card.
 
-**D. iPhone (if someone in the team has one, 2 minutes)** — Safari → staging.udvasito.com → sign in → **Home** →
+**D. iPhone (if you can borrow one, 2 minutes)** — Safari → staging.udvasito.com → sign in → **Home** →
 bottom ✔ the "Add to Home Screen" card.
 
 **F. Switch it off again** — step A with `"enabled": false` and the reason `"QA finished"`.
@@ -658,11 +711,6 @@ checked — step 8 B3).
 7. Write in the chat: **"volunteer test done"**, with the seconds you measured in step 4 and anything that didn't
    work (cover any phone number on a screenshot).
 
-### 👉 2. Share the team to-do doc with members 2–5
-Open **https://claude.ai/artifact/PJT9GL12qaHMyQ63Tw2L6v** → **Share** → add the four members (or copy the link and send it in your team group). The most
-urgent jobs in it: **member 4 books the law teacher** to read the privacy notice + terms Claude wrote, **the hospital
-list** (members 2 + 4). (The test phones are found: POCO M2 and Redmi Note 12.) Nobody else can open the link until you share it.
-
 ### 👉 3. Make the **test** Telegram bot (about 5 minutes)
 **Why:** people verify their phone number by tapping a button that opens this bot in Telegram. The code is ready; it
 only needs its own bot. This one is for the test website (staging) — the real one comes later.
@@ -704,7 +752,7 @@ someone taps the button. You type it yourself because it is your personal number
 
 ## ⏳ Waiting (Claude will tell you when)
 
-### ⏳ 18. Phone checks for P6 (member 3, about 30 minutes — after the release app, build #5)
+### ⏳ 18. Phone checks for P6 (about 30 minutes — after the release app, build #5)
 From the QA checklist (specs §7.9), on the POCO M2:
 1. **TalkBack** (the screen reader): **Settings** → **Accessibility** → **TalkBack** → on. Post a request and, on a
    second phone, accept it — using only TalkBack (swipe right to move, double-tap to press). ✔ Every button says what
@@ -714,7 +762,7 @@ From the QA checklist (specs §7.9), on the POCO M2:
 3. **The usability test** (5 first-timers, a stopwatch): everything is in `docs/usability-test.md` — the script, the
    task card and the results table.
 
-### ⏳ 13. P4 phone tests (after pull request #16 is merged; Claude sends the exact steps)
+### ⏳ 13. P4 phone tests (with the next app version; Claude sends the exact steps)
 About 20 minutes on the test phones: post a request in **airplane mode**, then switch it off; the request must arrive
 exactly once. Website alerts in Chrome on an Android phone and on a computer. **"Send me a test alert"** on each phone
 with the screen locked.
@@ -735,25 +783,13 @@ only matter later, when admins change settings on a screen. If you want it now, 
   before the real website goes live; its token goes into the **udvasito-prod** project instead.
 - ⏳ **Optional tidy-up:** Claude made a stray file by mistake at `E:\GIT\Git\check.log` and wasn't allowed to
   delete it. You can: open File Explorer → go to `E:\GIT\Git` → right-click **check.log** → **Delete**.
-- ⏳ **Law teacher's read** of the privacy notice and terms (member 4 arranges it): before the real website goes live,
+- ⏳ **Law teacher's read** of the privacy notice and terms (the message is in **Jobs with people**): before the real website goes live,
   the teacher reads them at **https://staging.udvasito.com/privacy** and **/terms** (both languages) and sends notes;
   Claude puts the fixes in. Nothing goes to the real website before this.
 
 ---
 
-## 👥 Jobs for the team (pass these on)
-Every job for members 2–5 is now in one shared doc: **UDVASITO team to-do** → https://claude.ai/artifact/PJT9GL12qaHMyQ63Tw2L6v
-- It has a table of the **11 jobs that must be finished before the first campus drive** (with a Status column the
-  team changes themselves), then one checklist per member with plain step-by-step instructions, and a second tab
-  **Bangla to check** where member 3 types fixes next to each Bangla line Claude wrote.
-- 🔒 Only you can open the link until you share it: open it → **Share** (top right) → add the members, or copy the link.
-- When someone sends you their work (the hospital sheet, the legal text, Bangla fixes…), give it to Claude in the chat;
-  Claude puts it into the app and ticks the job in the doc.
-- Team numbers: **member 1 = you (developer)**, member 2 = recruitment, member 3 = Bangla, FAQ and testing,
-  member 4 = operations and data protection, member 5 = presentation. (Claude wrote "member 1" for the Bangla
-  review by mistake earlier; it is member 3.)
-
-## ❓ Questions waiting for you / the team
+## ❓ Questions waiting for you
 See `docs/questions.md` — Claude writes each question with a recommended answer. You said "do the recommendations",
 so Claude follows them unless the answer changes copy, a rule, a dependency or privacy. Those wait for you:
 - ❓ **Q-095** (new, 10 Dec) — "My requests" → **Active** says "You haven't requested blood…" even when the person has
@@ -764,8 +800,7 @@ so Claude follows them unless the answer changes copy, a rule, a dependency or p
 - ❓ **Q-091** — importing / exporting donors: three points only you can decide (they touch phone numbers).
 - ❓ **Q-027** — how long the daily backups are kept (the privacy notice needs it). Not urgent: no backups exist yet.
 - ❓ **Q-016** — when a volunteer says "It doesn't match", should the person see a short message? Claude suggests yes.
-- 👥 Still waiting on people: **Q-005** (member 3's texts), **Q-009** (the law teacher's read — member 4 arranges it),
-  the hospital list (**DEP-01**) and the "Learn" page texts (**DEP-03**).
+- ⏳ Waiting on other people: **Q-009** and **Q-097** (the law teacher), the donation rules (the doctor).
 
 ---
 

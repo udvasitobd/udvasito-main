@@ -76,6 +76,8 @@ export const FEATURE_KEYS = [
   'emailAlerts',
   'installPrompts',
   'pinMap',
+  'mapView',
+  'liveTrip',
 ] as const;
 export type FeatureKey = (typeof FEATURE_KEYS)[number];
 
@@ -166,6 +168,13 @@ export const SETTING_DEFS = {
   purgePersonalFieldsDays: intDef(30, 7, 90, 'S-35'),
   aiLogRetentionDays: intDef(30, 1, 30, 'S-36'),
   noShowPenalty: def(z.object({ count: int(1, 10), days: int(30, 180) }).strict(), { count: 2, days: 90 }, 'S-37'),
+
+  // ── Map and shared trip (S-38…S-42, F-409 / F-410, Q-096) ──
+  tripMaxMinutes: intDef(120, 15, 240, 'S-38'),
+  tripUpdateSec: intDef(15, 5, 120, 'S-39'),
+  tripArriveMeters: intDef(200, 50, 1000, 'S-40'),
+  mapCountMin: intDef(3, 1, 20, 'S-41'),
+  tripStartHideMeters: intDef(500, 0, 2000, 'S-42'),
 
   // ── Automatic flags (F-803, Q-050) ──
   /** Words that put a `money_mention` flag on a request (`*` = any word starting with it). */
@@ -283,6 +292,16 @@ export function checkSetting<K extends SettingKey>(key: K, value: unknown): Sett
 }
 
 /**
+ * Checks a value read from the table. A `features` row written before a release added a switch does not have that
+ * switch: it is off and the stored ones stay as they are — otherwise the whole row would fail its check and every
+ * feature would fall back to off (Q-096). A new value (`checkSetting`) must name every switch.
+ */
+export function checkStored<K extends SettingKey>(key: K, stored: unknown): SettingCheck<K> {
+  const older = key === 'features' && stored !== null && typeof stored === 'object' && !Array.isArray(stored);
+  return checkSetting(key, older ? { ...allValues(FEATURE_KEYS, false), ...stored } : stored);
+}
+
+/**
  * Settings the admin screen never changes (SCR-A10, Q-088); the developer's audit-logged tool does: the legal age, the
  * consent version (everyone consents again), the app-release values, phone numbers and the verification setup (rule
  * 2), the contact email, the medical reviewer, email sign-in (ADR-015), the money words, the pilot districts and the
@@ -347,7 +366,7 @@ export function resolveSettings(rows: readonly { key: string; value: unknown }[]
       missing.push(key);
       continue;
     }
-    const check = checkSetting(key, byKey.get(key));
+    const check = checkStored(key, byKey.get(key));
     if (check.ok) settings[key] = check.value;
     else invalid.push(key);
   }

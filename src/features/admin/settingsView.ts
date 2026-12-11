@@ -38,6 +38,8 @@ export const SETTING_UNIT: Partial<Record<SettingKey, Unit>> = {
   reopenWindowHours: 'hours',
   purgePersonalFieldsDays: 'days',
   aiLogRetentionDays: 'days',
+  tripMaxMinutes: 'minutes',
+  tripUpdateSec: 'seconds',
 };
 
 /** Grouped settings whose fields have different units: `key.field` → unit. */

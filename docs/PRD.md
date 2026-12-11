@@ -12,7 +12,7 @@
 | Document | Answers | Status |
 |---|---|---|
 | `vision.md` | Why, for whom, goals, principles | ✅ v1.2 |
-| `user-stories.md` | Who needs what (76 stories, IDs `US-xx`) | ✅ v1.1 |
+| `user-stories.md` | Who needs what (78 stories, IDs `US-xx`) | ✅ v1.1 |
 | `grilling-notes.md` | Hard questions, gaps, decisions (G-xx, GAP-xx, C1–C5, NFR-xx) | ✅ v1.0 |
 | **`PRD.md`** | **Complete feature list, rules, defaults, scope, constraints, open questions** | 📝 this file |
 | `ADRs.md` | Technology choices | Step 5 |
@@ -132,7 +132,9 @@ Rahima (requester; first-timer, attendant, recurring thalassaemia variants) · T
 | Donor's first name, group, area | ❌ | — | own | confirmed donors only | ✅ (search results) | ✅ | ❌ |
 | Volunteer's first name + phone | ❌ | — | — | ✅ while own request is open, ≤ 2 volunteers | ✅ | ✅ | ❌ |
 | Slip photo | ❌ | ❌ | ❌ | own | ✅ (view only) | ✅ (view only) | ❌ (manual checks only) |
-| Exact GPS position of any person | never stored | | | | | | ❌ |
+| How many matching donors are ready today, per thana (no names) | ❌ | ❌ | ❌ | ✅ own open request; below S-41 only "fewer than S-41" | — | — | ❌ |
+| Donor's position during a trip they chose to share (F-410) | ❌ | ❌ | own | ✅ only that confirmed donor, only until the trip ends; the latest point, rounded to about 100 m, never the start (S-42) | ❌ | ❌ | ❌ |
+| Exact GPS position of any person, or a trail of positions | never stored | | | | | | ❌ |
 | Aggregated statistics | ✅ (public impact page) | ✅ | ✅ | ✅ | ✅ | ✅ | aggregates only (weekly summary) |
 | Audit log, consent records | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ |
 
@@ -194,6 +196,8 @@ Every feature links to its user stories. **Release:** `v1 core` = must work when
 | F-406 | "Donor not responding" | R06 | Must | v1 core | Requester marks a confirmed donor → standby confirmed, matching restarts |
 | F-407 | Live request status | R06 | Must | v1 core | posted → notified → opened → accepted → units covered; volunteer contact when shown; real-time with 15 s refresh fallback |
 | F-408 | Map link & directions | D04 | Must | v1 core | Opens the phone's maps app for the hospital |
+| F-409 | Map view | R18, D17 | Should | v1 if time | Requester: the hospital and, per thana, how many matching donors are ready today; a donor's first name on their thana once they say yes. Donor: the hospital (or the thana, when no hospital is listed), the distance, "you are here" read on the phone and never sent. The same facts always stand in a list next to the map. Loads only when opened (ADR-012) |
+| F-410 | Share my trip | R18, D17 | Should | v1 if time | A confirmed donor may share the way to the hospital with the family until they arrive: own consent, started and stopped by the donor, ends by itself on arrival, when the place or the request ends, or after S-38. Only the latest point is kept, rounded to about 100 m, and it is deleted when the trip ends. Nothing is sent within S-42 of where the trip starts. On Android it keeps running with the app in the background, with its own notification |
 
 ### M5 — Request lifecycle and outcomes
 
@@ -418,6 +422,11 @@ All numbers below are **defaults**, stored as settings (§5.10) and never hard-c
 | S-35 | Personal fields on closed requests removed after | 30 days |
 | S-36 | AI log retention | 30 days |
 | S-37 | No-show ranking penalty | moves donor below others in the same place tier after 2 no-shows in 90 days |
+| S-38 | Longest shared trip | 120 min |
+| S-39 | Shortest time between two positions of a trip | 15 s |
+| S-40 | "Arrived" within | 200 m of the hospital |
+| S-41 | Smallest donor count shown on the map | 3 (below: "fewer than 3") |
+| S-42 | Start of a shared trip that stays hidden | 500 m around where the donor starts, so the family never learns where they live |
 
 ---
 
@@ -490,7 +499,7 @@ All numbers below are **defaults**, stored as settings (§5.10) and never hard-c
 6. Blood-bank stock / inventory management.
 7. Hospital system integrations.
 8. In-app chat, in-app or masked calling — contact happens by phone/WhatsApp.
-9. Live location tracking of donors or requesters; storing anyone's GPS position.
+9. Live location tracking of donors or requesters, or storing anyone's GPS position — except the one trip a confirmed donor chooses to share (F-410, Q-096).
 10. AI reading of hospital slips (manual checks only).
 11. AI medical advice or AI eligibility decisions.
 12. Languages other than English and Bangla.
@@ -610,3 +619,4 @@ Further team deliverables found while planning the build (DEP-08 onwards: alert-
 | 1.2 | 2026-11-23 | Synced with Step 7: DEP-04 — roster ready Day 7, in-app approval Day 9 (volunteer features ship in phase P3) |
 | 1.3 | 2026-11-23 | Step 7 decisions: F-103 in-person verification (D-R1); F-202 map pin if time (D-R2); F-912 practice area with real phones and practice sign-in (D-R4); pilot consent (D-R5). Team rule "show a functional platform, not a demo": §2.3 rewritten as live platform first, then hands-on in the practice area; if-time features shown only when fully working; "demo area" → **practice area** throughout |
 | 1.4 | 2026-11-27 | Web address is now `udvasito.com` (ADR-023, Q-002) |
+| 1.5 | 2026-12-11 | Map view and shared trip (F-409, F-410, S-38–S-42; §3.3 and §8 item 9) — developer decision, Q-096 |

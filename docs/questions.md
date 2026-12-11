@@ -77,7 +77,9 @@ These strings are needed but specs has no exact English + Bangla text. Until the
 **Recommendation:** member 3 (Bangla content) writes 1, 3, 5 and the no-count variant of 6 in both languages; 2 and 4 stay as
 they are; 7 stays as it is unless the team wants keys. Then `npm run copy:extract` picks them up from specs.
 **Answer (2026-11-27, developer): "do the recommendations"** → 2, 4 and 7 stay as they are; member 3 writes 1, 3, 5 and the no-count variant of 6 (team job in for_me.md).
-Status: ⏳ waiting for member 3's copy (1, 3, 5, 6)
+**Update (2026-12-11):** Claude writes the rest itself, in standard Bangla (Q-014 rule), and the developer reads it in the
+“Bangla to check” list. 1 and 5 are already in the app.
+Status: 🟦 3 (skip link) and 6 (offline text without the count) still to add
 
 ### Q-006 · 2026-11-27 · P0 · Small additions made to the specs contracts (please confirm)
 1. `public.appConfig` (specs §6.1) also returns **`helplineAvailable: boolean`** (true when `fallbackContactPhone` is
@@ -2401,7 +2403,7 @@ Options:
 **Recommendation (b).** It is a new copy string (EN + BN), so it waits for the developer's yes. Nothing is changed
 until then.
 
-### Q-096 · 2026-12-11 · P7 · Map view: donors near the patient, the patient's place for the donor (switch `pinMap`)
+### Q-096 · 2026-12-11 · P7 · Map view: donors near the patient, the patient's place for the donor (switches `mapView`, `liveTrip`)
 Asked by the developer: an "Uber-like" map. The requester sees the nearest donors around the patient's area; the donor
 sees where the patient is and finds the way easily.
 
@@ -2435,4 +2437,34 @@ with the app closed.
 Still needed before it is switched on: the wording of the privacy notice with a new consent version, and an Android
 build (new native modules).
 
-Status: 🟦 decided, not built yet.
+**Details settled while building (in specs SCR-M11 / SCR-D08, S-38 – S-42):** a trip lasts 120 minutes at most; the phone
+sends a position every 15 seconds at most, rounded to about 100 m; nothing is sent within 500 m of where the donor
+started (often their home) unless the hospital is that near; within 200 m of a listed hospital the trip ends by itself
+and only the time of arrival is kept; a thana with fewer than 3 ready donors shows "fewer than 3". Donors who already
+answered are not counted as ready. The first trip needs its own agreement. Positions reach nobody but the requester.
+
+The privacy texts are drafted in `docs/privacy-changes.md` for the law teacher.
+
+Status: 🟦 server, both screens and the web trip built (switches off); the map picture and the Android background service
+wait for the new packages and one Android build.
+
+### Q-097 · 2026-12-11 · Legal · Has the data-protection law changed its name and its duties? — ⏳ for the law teacher
+Our texts name the **Personal Data Protection Ordinance 2025**. The Daily Star (7 July 2026) writes that it became the
+**Personal Data Protection Act on 15 April 2026**. Two articles describe the duty after a leak differently: one quotes
+section 20(1) (tell the authority when significant damage is likely, time limit left to regulations), the other says there is
+no mandatory notice at all. The official text was not read, so nothing is changed yet.
+
+**For the law teacher:** (1) the present name to use in the privacy notice, the PRD and the app; (2) whom to tell after a
+leak, and how fast (`docs/breach-plan.md` §4); (3) whether health data and a donor's optional live trip (Q-096) need a
+separate consent; (4) whether data may be kept on servers outside Bangladesh; (5) the four questions and the new lines in
+`docs/privacy-changes.md` (map and shared trip).
+
+**Recommendation:** keep the present wording until the teacher answers, then change every place in one step together with
+the new consent version that Q-096 needs, so people are asked to agree only once.
+
+### Q-098 · 2026-12-11 · Data · Hospitals in Dhaka, Rajshahi and Khulna city
+The app has no city thanas outside Chattogram (the pilot area), so hospitals in those three cities can't be given an
+area and stay in `data/hospitals-to-check.csv`.
+
+**Recommendation:** leave them out for the pilot; add each city's thanas and hospitals when that city opens (vision §7). A
+family there can still post with "My place isn't in the list". Status: 🟦 applied.

@@ -3,9 +3,23 @@
 > Read this FIRST in every new context window, after CLAUDE.md. Keep it short and current.
 > Update it at the end of every slice. The human guide is `for_me.md`.
 
-Last updated: 2026-12-10 (Chrome QA + PR #36). Before that: 2026-12-03 — P7 #1–#4, #7, #8, all of #9 and #10 settingsEdit + directoryUi + faqUi + weeklySummary + installPrompts merged into staging (PR #19–#34); dataImportExport ⏳ Q-091 and emailAlerts ⏳ Q-093 (developer); release 6 notes (PR #35) + EAS update a2f4db5d done; next: QA of the P7 switches (for_me 👉 21–35), #5/#6 when DEP-03 content arrives, Q-091/Q-093 answers; #11 pinMap only after asking.
+Last updated: 2026-12-11 (hospitals, one task list, map plan). Before that: 2026-12-10 (Chrome QA + PR #36). Before that: 2026-12-03 — P7 #1–#4, #7, #8, all of #9 and #10 settingsEdit + directoryUi + faqUi + weeklySummary + installPrompts merged into staging (PR #19–#34); dataImportExport ⏳ Q-091 and emailAlerts ⏳ Q-093 (developer); release 6 notes (PR #35) + EAS update a2f4db5d done; next: QA of the P7 switches (for_me 👉 21–35), #5/#6 when DEP-03 content arrives, Q-091/Q-093 answers; #11 pinMap only after asking.
 
-## NOW (2026-12-10) — Chrome QA pass done; PR #36 merged (0f463f0); staging Convex + website deployed
+## NOW (2026-12-11) — hospitals + About merged (PR #37, 5a47f2d); one task list for the developer; map next
+- The developer does every job (recruitment, content, operations, presentation). Claude drafts them. Wording in every
+  file stays neutral; nothing about why. Private page "Jobs with people" = Claude Doc PJT9GL12qaHMyQ63Tw2L6v, To-do tab
+  body 8e30bb71-e1ec (rev 16), Bangla tab 054015cc-eff6 (rev 4); for_me.md has the order table and the app steps.
+- `data/hospitals.csv` 114 rows (44 Chattogram); waiting rows with a reason in `data/hospitals-to-check.csv`. The test
+  server gets them when the developer runs for_me 👉 39 (Claude may not run `--prod` mutations).
+- Map (Q-096 b): two new switches `mapView` (areas, counts, names after yes) and `liveTrip` (trip sharing, Android
+  foreground service, deleted after). `pinMap` is a different, older idea (drop a pin in the place picker).
+  Built on `p7/map`: server, both screens (`src/features/map/`, opened only through `screens.ts` so the map code never
+  enters the start-up bundle), web trip. Missing: `MapCanvas` (native + web), the Android trip task (`tripWatch.android`
+  + a task defined at app start), then the consent version with `docs/privacy-changes.md`.
+- Web first load is 599 KB of 600 KB (2026-12-11): new start-up code must replace something or load on demand.
+- Q-097 law name/leak duties → law teacher. Q-098 other cities later.
+
+## EARLIER (2026-12-10) — Chrome QA pass done; PR #36 merged (0f463f0); staging Convex + website deployed
 - All `settings.features.*` are **false** on staging (reason "QA finished"). The QA Test Hospital is hidden. Test
   request mh7fp3b9… is closed; drive TEST-DEC is ended. The team account is **signed out** in Chrome. Signing in goes
   through accounts.google.com, so the developer does it.
@@ -310,10 +324,10 @@ screens lazy-loaded. Human: 👉 8 A1 super-admin on staging is needed before pr
 - Web push: VAPID keys on dev + staging only (piped, never printed); **production needs its own keys before the P4
   prod deploy**. public/service-worker.js; browser reads the public key from public.appConfig (Q-054).
 - Alert guide (Q-055): /donor/alert-guide, src/lib/brand.ts (iQOO = Vivo, POCO/Redmi = Xiaomi), push.status,
-  push.sendTest (3/hour). Steps are DEP-08 drafts; member 3 checks them on phones (team doc To-do rev 14).
+  push.sendTest (3/hour). Steps are DEP-08 drafts; the developer checks them on phones.
 - intake:eval (Q-057): scripts/intake-eval.ts + scripts/lib/intake-eval.ts (pure scoring, invented samples in tests
   only), convex/rules/intakeEval.ts (evalFound), internal action convex/ai/evalIntake.run (dev only, writes nothing,
-  refuses --prod). Waiting for DEP-09 `tests/fixtures/intake.jsonl` (member 3) → then run rules + `-- --ai`.
+  refuses --prod). Waiting for DEP-09 `tests/fixtures/intake.jsonl` (the developer collects 40 real messages) → then run rules + `-- --ai`.
 - Team doc: To-do tab rev 14 (DEP-08 item reworded to "check the drafted steps"); Bangla tab rev 3 (33 P4 rows added).
 - DoD still needs phones: airplane-mode posting test, web push in Chrome Android + desktop, test alert (for_me ⏳ 13).
 - Stray file E:\GIT\Git\check.log (made by mistake; rm was blocked) → developer may delete it (for_me).
@@ -502,7 +516,7 @@ across regions and Free plan has no metered billing → kept ADR T-2 (EU-Dublin)
   deployment of udvasito-staging, so `--prod` ≠ production. seedSettings no longer takes an environment arg.
 - Lessons: `convex run` JSON args must stay < ~20 K chars (Windows); `expo serve` has no SPA fallback; Playwright uses
   installed Chrome (no browser download); stop the old dev server before e2e (port 8081).
-- Questions open: Q-004, Q-005 (copy), Q-006, Q-007 offline-file design. Akbar Shah thana needs a centre (member 2).
+- Questions open: Q-004, Q-005 (copy), Q-006, Q-007 offline-file design. Akbar Shah thana: added 2026-12-11.
 - Google OAuth client DONE (see §2) except the secret (user). docs/spikes.md written (all 4 wait on accounts/phones).
 - 2026-11-27 later: review fixes 205a0f1 (+ changelog 2db9b43), PR comment posted, CI green. Created Convex staging +
   production deployments, Expo project (id in app.config.ts), Google production client; staging/prod env vars set.
@@ -531,7 +545,7 @@ across regions and Free plan has no metered billing → kept ADR T-2 (EU-Dublin)
   the developer says done / I verify), then "⏳ Later". Keep it current in every commit.
 - 2026-11-27: PR #2 MERGED (squash 3b95976) after review + fixes + CI green (developer: "merge it once the checks pass").
   Test phone: iQOO Z10 Turbo Pro (Vivo family). Developer: "do the recommendations" for open questions → Q-004 A,
-  Q-006 keep all, Q-007 offline file confirmed, Q-005 2/4/7 stay (member 3 writes 1/3/5/6); new Q-008 (P1 on staging
+  Q-006 keep all, Q-007 offline file confirmed, Q-005 2/4/7 stay (1/5 in the app, Claude writes 3/6); new Q-008 (P1 on staging
   alongside P0 leftovers), Q-009 (no legal drafts → content:build refuses without them; consent tested by tests only),
   Q-010 (need 2 more phones). Developer: "start working on next phase" → **P1 started, branch `p1/walking-skeleton`**.
 - P1 PLAN (build-prompts §2 order, vertical slices, commit `P1: …`, PRs into staging, review + fix before merge):
@@ -623,7 +637,7 @@ across regions and Free plan has no metered billing → kept ADR T-2 (EU-Dublin)
   app/zz-preview.tsx AND .env.local (dev Convex URL) to the scratchpad hold, then
   `EXPO_PUBLIC_APP_ENV=staging npx eas-cli@latest update --channel preview --environment preview --platform android
   --message "…" --non-interactive`, move both back (eas.json profile env is NOT applied to updates). Waiting: developer
-  reopens the app twice → welcome → profile (for_me 👉 6). Team doc To-do tab bookmark rev 13 (member 4 job = book the
+  reopens the app twice → welcome → profile (for_me 👉 6). Team doc To-do tab bookmark rev 13 (book the
   law teacher's first read; 5 points to check). Q-027 (backup keep time) open. Push on the phone still untested. The phone screenshot `issue 1.jpg` sits untracked in the repo
   root — never commit it.
   NEXT (was): ask the developer for EAS build #1 (preview APK, 1 of 15/month); Telegram bot wiring when the token is in;
@@ -655,11 +669,9 @@ across regions and Free plan has no metered billing → kept ADR T-2 (EU-Dublin)
   81 rows after 2026-11-28 — Q-020/Q-021 lines, date-fns wording, proposed Q-023 line; bookmark rev 2). Edit it ONLY via the
   Claude Docs connector (load the docs skill, then read with sinceRev before writing — the team edits it). When a job is
   handed over, tick it there + Status dropdown in the "Before the first campus drive" table. Read "Your fix" cells
-  and copy fixes into specs/en/bn (then copy:extract). TEAM NUMBERS: member 1 = developer; 2 recruitment; 3 Bangla/FAQ/QA
-  (reviews ALL Bangla); 4 operations/data protection (admin, legal); 5 presentation. (Earlier notes said "member 1"
-  for Bangla review — fixed to member 3 everywhere.)
-  TODO for me from the doc: internal.admin.ops op to create/activate campaigns (none exists; member 2 sends codes);
-  export the 15 city thanas for member 2.
+  and copy fixes into specs/en/bn (then copy:extract). Since 2026-12-11 the developer does every
+  job outside the code too; Claude drafts as much of it as it can. No member numbers in any text.
+  TODO for me from the doc: internal.admin.ops op to create/activate campaigns (none exists; the developer sends codes).
 - convex-test: the fake clock moves 1 ms per write → compare with returned expiresAt / loose bounds, not exact NOW.
   Stub fetch with vi.stubGlobal('fetch', …) and set process.env in beforeEach; t.fetch('/path') hits http.ts routes.
 - Telegram bot go-live (human + me): developer makes the bot in BotFather (staging bot first) and pastes the token as

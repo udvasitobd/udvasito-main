@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   ALERT_CAP_RANGE,
   checkSetting,
+  checkStored,
   crossCheck,
   defaultSettings,
   FEATURE_KEYS,
@@ -78,8 +79,8 @@ describe('settingLock — what the admin screen may change (SCR-A10, Q-088)', ()
 });
 
 describe('settings definitions (specs §5.2)', () => {
-  it('has every key of §5.2 (55 rows, grouped rows split → 65 keys)', () => {
-    expect(SETTING_KEYS).toHaveLength(70);
+  it('has every key of §5.2 (60 rows, grouped rows split → 75 keys)', () => {
+    expect(SETTING_KEYS).toHaveLength(75);
     for (const key of [
       'minAge', 'maxDonorAge', 'minWeightKg', 'intervalWholeMaleDays', 'intervalWholeOtherDays',
       'intervalPlateletDays', 'intervalPlateletToWholeDays', 'waveSizes', 'waveIntervalMin', 'waveCount',
@@ -91,6 +92,7 @@ describe('settings definitions (specs §5.2)', () => {
       'slipDeleteMaxDaysAfterClose', 'deletionDays', 'availabilityNudgeDays', 'aiIntakeCallsPerRequest',
       'assistantQuestionsPerDay', 'usageWarnPct', 'usageCriticalPct', 'duplicateWindowHours', 'neighbourKm',
       'realtimeFallbackSec', 'reopenWindowHours', 'purgePersonalFieldsDays', 'aiLogRetentionDays', 'noShowPenalty',
+      'tripMaxMinutes', 'tripUpdateSec', 'tripArriveMeters', 'mapCountMin', 'tripStartHideMeters',
       'moneyWords', 'requestFarmingFlag', 'volunteerDonorSearchesPerHour', 'askDonorPerRequest',
       'consentVersion', 'minimumAppVersion', 'latestAppVersion', 'apkUrl', 'apkSha256', 'apkSizeMb', 'apkDate',
       'fallbackContactPhone',
@@ -135,6 +137,22 @@ describe('settings definitions (specs §5.2)', () => {
     expect(Object.keys(s.features).sort()).toEqual([...FEATURE_KEYS].sort());
     expect(Object.values(s.features).every((on) => on === false)).toBe(true);
     expect(Object.values(s['ai.features']).every((on) => on === true)).toBe(true);
+  });
+
+  it('a switch missing from a stored row is off and leaves the others as they are (Q-096)', () => {
+    const { mapView: _map, liveTrip: _trip, ...before } = { ...defaultSettings().features, slips: true };
+    expect(checkStored('features', before)).toEqual({
+      ok: true,
+      value: { ...defaultSettings().features, slips: true },
+    });
+    const { settings, invalid } = resolveSettings([{ key: 'features', value: before }]);
+    expect(invalid).toEqual([]);
+    expect(settings.features).toMatchObject({ slips: true, mapView: false, liveTrip: false });
+    expect(checkStored('features', { ...before, slips: 'yes' }).ok).toBe(false);
+    expect(checkStored('features', { ...before, unknownSwitch: true }).ok).toBe(false);
+    expect(checkStored('features', null).ok).toBe(false);
+    expect(checkStored('features', [true]).ok).toBe(false);
+    expect(checkSetting('features', before).ok).toBe(false); // a new value names every switch
   });
 
   it('never invents a phone number: the helpline starts empty', () => {
@@ -205,7 +223,7 @@ describe('resolveSettings', () => {
     expect(settings.waveCount).toBe(2);
     expect(settings.maxDonorAge).toBe(65);
     expect(invalid).toEqual(['maxDonorAge']);
-    expect(missing).toHaveLength(68);
+    expect(missing).toHaveLength(73);
   });
 
   it('returns copies that callers can mutate safely', () => {

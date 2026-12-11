@@ -35,6 +35,7 @@ import { Flag } from '@/components/icons';
 import { AcceptSheet, DeclineSheet } from '@/features/alerts/AnswerSheets';
 import { RequestDetails, type DonorView } from '@/features/alerts/RequestDetails';
 import { ReportSheet } from '@/features/safety/ReportSheet';
+import { useAppConfig } from '@/lib/appConfig';
 import { errorMessage, errorText } from '@/lib/errors';
 import { useLiveQuery } from '@/lib/useLiveQuery';
 import { useNow } from '@/lib/useNow';
@@ -162,6 +163,7 @@ export default function RequestForYou() {
   const view = useLiveQuery(api.responses.getForDonor, { requestId });
   const markOpened = useMutation(api.responses.markOpened);
   const now = useNow(MINUTE);
+  const mapView = useAppConfig()?.features.mapView ?? false;
   const [sheet, setSheet] = useState<'accept' | 'decline' | null>(null);
   const [leaving, setLeaving] = useState<Leaving>(null);
   const [reporting, setReporting] = useState(false);
@@ -200,6 +202,10 @@ export default function RequestForYou() {
   const answering =
     !request.closed && !view.blocked && (myResponse.state === 'notified' || myResponse.state === 'opened');
   const holding = !request.closed && myResponse.state === 'confirmed';
+  const map =
+    mapView && !request.closed
+      ? () => router.push({ pathname: '/alerts/[requestId]/map', params: { requestId } })
+      : undefined;
   const footer = answering ? (
     <View className="gap-s2">
       <Button label={t('alert.canHelp')} onPress={() => setSheet('accept')} block />
@@ -220,7 +226,7 @@ export default function RequestForYou() {
         {!view.blocked && (myResponse.state === 'declined' || myResponse.state === 'withdrew') ? (
           <Answered view={view} />
         ) : null}
-        <RequestDetails view={view} now={now} />
+        <RequestDetails view={view} now={now} {...(map ? { onMap: map } : {})} />
         <Text variant="small" tone="muted">
           {t('common.notMedicalAdvice')}
         </Text>

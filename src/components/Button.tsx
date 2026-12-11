@@ -87,7 +87,8 @@ export function Button({
       ) : (
         (leading ?? (Icon ? <Icon size={20} color={spinnerColor[v]} aria-hidden /> : null))
       )}
-      <View>
+      {/* Shrinks, so a long label wraps beside the icon (large text, Bangla) instead of running out of the button. */}
+      <View className="shrink py-s1">
         <Text variant="bodyStrong" tone={labelTone[v]} maxFontSizeMultiplier={2} numberOfLines={2} className="text-center">
           {label}
         </Text>

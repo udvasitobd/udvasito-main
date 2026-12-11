@@ -80,6 +80,11 @@ export async function myDataFile(ctx: QueryCtx, profile: Doc<'profiles'>, now: n
     .withIndex('by_profile_kind', (q) => q.eq('profileId', profile._id))
     .collect();
 
+  const trips = await ctx.db
+    .query('trips')
+    .withIndex('by_donor', (q) => q.eq('donorId', profile._id))
+    .collect();
+
   return {
     format: 'udvasito-my-data/1',
     createdAt: iso(now),
@@ -194,9 +199,17 @@ export async function myDataFile(ctx: QueryCtx, profile: Doc<'profiles'>, now: n
           stillComingAnswer: response.stillComingAnswer ?? null,
           outcome: response.outcomeDonor ?? null,
           donatedOn: response.donatedOn ?? null,
+          arrivedAt: iso(response.arrivedAt),
         };
       }),
     ),
+    // A trip they share right now (F-410): the latest position, gone when the trip ends.
+    sharedTrips: trips.map((trip) => ({
+      startedAt: iso(trip.startedAt),
+      endsAt: iso(trip.endsAt),
+      position: trip.lat !== undefined && trip.lng !== undefined ? { lat: trip.lat, lng: trip.lng } : null,
+      positionAt: iso(trip.positionAt),
+    })),
     consents: consents.map((consent) => ({
       kind: consent.kind,
       version: consent.version,

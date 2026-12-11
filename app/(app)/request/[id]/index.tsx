@@ -174,7 +174,7 @@ export default function MyRequest() {
   const params = useLocalSearchParams<{ id: string }>();
   const requestId = params.id as Id<'requests'>;
   const view = useLiveQuery(api.requests.getForOwner, { requestId });
-  const sharedLinks = useAppConfig()?.features.sharedLinks ?? false;
+  const features = useAppConfig()?.features;
   const now = useNow(MINUTE);
   const [closing, setClosing] = useState<CloseReason | null>(null);
   const [notResponding, setNotResponding] = useState<OwnerDonor | null>(null);
@@ -195,8 +195,12 @@ export default function MyRequest() {
   const reopenable = closed && view.reopenUntil !== null && now < view.reopenUntil;
   // Only while it still asks for help: a covered request has every bag arranged (nothing to ask the public for).
   const share =
-    sharedLinks && view.request.status === 'live'
+    features?.sharedLinks && view.request.status === 'live'
       ? () => router.push({ pathname: '/request/[id]/share', params: { id: requestId } })
+      : undefined;
+  const map =
+    features?.mapView && !closed
+      ? () => router.push({ pathname: '/request/[id]/map', params: { id: requestId } })
       : undefined;
   const openFooter = (
     <View className="gap-s2">
@@ -252,6 +256,7 @@ export default function MyRequest() {
         onNotResponding={setNotResponding}
         onReport={setReporting}
         {...(share ? { onShare: share } : {})}
+        {...(map ? { onMap: map } : {})}
       />
       {closed ? null : <CloseDialog reason={closing} requestId={requestId} onClose={() => setClosing(null)} />}
       {closed ? null : (

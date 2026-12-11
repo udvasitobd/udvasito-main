@@ -15,6 +15,7 @@ import { logEvent } from './events';
 import { scheduleOutcomePrompt } from './outcomes';
 import { sendAlert } from './push';
 import { requestPlaceNames, type Named } from './requestPlace';
+import { endTripsOn } from './trips';
 import { endHotlineReveals, moveSlotRevealExpiry } from './visibility';
 import { countClaim } from './volunteers';
 
@@ -80,6 +81,7 @@ export async function closeRequest(
     direction: 'earlier',
   });
   await endHotlineReveals(ctx, request._id, now);
+  await endTripsOn(ctx, request._id);
   await countClaim(ctx, request.claimedByVolunteerId, -1);
 
   if (reason !== 'expired' && reason !== 'merged' && request.bloodGroup !== 'not_sure') {

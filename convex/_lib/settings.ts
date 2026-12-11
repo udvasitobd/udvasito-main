@@ -3,7 +3,7 @@
  * `convex/rules/settings.ts`. Logic always reads values through here — never a typed-in number (CLAUDE.md rule 9).
  */
 import type { QueryCtx } from '../_generated/server';
-import { checkSetting, resolveSettings, SETTING_DEFS, type SettingKey, type Settings } from '../rules/settings';
+import { checkStored, resolveSettings, SETTING_DEFS, type SettingKey, type Settings } from '../rules/settings';
 
 /** All settings (≈60 small rows, read through the `by_key` index). */
 export async function getSettings(ctx: QueryCtx): Promise<Settings> {
@@ -20,7 +20,7 @@ export async function getSetting<K extends SettingKey>(ctx: QueryCtx, key: K): P
     .withIndex('by_key', (q) => q.eq('key', key))
     .unique();
   if (row) {
-    const check = checkSetting(key, row.value);
+    const check = checkStored(key, row.value);
     if (check.ok) return check.value;
     console.warn('settings: stored value out of range, default used', { key });
   }

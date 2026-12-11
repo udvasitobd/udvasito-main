@@ -112,7 +112,8 @@ export default defineSchema({
 
   consents: defineTable({
     profileId: v.id("profiles"),
-    kind: v.union(v.literal("terms_privacy"), v.literal("donor_health_contact"), v.literal("volunteer_number_display")),
+    kind: v.union(v.literal("terms_privacy"), v.literal("donor_health_contact"), v.literal("volunteer_number_display"),
+      v.literal("live_trip")),                     // F-410: asked before a donor's first shared trip (Q-096)
     version: v.string(), lang, acceptedAt: v.number(),
   }).index("by_profile_kind", ["profileId", "kind"]),
 
@@ -227,6 +228,7 @@ export default defineSchema({
     stillComingAskedAt: v.optional(v.number()),
     stillComingAnswer: v.optional(v.union(v.literal("yes"), v.literal("cant"))),
     stillComingAnsweredAt: v.optional(v.number()),
+    arrivedAt: v.optional(v.number()),            // a shared trip ended near the hospital (F-410); the time only
     outcomeDonor: v.optional(v.union(v.literal("donated"), v.literal("did_not_donate"), v.literal("not_yet"))),
     outcomeDonorAt: v.optional(v.number()),
     donatedOn: v.optional(v.string()),            // the day the donor gave, YYYY-MM-DD Dhaka (Q-083)
@@ -236,6 +238,19 @@ export default defineSchema({
   }).index("by_request_state", ["requestId", "state"])
     .index("by_donor_state", ["donorId", "state"])
     .index("by_request_donor", ["requestId", "donorProfileId"]),
+
+  // A trip a confirmed donor shares (F-410, Q-096): the latest position only, deleted when the trip ends.
+  trips: defineTable({
+    responseId: v.id("responses"),
+    donorId: v.id("profiles"),
+    lat: v.optional(v.number()), lng: v.optional(v.number()),   // rounded to 3 decimals (about 100 m)
+    positionAt: v.optional(v.number()),
+    startedAt: v.number(),
+    endsAt: v.number(),                           // startedAt + S-38
+    isDemo: v.boolean(),
+  }).index("by_response", ["responseId"])
+    .index("by_donor", ["donorId"])
+    .index("by_ends", ["endsAt"]),
 
   contactReveals: defineTable({
     requestId: v.optional(v.id("requests")),      // absent for an admin reveal from SCR-A05 (Q-043)

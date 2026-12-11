@@ -26,6 +26,8 @@ export const rateLimiter = new RateLimiter(components.rateLimiter, {
   pushTestPerHour: { kind: 'fixed window', rate: 3, period: HOUR },
   /** `requests.generateSlipUploadUrl`: 10 per day per person — Q-081. */
   slipUploadsPerDay: { kind: 'fixed window', rate: 10, period: DAY },
+  /** `trips.start`: 20 per day per person — Q-096. */
+  tripStartsPerDay: { kind: 'fixed window', rate: 20, period: DAY },
 });
 
 export type RateLimitName =
@@ -35,7 +37,8 @@ export type RateLimitName =
   | 'myDataExportPerDay'
   | 'intakePerHour'
   | 'pushTestPerHour'
-  | 'slipUploadsPerDay';
+  | 'slipUploadsPerDay'
+  | 'tripStartsPerDay';
 
 /** Minutes to wait, rounded up, at least 1 — the `{{minutes}}` of ERR_RATE_LIMITED. */
 export function retryAfterMinutes(retryAfterMs: number | undefined): number {

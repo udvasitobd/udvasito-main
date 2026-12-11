@@ -140,6 +140,7 @@ Spacing scale 4/8/12/16/24/32/48 px. Screen padding 16 (mobile) / 24 (≥ 768 px
 | `CMP-ComponentToggle` | Segmented: "Whole blood" / "Platelets"; + "Dengue patient" chip that selects Platelets. |
 | `CMP-NeededByPicker` | Chips: Now (urgent) / Today / Tomorrow / Pick date & time. |
 | `CMP-PlacePicker` | Entry points: "Use my current location" button (nearest hospitals), hospital search (names + aliases), "My place isn't in the list" (thana + text). **"Drop a pin on the map" only when `features.pinMap` is on** (if-time, D-R2 — MapLibre is installed only when this is built). Shows the chosen place as a card with Change. |
+| `CMP-Map` | A MapLibre map of OpenStreetMap data from OpenFreeMap (ADR-012), used by SCR-M11 and SCR-D08. Markers and circles come from the screen; it opens fitted around them, can be moved and zoomed (buttons ≥ 48 dp named `map.zoomIn` / `map.zoomOut`; one-finger drag scrolls the page, two fingers move the map) and shows the OpenStreetMap credit. Its accessible name is `map.label`: everything on it also stands in the list on the page, so nothing depends on seeing the map. Its code loads only when a map screen opens |
 | `CMP-AISuggestedField` | Wraps any form field filled by AI: small sparkle icon + label "AI suggested" until the user edits or confirms the field. |
 | `CMP-SafetyCard` | Fixed copy `safety.money` with shield icon; shown at every number reveal. |
 | `CMP-StatusTimeline` | Vertical steps for a request (posted → notified → opened → accepted → covered → closed) with counts and times. |
@@ -279,6 +280,7 @@ Judges and users see the **live production platform**. These rules apply to ever
 | SCR-M08 | `/assistant` | "Can I donate?" FAQ assistant | S | if-time | F-604, D10 |
 | SCR-M09 | `/confirm/[requestId]` | "Did the donation happen?" | S | core | F-502, R09 |
 | SCR-M10 | `/more` | More menu | S | core | — |
+| SCR-M11 | `/request/[id]/map` | Map of the hospital, ready donors per area and the donors who said yes | S (owner) | if-time | F-409, F-410, R18 |
 | SCR-D01 | `/donor` | Donor tab: intro or donor dashboard | S | core | D01, D05, D06 |
 | SCR-D02 | `/donor/setup` | Become a donor (4 steps) | S | core | F-601, D01 |
 | SCR-D03 | `/alerts` | Requests for me (inbox) | S (donor) | core | F-305, D02 |
@@ -286,6 +288,7 @@ Judges and users see the **live production platform**. These rules apply to ever
 | SCR-D05 | `/donor/settings` | Alert limits, privacy options, platelets opt-in, hide profile | S (donor) | core (privacy, platelets) / if-time (limits) | F-404, F-308, D09, D16 |
 | SCR-D06 | `/donor/history` | Donation history & badges | S (donor) | if-time | F-506, D12 |
 | SCR-D07 | `/donor/alert-guide` | Make sure alerts reach you | S | core | F-304 |
+| SCR-D08 | `/alerts/[requestId]/map` | Map of where to go; share my trip | S (donor) | if-time | F-409, F-410, D17 |
 | SCR-C01 | (sheet) | Report & block | S | core | F-801, D08 |
 | SCR-V01 | `/volunteer/apply` | Volunteer application | S | core | F-701, V01 |
 | SCR-V02 | `/volunteer` | Duty toggle, areas, request board | V | core | F-702, F-703, V02, V09 |
@@ -641,6 +644,7 @@ Template per screen: **Purpose · Layout (top → bottom) · Copy · States · B
 | `slips.takePhoto` | Take a photo | ছবি তুলুন |
 | `slips.choosePhoto` | Choose a photo | ছবি বেছে নিন |
 **Slip (F-209, US-R13, Q-081):** `request.addSlip` is a panel, shown while `features.slips` is on, after the **No donors yet** panel: until a volunteer verifies the slip and while the request is open and not frozen — `request.slip`, `slips.private`, **Take a photo** (the app; camera permission refused → the gallery opens) and **Choose a photo** (on the web a file, which a phone's browser also offers from its camera). The photo is checked (VAL-12), shrunk on the phone to 1600 px on its longest side as a JPEG of quality 0.7, checked again (at most 500 KB), sent to a one-time upload address (`requests.generateSlipUploadUrl`) and kept with `requests.attachSlip`; a new photo after "Can't verify" replaces the one before (while a slip waits for a check no new photo is taken). Waiting → `slips.pending` (no buttons); "Can't verify" → `slips.rejected` with the volunteer's reason, and the buttons again; verified → the verified badge in the header, no panel. Nothing sent → `slips.notSent`. The form (SCR-M02) has no slip field: a photo can't wait in the offline outbox and needs the request, so the family adds it here right after posting.
+**Map (F-409, Q-096):** while `features.mapView` is on and the request is open, **See the map** (`request.map` "See the map" / "মানচিত্র দেখুন") under the search progress opens SCR-M11.
 **States:** loading — skeleton; not found / not owner → `ERR_NOT_FOUND`; live (no acceptance) — countdown + timeline; covered — success banner + fulfilled button prominent; closed — read-only + reopen (≤ `S-34`) + "Request again"; reveals frozen (`ERR_REVEALS_FROZEN`) — contact cards hidden with notice "Contact details are paused while we review a report." / "একটি অভিযোগ পর্যালোচনার সময় যোগাযোগের তথ্য স্থগিত আছে।"; offline — last data + banner; actions queue in the outbox.
 **Events:** `donor_not_responding_marked`, `request_closed{reason}`, `request_updated`.
 
@@ -648,6 +652,76 @@ Template per screen: **Purpose · Layout (top → bottom) · Copy · States · B
 **Layout:** segmented tabs **Active** / **Closed**; list items (group, component, hospital, created time, status chip, units `x/y`); Closed items have `requests.again` (if-time) → `/request/new?repeat=<id>`. FAB "Request blood".
 **Copy:** `requests.title` "My requests" / "আমার অনুরোধ"; `requests.active` "Active" / "চলমান"; `requests.closed` "Closed" / "বন্ধ"; `requests.empty` "You haven't requested blood. We hope you never need to." / "আপনি এখনো রক্তের অনুরোধ করেননি। আশা করি কখনো প্রয়োজন হবে না।"; `requests.again` "Request again" / "আবার অনুরোধ করুন".
 **States:** loading skeleton (3 rows); empty → `requests.empty` + Request blood button; error → `CMP-ErrorState`.
+
+#### SCR-M11 · Donors near you · `/request/[id]/map` (if-time, F-409, F-410, Q-096)
+**Purpose:** the family sees that donors are near and, once someone says yes, who is coming — without ever seeing where anybody lives.
+**Layout:**
+1. `CMP-Map`: the hospital (or the circle of the thana when no listed hospital is named); per thana with ready donors, a circle with the number in it; per donor who said yes, a marker with their first name on their thana's centre — or, during a shared trip, at their latest position.
+2. **Donors who said yes** (`map.yourDonors`): one row per confirmed donor — `map.donorFrom`, or during a trip `map.onTheWay` with `map.tripPosition`, or `map.arrived`.
+3. **Ready today** (`map.ready`), while the request still searches (status `live`): one row per thana, nearest first — the thana, `map.readyCount` or `map.readyFew`, the distance; below it `map.readyNote`.
+4. `map.refresh` reads the numbers again (they are read when the screen opens, not live); only while there are numbers to read (the request still searches and the group is known).
+**Rules:** the owner only, while `features.mapView` is on — else `ERR_NOT_FOUND`; a closed request has no map. A ready donor is one the search may alert for this request: same area (practice / real), live, available, exact group (any group for "Any group"), platelet opt-in for platelets, district and travel range, no block, eligible today; alert limits and quiet hours do not count. Donors already asked count until they answer; one who answered (yes, no, or dropped out) does not. The server returns thanas and numbers only; below `mapCountMin` (S-41) it returns no number. "Not sure" has no ready donors (`map.notSure`). A donor's marker never shows more than their thana — the same area the contact card already names — except during a trip they share. While contact details are paused, positions are hidden too.
+**States:** loading — skeleton; no ready donor — `map.none`; the map picture can't load (offline, no WebGL) — `map.failed` and the rows stay; offline — last rows + banner; closed while open — `alerts.closedItem` without rows.
+
+#### SCR-D08 · Where to go · `/alerts/[requestId]/map` (if-time, F-409, F-410, Q-096)
+**Purpose:** the donor finds the hospital, and may show the family that they are on the way.
+**Layout:**
+1. `CMP-Map`: the hospital; without a listed hospital the thana's circle with `map.areaOnly`. After **Show where I am**, "You are here".
+2. Place name, area, `alert.distance`; **Directions** (`alert.directions`, a confirmed donor); **Show where I am** (`map.showMe`) with `map.showMeNote` — read once per tap and used on the phone only; then `map.youAreHere` with the distance to the place (`alert.distance`).
+3. **Share my trip** — a confirmed donor of an open request, while `features.liveTrip` is on too: `trip.why` + `trip.share`. The first time (per consent version) a sheet asks: `trip.consentTitle`, the five points, the checkbox `trip.agree`, **Start sharing**. Afterwards the button starts at once. Once they have arrived, `trip.ended.arrived` takes its place.
+4. While sharing: banner `trip.sharing` + `trip.until`, **Stop sharing**; on the web also `trip.keepOpen`.
+**Rules:** for every alerted donor while `features.mapView` is on — else `ERR_NOT_FOUND`; a closed request has no map (`alerts.closedItem`). A trip belongs to one confirmed place and a donor has one at a time. The phone sends nothing within `tripStartHideMeters` (S-42) of where the trip started, unless the hospital is that near — so the family never learns where the donor lives. It rounds each position to 3 decimals (about 100 m) before sending it, the server rounds again and keeps **only the latest**, at most one every `tripUpdateSec` (S-39). The trip ends and its position is deleted at once when: the donor stops it; they are within `tripArriveMeters` (S-40) of a listed hospital (the time of arrival is kept on the answer, the position is not); they withdraw or are marked not responding; the request closes; a block; their account closes; `tripMaxMinutes` (S-38) pass. Only the request's own requester sees it — never a volunteer, an admin, another donor or a visitor. It is never in logs, events, alerts or AI input.
+**Background (Android):** the trip runs in a foreground service with the notification `trip.noticeTitle` / `trip.noticeBody`, so it goes on while another app is open or the screen is off. It needs only the "While using the app" location permission. **Web:** the trip sends positions while the page is open.
+**States:** loading — skeleton; location refused — `trip.refused`; location not found — `trip.notFound`; offline — the next position is sent when the connection is back; ended by the server — the banner for the reason (`trip.ended.*`).
+**Events:** `trip_started`, `trip_ended{reason: arrived | stopped | withdrew | closed | blocked | expired | deleted}` — never a position.
+
+**Copy (SCR-M11 and SCR-D08; its own lazily loaded files `en.map.json` / `bn.map.json`, so the first load stays inside the §7.1 budget):**
+| Key | English | বাংলা |
+|---|---|---|
+| `map.title` | Donors near you | কাছের রক্তদাতা |
+| `map.placeTitle` | Where to go | কোথায় যেতে হবে |
+| `map.label` | Map. The list on this page has the same information. | মানচিত্র। এই পাতার তালিকায় একই তথ্য আছে। |
+| `map.zoomIn` | Zoom in | কাছে আনুন |
+| `map.zoomOut` | Zoom out | দূরে নিন |
+| `map.failed` | The map picture couldn't load. The list below has the same information. | মানচিত্রের ছবি লোড করা যায়নি। নিচের তালিকায় একই তথ্য আছে। |
+| `map.yourDonors` | Donors who said yes | যাঁরা রাজি হয়েছেন |
+| `map.donorFrom` | {{name}} · from {{area}} | {{name}} · {{area}} থেকে |
+| `map.onTheWay` | {{name}} is on the way | {{name}} আসছেন |
+| `map.tripPosition` | {{km}} km from the hospital · {{time}} | হাসপাতাল থেকে {{km}} কিমি দূরে · {{time}} |
+| `map.tripSeen` | Position from {{time}} | অবস্থান: {{time}} |
+| `map.tripWaiting` | Their position will show a little later. | তাঁর অবস্থান একটু পরে দেখা যাবে। |
+| `map.arrived` | {{name}} arrived near the hospital · {{time}} | {{name}} হাসপাতালের কাছে পৌঁছেছেন · {{time}} |
+| `map.ready` | Ready today | আজ প্রস্তুত |
+| `map.readyCount_one` / `map.readyCount_other` | {{count}} donor / {{count}} donors | {{count}} জন রক্তদাতা |
+| `map.readyFew` | Fewer than {{count}} donors | {{count}} জনের কম রক্তদাতা |
+| `map.readyNote` | Donors with this blood group who can give today. We show how many there are in each area — never who they are or where they live. | এই গ্রুপের যেসব রক্তদাতা আজ রক্ত দিতে পারবেন। কোন এলাকায় কতজন আছেন, শুধু তা-ই দেখাই — তাঁরা কে বা কোথায় থাকেন, কখনো দেখাই না। |
+| `map.none` | No matching donor in this district is ready right now. We keep looking — your request stays open. | এই জেলায় এখন মিলে যাওয়া কোনো রক্তদাতা প্রস্তুত নেই। আমরা খুঁজতে থাকব — আপনার অনুরোধ চালু থাকবে। |
+| `map.notSure` | Donors can be shown once the blood group is known. | রক্তের গ্রুপ জানা গেলে রক্তদাতাদের দেখানো যাবে। |
+| `map.refresh` | Update the numbers | সংখ্যা হালনাগাদ করুন |
+| `map.areaOnly` | The family named an area, not a hospital on our list. The circle shows the area — ask them for the exact place. | পরিবার একটি এলাকার নাম দিয়েছে, আমাদের তালিকার কোনো হাসপাতাল নয়। বৃত্তটি এলাকা দেখাচ্ছে — সঠিক জায়গা তাঁদের কাছে জেনে নিন। |
+| `map.showMe` | Show where I am | আমি কোথায় আছি দেখান |
+| `map.showMeNote` | Used only on this phone. We don't receive it. | শুধু এই ফোনেই ব্যবহার হয়। আমরা এটি পাই না। |
+| `map.youAreHere` | You are here | আপনি এখানে |
+| `trip.share` | Share my trip | আমার যাত্রা শেয়ার করুন |
+| `trip.why` | Let the family see that you're on the way. | আপনি যে আসছেন, পরিবারকে তা দেখতে দিন। |
+| `trip.consentTitle` | Share your trip with the family? | পরিবারের সঙ্গে আপনার যাত্রা শেয়ার করবেন? |
+| `trip.pointWho` | Only the person who asked for blood sees it. | শুধু যিনি রক্ত চেয়েছেন, তিনিই দেখবেন। |
+| `trip.pointWhat` | They see your latest position, rounded to about 100 metres. We don't keep where you were before. | তিনি আপনার সর্বশেষ অবস্থান দেখবেন, প্রায় ১০০ মিটার পর্যন্ত আনুমানিক। আগে কোথায় ছিলেন, তা আমরা রাখি না। |
+| `trip.pointStart` | We don't show where you start. The family sees your position only after you are {{meters}} metres away. | আপনি কোথা থেকে রওনা দিচ্ছেন, তা দেখাই না। সেখান থেকে {{meters}} মিটার দূরে গেলে তবেই পরিবার আপনার অবস্থান দেখতে পায়। |
+| `trip.pointEnd` | It ends when you arrive, when you stop it, or after {{minutes}} minutes at most. Then we delete the position. | আপনি পৌঁছালে, নিজে বন্ধ করলে বা সর্বোচ্চ {{minutes}} মিনিট পরে এটি শেষ হয়। তখন অবস্থানটি মুছে ফেলি। |
+| `trip.pointFree` | You can say no. Nothing else changes. | আপনি না বলতে পারেন। আর কিছুই বদলাবে না। |
+| `trip.agree` | I agree to share my position during this trip. | এই যাত্রার সময় আমার অবস্থান শেয়ার করতে আমি সম্মত। |
+| `trip.start` | Start sharing | শেয়ার করা শুরু করুন |
+| `trip.sharing` | The family can see that you're on the way. | আপনি যে আসছেন, পরিবার তা দেখতে পাচ্ছে। |
+| `trip.until` | It stops by itself at {{time}} at the latest. | সর্বোচ্চ {{time}} পর্যন্ত চলবে, তারপর নিজে থেকেই বন্ধ হবে। |
+| `trip.keepOpen` | Keep this page open. The family stops getting new positions when you leave it. | এই পাতাটি খোলা রাখুন। পাতা থেকে বের হলে পরিবার আর নতুন অবস্থান পাবে না। |
+| `trip.stop` | Stop sharing | শেয়ার করা বন্ধ করুন |
+| `trip.ended.arrived` | You've arrived. Sharing has ended and your position is deleted. | আপনি পৌঁছে গেছেন। শেয়ার করা শেষ হয়েছে এবং আপনার অবস্থান মুছে ফেলা হয়েছে। |
+| `trip.ended.other` | Sharing has ended. Your position is deleted. | শেয়ার করা শেষ হয়েছে। আপনার অবস্থান মুছে ফেলা হয়েছে। |
+| `trip.refused` | Your phone didn't allow location. Turn it on for UDVASITO in your phone's settings, then try again. | আপনার ফোন অবস্থান ব্যবহারের অনুমতি দেয়নি। ফোনের সেটিংসে উদ্ভাসিতর জন্য এটি চালু করে আবার চেষ্টা করুন। |
+| `trip.notFound` | We couldn't find where you are. Please try again outside or near a window. | আপনার অবস্থান পাওয়া যায়নি। বাইরে বা জানালার কাছে গিয়ে আবার চেষ্টা করুন। |
+| `trip.noticeTitle` | Sharing your trip | আপনার যাত্রা শেয়ার হচ্ছে |
+| `trip.noticeBody` | The family sees that you're on the way. Open UDVASITO to stop. | আপনি যে আসছেন, পরিবার তা দেখছে। বন্ধ করতে উদ্ভাসিত খুলুন। |
 
 #### SCR-M05 · Share request · `/request/[id]/share` (if-time)
 **Layout:** preview image (Cloudinary card: logo, group, component, units, hospital, area, needed-by, link; **no phone**) · text preview (editable) · toggle `share.addMyNumber` (off by default) · buttons: Share (native share sheet / Web Share API), Copy link, Copy text.
@@ -809,6 +883,7 @@ Four steps with a progress indicator "Step x of 4"; Back keeps entries; data sav
 | `alert.callMode.donorCalls` | I'll call them | আমি নিজেই কল করব |
 | `alert.confirm` | Confirm | নিশ্চিত করুন |
 | `alert.send` | Send | পাঠান |
+**Map (F-409, Q-096):** while `features.mapView` is on and the request is open, `request.map` in the request card opens SCR-D08 — for every alerted donor, so they can see how far it is before they answer.
 **States:** loading skeleton; `ERR_NOT_ELIGIBLE` (became ineligible) → banner with eligible date; `ERR_REQUEST_CLOSED`; `ERR_ALREADY_RESPONDED`; `ERR_BLOCKED`; offline → accept goes to the outbox with state line; screen open from a push → `notifications.markOpened` (once).
 **Events:** `notification_opened`, `donor_accepted`, `donor_confirmed`/`donor_standby` (server), `donor_declined{reason}`, `still_coming_answered`, `donor_withdrew`.
 
@@ -1207,6 +1282,11 @@ Rows per service (ADRs §3): measured value / limit / % bar / status (OK, ≥ 70
 | `admin.setting.purgePersonalFieldsDays` | Personal details on closed requests removed after | বন্ধ অনুরোধের ব্যক্তিগত তথ্য মুছে যায় এত সময় পর |
 | `admin.setting.aiLogRetentionDays` | AI log kept for | AI লগ রাখা হয় |
 | `admin.setting.noShowPenalty` | No-shows that move a donor down the list (count within days) | না এলে তালিকায় নিচে নামা (কত দিনে কতবার) |
+| `admin.setting.tripMaxMinutes` | Longest trip a donor can share | রক্তদাতার শেয়ার করা যাত্রার সর্বোচ্চ সময় |
+| `admin.setting.tripUpdateSec` | Shortest time between two positions of a shared trip | শেয়ার করা যাত্রার দুটি অবস্থানের মধ্যে সর্বনিম্ন সময় |
+| `admin.setting.tripArriveMeters` | Distance to the hospital that counts as arrived (metres) | হাসপাতাল থেকে যত দূরে থাকলে পৌঁছেছেন ধরা হবে (মিটার) |
+| `admin.setting.mapCountMin` | Smallest number of donors shown on the map | মানচিত্রে দেখানো সর্বনিম্ন রক্তদাতার সংখ্যা |
+| `admin.setting.tripStartHideMeters` | Distance from the start of a shared trip that stays hidden (metres) | শেয়ার করা যাত্রার শুরু থেকে যতটা পথ গোপন থাকে (মিটার) |
 | `admin.setting.moneyWords` | Money words flagged in requests | অনুরোধে চিহ্নিত টাকার শব্দ |
 | `admin.setting.requestFarmingFlag` | Unusual request pattern (thresholds) | অস্বাভাবিক অনুরোধের ধরন (সীমা) |
 | `admin.setting.consentVersion` | Consent version | সম্মতির সংস্করণ |
@@ -1585,7 +1665,8 @@ export default defineSchema({
 
   consents: defineTable({
     profileId: v.id("profiles"),
-    kind: v.union(v.literal("terms_privacy"), v.literal("donor_health_contact"), v.literal("volunteer_number_display")),
+    kind: v.union(v.literal("terms_privacy"), v.literal("donor_health_contact"), v.literal("volunteer_number_display"),
+      v.literal("live_trip")),                     // F-410: asked before a donor's first shared trip (Q-096)
     version: v.string(), lang, acceptedAt: v.number(),
   }).index("by_profile_kind", ["profileId", "kind"]),
 
@@ -1696,6 +1777,7 @@ export default defineSchema({
     stillComingAskedAt: v.optional(v.number()),
     stillComingAnswer: v.optional(v.union(v.literal("yes"), v.literal("cant"))),
     stillComingAnsweredAt: v.optional(v.number()),
+    arrivedAt: v.optional(v.number()),            // a shared trip ended near the hospital (F-410); the time only
     outcomeDonor: v.optional(v.union(v.literal("donated"), v.literal("did_not_donate"), v.literal("not_yet"))),
     outcomeDonorAt: v.optional(v.number()),
     donatedOn: v.optional(v.string()),            // the day the donor gave, YYYY-MM-DD Dhaka (Q-083)
@@ -1705,6 +1787,19 @@ export default defineSchema({
   }).index("by_request_state", ["requestId", "state"])
     .index("by_donor_state", ["donorId", "state"])
     .index("by_request_donor", ["requestId", "donorProfileId"]),
+
+  // A trip a confirmed donor shares (F-410, Q-096): the latest position only, deleted when the trip ends.
+  trips: defineTable({
+    responseId: v.id("responses"),
+    donorId: v.id("profiles"),
+    lat: v.optional(v.number()), lng: v.optional(v.number()),   // rounded to 3 decimals (about 100 m)
+    positionAt: v.optional(v.number()),
+    startedAt: v.number(),
+    endsAt: v.number(),                           // startedAt + S-38
+    isDemo: v.boolean(),
+  }).index("by_response", ["responseId"])
+    .index("by_donor", ["donorId"])
+    .index("by_ends", ["endsAt"]),
 
   contactReveals: defineTable({
     requestId: v.optional(v.id("requests")),      // absent for an admin reveal from SCR-A05 (Q-043)
@@ -1872,6 +1967,11 @@ export default defineSchema({
 | `purgePersonalFieldsDays` | 30 | 7–90 | S-35 |
 | `aiLogRetentionDays` | 30 | 1–30 | S-36 |
 | `noShowPenalty` | {count: 2, days: 90} | 1–10 / 30–180 | S-37 |
+| `tripMaxMinutes` | 120 | 15–240 | S-38 |
+| `tripUpdateSec` | 15 | 5–120 | S-39 |
+| `tripArriveMeters` | 200 | 50–1000 | S-40 |
+| `mapCountMin` | 3 | 1–20 | S-41 (fewer ready donors in a thana: no number) |
+| `tripStartHideMeters` | 500 | 0–2000 | S-42 (nothing is sent this near to where a trip starts) |
 | `moneyWords` | bkash\*, bikash\*, nagad\*, rocket, upay, money, cash, taka\*, tk, pay, paid, payment\*, send money, fee, fees, cost\*, ৳, বিকাশ\*, নগদ\*, রকেট\*, টাকা\*, পেমেন্ট\*, ফি, খরচ\*, হাদিয়া\*, সম্মানী\*, বখশিশ\* | ≤ 200 entries of 1–40 characters; `*` = any word starting with it | F-803 (`money_mention` flag — Q-050) |
 | `requestFarmingFlag` | {days: 30, groups: 3, places: 3, donors: 15, unclosed: 3} | 7–90 / 2–10 / 2–20 / 5–200 / 2–20 | F-803, G-09 (`request_farming` flag — Q-050) |
 | `consentVersion` | `2026-11-28-pilot` at pilot go-live (D-R5); the final version after the law review (Day 12) | string | X08 |
@@ -1890,7 +1990,7 @@ export default defineSchema({
 | `demoAreaEnabled` | true (staging) / false until judging prep (prod) | boolean | F-912 |
 | `practiceAccountsMax` | 10 | 1–99 accounts | SCR-A09 (Q-068) |
 | `pilotDistrictIds` | [Chattogram district id] | ids | OQ-12 (requests elsewhere allowed) |
-| `features` | all `false`: {duplicateWarning, sharedLinks, campaignStats, impactNumbers, learnPages, assistant, volunteerPost, slips, repeatRequest, donorHistory, reminders, editProfile, alertLimits, settingsEdit, directoryUi, faqUi, dataImportExport, weeklySummary, emailAlerts, installPrompts, pinMap} | booleans | `roadmap.md` §3 P7 — every "if-time" (Should) feature ships switched off and is turned on only after it passes QA; a switched-off feature shows no entry point anywhere |
+| `features` | all `false`: {duplicateWarning, sharedLinks, campaignStats, impactNumbers, learnPages, assistant, volunteerPost, slips, repeatRequest, donorHistory, reminders, editProfile, alertLimits, settingsEdit, directoryUi, faqUi, dataImportExport, weeklySummary, emailAlerts, installPrompts, pinMap, mapView, liveTrip} | booleans (a switch missing from a stored row is off, so a new one never changes the others) | `roadmap.md` §3 P7 — every "if-time" (Should) feature ships switched off and is turned on only after it passes QA; a switched-off feature shows no entry point anywhere |
 
 ### 5.3 Relationships
 ```
@@ -1988,6 +2088,12 @@ practiceAccounts 1─0..1 profiles (authUserId, made at onboarding)
 | `responses.answerStillComing` | mutation | `{responseId, answer: "yes"\|"cant"}` | `null` | donor | — | `cant` = withdraw flow |
 | `responses.withdraw` | mutation | `{responseId}` | `null` | donor | — | `withdrew`; promote standby or next wave now; NTF to requester; event `donor_withdrew` |
 | `responses.recordOutcome` | mutation | `{requestId, responseId?, outcome: "donated"\|"did_not_donate"\|"not_yet", donationDate?}` | `null` | donor (own) or requester (about a donor) | — | Donor "donated" → last donation = date, type = request component, eligibility recomputed; events `donation_confirmed_by_donor` / `donation_reported_by_requester` |
+| `maps.ready` | query | `{requestId}` | `{place, searching, areas: [{placeId, name, lat, lng, km, count: number \| null}], fewerThan, notSure, practice}` — nearest first; `count: null` = fewer than `fewerThan` (S-41); `[]` unless the request is `live` (`searching`). `place` = `{kind: "hospital" \| "area", name, area, lat, lng}` | owner | `ERR_NOT_FOUND` (`features.mapView` off, not the owner's) | `null` once the request is closed (all three `maps.*`) |
+| `maps.donors` | query | `{requestId}` | `[{responseId, firstName, area: {name, lat, lng}, arrivedAt, trip: {position: {lat, lng, at, km} \| null} \| null}]` — confirmed donors, live; `position: null` = sharing, no position yet; `trip` and `arrivedAt` only while `features.liveTrip` is on and both accounts are active, `trip` also only while contact details are not paused | owner | `ERR_NOT_FOUND` | — |
+| `maps.forDonor` | query | `{requestId}` | `{requestId, place, km, confirmed, trip: {tripId, endsAt} \| null, arrived, share: {consented, maxMinutes, updateSec, tripArriveMeters, tripStartHideMeters} \| null, practice}` (`share` = may share a trip now) | donor with a response | `ERR_NOT_FOUND` (`features.mapView` off, hidden) | A merged request (Q-076) → the one the answer moved to (`requestId`) |
+| `trips.start` | mutation | `{requestId, consent?: true, lang}` | `{tripId, endsAt}` | confirmed donor | `ERR_NOT_FOUND` (switch off, no confirmed place), `ERR_REQUEST_CLOSED`, `ERR_REVEALS_FROZEN`, `ERR_CONSENT_REQUIRED` (not yet agreed for this consent version), `ERR_RATE_LIMITED` (20 a day, `tripStartsPerDay`) | `consents` (`live_trip`) the first time; any other trip of this donor ends; event `trip_started`; `internal.trips.expire` at `endsAt`. Already sharing this trip → the same trip. A volunteer's post the family has not taken over (Q-080) → `ERR_NOT_FOUND`: nobody to show it to |
+| `trips.move` | mutation | `{tripId, lat, lng}` | `{sharing: true}` or `{sharing: false, reason: "arrived" \| "ended"}` | donor (own trip; any other id → `ended`) | — | The latest position, rounded; sooner than S-39 after the last one, or outside Bangladesh → nothing is stored. Within S-40 of a listed hospital → the trip ends, `responses.arrivedAt` |
+| `trips.stop` | mutation | `{tripId}` | `null` | donor (own trip) | — | The trip is deleted; event `trip_ended` (no trip → nothing) |
 
 ### 6.4 Volunteers, slips, reports, assistant, push, admin
 | Function | Type | Args | Returns | Who | Errors | Side effects |
@@ -2076,6 +2182,7 @@ already verified on another account gets `errors.ERR_PHONE_IN_USE` and nothing c
 | `internal.lifecycle.stillComingCheck` | confirm + S-15; neededBy − S-15c | If still confirmed and unanswered → NTF-08; schedule `stillComingTimeout` at +S-16 |
 | `internal.lifecycle.stillComingTimeout` | +S-16 | If unanswered → promote first standby (NTF-16) — or run next wave now; original donor stays confirmed |
 | `internal.lifecycle.autoClose` | neededBy + S-17 | If not closed → close `expired`; NTF-10 to requester |
+| `internal.trips.expire` | a trip's `endsAt` (S-38) | Deletes every trip whose end has passed; event `trip_ended{expired}`. The daily job does the same, in case one was missed |
 | `internal.flags.checkRequest` | `requests.create` (now); `requests.update` with a changed note | Never blocks the request (F-803). `moneyWords` in patient name, ward, place or note → one open `money_mention` item (medium) per request. On a member's own posting: their requests of the last `requestFarmingFlag.days` days with ≥ `groups` blood groups, ≥ `places` hospitals (or thanas without one), ≥ `donors` donors' numbers received or ≥ `unclosed` auto-closed requests → one open `request_farming` item (medium) per person. No notification (Q-050) |
 | `internal.admin.ops.setStatus` / `setRole` / `setDemo` / `closeRequest` (`convex/admin/ops.ts`) | Run from the CLI by the super-admin **until the admin screens exist** (P3/P5) | Same rules and audit entries as the matching admin screens (`status_changed`, `role_changed`, `demo_account_created`, `request_closed` by admin, reason required). `setRole` is how a second person gets the admin role for in-person verification at the first drives. The Convex dashboard's data editor is never used to change live rows by hand — it skips audit and validation |
 | `internal.admin.bootstrap.bootstrapSuperAdmin` (`convex/admin/bootstrap.ts`) | Run **once per deployment from the CLI** by the developer: `npx convex run admin/bootstrap:bootstrapSuperAdmin '{"email":"<team Google email>"}'` (add `--prod` for production) | Refuses if any super-admin exists or the account has not finished onboarding; sets `role: "superadmin"`; audit `role_changed` with actor `system`. Internal only — never callable from the app |
@@ -2159,6 +2266,7 @@ AI problems are **never** thrown as errors; `intake.parse` and `assistant.ask` r
 | `eligibility.ts` | `computeEligibility(donor, settings) → {eligibleFrom, eligibleFromPlatelets}`; `canDonate(donor, component, now, settings, dob) → {ok} \| {ok: false, reason, date?}` | PRD §5.1 |
 | `compatibility.ts` | `groupsFor(patientGroup, component, isFinalWave, settings) → {exact: Group[], compatible: Group[]}` | PRD §5.2 table; platelets exact only; `any` → all; `not_sure` → none |
 | `ranking.ts` | `rankCandidates(candidates, request, places, settings, now) → Candidate[]` | Filter + tiers + tie-breakers (PRD §5.3); quiet hours, caps, blocks, verified-only, travel range |
+| `map.ts` | `readyByPlace(candidates, request, places, settings, now) → {placeId, km, count}[]`; `shownCount(count, min) → number \| null`; `tripPosition(point) → rounded point \| null`; `hasArrived(position, hospital, metres)`; `tripEndsAt(startedAt, settings)`; `movedTooSoon(last, now, settings)`; `maySend(position, start, hospital, rules)` | F-409, F-410: the ranking filter without the alert limits (`fitsRequest`), exact group only, nearest thana first |
 | `waves.ts` | `nextWaveSize(waveIndex, openedUnanswered, settings)`; `nextWaveAt(request, settings)` | PRD §5.4 |
 | `redaction.ts` | `redact(text) → {text, removed: {phones, names, diagnoses, emails, ids}}` | PRD §6.2; Bangla + English + Banglish; numbers in Bangla digits |
 | `intakeParser.ts` | `parseIntake(text, refData, now) → {fields, confidence, missing, hospitalCandidates}` (no `lang`: one message mixes the languages; `now` for today/tomorrow — Q-052 #9) | Blood group spellings (`B+`, `b pos`, `বি পজিটিভ`, `B positive`, `o neg`, `ও নেগেটিভ`, `AB+ve`…), units (`2 bag`, `২ ব্যাগ`, `two bags`), time words (`ajke`, `আজ`, `kal`, `আগামীকাল`, `kal sokal`, `rat 10 tay`, `এখনই`, `urgent`, `জরুরি`), dengue words (`dengue`, `ডেঙ্গু`, `platelet`, `প্লাটিলেট`), hospital alias list (e.g. CMCH, চমেক, Chittagong Medical → Chittagong Medical College Hospital) — `refData.hospitals` = `[{_id, nameEn, nameBn, aliases}]` from the `hospitals` table, never a hard-coded list; `refData.districts` / `refData.upazilas` from the `places` table (the device passes empty lists and the server matches places) |
@@ -2247,6 +2355,8 @@ Implements PRD §3.3 (visibility), §5.9 (retention), consent versioning (NFR-10
 | Voice input (Bangla) | ✅ if Google speech services present | ✅ | ⚠ limited — button hidden if unsupported | ✅ Chrome/Edge; ❌ Firefox |
 | "Use my current location" | ✅ | ✅ | ✅ | ✅ |
 | Pin map (if-time, `features.pinMap`, D-R2) | ✅ MapLibre native | ✅ maplibre-gl | ✅ | ✅ |
+| Map view (if-time, `features.mapView`, Q-096) | ✅ MapLibre native | ✅ maplibre-gl | ✅ | ✅ |
+| Share my trip (if-time, `features.liveTrip`, Q-096) | ✅ also in the background (foreground service) | ⚠ while the page is open | ⚠ while the page is open | ⚠ while the page is open |
 | In-person verification (SCR-V06) | ✅ | ✅ | ✅ | ✅ |
 | Google sign-in | ✅ | ✅ | ✅ | ✅ |
 | Telegram verification | ✅ | ✅ | ✅ | ✅ (opens Telegram Desktop/Web) |
@@ -2295,6 +2405,7 @@ These are design details not settled by earlier documents. SpecPilot proposes; a
 
 | Version | Date | Change |
 |---|---|---|
+| 1.4 | 2026-12-11 | Map view and shared trip (F-409, F-410, Q-096): SCR-M11, SCR-D08, `CMP-Map`, table `trips`, `consents.live_trip`, `responses.arrivedAt`, settings S-38–S-42, switches `mapView` / `liveTrip`, `maps.*`, `trips.*`, `rules/map.ts` |
 | 1.3 | 2026-11-27 | Web address `udvasito.com` everywhere (ADR-023, Q-002); Android notification channels fixed as `blood-requests` (MAX, urgent templates NTF-01/02/07/08/16) + `updates` (default) — §6.8 aligned with §1.2.1 (Q-003) |
 | 1.2 | 2026-11-23 | Step 8 decisions: §1.9 real-platform rule and the user-facing rename **demo area → practice area** (code names unchanged); D-R1 in-person verification (SCR-V06, VAL-26, 3 functions, `ERR_SELF_VERIFICATION`, schema, setting `inPersonVerificationsPerDay`, admin undo); D-R2 pin map behind `features.pinMap`; D-R3 helpline fetched on tap (`GET /public/helpline`, `support.helpline`, `useHelpline()`, removed from 404); D-R4 practice sign-in (SCR-O02, SCR-A09 rewritten — real phones and real numbers only, VAL-27, auth rules); D-R5 pilot consent version; `public.appConfig` (how the app reads public settings — was missing) |
 | 1.1 | 2026-11-23 | Step 7 issue-check fixes (roadmap §7): `features` setting (51 setting rows) so if-time features ship switched off; `internal.admin.ops.*` CLI functions for operations before the admin screens exist; §1.2.1 app identity and build profiles (package name, runtime-version policy, EAS profiles, notification channel, permission list — needed before the first native build); one content folder `src/content/` (legal + learn pages had two different paths) and `CMP-Markdown` (how Markdown is shown on Android and web); `hospitals.aliases` + `searchText` with one `search_all` index (the intake parser and search need short names like "CMCH"); `internal.admin.bootstrap.bootstrapSuperAdmin` (how the first super-admin is created) |

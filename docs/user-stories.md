@@ -204,6 +204,12 @@ As a requester, I want to see how many compatible donors are near the hospital (
 **US-R17 · Nice · G3 · Later — Thank my donor**
 As a requester, I want to send a private thank-you message to my donor, so that they feel appreciated and donate again.
 
+**US-R18 · Should · G2, G5 · v1 if time — See donors on a map**
+As a requester, I want to see on a map where matching donors are ready and who is coming, so that I know help is near. *(Q-096)*
+- AC: I see the hospital and, per thana, how many matching donors are ready today — never a name, a home or a number below 3.
+- AC: When a donor says yes, I see their first name on their thana; when they share their trip, I see them getting closer until they arrive.
+- AC: Everything on the map also stands in a list, in English and Bangla.
+
 ### 5.2 Donor (D)
 
 **US-D01 · Must · G3 · v1 core — Become a donor in under 2 minutes**
@@ -294,6 +300,13 @@ As a donor — especially a woman donor — I want to keep my number private eve
 - AC: A setting in my donor profile, and a per-request choice when I accept.
 - AC: When on, the requester sees "Your donor <first name> will call you"; I see the requester's number with Call / WhatsApp.
 - AC: Mutual reveal stays the default (Q1); this is an opt-out.
+
+**US-D17 · Should · G2, G5 · v1 if time — Find the hospital and share my trip**
+As a donor, I want to see the hospital on a map and, if I choose, show the family that I'm on the way, so that I arrive quickly and they can stop worrying. *(Q-096)*
+- AC: I see the hospital, the distance and, after I tap, where I am — read on my phone only.
+- AC: Sharing my trip is my choice each time, after one clear consent; I can stop it at any moment, and it stops by itself when I arrive.
+- AC: The family sees only my latest position, rounded to about 100 m; it is deleted when the trip ends.
+- AC: On Android it keeps working while the app is in the background.
 
 ### 5.3 Volunteer (V)
 
@@ -538,6 +551,7 @@ As any user, I want to read in plain words what UDVASITO does with my data and w
 | R15 | Repeat a previous request | Should | G1 | v1 if time |
 | R16 | See how many donors could help before posting | Nice | G4 | Later |
 | R17 | Thank my donor | Nice | G3 | Later |
+| R18 | See donors on a map | Should | G2, G5 | v1 if time |
 | D01 | Become a donor in under 2 minutes | Must | G3 | v1 core |
 | D02 | Get notified about requests I can help with | Must | G1 | v1 core |
 | D03 | Accept or decline in one tap | Must | G1 | v1 core |
@@ -554,6 +568,7 @@ As any user, I want to read in plain words what UDVASITO does with my data and w
 | D14 | Share that I donated | Nice | G3 | Later |
 | D15 | Invite friends | Nice | G3 | Later |
 | D16 | "Don't share my number — I'll call them" | Must | G5 | v1 core |
+| D17 | Find the hospital and share my trip | Should | G2, G5 | v1 if time |
 | V01 | Apply to volunteer | Must | G1 G3 | v1 core |
 | V02 | One shared request board | Must | G1 | v1 core |
 | V03 | Escalation alerts | Must | G1 | v1 core |
@@ -598,7 +613,7 @@ As any user, I want to read in plain words what UDVASITO does with my data and w
 | X07 | Install on iPhone and desktop | Should | G4 | v1 if time |
 | X08 | Consent and permissions screen on first open | Must | G5 | v1 core |
 
-**Totals:** 76 stories — **40 Must**, **23 Should**, **13 Nice** (S01–S03 and B01–B02 are later-phase F1–F3).
+**Totals:** 78 stories — **40 Must**, **25 Should**, **13 Nice** (S01–S03 and B01–B02 are later-phase F1–F3).
 
 ---
 
@@ -655,3 +670,4 @@ Step 3 (Grilling) decisions G-01–G-20 and their effect on each story are recor
 | 1.1 | 2026-11-23 | Step 3 grilling updates, **approved** with C1–C5: new Must stories D16, V09, V10, A13, A14, A15, X08; V01, V02, V03, A05 promoted to Must; 30 existing stories rewritten (G-01–G-20); core journey and roles updated. Now 76 stories (40 Must / 23 Should / 13 Nice) |
 | 1.2 | 2026-11-23 | Synced with ADR-011: honest speech-recognition wording in R02 and X08 |
 | 1.3 | 2026-11-23 | Step 7 decisions: X01 in-person verification (D-R1); A15 rewritten as a practice area of the live platform with real phones (D-R4, D12); "demo area" → practice area |
+| 1.4 | 2026-12-11 | R18 and D17: map view and shared trip (developer decision, Q-096) |

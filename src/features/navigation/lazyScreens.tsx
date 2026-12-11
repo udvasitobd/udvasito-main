@@ -16,7 +16,7 @@ import { lazy, Suspense, useEffect, type ComponentType, type LazyExoticComponent
 
 import { SkeletonCard } from '@/components';
 import { LoadingScreen } from '@/features/account/Gate';
-import { loadAdminCopy } from '@/lib/i18n';
+import { loadCopyPart } from '@/lib/i18n';
 import { beginLoad } from '@/lib/pendingLoads';
 
 export function lazyScreen<P extends object>(load: () => Promise<ComponentType<P>>): ComponentType<P> {
@@ -110,7 +110,7 @@ function lazyPart<P extends object>(load: () => Promise<ComponentType<P>>): Comp
 
 /** An admin or volunteer screen: its code and the admin copy load together. */
 function staffScreen<P extends object>(load: () => Promise<ComponentType<P>>): ComponentType<P> {
-  return lazyScreen(() => Promise.all([load(), loadAdminCopy()]).then(([component]) => component));
+  return lazyScreen(() => Promise.all([load(), loadCopyPart('admin')]).then(([component]) => component));
 }
 
 export const DashboardScreen = staffScreen(() =>
@@ -184,3 +184,10 @@ export const ReportLinkScreen = lazyScreen(() =>
   import('@/features/safety/ReportLinkScreen').then((m) => m.ReportLinkScreen),
 );
 export const ShareScreen = lazyScreen(() => import('@/features/requests/ShareScreen').then((m) => m.ShareScreen));
+
+/** A map screen: its code (one chunk for both) and the map copy load together. */
+const mapScreen = (pick: (m: typeof import('@/features/map/screens')) => ComponentType) =>
+  lazyScreen(() => Promise.all([import('@/features/map/screens'), loadCopyPart('map')]).then(([m]) => pick(m)));
+/** SCR-M11 and SCR-D08 (Q-096). */
+export const RequestMapScreen = mapScreen((m) => m.RequestMapScreen);
+export const DonorMapScreen = mapScreen((m) => m.DonorMapScreen);
