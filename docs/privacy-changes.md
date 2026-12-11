@@ -41,12 +41,13 @@ reads and agrees once → then the switches may be turned on.
 ### What we collect and why → When you answer or take part (new line)
 - **EN:** **Your trip, only if you share it:** after you said yes to a request you may tap "Share my trip". Until you
   arrive or stop it (120 minutes at most) your phone sends your latest position, rounded to about 100 metres, so the
-  family can see you are on the way. Nothing is sent within 500 metres of where you start. On Android this goes on while
+  family can see you are on the way. The family sees nothing within 500 metres of where
+  you start. On Android this goes on while
   the app is in the background, and a notification shows it the whole time. We keep only the latest position, delete it
   when the trip ends, and keep the time you arrived. We ask for your agreement separately before your first trip.
 - **BN:** **আপনার যাত্রা, শুধু আপনি শেয়ার করলে:** কোনো অনুরোধে রাজি হওয়ার পর আপনি "আমার যাত্রা শেয়ার করুন" চাপতে পারেন। আপনি পৌঁছানো
   বা নিজে বন্ধ করা পর্যন্ত (সর্বোচ্চ ১২০ মিনিট) আপনার ফোন আপনার সর্বশেষ অবস্থান পাঠায়, প্রায় ১০০ মিটার পর্যন্ত আনুমানিক, যাতে পরিবার দেখতে পায় আপনি
-  আসছেন। আপনি যেখান থেকে রওনা দেন তার ৫০০ মিটারের মধ্যে কিছুই পাঠানো হয় না। Android-এ অ্যাপ ব্যাকগ্রাউন্ডে থাকলেও এটি চলতে থাকে, এবং পুরো সময়
+  আসছেন। আপনি যেখান থেকে রওনা দেন তার ৫০০ মিটারের মধ্যে পরিবার কিছুই দেখে না। Android-এ অ্যাপ ব্যাকগ্রাউন্ডে থাকলেও এটি চলতে থাকে, এবং পুরো সময়
   একটি নোটিফিকেশন তা জানায়। আমরা শুধু সর্বশেষ অবস্থানটি রাখি, যাত্রা শেষ হলে তা মুছে ফেলি এবং আপনার পৌঁছানোর সময়টি রাখি। প্রথম যাত্রার আগে আমরা
   আলাদাভাবে আপনার সম্মতি নিই।
 

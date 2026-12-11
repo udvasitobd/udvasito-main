@@ -678,7 +678,7 @@ Template per screen: **Purpose · Layout (top → bottom) · Copy · States · B
 **Copy (SCR-M11 and SCR-D08; its own lazily loaded files `en.map.json` / `bn.map.json`, so the first load stays inside the §7.1 budget):**
 | Key | English | বাংলা |
 |---|---|---|
-| `map.title` | Donors near you | আপনার কাছের রক্তদাতা |
+| `map.title` | Donors near you | কাছের রক্তদাতা |
 | `map.placeTitle` | Where to go | কোথায় যেতে হবে |
 | `map.label` | Map. The list on this page has the same information. | মানচিত্র। এই পাতার তালিকায় একই তথ্য আছে। |
 | `map.zoomIn` | Zoom in | কাছে আনুন |
@@ -689,7 +689,7 @@ Template per screen: **Purpose · Layout (top → bottom) · Copy · States · B
 | `map.onTheWay` | {{name}} is on the way | {{name}} আসছেন |
 | `map.tripPosition` | {{km}} km from the hospital · {{time}} | হাসপাতাল থেকে {{km}} কিমি দূরে · {{time}} |
 | `map.tripSeen` | Position from {{time}} | অবস্থান: {{time}} |
-| `map.tripWaiting` | Their position will show a little later. | তাঁদের অবস্থান একটু পরে দেখা যাবে। |
+| `map.tripWaiting` | Their position will show a little later. | তাঁর অবস্থান একটু পরে দেখা যাবে। |
 | `map.arrived` | {{name}} arrived near the hospital · {{time}} | {{name}} হাসপাতালের কাছে পৌঁছেছেন · {{time}} |
 | `map.ready` | Ready today | আজ প্রস্তুত |
 | `map.readyCount_one` / `map.readyCount_other` | {{count}} donor / {{count}} donors | {{count}} জন রক্তদাতা |
@@ -706,14 +706,14 @@ Template per screen: **Purpose · Layout (top → bottom) · Copy · States · B
 | `trip.why` | Let the family see that you're on the way. | আপনি যে আসছেন, পরিবারকে তা দেখতে দিন। |
 | `trip.consentTitle` | Share your trip with the family? | পরিবারের সঙ্গে আপনার যাত্রা শেয়ার করবেন? |
 | `trip.pointWho` | Only the person who asked for blood sees it. | শুধু যিনি রক্ত চেয়েছেন, তিনিই দেখবেন। |
-| `trip.pointWhat` | They see your latest position, rounded to about 100 metres. We don't keep where you were before. | তাঁরা আপনার সর্বশেষ অবস্থান দেখবেন, প্রায় ১০০ মিটার পর্যন্ত আনুমানিক। আগে কোথায় ছিলেন, তা আমরা রাখি না। |
+| `trip.pointWhat` | They see your latest position, rounded to about 100 metres. We don't keep where you were before. | তিনি আপনার সর্বশেষ অবস্থান দেখবেন, প্রায় ১০০ মিটার পর্যন্ত আনুমানিক। আগে কোথায় ছিলেন, তা আমরা রাখি না। |
 | `trip.pointStart` | We don't show where you start. The family sees your position only after you are {{meters}} metres away. | আপনি কোথা থেকে রওনা দিচ্ছেন, তা দেখাই না। সেখান থেকে {{meters}} মিটার দূরে গেলে তবেই পরিবার আপনার অবস্থান দেখতে পায়। |
 | `trip.pointEnd` | It ends when you arrive, when you stop it, or after {{minutes}} minutes at most. Then we delete the position. | আপনি পৌঁছালে, নিজে বন্ধ করলে বা সর্বোচ্চ {{minutes}} মিনিট পরে এটি শেষ হয়। তখন অবস্থানটি মুছে ফেলি। |
 | `trip.pointFree` | You can say no. Nothing else changes. | আপনি না বলতে পারেন। আর কিছুই বদলাবে না। |
 | `trip.agree` | I agree to share my position during this trip. | এই যাত্রার সময় আমার অবস্থান শেয়ার করতে আমি সম্মত। |
 | `trip.start` | Start sharing | শেয়ার করা শুরু করুন |
 | `trip.sharing` | The family can see that you're on the way. | আপনি যে আসছেন, পরিবার তা দেখতে পাচ্ছে। |
-| `trip.until` | It stops by itself at {{time}} at the latest. | সর্বোচ্চ {{time}}-এ এটি নিজে থেকেই বন্ধ হবে। |
+| `trip.until` | It stops by itself at {{time}} at the latest. | সর্বোচ্চ {{time}} পর্যন্ত চলবে, তারপর নিজে থেকেই বন্ধ হবে। |
 | `trip.keepOpen` | Keep this page open. The family stops getting new positions when you leave it. | এই পাতাটি খোলা রাখুন। পাতা থেকে বের হলে পরিবার আর নতুন অবস্থান পাবে না। |
 | `trip.stop` | Stop sharing | শেয়ার করা বন্ধ করুন |
 | `trip.ended.arrived` | You've arrived. Sharing has ended and your position is deleted. | আপনি পৌঁছে গেছেন। শেয়ার করা শেষ হয়েছে এবং আপনার অবস্থান মুছে ফেলা হয়েছে। |
