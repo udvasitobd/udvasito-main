@@ -2580,5 +2580,8 @@ and asked for **no changes**; "go live now" with one release Android app.
    npx convex deploy`), and let the production Worker build only the website (`npm run build:web`) with the three public
    `EXPO_PUBLIC_*` values as plain variables, as staging does. **Applied: (b)** — no secret leaves Convex, one fewer step
    for the developer. Order on every release: Convex first, then merge to `main`.
+4. **Release build and Sentry.** The production build profile still uploaded source maps to Sentry, which needs a
+   `SENTRY_AUTH_TOKEN` we don't have; the build would fail. **Applied:** `SENTRY_DISABLE_AUTO_UPLOAD=true` as in the
+   test profiles. Crash reports still arrive (scrubbed); their stack traces are less readable until a token is added.
 
 Status: 🟦 applied.
