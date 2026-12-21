@@ -409,7 +409,7 @@ DEP-01 to DEP-07 are from `PRD.md` §10.1; DEP-02b onwards were added while plan
 |---|---|---|---|---|---|
 | DEP-01 | Chattogram hospitals & blood banks (≥ 40 rows, with aliases) | Developer ✅ 2026-12-11 (114 places, 44 in Chattogram) | **Day 3 (Thu 26 Nov)** | P1 place picker | `data/hospitals.csv` (§5.1) |
 | DEP-02 | Privacy notice, terms, consent text — EN/BN **draft** | Claude (developer decision 2026-11-28, Q-009) ✅ | **Day 4** | P1 consent | `src/content/legal/*.md` (§5.4) |
-| DEP-02a | 30-minute first read of the draft by the law-faculty teacher — **required before production** | Developer arranges | Day 4 | P1 go-live (D-R5) | Notes → fixes in the draft; `reviewedBy` in the front matter |
+| DEP-02a | 30-minute first read of the draft by the law-faculty teacher — **required before production** | Developer ✅ 2026-12-21 (no changes, Q-104) | Day 4 | P1 go-live (D-R5) | Notes → fixes in the draft; `reviewedBy` in the front matter |
 | DEP-02b | Full law review → final privacy/terms | Developer + law teacher | **Day 12** | P6 final consent version | Same files, new version |
 | DEP-02c | One-page breach-response plan (NFR-08) | Claude drafts ✅ 2026-12-11; developer reads | Day 5 | Pilot | `docs/breach-plan.md` |
 | DEP-03 | FAQ ≥ 30 entries + dengue page EN/BN, medically reviewed | Claude ✅ drafted 11 Dec; medical reviewer checks | **Day 8** | P7 #5, #6 | `data/faq.csv` (§5.3), `src/content/<lang>/dengue.md` |
