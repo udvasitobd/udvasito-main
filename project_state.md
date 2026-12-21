@@ -5,7 +5,32 @@
 
 Last updated: 2026-12-12 (PR #42 map + PR #43 icons/motion merged; EAS build 9a3b5d35; release 7 update 6a33eaef). Before that: 2026-12-12 (map drawn, Q-102). Before that: 2026-12-12 (P7 #6 assistant). Before that: 2026-12-11 (content drafts, judging material, keyboard use). Before that: 2026-12-10 (Chrome QA + PR #36). Before that: 2026-12-03 — P7 #1–#4, #7, #8, all of #9 and #10 settingsEdit + directoryUi + faqUi + weeklySummary + installPrompts merged into staging (PR #19–#34); dataImportExport ⏳ Q-091 and emailAlerts ⏳ Q-093 (developer); release 6 notes (PR #35) + EAS update a2f4db5d done; next: QA of the P7 switches (for_me 👉 21–35), #5/#6 when DEP-03 content arrives, Q-091/Q-093 answers; #11 pinMap only after asking.
 
-## NOW (2026-12-12) — map merged (PR #42, 871b114); EAS build 9a3b5d35 running; polish PR #43 (Q-103)
+## NOW (2026-12-22) — GO-LIVE in progress (Q-104, developer approved 2026-12-21: "Yes, all of it")
+- Developer: for_me 44 + 45 done (new test APK on phones, map + trip OK); the law teacher read the legal texts, **no
+  changes** → DEP-02a ✅, version stays `2026-11-28-pilot`. Other feature checks (19–28, 34, 41, 43) still open.
+- Production Convex `striped-starling-176` (udvasito-prod) **deployed** from staging 62f5325 from this PC:
+  `CONVEX_DEPLOYMENT=dev:silent-elk-966 npx convex deploy -y` (that env var points the CLI at udvasito-prod; the same
+  prefix + `--prod` reaches its production for `env set/list` and the three loaders). VAPID keys generated and piped
+  into production (never printed). Loaded: settings 75 (+ pilotDistrictIds), places 582, hospitals 114. Production env
+  names: BETTER_AUTH_SECRET, CLOUDINARY_*, GOOGLE_CLIENT_ID/SECRET, SITE_URL, VAPID_*; no TELEGRAM_*, no GEMINI_API_KEY
+  (assistant/AI stay off), never PASSWORD_SIGNIN.
+- Q-104 (b): no CONVEX_DEPLOY_KEY in Cloudflare; Convex is deployed from the PC before each merge to `main`; the
+  production Worker only runs `npm run build:web`. `main` = release: PR #46 (staging → main, eaefe82) and #56 (d07b15f).
+- Cloudflare: production Worker `udvasito-web` **not created yet** → for_me 46 (Import a repository, branch main,
+  build vars APP_ENV=production, CONVEX_URL/SITE_URL = striped-starling-176, NODE_VERSION=24, WRANGLER_SEND_METRICS=false).
+  This PC's `wrangler` login is a DIFFERENT Cloudflare account (81b3…), and Chrome's Cloudflare session didn't open the
+  team account (f42c…): don't deploy with local wrangler. udvasito.com doesn't resolve yet; www.udvasito.com is proxied.
+- EAS: release build **d20bc356-90b2-49e4-b071-442f69b93a7a** (production profile, channel production, versionCode 2,
+  from main d07b15f; 2nd build of December, 13 left). PR #47 added SENTRY_DISABLE_AUTO_UPLOAD to the production profile.
+  Same package `org.udvasito.app` as the test app → installing it replaces the test app. Next: GitHub Release v0.1.0
+  (ASK the developer first — public), then apkUrl/apkSha256/latestAppVersion/minimumAppVersion via for_me (admin/ops).
+- Waiting on the developer: for_me 46 (Worker), 47 (sign in + bootstrapSuperAdmin + helpline + mapView on), 48 (real
+  Telegram bot → then Claude sets the webhook secret + webhook + `seed-settings -- --telegram-bot`).
+- CI: "Dependency audit" red on every branch since GHSA-rwwr-mcmf-whxp (plist via Expo's iPhone tooling) → Q-105 (a)
+  wait for Expo. Practice smoke on main red until the four E2E_PRACTICE_* secrets exist (for_me 17).
+  Dependabot opened PRs #48–#55 once main got `.github/dependabot.yml`: leave them unmerged (native changes = new build).
+
+## EARLIER (2026-12-12) — map merged (PR #42, 871b114); EAS build 9a3b5d35; polish PR #43 (Q-103)
 - PR #42 merged into staging after review. The ONE approved EAS Android build started from 871b114 (preview profile,
   channel preview, build id 9a3b5d35-33c3-4fb1-b8f8-850cdd23adfe). New fingerprint (package.json scripts now skipped):
   older installed test apps get no more updates until the new APK is installed. No further build is approved.

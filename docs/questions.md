@@ -158,7 +158,7 @@ terms in English and Bangla (`src/content/legal/{privacy,terms}.{en,bn}.md`, ver
 only on what the app really collects and does (specs §5, PRD §3.3, §5.9, §6). Member 4 arranges the law teacher's first
 read (DEP-02a). That read and its fixes are required **before anything goes to production** (roadmap P1 go-live step 0).
 The full review (DEP-02b) then becomes the final version, a new `consentVersion`, and everyone re-consents once.
-Status: ✅ draft in (staging) · ⏳ law teacher's read (DEP-02a) before production
+Status: ✅ draft in (staging) · ✅ law teacher's read 2026-12-21, no changes (Q-104)
 
 ### Q-010 · 2026-11-27 · P1 · Test phones: one named so far
 Named: **iQOO Z10 Turbo Pro** (Vivo family; Android version not given). P0 needs a cheap 2 GB phone (Bangla rendering)
@@ -2585,3 +2585,12 @@ and asked for **no changes**; "go live now" with one release Android app.
    test profiles. Crash reports still arrive (scrubbed); their stack traces are less readable until a token is added.
 
 Status: 🟦 applied.
+
+### Q-105 · 2026-12-22 · P7 · CI "Dependency audit" red since a new `plist` advisory
+`npm audit --omit=dev --audit-level=high` fails on every branch since GHSA-rwwr-mcmf-whxp (plist < 5.0.1, uncontrolled
+recursion in the binary plist parser), reached through `expo` → `@expo/config-plugins` → `xcode` → `simple-plist` →
+`plist`. That code edits iPhone (Xcode) projects at build time; it is not in the Android app or the website and never
+reads input from users. Options: (a) wait for Expo's patched release (Dependabot's expo-sdk group PR) and leave the step
+red meanwhile; (b) an npm `overrides` to plist 5 (a major version under Expo's build tools, untested, changes the lock
+and the native fingerprint); (c) let the audit skip this one advisory (needs an allow-list script).
+**Recommendation: (a)** — no user-facing risk, and (b) could break builds right at go-live. Status: ⏳ waiting for Expo.
