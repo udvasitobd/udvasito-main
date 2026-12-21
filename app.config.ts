@@ -4,12 +4,13 @@ import type { ConfigContext, ExpoConfig } from 'expo/config';
  * App identity and build profiles — specs.md §1.2.1.
  * These values are fixed before the first native build: changing the package name means a new app.
  *
- * Environment (set per EAS profile in eas.json, and in Vercel for web — names only, never values here):
+ * Environment (set per EAS profile in eas.json, and in the Cloudflare Worker build variables for web — names only, never values here):
  *   EXPO_PUBLIC_CONVEX_URL, EXPO_PUBLIC_CONVEX_SITE_URL, EXPO_PUBLIC_SENTRY_DSN, EXPO_PUBLIC_APP_ENV
- *   EAS_PROJECT_ID (set once `eas init` has created the project), GOOGLE_SERVICES_JSON (EAS file secret path)
+ *   GOOGLE_SERVICES_JSON (EAS file secret path)
  */
 const APP_VERSION = '0.1.0';
-const EAS_PROJECT_ID = process.env.EAS_PROJECT_ID;
+/** EAS project "udvasito" of the udvasitos-team account (created 2026-11-27). Public identifier, not a secret. */
+const EAS_PROJECT_ID = '3e11ddf3-c86f-4d08-8d22-433104d9a7b2';
 
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
@@ -23,12 +24,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   userInterfaceStyle: 'light',
   icon: './assets/icon.png',
   runtimeVersion: { policy: 'fingerprint' },
-  ...(EAS_PROJECT_ID
-    ? {
-        updates: { url: `https://u.expo.dev/${EAS_PROJECT_ID}`, checkAutomatically: 'ON_LOAD', fallbackToCacheTimeout: 0 },
-        extra: { eas: { projectId: EAS_PROJECT_ID } },
-      }
-    : {}),
+  updates: { url: `https://u.expo.dev/${EAS_PROJECT_ID}`, checkAutomatically: 'ON_LOAD', fallbackToCacheTimeout: 0 },
+  extra: { ...config.extra, eas: { projectId: EAS_PROJECT_ID } },
   android: {
     package: 'org.udvasito.app',
     adaptiveIcon: {
@@ -45,6 +42,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       'android.permission.ACCESS_FINE_LOCATION',
       'android.permission.CAMERA',
       'android.permission.INTERNET',
+      // A shared trip goes on with the screen off (SCR-D08, Q-096): a location service with its own notice.
+      'android.permission.FOREGROUND_SERVICE',
+      'android.permission.FOREGROUND_SERVICE_LOCATION',
     ],
     blockedPermissions: [
       'android.permission.ACCESS_BACKGROUND_LOCATION',
@@ -62,7 +62,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     ],
   },
   web: {
-    // One index.html SPA; Vercel rewrites every path to it (specs §7.4, roadmap RB-3).
+    // One index.html SPA; Cloudflare serves it for every unknown path (wrangler.jsonc, ADR-024).
     output: 'single',
     favicon: './public/favicon.png',
   },
@@ -77,7 +77,18 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       // White-only status-bar icon tinted with Signal red; default channel per specs §1.2.1 (Q-003).
       { icon: './assets/notification-icon.png', color: '#C1121F', defaultChannel: 'blood-requests' },
     ],
-    ['expo-location', { isAndroidBackgroundLocationEnabled: false, isAndroidForegroundServiceEnabled: false }],
+    // A shared trip runs as a location service while the app is in the background, started from the open app — so no
+    // "all the time" location permission (blocked above).
+    [
+      'expo-location',
+      {
+        isAndroidBackgroundLocationEnabled: false,
+        isAndroidForegroundServiceEnabled: true,
+        androidForegroundServiceIcon: './assets/notification-icon.png',
+      },
+    ],
+    // The Android map (MapLibre Native); no settings.
+    '@maplibre/maplibre-react-native',
     // Camera only for slip photos. (Do not set microphonePermission:false — it would strip RECORD_AUDIO, which voice
     // intake needs.)
     'expo-image-picker',
@@ -89,6 +100,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     'expo-localization',
     'expo-font',
     '@sentry/react-native',
+    // Date of birth, last donation, needed-by date (ADR-025).
+    '@react-native-community/datetimepicker',
   ],
   experiments: {
     typedRoutes: true,

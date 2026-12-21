@@ -1,0 +1,94 @@
+{
+  "releases": [
+    {
+      "id": 7,
+      "date": "2026-12-12",
+      "en": [
+        "A fresh look: the app's own icons, and smoother movement when you switch tabs and press buttons. If your phone is set to remove animations, the app keeps still."
+      ],
+      "bn": [
+        "নতুন রূপ: অ্যাপের নিজস্ব আইকন, আর ট্যাব বদলানো ও বোতাম চাপার সময় আরও মসৃণ নড়াচড়া। আপনার ফোনে অ্যানিমেশন বন্ধ করা থাকলে অ্যাপও স্থির থাকে।"
+      ]
+    },
+    {
+      "id": 6,
+      "date": "2026-12-03",
+      "en": [
+        "Behind the scenes: new features for donors, volunteers and the team are ready. Each one appears after the team has tested it."
+      ],
+      "bn": [
+        "পর্দার আড়ালে: রক্তদাতা, স্বেচ্ছাসেবক আর টিমের জন্য নতুন ফিচার তৈরি। টিম পরীক্ষা করার পর একটি একটি করে চালু হবে।"
+      ]
+    },
+    {
+      "id": 5,
+      "date": "2026-11-30",
+      "en": [
+        "New in More: “About UDVASITO” — who we are, our 7 Responsible-AI commitments and where our data comes from.",
+        "The website now opens on a page that explains UDVASITO, with “Need blood” and “Become a donor”. Its first screen shows faster, and you can install it like an app: “Install the web app” on the “Download app” page."
+      ],
+      "bn": [
+        "“আরও”-তে নতুন: “উদ্ভাসিত সম্পর্কে” — আমরা কারা, দায়িত্বশীল AI-এর ৭টি অঙ্গীকার আর আমাদের তথ্য কোথা থেকে আসে।",
+        "ওয়েবসাইট এখন খোলে উদ্ভাসিত-এর পরিচয়ের পাতায়, সেখানে আছে “রক্ত দরকার” আর “রক্তদাতা হোন”। এর প্রথম স্ক্রিন আরও দ্রুত দেখা যায়, আর একে অ্যাপের মতো ইনস্টল করা যায়: “অ্যাপ ডাউনলোড” পাতায় “ওয়েব অ্যাপ ইনস্টল করুন”।"
+      ]
+    },
+    {
+      "id": 4,
+      "date": "2026-11-29",
+      "en": [
+        "Asking for blood is faster: under “Tell us quickly”, write, paste or speak (“Speak”) your message and tap “Fill the form for me”. The group, bags, time, hospital and your number are filled in for you — check them and press Post. Anything the AI filled says “AI suggested”.",
+        "No signal? A request or your answer to an alert waits on the phone (“Waiting for network”) and is sent by itself when the signal returns.",
+        "Donors: “Make sure alerts reach you” shows the battery settings for your phone brand and can send you a test alert. On the website, you can now turn on alerts in your browser too."
+      ],
+      "bn": [
+        "রক্ত চাওয়া এখন আরও দ্রুত: “দ্রুত বলুন” অংশে আপনার বার্তা লিখুন, পেস্ট করুন বা “মুখে বলুন”, তারপর “আমার হয়ে ফর্ম পূরণ করুন” চাপুন। রক্তের গ্রুপ, ব্যাগ, সময়, হাসপাতাল আর আপনার নম্বর বসে যাবে — দেখে নিয়ে পোস্ট চাপুন। AI যা পূরণ করেছে, তার পাশে লেখা থাকে “AI প্রস্তাবিত”।",
+        "নেটওয়ার্ক নেই? আপনার অনুরোধ বা অ্যালার্টের উত্তর ফোনেই অপেক্ষা করে (“নেটওয়ার্কের অপেক্ষায়”) এবং নেটওয়ার্ক ফিরলে নিজে থেকেই পাঠানো হয়।",
+        "রক্তদাতারা: “অ্যালার্ট যেন আপনার কাছে পৌঁছায়” আপনার ফোনের ব্র্যান্ড অনুযায়ী ব্যাটারি সেটিংস দেখায় এবং একটি পরীক্ষামূলক অ্যালার্ট পাঠাতে পারে। ওয়েবসাইটেও এখন ব্রাউজারে অ্যালার্ট চালু করা যায়।"
+      ]
+    },
+    {
+      "id": 3,
+      "date": "2026-11-29",
+      "en": [
+        "Volunteers: anyone with a verified number can tap “Become a volunteer”. While on duty, a volunteer is shown to a family within 30 seconds if no donor has said yes yet.",
+        "Volunteers see the open requests of their district, tap “I'm on it” to take one, and can use “Find donors” to ask a donor directly — without seeing donors' numbers.",
+        "New in Settings: “Privacy & my data” — see who has your number, download your data, or delete your account (you have 30 days to change your mind)."
+      ],
+      "bn": [
+        "স্বেচ্ছাসেবক: যাচাই করা নম্বর থাকলে যে কেউ “স্বেচ্ছাসেবক হোন” চাপতে পারেন। কোনো রক্তদাতা এখনো রাজি না হলে, ডিউটিতে থাকা একজন স্বেচ্ছাসেবককে ৩০ সেকেন্ডের মধ্যে পরিবারকে দেখানো হয়।",
+        "স্বেচ্ছাসেবকরা তাঁদের জেলার খোলা অনুরোধগুলো দেখেন, একটি নিতে “আমি দেখছি” চাপেন, আর “রক্তদাতা খুঁজুন” দিয়ে সরাসরি একজন রক্তদাতাকে জিজ্ঞেস করতে পারেন — রক্তদাতাদের নম্বর না দেখেই।",
+        "সেটিংসে নতুন: “গোপনীয়তা ও আমার তথ্য” — কারা আপনার নম্বর পেয়েছেন দেখুন, আপনার তথ্য ডাউনলোড করুন, বা অ্যাকাউন্ট মুছে ফেলুন (মত বদলানোর জন্য ৩০ দিন সময় পাবেন)।"
+      ]
+    },
+    {
+      "id": 2,
+      "date": "2026-11-28",
+      "en": [
+        "If the first donors don't answer, UDVASITO now alerts more donors by itself, in up to three rounds.",
+        "Donors can tell the family they are still coming, step back if plans change, or pause requests for a while.",
+        "You can ask for more bags, change the time, reopen or close your request, and tell us whether the donation happened.",
+        "“Report a problem” is on every request. Reports reach the admins at once, and you can block the person."
+      ],
+      "bn": [
+        "প্রথম রক্তদাতারা সাড়া না দিলে উদ্ভাসিত এখন নিজেই আরও রক্তদাতাকে জানায়, সর্বোচ্চ তিন ধাপে।",
+        "রক্তদাতারা পরিবারকে জানাতে পারেন যে তাঁরা এখনও আসছেন, পরিকল্পনা বদলালে সরে দাঁড়াতে পারেন, বা কিছুদিনের জন্য অনুরোধ থেকে বিরতি নিতে পারেন।",
+        "আপনি আরও ব্যাগ চাইতে, সময় বদলাতে, অনুরোধ আবার খুলতে বা বন্ধ করতে পারেন, আর রক্তদান হয়েছে কি না আমাদের জানাতে পারেন।",
+        "প্রতিটি অনুরোধে “সমস্যা জানান” আছে। অভিযোগ সঙ্গে সঙ্গে অ্যাডমিনদের কাছে পৌঁছায়, আর আপনি সেই ব্যক্তিকে ব্লক করতে পারেন।"
+      ]
+    },
+    {
+      "id": 1,
+      "date": "2026-11-28",
+      "en": [
+        "When a new version of UDVASITO is ready, a bar at the top of the screen now tells you. Tap “Update now” to get it, or “What's new” to see what changed.",
+        "The privacy notice and the terms of use are now in the app, in English and Bangla.",
+        "The “Try again” button on the error screen is centred again."
+      ],
+      "bn": [
+        "উদ্ভাসিতের নতুন সংস্করণ এলে এখন স্ক্রিনের ওপরে একটি বার আপনাকে জানায়। নতুন সংস্করণ পেতে “এখনই আপডেট করুন” চাপুন, আর কী বদলেছে দেখতে “নতুন কী আছে” চাপুন।",
+        "গোপনীয়তা নীতি ও ব্যবহারের শর্তাবলি এখন অ্যাপেই আছে, ইংরেজি ও বাংলায়।",
+        "ত্রুটির স্ক্রিনে “আবার চেষ্টা করুন” বোতামটি আবার মাঝখানে দেখা যায়।"
+      ]
+    }
+  ]
+}

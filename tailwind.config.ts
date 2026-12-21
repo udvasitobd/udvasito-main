@@ -6,6 +6,9 @@ const config: Config = {
   content: ['./app/**/*.{ts,tsx}', './src/**/*.{ts,tsx}'],
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   presets: [require('nativewind/preset')],
+  // Light theme only in v1 (specs §1.3). 'class' (never set) instead of the default 'media': NativeWind's web
+  // runtime throws "Cannot manually set color scheme, as dark mode is type 'media'" otherwise.
+  darkMode: 'class',
   theme: {
     extend: {
       colors: {
@@ -26,10 +29,15 @@ const config: Config = {
         focus: colors.focus.ring,
       },
       spacing: Object.fromEntries(Object.entries(spacing).map(([k, v]) => [`s${k}`, `${v}px`])),
-      borderRadius: { sm: `${radius.sm}px`, md: `${radius.md}px`, pill: `${radius.pill}px` },
+      borderRadius: {
+        sm: `${radius.sm}px`,
+        md: `${radius.md}px`,
+        sheet: `${radius.sheet}px`,
+        pill: `${radius.pill}px`,
+      },
       minHeight: { touch: '48px', 'btn-primary': '52px' },
       minWidth: { touch: '48px' },
-      maxWidth: { content: '720px', wide: '1120px' },
+      maxWidth: { content: '720px', wide: '1120px', rows: '440px' },
     },
   },
   plugins: [],

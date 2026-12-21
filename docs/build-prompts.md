@@ -43,7 +43,7 @@ Open the folder in a terminal, run `claude`, and paste the **kickoff line** of t
 - **One phase can take several sessions.** Start a fresh session when the context gets long or a usage limit resets; use the Resume line.
 - **Approve the plan** before code is written. Correct it if it adds anything the phase lists as out of scope.
 - When Claude Code lists **human steps**, do them in order and paste back any output it asks for (never paste secrets into chat if it asks you to put them in an env var instead — put them in the env var).
-- At the end of each phase, member 3 runs the QA items and you merge `staging` → `main` only when the Definition of Done is all ✅.
+- At the end of each phase, you run the QA items and you merge `staging` → `main` only when the Definition of Done is all ✅.
 
 ### 0.4 What the agent must never do without asking (repeat of `CLAUDE.md` §3)
 Add a dependency not named in ADRs/specs · change a table with production data · change a rule number, copy string or visibility rule · skip a test · weaken practice-area isolation · deploy to production · start a native build.
@@ -74,7 +74,7 @@ READ FIRST
 
 PRE-FLIGHT (ask the developer to confirm before you write code)
 1. Runbooks RB-1 to RB-9 (roadmap §6) are done or in progress; list which env values you will
-   need and where each goes (Convex / Vercel / EAS). Never ask for secrets in chat.
+   need and where each goes (Convex / Cloudflare / EAS). Never ask for secrets in chat.
 2. Node LTS, git and the Expo CLI are installed; `npx eas login` and `npx convex login` done.
 3. The developer's operating system (scripts must be cross-platform anyway).
 
@@ -123,7 +123,7 @@ BUILD, IN THIS ORDER (each item = one or more commits "P0: …")
 11. CI: GitHub Actions on every push — install, tsc, eslint, i18n lint, vitest + convex-test.
     A manual workflow "Android local build" that runs `eas build --local` on Ubuntu and
     uploads the APK as an artifact (roadmap §2.4 fallback).
-12. Web: Vercel build per roadmap RB-3, SPA rewrites, security headers from specs §7.4,
+12. Web: Cloudflare Workers build per roadmap RB-3 (ADR-024), SPA rewrites, security headers from specs §7.4,
     staging branch → staging Convex, main → production.
 13. Sentry for web and native with a beforeSend scrubber removing phone-number patterns
     (Bangla and Latin digits, +880 / 01 forms) — unit-tested.
@@ -132,7 +132,7 @@ BUILD, IN THIS ORDER (each item = one or more commits "P0: …")
 
 SPIKES (1 hour each, write results to docs/spikes.md — roadmap P0 table S1–S4)
 S1 Bangla speech recognition on 3 phones + Chrome. S2 locked-screen push on a Xiaomi/Redmi.
-S3 Better Auth callback through udvasito.com (Vercel rewrite). S4 Gemini free-tier
+S3 Better Auth callback through udvasito.com (Cloudflare Worker pass-through). S4 Gemini free-tier
 call from a Convex action (EU) returning JSON with the current Flash-Lite model ID → put the
 working ID in settings.ai.models.
 
@@ -150,7 +150,7 @@ OUT OF SCOPE IN P0
 Any feature screen beyond sign-in and the empty Home. No sample data in production.
 
 HUMAN STEPS TO ASK FOR (tell the developer when)
-- Env values into Convex/Vercel/EAS (names from specs §7.4 and .env.example)
+- Env values into Convex/Cloudflare/EAS (names from specs §7.4 and .env.example)
 - `npx eas build --profile development --platform android` (build #1) once native config is
   final; install the dev build on the test phones
 - Run bootstrapSuperAdmin on staging and production after signing in once
@@ -159,7 +159,7 @@ HUMAN STEPS TO ASK FOR (tell the developer when)
 DEFINITION OF DONE (report each item ✅/❌ with evidence)
 [ ] Google sign-in works on the Android dev build and in Chrome, on staging AND production;
     a profiles row is created
-[ ] Language switch changes every visible string; Bangla renders correctly on the 2 GB phone
+[ ] Language switch changes every visible string; Bangla renders correctly on the low-end test phone (POCO M2, Q-038)
 [ ] seed-places + seed-settings loaded on staging and production; hospitals importer ready
 [ ] A test push from the Convex dashboard reaches the dev build with the screen locked
 [ ] Lighthouse (throttled mobile): first screen ≤ 3 s on staging and production
@@ -264,7 +264,7 @@ HUMAN STEPS TO ASK FOR
   (RB-11) → apkUrl, apkSha256, latestAppVersion, minimumAppVersion in settings
 - Go-live steps 1–7 in roadmap P1 (merge to main, settings, seeds, smoke test with two
   accounts flagged as practice accounts via internal.admin.ops.setDemo, first drive)
-- `internal.admin.ops.setRole` to make member 4 an admin for in-person verification
+- `internal.admin.ops.setRole` to make a second person an admin for in-person verification, when there is one
 
 DEFINITION OF DONE (each ✅/❌ with evidence)
 [ ] 3-phone run on staging: post → push ≤ 60 s on a locked phone → accept → both see numbers
@@ -342,7 +342,7 @@ OUT OF SCOPE IN P2
 Volunteer features (the 30-second path still shows the helpline), AI, admin screens.
 
 HUMAN STEPS
-3-phone staging run of the full lifecycle; member 5 announces request posting after M2.
+3-phone staging run of the full lifecycle; the developer announces request posting after M2.
 
 DEFINITION OF DONE
 [ ] All tests above pass; manual 3-phone lifecycle run on staging passes
@@ -408,7 +408,7 @@ OUT OF SCOPE IN P3
 Moderation queue screen, dashboard, AI, practice-area screens.
 
 HUMAN STEPS
-Roster from DEP-04 applies in the app; member 4 approves; duty rota set. QA step 4
+Roster from DEP-04 applies in the app; the developer approves; duty rota set. QA step 4
 (30-second volunteer) on real phones.
 
 DEFINITION OF DONE
@@ -462,7 +462,7 @@ BUILD, IN THIS ORDER
    donor.alertsOff when checks fail.
 8. Offline outbox (src/lib/outbox.ts): persisted queue, "Waiting for network", dedupe by
    clientId; cached last data with "Last updated"; 15 s polling fallback.
-9. Bangla polish with member 3: walk every screen in Bangla; Bangla digits and dates.
+9. Bangla polish: walk every screen in Bangla; Bangla digits and dates.
 
 TESTS TO WRITE FIRST
 - redaction: 500 generated messages with planted numbers/names/emails → zero reach the AI
@@ -581,7 +581,7 @@ BUILD / DO, IN THIS ORDER
 2. Final privacy/terms from DEP-02b → new consentVersion → everyone re-consents once (G3).
 3. Accessibility: axe in Playwright on 10 key pages, TalkBack run of QA steps 1 and 3,
    200 % text — fix everything found.
-4. Performance: Lighthouse throttled mobile ≤ 3 s first screen; web shell ≤ 600 KB gzip;
+4. Performance: Lighthouse throttled mobile ≤ 3 s first screen; web shell size reported (Q-102);
    admin and assistant code lazy-loaded.
 5. Security: access-test matrix for every public function (visitor, member, donor,
    volunteer, admin, practice account); headers; secrets audit of git history; Sentry
@@ -626,7 +626,7 @@ READ FIRST
 ORDER (one feature = plan → tests → build → QA → switch on → next)
 1  duplicateWarning — F-208 duplicate warning (rules first; AI "probably the same?" hint only
    on redacted fields) + F-707 merge (keeps acceptances, stops duplicate alerts, informs)
-2  sharedLinks — F-1002 /r/<slug> (Vercel function with Open Graph, anonymised view,
+2  sharedLinks — F-1002 /r/<slug> (Cloudflare Worker route with Open Graph, anonymised view,
    "I can help" flow) + F-1005 appeal card (Cloudinary image, template fallback without AI)
 3  campaignStats — F-708 campus QR codes + per-campaign sign-ups on the dashboard
 4  impactNumbers — F-1001 live numbers on the landing page from /public/stats (real data only)
@@ -646,7 +646,7 @@ RULES
 - Fix production bugs before starting the next feature.
 - A feature not finished by the end of Day 20 stays switched off — never shown half-done.
 - Every feature: tests, EN/BN copy from specs, access tests, isDemo isolation, no phone
-  numbers in logs, member 3 QA, then switch on in production.
+  numbers in logs, QA by the developer, then switch on in production.
 
 DEFINITION OF DONE (per feature, and for the phase)
 [ ] Feature's acceptance criteria (user-stories.md) all pass on a phone and in a browser
