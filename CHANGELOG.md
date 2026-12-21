@@ -3,6 +3,8 @@
 All notable changes, newest first. One line per slice; phase prefix as in commit messages.
 
 ## Unreleased
+- 2026-12-22 · P7 · Go-live started (Q-104): production Convex deployed from 62f5325 with web-push keys; settings (75), places (582) and hospitals (114) loaded; release merged to `main` (PR #46, #56); the release Android build d20bc356 started from `main`. The production website waits for its Cloudflare Worker (for_me 46). CI's dependency audit is red from a new advisory in Expo's iPhone build tooling (Q-105).
+- 2026-12-21 · P7 · The law teacher read the privacy notice and terms: no changes (DEP-02a ✅); the legal version stays `2026-11-28-pilot` (Q-104). The release build profile skips the Sentry source-map upload (no token; PR #47).
 - 2026-12-12 · P7 · PR #43 (own icons and motion) merged into staging (8a471b4) after review; release 7 sent to the test app as an update (runtime of the new Android test app). for_me 👉 44 (install the new test app) and 👉 45 (the map and trip on phones).
 - 2026-12-12 · P7 · Own icons and smoother motion (Q-103): the tab bar, Home and the landing page use the app's own icons (a blood drop in each; the picked tab fills in). The picked tab's pill grows and its icon hops, tabs slide briefly, buttons press in, and on the website a page's content rises into place. Everything keeps still with "reduce motion". Release notes 7.
 - 2026-12-12 · P7 · PR #42 (the map) merged into staging (871b114) after review; a new Android test app is building from it (the update version changed with it).

@@ -8,23 +8,26 @@ deletes each step here once it is done.
 | 👉 | **Do this now** (in the order shown) |
 | ⏳ | Later — Claude will tell you when |
 
-_Last updated: Mon 21 Dec 2026._
+_Last updated: Tue 22 Dec 2026._
 
 ## 🗺 Your order (start at the top)
 
 | Order | What | Where | Time |
 |---|---|---|---|
-| 1 | Load the hospital list into the test website | 👉 39 | 2 min |
-| 2 | Send the message to the **law teacher** and to the **doctor** (the answers take days, so send them today) | [Jobs with people](https://claude.ai/artifact/PJT9GL12qaHMyQ63Tw2L6v) 1 and 2 | 20 min |
-| 3 | New Gemini key, helpline number, test Telegram bot | 👉 37, 4, 3 | 15 min |
-| 4 | Sign in again, volunteer approval | 👉 36, 38 | 10 min |
-| 5 | Five Chattogram hospitals Claude couldn't find on a map | 👉 40 | 15 min |
-| 6 | Three-phone test with two helpers, then the volunteer test | 👉 8, 10 | 1 hour |
-| 7 | The extra features, one at a time | 👉 19 – 28, 34, 41, 43 | 10–30 min each |
-| 8 | Website install, speed score, GitHub's own test | 👉 16, 17 | 30 min |
-| 9 | Volunteers, the first campus drive, social pages | [Jobs with people](https://claude.ai/artifact/PJT9GL12qaHMyQ63Tw2L6v) 5 – 8 | spread over days |
-| 10 | Usability test | [Jobs with people](https://claude.ai/artifact/PJT9GL12qaHMyQ63Tw2L6v) 9 and 10 | before judging |
-| 11 | Rehearse for the judges, print the cards | 👉 42 | half a day |
+| 1 | **Go-live:** put the real website online | 👉 46 | 10 min |
+| 2 | **Go-live:** sign in on udvasito.com, make the team account the boss, helpline number, map on | 👉 47 | 10 min |
+| 3 | **Go-live:** the real Telegram bot | 👉 48 | 5 min |
+| 4 | Load the hospital list into the test website | 👉 39 | 2 min |
+| 5 | Send the message to the **doctor** (the answer takes days, so send it today) | [Jobs with people](https://claude.ai/artifact/PJT9GL12qaHMyQ63Tw2L6v) 2 | 10 min |
+| 6 | New Gemini key, helpline number, test Telegram bot | 👉 37, 4, 3 | 15 min |
+| 7 | Sign in again, volunteer approval | 👉 36, 38 | 10 min |
+| 8 | Five Chattogram hospitals Claude couldn't find on a map | 👉 40 | 15 min |
+| 9 | Three-phone test with two helpers, then the volunteer test | 👉 8, 10 | 1 hour |
+| 10 | The extra features, one at a time | 👉 19 – 28, 34, 41, 43 | 10–30 min each |
+| 11 | Website install, speed score, GitHub's own test | 👉 16, 17 | 30 min |
+| 12 | Volunteers, the first campus drive, social pages | [Jobs with people](https://claude.ai/artifact/PJT9GL12qaHMyQ63Tw2L6v) 5 – 8 | spread over days |
+| 13 | Usability test | [Jobs with people](https://claude.ai/artifact/PJT9GL12qaHMyQ63Tw2L6v) 9 and 10 | before judging |
+| 14 | Rehearse for the judges, print the cards | 👉 42 | half a day |
 
 **Jobs with people** is your private page with the messages ready to copy (law teacher, doctor, helpers, volunteers, blood
 club, launch post). Only you can open it. Change the Status there as you go.
@@ -32,7 +35,11 @@ club, launch post). Only you can open it. Change the Status there as you go.
 **Ready for you (private pages, only you can open them):** the [slides for the judges](https://claude.ai/artifact/Hk1a5RTss8yD4bxcnhmzng) and the
 [campus poster and practice cards](https://claude.ai/artifact/KCjsxLhBn8en1gA8JAWRZq).
 
-**Next for Claude:** the go-live to the real website (udvasito.com) — Claude asks you first.
+**Next for Claude:** the real Android app is building (EAS build `d20bc356`); when it is ready, Claude asks you before
+putting it on GitHub for download. After your 👉 46 Claude checks udvasito.com, and after 👉 48 it connects the real bot.
+
+> 🌐 **Go-live so far (22 Dec):** the real server (`udvasito-prod`) has the app's code, its settings, the place list and the
+> 114 hospitals. `main` holds the release. What's missing is only the website itself (👉 46) and your steps 47–48.
 
 > 🔒 **Golden rules**
 > 1. **Never enter a credit/debit card** on any website for this project. If a site asks for a card, stop and tell Claude.
@@ -49,6 +56,68 @@ club, launch post). Only you can open it. Change the Status there as you go.
 ---
 
 ## 👉 Do now
+
+### 👉 46. Put the real website online (about 10 minutes, computer)
+**What it is:** the test website has its own "Worker" in Cloudflare; the real website **udvasito.com** needs one too.
+No secret key is needed (Claude already put the code on the real server). Use the same Cloudflare account as the test
+website (team Gmail).
+1. Open **https://dash.cloudflare.com** → left menu **Compute** → **Workers & Pages** → blue button **Create
+   application** (top right) → **Import a repository** (it may say **Continue with GitHub**).
+2. Choose the GitHub account **udvasitobd** → repository **udvasito-main** → **Next**.
+3. Fill in the form exactly (copy each value):
+   - **Project name:** `udvasito-web` (exactly this — the code expects it)
+   - **Build command:** `npm run build:web`
+   - **Deploy command:** `npx wrangler@4.161.0 deploy --env=""`
+   - Open **Advanced settings**:
+     - **Production branch** (or **Branch**): `main`
+     - **Builds for non-production branches:** turn it **off**
+     - **Path:** leave it as it is (`/`)
+     - **Build variables** → **+ Add variable**, five times (name, then value):
+
+       | Name | Value |
+       |---|---|
+       | `EXPO_PUBLIC_APP_ENV` | `production` |
+       | `EXPO_PUBLIC_CONVEX_URL` | `https://striped-starling-176.eu-west-1.convex.cloud` |
+       | `EXPO_PUBLIC_CONVEX_SITE_URL` | `https://striped-starling-176.eu-west-1.convex.site` |
+       | `NODE_VERSION` | `24` |
+       | `WRANGLER_SEND_METRICS` | `false` |
+4. Click **Deploy** (or **Create and deploy**). The first build takes about 5–8 minutes and ends with a green ✔.
+5. Open **https://udvasito.com** in a new tab: the UDVASITO start page appears. If it says the site can't be reached,
+   wait 5 minutes (Cloudflare is connecting the address) and try again.
+6. Write in the chat: **"website live"**. If the form looks different or the build turns red, write **"46 stuck"** and
+   what you see (never a key or password). When Claude in Chrome is back, Claude can do this step for you.
+
+### 👉 47. Sign in on the real website, become the boss account, helpline number, map on (about 10 minutes, after 46)
+**What it is:** the real server has no super-admin yet, so nobody can approve volunteers or change settings there. You
+sign in once, then tell the server that the team account is the super-admin. Then the helpline number (your phone,
+like 👉 4) and the map switch (it passed your phone check).
+1. Open **https://udvasito.com** → **Sign in** → **Continue with Google** → the **team Gmail** → finish the welcome
+   steps (agree, your name, area).
+2. Open **https://dashboard.convex.dev** → project **udvasito-prod** (the **real** one this time) → deployment menu at
+   the top → **Production** (`striped-starling-176`).
+3. **Functions** (left) → **admin/bootstrap** → **bootstrapSuperAdmin** → **Run function** → replace the box with
+   ```
+   {"email": "udvasitobd@gmail.com"}
+   ```
+   → **Run**. ✔ It answers without an error. (If it says "not found", step 1 isn't finished: finish the welcome steps.)
+4. Still in **Functions**: **admin/ops** → **setSetting** → **Run function** → replace the box with this, with your
+   number after `+880` (drop the first 0: 01712345678 → `+8801712345678`) → **Run** (answer `null` = done):
+   ```
+   {"key": "fallbackContactPhone", "value": "+8801XXXXXXXXX", "reason": "helpline for the real website"}
+   ```
+5. **admin/ops** → **setFeature** → **Run function** → replace the box with this → **Run**:
+   ```
+   {"feature": "mapView", "enabled": true, "reason": "passed the phone check (for_me 45)"}
+   ```
+   (Only the map. The live trip stays off on the real website until the privacy notice mentions it.)
+6. Back on **udvasito.com**, reload: **More** now shows **Admin**. Write in the chat: **"47 done"** (not the number).
+
+### 👉 48. The real Telegram bot (about 5 minutes)
+Same taps as 👉 3, with three differences: the name is `UDVASITO`, the username `udvasito_bot` (if taken:
+`udvasito_bd_bot`, then `udvasitobd_bot`), and the token goes into the **real** server: **dashboard.convex.dev** →
+**udvasito-prod** → **Production** (`striped-starling-176`) → **Settings** → **Environment Variables** → **+ Add** →
+name `TELEGRAM_BOT_TOKEN`, value: paste → **Save**. 🔒 Never paste the token into the chat. Then write in the chat:
+**"real bot done, it is @…"** (the username is not secret). Claude connects it.
 
 ### 👉 39. Load the hospital list into the test website (2 minutes, computer)
 **What it is:** the list is ready: 114 hospitals and blood banks, 44 of them in Chattogram, every map pin checked. The test
@@ -839,16 +908,14 @@ only matter later, when admins change settings on a screen. If you want it now, 
 ! npm run seed:settings -- --prod
 ```
 
-### ⏳ Before the real website goes live
-- ⏳ **One key for the real website:** you copy a "deploy key" from Convex and paste it into Cloudflare (Claude shows
-  you exactly where). Before the real website **udvasito.com** goes live, Claude asks you first.
-- ⏳ **The real Telegram bot** (same taps as 👉 3, name `UDVASITO`, username `udvasito_bot` or similar) — just
-  before the real website goes live; its token goes into the **udvasito-prod** project instead.
-- ⏳ **Optional tidy-up:** Claude made a stray file by mistake at `E:\GIT\Git\check.log` and wasn't allowed to
-  delete it. You can: open File Explorer → go to `E:\GIT\Git` → right-click **check.log** → **Delete**.
-- ⏳ **Law teacher's read** of the privacy notice and terms (the message is in **Jobs with people**): before the real website goes live,
-  the teacher reads them at **https://staging.udvasito.com/privacy** and **/terms** (both languages) and sends notes;
-  Claude puts the fixes in. Nothing goes to the real website before this.
+### ⏳ 49. Install the real app (when Claude says it is ready)
+The real Android app is building now. It uses the same name as the test app, so on a phone it **replaces** the test
+app (it then talks to the real website, not the test one). Keep the test app on at least one phone (the POCO M2) for
+the feature checks. Claude sends the download link and the exact taps.
+
+### ⏳ Optional tidy-up
+Claude made a stray file by mistake at `E:\GIT\Git\check.log` and wasn't allowed to delete it. You can: open File
+Explorer → go to `E:\GIT\Git` → right-click **check.log** → **Delete**.
 
 ---
 
@@ -863,8 +930,12 @@ so Claude follows them unless the answer changes copy, a rule, a dependency or p
 - ❓ **Q-091** — importing / exporting donors: three points only you can decide (they touch phone numbers).
 - ❓ **Q-027** — how long the daily backups are kept (the privacy notice needs it). Not urgent: no backups exist yet.
 - ❓ **Q-016** — when a volunteer says "It doesn't match", should the person see a short message? Claude suggests yes.
-- ⏳ Waiting on other people: **Q-009**, **Q-097** and the AI line of **Q-101** (the law teacher); the donation rules, the FAQ and the learn and dengue
-  pages (the doctor).
+- ❓ **Q-105** (new, 22 Dec) — GitHub's check shows a red "Dependency audit" since a warning published on 21 Dec about
+  `plist`, a file reader inside Expo's build tools used only for iPhone projects (never in the app people install).
+  Claude suggests waiting for Expo's fix (Dependabot will offer it) and leaving the check red until then. Nothing to do
+  unless you prefer otherwise.
+- ⏳ Waiting on other people: **Q-097** and the AI line of **Q-101** (the law teacher, for the next version of the
+  privacy notice: the live trip and the AI line); the donation rules, the FAQ and the learn and dengue pages (the doctor).
 
 ---
 

@@ -243,12 +243,12 @@ Status column (update as you go): ⬜ not started · 🟦 in progress · ✅ don
 - Every reveal has a `contactReveals` row and an audit entry.
 
 **Go-live steps (Sat 28 Nov, by 14:00)**
-0. The law teacher's first read of the draft privacy notice and terms is done (DEP-02a) and its notes are fixed in `src/content/legal/*.md` — **no production deploy before this** (Q-009 update).
-1. Merge to `main` → production web + Convex.
-2. `bootstrapSuperAdmin` on production; set `fallbackContactPhone`, `contactEmail`, `consentVersion` = `2026-11-28-pilot` (D-R5).
-3. `seed-places`, `seed-settings`, `import-hospitals` on production.
-4. Set the production Telegram webhook (RB-5).
-5. Build #3 → GitHub Release `v0.1.0` → set `apkUrl`, `apkSha256`, `latestAppVersion`, `minimumAppVersion` = `0.1.0`.
+0. The law teacher's first read of the draft privacy notice and terms is done (DEP-02a) and its notes are fixed in `src/content/legal/*.md` — **no production deploy before this** (Q-009 update). ✅ 2026-12-21 (no changes, Q-104).
+1. Merge to `main` → production web + Convex. 🟦 Convex deployed 2026-12-22 from 62f5325 (from the PC, Q-104); `main` = release (PR #46, #56); the production Worker `udvasito-web` waits for the developer (for_me 46).
+2. `bootstrapSuperAdmin` on production; set `fallbackContactPhone`, `contactEmail`, `consentVersion` = `2026-11-28-pilot` (D-R5). 🟦 `contactEmail` and `consentVersion` hold these values by default; the rest is for_me 47.
+3. `seed-places`, `seed-settings`, `import-hospitals` on production. ✅ 2026-12-22 (75 settings, 582 places, 114 hospitals).
+4. Set the production Telegram webhook (RB-5). ⏳ for_me 48 (the bot), then Claude.
+5. Build #3 → GitHub Release `v0.1.0` → set `apkUrl`, `apkSha256`, `latestAppVersion`, `minimumAppVersion` = `0.1.0`. 🟦 release build d20bc356 (production profile, versionCode 2) started 2026-12-22 from `main` d07b15f.
 6. Smoke test on production with two accounts flagged as practice accounts (never real requests).
 7. Open donor sign-up at the first University of Chittagong drive.
 
