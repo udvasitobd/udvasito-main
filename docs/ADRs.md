@@ -325,7 +325,7 @@ Sentry is configured to **strip phone numbers, names and request free text** fro
 | Web smoke test (post → match → accept in the practice area) | **Playwright** | before each production deploy |
 | Android smoke test (optional) | Maestro | before each APK release |
 | Type check, lint | `tsc --noEmit`, ESLint | every push |
-| Pipeline | **GitHub Actions** (checks) + **Cloudflare Workers Builds** deploys `main` and `staging` (ADR-024); `npx convex deploy` runs in the production Worker build | — |
+| Pipeline | **GitHub Actions** (checks) + **Cloudflare Workers Builds** deploys `main` and `staging` (ADR-024); `npx convex deploy` runs from the developer's PC before each merge to `main` (Q-104) | — |
 
 ---
 
@@ -391,8 +391,8 @@ docs (checked 2026-11-27): "Start new projects with Workers"; Pages is still sup
 
 **Decision: A.** One `wrangler.jsonc`, two Workers:
 - **`udvasito-web`** (production): branch `main` → `udvasito.com`. `www.udvasito.com` never reaches the Worker: a proxied placeholder record (A `192.0.2.1`) + the zone Redirect Rule answer 301 → `https://udvasito.com/<path>?<query>`.
-  Build command `npx convex deploy --cmd-url-env-var-name EXPO_PUBLIC_CONVEX_URL --cmd "npm run build:web"` with
-  `CONVEX_DEPLOY_KEY` (production) as a Cloudflare **build secret**; deploy command `npx wrangler@<pinned> deploy --env=""`.
+  Build command `npm run build:web` with the public `EXPO_PUBLIC_*` values as plain build variables (Q-104: Convex is
+  deployed from the developer's PC first, so no deploy key sits in Cloudflare); deploy command `npx wrangler@<pinned> deploy --env=""`.
 - **`udvasito-web-staging`** (`--env staging`): branch `staging` → `staging.udvasito.com`; every other branch gets a
   **preview URL** (`wrangler versions upload --env staging`) built against staging. Build command `npm run build:web`
   (staging Convex is deployed by CI, RB-2).

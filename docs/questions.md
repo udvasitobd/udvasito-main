@@ -2562,3 +2562,23 @@ The developer asked for the app and website to be interactive and smooth, with c
    **Applied.**
 
 Status: 🟦 applied, reversible; shapes and timings can change later without touching product rules.
+
+### Q-104 · 2026-12-21 · P7 · Go-live to udvasito.com
+The developer: the map and trip passed on the phones (for_me 44, 45); the law teacher read the privacy notice and terms
+and asked for **no changes**; "go live now" with one release Android app.
+
+1. **Legal version.** (a) Rename the version from `2026-11-28-pilot`; (b) keep it. **Applied: (b).** The text the teacher
+   read is that version, word for word; a new id would make everyone agree again to the same text (and the welcome screen's
+   offline copy must equal `settings.consentVersion`). The next text change (docs/privacy-changes.md: live trip, assistant
+   AI) gets a new version and a new agreement anyway. DEP-02a ✅ 2026-12-21.
+2. **Production switches.** Only features that passed the developer's QA go on in production. `mapView` passed; `liveTrip`
+   passed too but stays **off** in production until the privacy notice names it (privacy-changes.md). Every other switch
+   stays off until its for_me check passes. **Applied.**
+3. **How production is deployed.** ADR-024 had `npx convex deploy` run inside the production Worker build with a
+   `CONVEX_DEPLOY_KEY` build secret in Cloudflare. (a) Keep that (the developer creates and pastes a secret key);
+   (b) deploy the production Convex functions from the developer's PC like staging (`CONVEX_DEPLOYMENT=dev:silent-elk-966
+   npx convex deploy`), and let the production Worker build only the website (`npm run build:web`) with the three public
+   `EXPO_PUBLIC_*` values as plain variables, as staging does. **Applied: (b)** — no secret leaves Convex, one fewer step
+   for the developer. Order on every release: Convex first, then merge to `main`.
+
+Status: 🟦 applied.
