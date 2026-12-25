@@ -167,7 +167,9 @@ helpline number and switch the map on (it passed your phone check).
    {"email": "udvasitobd@gmail.com"}
    ```
    ✔ It answers without red text.
-   ❌ "not found": part A isn't finished. Go back to udvasito.com, finish the welcome steps, then run it again.
+   ❌ **"No account signs in with that email yet…"** or **"That account has not finished onboarding yet…"**: part A
+   isn't finished. Go back to udvasito.com, finish the welcome steps, then run it again.
+   ❌ **"A super-admin already exists on this deployment. Nothing changed."**: it was done before. Go on to C.
 
 **C. The helpline number (2 minutes)**
 When nobody says yes to a request within 30 seconds, the app shows **"Call the UDVASITO helpline"**. The plan says it is
@@ -216,7 +218,8 @@ the profile picture, so no review by Google is needed. This also means you never
    - **Application home page:** `https://udvasito.com`
    - **Application privacy policy link:** `https://udvasito.com/privacy`
    - **Application terms of service link:** `https://udvasito.com/terms`
-   - **Authorized domains:** `udvasito.com` (if missing: **+ Add domain**)
+   - **Authorized domains:** `udvasito.com` (if missing: **+ Add domain**). Leave every domain that is already in the
+     list; remove nothing.
    - **Developer contact information:** `udvasitobd@gmail.com`
    - ⚠ **Do not upload a logo.** A logo makes Google review the app, which takes weeks.
    → **Save** at the bottom.
@@ -254,7 +257,7 @@ ready; it only needs its own bot.
    - **Value:** press **Ctrl + V** (paste)
    → **Save**. ✔ A new row `TELEGRAM_BOT_TOKEN` (the value is hidden).
 
-💬 Write: **"real bot done, it is @…"** with the username from step 5 (the username is not secret). Claude then connects
+💬 Write: **"real bot done, it is @…"** with the username from point 5 above (the username is not secret). Claude then connects
 the bot and switches the Telegram button on.
 
 ---
@@ -353,10 +356,10 @@ until a number is set.
 
 **Why:** the test website needs its own bot, separate from the real one.
 
-Do step 3 again, with **three differences**:
-- step 4: the name is `UDVASITO test`
-- step 5: the username is `udvasito_test_bot` (if taken: `udvasito_staging_bot`, then `udvasito_test1_bot`)
-- step 7: **T1** → **Test** (`udvasito-staging` → **Production** → `outstanding-grasshopper-711`), not the real one
+Do the eight points of step 3 again, with **three differences**:
+- point 4: the name is `UDVASITO test`
+- point 5: the username is `udvasito_test_bot` (if taken: `udvasito_staging_bot`, then `udvasito_test1_bot`)
+- point 7: **T1** → **Test** (`udvasito-staging` → **Production** → `outstanding-grasshopper-711`), not the real one
 
 💬 Write: **"test bot done, it is @…"** with the username. Claude does the rest.
 
@@ -532,9 +535,12 @@ once. And each phone must really receive alerts.
 1. Swipe down from the top of the screen → turn on **Airplane mode** ✈.
 2. UDVASITO → **Home** → **"Request blood now"** → **A+**, **1** bag, **Chattogram → Panchlaish**, today →
    **"Post request"**.
-   ✔ A bar at the top: **"You're offline. We'll send your changes when you're back online. (1 waiting)"**.
+   ✔ The button now reads **"Saving…"** with **"Waiting for network"** under it, and a bar at the top says **"You're
+   offline. We'll send your changes when you're back online. (1 waiting)"**.
+   (You can close the app now: the request waits on the phone and goes out later anyway.)
 3. Turn **Airplane mode** off again. Wait up to a minute.
-   ✔ The bar goes away. **Requests** tab: the A+ request is there **once** (not twice).
+   ✔ The bar goes away and the request opens by itself. **Requests** tab: the A+ request is there **once** (not
+   twice).
 4. Close it: open it → **"No longer needed"** → **Confirm**.
 
 **B. A test alert with the screen locked (the POCO, then the Redmi: the donors from step 13)**
@@ -545,13 +551,15 @@ once. And each phone must really receive alerts.
    ✔ **"Test alert sent. Did it arrive?"**, and within a minute the locked phone shows **"Test alert from UDVASITO"**.
 3. Do the same on the **Redmi**.
 
-**C. Alerts in Chrome on the computer**
+**C. Alerts from the website (Chrome on the computer, then on the Redmi)**
 1. Computer, Chrome → **staging.udvasito.com** (team account) → click the address bar, type
    `staging.udvasito.com/donor/alert-guide` → **Enter** ✔ **"Make sure alerts reach you"** → **Fix** → Chrome asks to
    show notifications → **Allow**.
    ❌ **"Your browser is blocking alerts…"**: click the small icon left of the web address → **Notifications** → **Allow**
    → reload.
 2. **"Send me a test alert"**. ✔ A Windows notification **"Test alert from UDVASITO"**.
+3. The same in **Chrome on the Redmi** (not the app): Chrome → `staging.udvasito.com/donor/alert-guide` → sign in with
+   helper 2's Gmail if asked → **Fix** → **Allow** → **"Send me a test alert"** ✔ the notification arrives.
 
 💬 Write: **"step 15 done"**, with anything that didn't work (for example "the Redmi got it only after 3 minutes").
 
@@ -635,9 +643,11 @@ iQOO you can still use the test website in Chrome (`staging.udvasito.com`).
 Every check has the same frame: **switch the feature on (T3)** → check → **switch it off again (T3)** → tell Claude.
 _"Claude checked on 10 Dec"_ = the parts Claude already did in Chrome; only the parts listed here are left for you.
 Do step 10 first (some checks need the team account as a volunteer).
+**Every check here is on the test website.** On the POCO and the Redmi use the test app. On the iQOO (it has the real
+app after step 17) and on the computer use Chrome with **staging.udvasito.com**, never the UDVASITO app.
 
 ### 👉 18. "This may already be posted" and merging (was 19)
-⏱ 20 minutes · 🧰 computer + iQOO (or a second Chrome profile) + a second Google account
+⏱ 20 minutes · 🧰 computer + a second Google account (a helper's phone, or a second Chrome profile)
 
 **Why:** when a family posts a request and an open request with the **same blood group at the same hospital** was posted
 in the last 24 hours, the app asks first: _"This may already be posted"_. Volunteers can also **merge** two requests for
@@ -662,7 +672,7 @@ Chrome profile)
    (the address ends in `/r/` and a short code): group, bags, the hospital, "needed by" — **no names, no phone numbers**.
 
 **D. Merging two requests (the team account = super-admin, which can do what volunteers do)**
-1. On the iQOO (team Gmail) → **Volunteer** tab → **Open requests** → tap one of the two B+ requests.
+1. On the computer (team account) → **Volunteer** tab → **Open requests** → tap one of the two B+ requests.
 2. ✔ A section **"Possibly the same patient"** shows the other B+ request: _"Posted 3 min ago"_, the family's first name
    and how many bags are arranged. (Without a hospital, two requests count as "possibly the same" only in the **same
    thana**.)
@@ -674,7 +684,7 @@ Chrome profile)
    ✔ that donor is still listed there, with the number you were shown, until the usual time runs out.
 5. ✔ The account that posted the requests gets a notification: **"Another request for your patient was joined to
    yours"** (if both requests were posted by the same account, only this one).
-6. On the iQOO: **Admin** tab → **Audit log** ✔ a row **"Requests merged"** with who did it and when.
+6. On the computer: **Admin** tab → **Audit log** ✔ a row **"Requests merged"** with who did it and when.
 7. Close the remaining B+ requests (**"No longer needed"** → **Confirm**).
 
 **E. Switch it off** — **T3** with `"enabled": false` and the reason `"QA finished"`.
@@ -684,7 +694,7 @@ Chrome profile)
 ---
 
 ### 👉 19. Sharing a request, and "I can help" from a link (was 20)
-⏱ 30 minutes · 🧰 computer + iQOO + a second Google account
+⏱ 30 minutes · 🧰 computer + a phone + a second Google account
 
 **Why:** a family can **share** their request (WhatsApp, Facebook, Messenger…) as a picture plus a short text with a
 link. Anyone who opens the link sees the request (no names, no phone numbers) and can tap **"I can help"** — even someone
@@ -743,7 +753,7 @@ closed.
 **E. "Report a problem" from a link (second account)**
 1. On the link page → **"Report a problem"** → **"Fake request"** → **Send** ✔ "Thank you. Our team will review this
    quickly." and you are back on the link page.
-2. On the iQOO (team account) → **Admin** → **Moderation** ✔ the report is there.
+2. On the computer (team account) → **Admin** → **Moderation** ✔ the report is there.
 
 **F. On the phone** — repeat B2–B5 in the test app ✔ **Share** opens Android's share list (WhatsApp, Messenger…).
 
