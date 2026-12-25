@@ -29,6 +29,8 @@ Last updated: 2026-12-12 (PR #42 map + PR #43 icons/motion merged; EAS build 9a3
   (public). After it: give for_me 17 the two setSetting texts (apkUrl, apkSha256) for the REAL dashboard.
 - After for_me 3 (real bot): Claude sets the webhook secret (piped), registers the webhook, `seed-settings -- --prod
   --telegram-bot <username>` with the prod prefix `CONVEX_DEPLOYMENT=dev:silent-elk-966`.
+- Google Cloud console (Chrome, 25 Dec, read-only): /auth/branding redirects to /enable-mfa "Google Cloud access
+  blocked" → "Turn on 2-step verification" (developer's step, for_me 2 A). Never click "Start free" (trial, card).
 - Production features: only mapView (after for_me 1). campaignStats etc. stay off on prod until their staging check.
 
 ## EARLIER (2026-12-22) — GO-LIVE in progress (Q-104, developer approved 2026-12-21: "Yes, all of it")

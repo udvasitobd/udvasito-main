@@ -202,13 +202,22 @@ The **Practice area** (for the judges) is off on the real website. Step 33 tells
 ---
 
 ### 👉 2. Let every Google account sign in (publish the Google sign-in) (new)
-⏱ 5 minutes · 🧰 computer
+⏱ 5 minutes (+ 5 minutes for part A the first time) · 🧰 computer + the phone that gets the team Gmail's codes
 
 **Why:** Google sign-in is still in **"Testing"**: only the few accounts on a list may sign in. Real people would see
 "Access blocked". Publishing it opens sign-in to everyone. Our app asks Google only for the name, the e-mail address and
 the profile picture, so no review by Google is needed. This also means you never need to add helpers to a test list.
 
+**A. Turn on 2-step verification for the team Gmail (only if Google asks)**
+Claude checked on 25 Dec: Google Cloud now shows **"Google Cloud access blocked"** with a button **"Turn on 2-step
+verification"** until the account has it. Google's security steps are always yours.
 1. Open **https://console.cloud.google.com** (sign in with the team Gmail if it asks).
+2. If you see **"Google Cloud access blocked"**: click **"Turn on 2-step verification"** → follow Google's screens (it
+   sends a code to a phone; use a phone you will keep) → when it is on, open **https://console.cloud.google.com** again.
+   ⚠ Google Cloud also shows a **"Start free"** button (a free trial). **Never click it**: it asks for a card.
+
+**B. Publish the sign-in**
+1. Open **https://console.cloud.google.com** again if you left it.
 2. At the top left, next to **Google Cloud**, there is a project menu. Click it → choose **UDVASITO**
    (ID `udvasito-516006`).
 3. In the search bar at the top type `Google Auth Platform` → click it.
