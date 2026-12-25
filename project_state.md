@@ -5,7 +5,33 @@
 
 Last updated: 2026-12-12 (PR #42 map + PR #43 icons/motion merged; EAS build 9a3b5d35; release 7 update 6a33eaef). Before that: 2026-12-12 (map drawn, Q-102). Before that: 2026-12-12 (P7 #6 assistant). Before that: 2026-12-11 (content drafts, judging material, keyboard use). Before that: 2026-12-10 (Chrome QA + PR #36). Before that: 2026-12-03 — P7 #1–#4, #7, #8, all of #9 and #10 settingsEdit + directoryUi + faqUi + weeklySummary + installPrompts merged into staging (PR #19–#34); dataImportExport ⏳ Q-091 and emailAlerts ⏳ Q-093 (developer); release 6 notes (PR #35) + EAS update a2f4db5d done; next: QA of the P7 switches (for_me 👉 21–35), #5/#6 when DEP-03 content arrives, Q-091/Q-093 answers; #11 pinMap only after asking.
 
-## NOW (2026-12-22) — GO-LIVE in progress (Q-104, developer approved 2026-12-21: "Yes, all of it")
+## NOW (2026-12-25) — udvasito.com LIVE; for_me.md rewritten (steps 1–33)
+- Developer: "do all the work that is remaining … then polish for_me.md … one step then another"; signed Chrome in to
+  the team Cloudflare account (f42c…, tab title "Udvasitobd@gmail.com's Account").
+- Cloudflare (Chrome, team account): created Worker **`udvasito-web`** via Create application → Continue with GitHub →
+  udvasitobd/udvasito-main; build `npm run build:web`, deploy `npx wrangler@4.161.0 deploy --env=""`, preview builds
+  OFF, API token = the existing "udvasito-web-staging build token" (did NOT create a new token), production branch =
+  repo default `main`. Build vars: EXPO_PUBLIC_APP_ENV=production, EXPO_PUBLIC_CONVEX_URL/SITE_URL=striped-starling-176
+  (.eu-west-1), NODE_VERSION=24, WRANGLER_SEND_METRICS=false. ⚠ The form's fields drop the FIRST keystroke of each new
+  variable row: verify every field after typing. First build **fa7c4862** (manual, main d07b15f) green, ~2.5 min.
+- Verified from the PC: https://udvasito.com 200 with HSTS/CSP/XFO/nosniff/referrer/permissions headers; /privacy,
+  /terms, /map/maplibre-gl-worker-6.22.0.mjs 200; /api/auth/ok `{"ok":true}`; www → 301 udvasito.com; the index bundle
+  names striped-starling-176 twice and outstanding-grasshopper-711 never. Chrome: landing renders, no console errors;
+  /download shows only iPhone + computer (apkUrl empty → no Android button, correct).
+- for_me.md rewritten: Toolbox T1–T7 (test vs real dashboard, run a function, feature switch, `!` command, sign-in,
+  photo, phones) + Parts 1–5. New numbers: 1 = old 47, 2 = NEW publish Google sign-in (Branding links, no logo,
+  Audience → Publish app), 3 = old 48, 4 = reminders prep (old 27 B0/B1, before 28 Dec), 5 = 39, 6 = 37, 7 = 4,
+  8 = 3, 9 = 36, 10 = 38, 11 = doctor message, 12 = 40, 13 = 8, 14 = 10, 15 = 13 (exact offline + test-alert steps),
+  16 = 17, 17 = 49 (real app on the iQOO, after the phone tests), 18 = 19, 19 = 20, 20 = 21, 21 = 23, 22 = 24,
+  23 = 25, 24 = 28, 25 = 34, 26 = 41, 27 = 43, 28 = 27 full check (28–30 Dec), 29 = 26 (after 28), 30 = 16,
+  31 = Jobs 5–8 (+ campaignStats on prod later), 32 = 18, 33 = 42; L1 = 11, L2 = check.log. Old 46 removed (done).
+- Still waiting on the developer's explicit yes: download the release APK (175 MB) + publish GitHub Release v0.1.0
+  (public). After it: give for_me 17 the two setSetting texts (apkUrl, apkSha256) for the REAL dashboard.
+- After for_me 3 (real bot): Claude sets the webhook secret (piped), registers the webhook, `seed-settings -- --prod
+  --telegram-bot <username>` with the prod prefix `CONVEX_DEPLOYMENT=dev:silent-elk-966`.
+- Production features: only mapView (after for_me 1). campaignStats etc. stay off on prod until their staging check.
+
+## EARLIER (2026-12-22) — GO-LIVE in progress (Q-104, developer approved 2026-12-21: "Yes, all of it")
 - Developer: for_me 44 + 45 done (new test APK on phones, map + trip OK); the law teacher read the legal texts, **no
   changes** → DEP-02a ✅, version stays `2026-11-28-pilot`. Other feature checks (19–28, 34, 41, 43) still open.
 - Production Convex `striped-starling-176` (udvasito-prod) **deployed** from staging 62f5325 from this PC:
